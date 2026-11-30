@@ -3,7 +3,7 @@
 //
 // <link
 //   rel="stylesheet"
-//   href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&icon_names=arrow_drop_down,arrow_right,calendar_today,check,chevron_left,chevron_right,close,edit,keyboard,keyboard_arrow_down,schedule,swipe_vertical&display=block"
+//   href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&icon_names=arrow_drop_down,arrow_right,calendar_today,check,chevron_left,chevron_right,close,edit,keyboard,keyboard_arrow_down,menu,menu_open,schedule,swipe_vertical&display=block"
 // />
 //
 // Then give them to Rio once: `app.use(createRio({ icons }))`. `resolve` takes any of the font's
@@ -25,6 +25,8 @@ export const icons: RioIcons = {
     check: 'check',
     submenu: 'arrow_right',
     close: 'close',
+    'expand-rail': 'menu',
+    'collapse-rail': 'menu_open',
   },
   resolve: (name) => ({ type: 'ligature', name, className: 'material-symbols-outlined' }),
 };

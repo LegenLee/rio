@@ -41,6 +41,11 @@ export const en: RioMessages = {
     close: 'Close',
     cancel: 'Cancel',
   },
+  navigationRail: {
+    menu: 'Navigation menu',
+    navigation: 'Navigation',
+    newNotification: 'New notification',
+  },
   slider: {
     rangeStart: 'Minimum',
     rangeEnd: 'Maximum',

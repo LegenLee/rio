@@ -41,6 +41,11 @@ export const ko: RioMessages = {
     close: '닫기',
     cancel: '취소',
   },
+  navigationRail: {
+    menu: '내비게이션 메뉴',
+    navigation: '내비게이션',
+    newNotification: '새 알림',
+  },
   slider: {
     rangeStart: '최솟값',
     rangeEnd: '최댓값',

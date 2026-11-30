@@ -56,6 +56,10 @@ packages/
       ripple/
         ripple.ts
         ripple.test.ts
+      scrim/
+        scrim.ts            a click on a modal `<dialog>`'s scrim, for dialog and navigation rail
+      scroll-lock/
+        scroll-lock.ts      the page's scroll, locked while a dialog or a modal navigation rail is open
       shapes/               the Material shape library and morphs, ported from androidx (see Ported code)
         morph.ts            Morph.kt, and so on: one file for each of the original's
         material-shapes.ts  Compose Material3's MaterialShapes, by name
@@ -66,6 +70,8 @@ packages/
         spring.ts           spring math and driver, used by other primitives
       spring-property/
         spring-property.ts  springs a value toward a CSS target per state
+      tab-wrap/
+        tab-wrap.ts         Tab going round a modal overlay's elements, for dialog and navigation rail
     accent/
       accent.ts             AccentColor, and accentVars, core's own: a component's `color` as the accent variables (see Core output)
       accent.test.ts
@@ -128,6 +134,10 @@ packages/
       menu.ts               the menu, its items, submenus, groups, and dividers: props, parts, selection
       interaction.ts        opening, placement, keyboard, focus, and submenus (DOM, tested through the Vue components)
       menu.test.ts
+    navigation-rail/
+      navigation-rail.ts    the rail, its destinations, and its sections: props, parts, the active destination, where the content goes
+      interaction.ts        the arrow keys, Space on a link, and the modal (DOM, tested through the Vue components)
+      navigation-rail.test.ts
     progress/
       progress.ts           linear and circular indicators: props, parts, and the waves' paths
       interaction.ts        drawing the waves over the flat indicators, every frame (DOM, tested through the Vue components)
@@ -174,7 +184,7 @@ packages/
     utils/                  level 2 helpers (see Shared helpers)
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
       disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both
-      focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog and toolbar
+      focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog and toolbar; isVisible, for navigation rail
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options
       keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
@@ -208,6 +218,7 @@ packages/
     list.css                the list and its items, standard and segmented
     loading-indicator.css
     menu.css
+    navigation-rail.css     collapsed and expanded, the destinations' two layouts, sections, and the modal
     progress.css            the linear and circular indicators, flat, and their indeterminate motion
     radio.css               the radio buttons and their group
     scroll-field.css
@@ -257,6 +268,11 @@ packages/
     loading-indicator/
       LoadingIndicator.vue
       LoadingIndicator.vrt.test.ts  screenshot test (see Visual regression)
+    navigation-rail/
+      NavigationRail.vue    the rail, whose content moves into its modal and back (Teleport)
+      NavigationRailItem.vue  class and style on the <li>, other attributes on the link or button
+      NavigationRailSection.vue
+      context.ts            what a rail provides to its destinations and sections
     progress/
       LinearProgress.vue
       CircularProgress.vue
@@ -397,9 +413,9 @@ A primitive is a DOM behavior that several components share, such as the press r
 
 ### Overlays
 
-Menus, tooltips, and dialogs float above the page. Two primitives carry them: `attachOverlay` shows them and keeps them in order, and `attachAnchoredPosition` places menus and tooltips next to what opened them. These are Rio's decisions; the spec only asks that "menus temporarily appear in front of all other permanent UI elements".
+Menus, tooltips, dialogs, and a modal navigation rail float above the page. Two primitives carry them: `attachOverlay` shows them and keeps them in order, and `attachAnchoredPosition` places menus and tooltips next to what opened them. These are Rio's decisions; the spec only asks that "menus temporarily appear in front of all other permanent UI elements".
 
-- **Overlays live in the top layer, not on a z-index.** Menus and tooltips are popovers, and dialogs are `<dialog>` shown with `showModal()`. The top layer stacks them in the order they open, above the page, so a dialog covers a menu opened before it, and a menu opened from a dialog covers the dialog. No ancestor's `overflow` or `transform` clips them, and the app doesn't manage z-indexes. The cost: nothing outside the top layer can sit above an open Rio overlay. A top layer element the app opens later, such as its own dialog, does.
+- **Overlays live in the top layer, not on a z-index.** Menus and tooltips are popovers, and dialogs and a modal navigation rail are `<dialog>` shown with `showModal()`. The top layer stacks them in the order they open, above the page, so a dialog covers a menu opened before it, and a menu opened from a dialog covers the dialog. No ancestor's `overflow` or `transform` clips them, and the app doesn't manage z-indexes. The cost: nothing outside the top layer can sit above an open Rio overlay. A top layer element the app opens later, such as its own dialog, does.
 - **Menus use the browser's popover stack** (`popover="auto"`). A popover inside another one, or shown from an element inside it (`show(source)`), keeps that one open; showing an unrelated one closes the rest; a click outside closes them all; and a modal dialog closes them as it opens. That is how nested menus behave, and it held in Chromium 158, WebKit 27.2, and Firefox 160.
 - **Rio fills in where the browser falls short or differs:**
   - Escape closes only the topmost overlay. Firefox closes at once every popover that opened without a user activation, such as a submenu opened on hover, while Chromium and WebKit close the topmost. `attachOverlay` takes the keydown first (bubbling, so an element that handles Escape itself keeps it), cancels the browser's handling, and asks the topmost overlay to close.

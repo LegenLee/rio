@@ -74,6 +74,7 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Lists](https://legenlee.github.io/rio/components/list): `RioList`, `RioListItem`
 - [Loading indicator](https://legenlee.github.io/rio/components/loading-indicator): `RioLoadingIndicator`
 - [Menu](https://legenlee.github.io/rio/components/menu): `RioMenu`, `RioMenuItem`, `RioMenuGroup`, `RioMenuDivider`, `RioSubMenu`
+- [Navigation rail](https://legenlee.github.io/rio/components/navigation-rail): `RioNavigationRail`, `RioNavigationRailItem`, `RioNavigationRailSection`
 - [Progress indicators](https://legenlee.github.io/rio/components/progress-indicator): `RioLinearProgress`, `RioCircularProgress`
 - [Radio button](https://legenlee.github.io/rio/components/radio-button): `RioRadioGroup`, `RioRadio`
 - [Scroll fields](https://legenlee.github.io/rio/components/scroll-field): `RioScrollField`

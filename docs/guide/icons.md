@@ -30,21 +30,23 @@ These docs register the [Material Design Icons below](#with-material-design-icon
 <<< ./demos/icons/Registered.vue
 :::
 
-| Alias      | Where                                                                                                   | Material Symbols      | Material Design Icons                               |
-| ---------- | ------------------------------------------------------------------------------------------------------- | --------------------- | --------------------------------------------------- |
-| `dropdown` | A select's arrow, a menu chip's, the date picker's month and year buttons' (`dropdown-icon`)            | `arrow_drop_down`     | <RioIcon alias="dropdown" /> `mdiMenuDown`          |
-| `previous` | The date picker's previous month (`previous-icon`)                                                      | `chevron_left`        | <RioIcon alias="previous" /> `mdiChevronLeft`       |
-| `next`     | The date picker's next month (`next-icon`)                                                              | `chevron_right`       | <RioIcon alias="next" /> `mdiChevronRight`          |
-| `edit`     | The date pickers' switch to the text input (`edit-icon`)                                                | `edit`                | <RioIcon alias="edit" /> `mdiPencil`                |
-| `calendar` | The date picker field's button, and the switch back to the calendar (`calendar-icon`)                   | `calendar_today`      | <RioIcon alias="calendar" /> `mdiCalendar`          |
-| `keyboard` | The time pickers' switch to the text input (`keyboard-icon`)                                            | `keyboard`            | <RioIcon alias="keyboard" /> `mdiKeyboardOutline`   |
-| `clock`    | The time picker's switch back to the dial (`clock-icon`)                                                | `schedule`            | <RioIcon alias="clock" /> `mdiClockOutline`         |
-| `swipe`    | The time pickers' switch back to the scroll fields (`swipe-icon`)                                       | `swipe_vertical`      | <RioIcon alias="swipe" /> `mdiGestureSwipeVertical` |
-| `remove`   | An input chip's remove button (`remove-icon`)                                                           | `close`               | <RioIcon alias="remove" /> `mdiClose`               |
-| `menu`     | A split button's menu button (`menu-icon`): an expand icon pointing down, not the menu (hamburger) icon | `keyboard_arrow_down` | <RioIcon alias="menu" /> `mdiChevronDown`           |
-| `check`    | A selected filter chip's checkmark (`selected-icon`)                                                    | `check`               | <RioIcon alias="check" /> `mdiCheck`                |
-| `submenu`  | A menu item's arrow to its submenu (`RioSubMenu`'s `trailing-icon`)                                     | `arrow_right`         | <RioIcon alias="submenu" /> `mdiMenuRight`          |
-| `close`    | A full-screen dialog's close button (`RioDialog`'s `close-icon`)                                        | `close`               | <RioIcon alias="close" /> `mdiClose`                |
+| Alias           | Where                                                                                                   | Material Symbols      | Material Design Icons                               |
+| --------------- | ------------------------------------------------------------------------------------------------------- | --------------------- | --------------------------------------------------- |
+| `dropdown`      | A select's arrow, a menu chip's, the date picker's month and year buttons' (`dropdown-icon`)            | `arrow_drop_down`     | <RioIcon alias="dropdown" /> `mdiMenuDown`          |
+| `previous`      | The date picker's previous month (`previous-icon`)                                                      | `chevron_left`        | <RioIcon alias="previous" /> `mdiChevronLeft`       |
+| `next`          | The date picker's next month (`next-icon`)                                                              | `chevron_right`       | <RioIcon alias="next" /> `mdiChevronRight`          |
+| `edit`          | The date pickers' switch to the text input (`edit-icon`)                                                | `edit`                | <RioIcon alias="edit" /> `mdiPencil`                |
+| `calendar`      | The date picker field's button, and the switch back to the calendar (`calendar-icon`)                   | `calendar_today`      | <RioIcon alias="calendar" /> `mdiCalendar`          |
+| `keyboard`      | The time pickers' switch to the text input (`keyboard-icon`)                                            | `keyboard`            | <RioIcon alias="keyboard" /> `mdiKeyboardOutline`   |
+| `clock`         | The time picker's switch back to the dial (`clock-icon`)                                                | `schedule`            | <RioIcon alias="clock" /> `mdiClockOutline`         |
+| `swipe`         | The time pickers' switch back to the scroll fields (`swipe-icon`)                                       | `swipe_vertical`      | <RioIcon alias="swipe" /> `mdiGestureSwipeVertical` |
+| `remove`        | An input chip's remove button (`remove-icon`)                                                           | `close`               | <RioIcon alias="remove" /> `mdiClose`               |
+| `menu`          | A split button's menu button (`menu-icon`): an expand icon pointing down, not the menu (hamburger) icon | `keyboard_arrow_down` | <RioIcon alias="menu" /> `mdiChevronDown`           |
+| `check`         | A selected filter chip's checkmark (`selected-icon`)                                                    | `check`               | <RioIcon alias="check" /> `mdiCheck`                |
+| `submenu`       | A menu item's arrow to its submenu (`RioSubMenu`'s `trailing-icon`)                                     | `arrow_right`         | <RioIcon alias="submenu" /> `mdiMenuRight`          |
+| `close`         | A full-screen dialog's close button (`RioDialog`'s `close-icon`)                                        | `close`               | <RioIcon alias="close" /> `mdiClose`                |
+| `expand-rail`   | A navigation rail's menu button while the rail is collapsed (`expand-icon`)                             | `menu`                | <RioIcon alias="expand-rail" /> `mdiMenu`           |
+| `collapse-rail` | A navigation rail's menu button while the rail is expanded (`collapse-icon`)                            | `menu_open`           | <RioIcon alias="collapse-rail" /> `mdiMenuOpen`     |
 
 ### With Material Design Icons
 
@@ -60,7 +62,7 @@ Material Symbols, the icons of Material 3, is an icon font: each icon is a ligat
 
 ### Right to left
 
-Right to left, the icons for `previous`, `next`, and `submenu` are drawn mirrored, so register their left-to-right form. The spec mirrors icons that point along the line: "In RTL languages, directional UI icons, like back and forward, should be mirrored." The others stay as they are, as the spec keeps a clock: "Clock icons, circular refresh icons, and progress indicators with arrows pointing clockwise shouldn't be mirrored." ([Bidirectionality & RTL](https://m3.material.io/foundations/layout/bidirectionality-rtl)) The app's icons in slots are drawn as the app gives them.
+Right to left, the icons for `previous`, `next`, `submenu`, and `collapse-rail` are drawn mirrored, so register their left-to-right form. The spec mirrors icons that point along the line: "In RTL languages, directional UI icons, like back and forward, should be mirrored." The others stay as they are, as the spec keeps a clock: "Clock icons, circular refresh icons, and progress indicators with arrows pointing clockwise shouldn't be mirrored." ([Bidirectionality & RTL](https://m3.material.io/foundations/layout/bidirectionality-rtl)) The app's icons in slots are drawn as the app gives them.
 
 <Demo column><Mirrored /></Demo>
 

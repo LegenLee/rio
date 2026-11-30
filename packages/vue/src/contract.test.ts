@@ -19,6 +19,13 @@ import {
   listSkeleton,
   type ListItemProps,
   type ListProps,
+  createNavigationRail,
+  createNavigationRailItem,
+  createNavigationRailSection,
+  navigationRailItemSkeleton,
+  navigationRailSectionSkeleton,
+  type NavigationRailItemProps,
+  type NavigationRailProps,
   createDateRangePickerDialog,
   createRangeCalendar,
   dateRangePickerDialogSkeleton,
@@ -170,6 +177,9 @@ import IconButton from './icon-button/IconButton.vue';
 import List from './list/List.vue';
 import ListItem from './list/ListItem.vue';
 import Menu from './menu/Menu.vue';
+import NavigationRail from './navigation-rail/NavigationRail.vue';
+import NavigationRailItem from './navigation-rail/NavigationRailItem.vue';
+import NavigationRailSection from './navigation-rail/NavigationRailSection.vue';
 import ScrollField from './scroll-field/ScrollField.vue';
 import MenuDivider from './menu/MenuDivider.vue';
 import MenuGroup from './menu/MenuGroup.vue';
@@ -1492,6 +1502,127 @@ describe('RioListItem', () => {
           : listItemSkeleton;
     expectSkeleton(root, skeleton, api);
     expect(root.querySelector('.rio-list-item__label')!.textContent).toBe('Label');
+  });
+});
+
+describe('RioNavigationRail', () => {
+  const messages = () => messagesFor('en').navigationRail;
+  const api = (props: NavigationRailProps, fab: boolean, modalShown: boolean) =>
+    createNavigationRail({
+      props: () => props,
+      content: () => ({ fab }),
+      modalShown: () => modalShown,
+      messages,
+      onChange: noop,
+      onExpandedChange: noop,
+    });
+  const slots = (fab: boolean) => ({
+    default: () => [h(NavigationRailItem, { value: 'a', label: 'A' }, () => h('svg'))],
+    ...(fab ? { fab: () => h('button', null, 'Compose') } : {}),
+  });
+
+  test.each<[string, NavigationRailProps, boolean]>([
+    ['collapsed, with its destinations only', {}, false],
+    // Every prop away from its default, with every slot
+    [
+      'expanded, centered, with the menu button and a FAB, named, in a color',
+      {
+        active: 'a',
+        expanded: true,
+        hideWhenCollapsed: true,
+        align: 'center',
+        menu: true,
+        label: 'Main',
+        color: 'tertiary',
+      },
+      true,
+    ],
+    ['modal, collapsed: its modal empty', { modal: true, menu: true }, false],
+  ])('%s', async (_, { active, expanded, ...props }, fab) => {
+    const screen = await render(NavigationRail, {
+      props: { ...props, modelValue: active, expanded },
+      slots: slots(fab),
+    });
+    expectSkeleton(
+      rootOf(screen),
+      api({ active, expanded, ...props }, fab, false).skeleton(),
+      api({ active, expanded, ...props }, fab, false),
+    );
+  });
+
+  test('modal, expanded: the content in its modal', async () => {
+    const props: NavigationRailProps = { modal: true, menu: true };
+    const screen = await render(NavigationRail, { props, slots: slots(true) });
+    const root = rootOf(screen);
+    // It expands after the render: the test renderer moves what it renders into place, which
+    // would close the modal.
+    await screen.rerender({ ...props, expanded: true });
+    await expect
+      .poll(() => root.querySelector('.rio-navigation-rail__modal')?.matches(':modal'))
+      .toBe(true);
+    const rail = api({ ...props, expanded: true }, true, true);
+    expect(rail.inModal()).toBe(true);
+    expectSkeleton(root, rail.skeleton(), rail);
+  });
+});
+
+describe('RioNavigationRailItem', () => {
+  const messages = () => messagesFor('en').navigationRail;
+  test.each<[string, NavigationRailItemProps, boolean]>([
+    ['a button', { value: 'b', label: 'Sent' }, false],
+    ['a link, active, with its active icon', { value: 'a', label: 'Inbox', href: '/inbox' }, true],
+    ['with a badge, in a color', { value: 'b', label: 'Sent', badge: 3, color: 'error' }, true],
+  ])('%s', async (_, props, activeIcon) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(NavigationRail, { modelValue: 'a' }, () =>
+            h(
+              NavigationRailItem,
+              { ...props },
+              {
+                default: () => h('svg', { class: 'outlined' }),
+                ...(activeIcon ? { 'active-icon': () => h('svg', { class: 'filled' }) } : {}),
+              },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-navigation-rail__item')!;
+    const api = createNavigationRailItem({
+      props: () => ({ ...props, locale: 'en-US' }),
+      rail: () => ({ isActive: (value) => value === 'a', choose: noop }),
+      content: () => ({ activeIcon }),
+      messages,
+    });
+    const skeleton = navigationRailItemSkeleton(api.isLink() ? 'a' : 'button');
+    expectSkeleton(root, skeleton, api);
+    const icon = findPart(root, skeleton, 'icon', api)!;
+    expect(icon.querySelector(api.showsActiveIcon() ? '.filled' : '.outlined')).not.toBeNull();
+    expect(!!icon.querySelector('.rio-badge')).toBe(api.showsBadge());
+    expect(findPart(root, skeleton, 'label', api)!.textContent).toBe(props.label);
+  });
+});
+
+describe('RioNavigationRailSection', () => {
+  test.each<[string, string | undefined]>([
+    ['with its header', 'Labels'],
+    ['without one', undefined],
+  ])('%s', async (_, label) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(NavigationRail, { expanded: true }, () =>
+            h(NavigationRailSection, { label }, () =>
+              h(NavigationRailItem, { value: 'a', label: 'A' }, () => h('svg')),
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-navigation-rail__section')!;
+    const id = root.querySelector('.rio-navigation-rail__section-label')?.id ?? 'none';
+    const api = createNavigationRailSection({ props: () => ({ label }), ids: { label: id } });
+    expectSkeleton(root, navigationRailSectionSkeleton, api);
   });
 });
 

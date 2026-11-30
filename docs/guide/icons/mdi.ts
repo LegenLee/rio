@@ -10,7 +10,9 @@ import {
   mdiClose,
   mdiGestureSwipeVertical,
   mdiKeyboardOutline,
+  mdiMenu,
   mdiMenuDown,
+  mdiMenuOpen,
   mdiMenuRight,
   mdiPencil,
 } from '@mdi/js';
@@ -33,5 +35,7 @@ export const icons: RioIcons = {
     check: svg(mdiCheck),
     submenu: svg(mdiMenuRight),
     close: svg(mdiClose),
+    'expand-rail': svg(mdiMenu),
+    'collapse-rail': svg(mdiMenuOpen),
   },
 };

@@ -105,6 +105,16 @@ export interface DialogMessages {
   cancel: string;
 }
 
+/** The navigation rail's menu button, its modal's name, and what a small badge says. */
+export interface NavigationRailMessages {
+  /** The menu button, which expands and collapses the rail */
+  menu: string;
+  /** Names a modal rail's dialog, when the app gives the rail no `label` */
+  navigation: string;
+  /** Read after a destination's name when its badge is a small one, a dot */
+  newNotification: string;
+}
+
 /** The range slider's inputs, as assistive technology names them inside the app's group. */
 export interface SliderMessages {
   rangeStart: string;
@@ -115,6 +125,7 @@ export interface RioMessages {
   chip: ChipMessages;
   datePicker: DatePickerMessages;
   dialog: DialogMessages;
+  navigationRail: NavigationRailMessages;
   slider: SliderMessages;
   timePicker: TimePickerMessages;
 }

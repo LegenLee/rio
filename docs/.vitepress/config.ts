@@ -52,6 +52,7 @@ export default defineConfig({
           { text: 'Lists', link: '/components/list' },
           { text: 'Loading indicator', link: '/components/loading-indicator' },
           { text: 'Menu', link: '/components/menu' },
+          { text: 'Navigation rail', link: '/components/navigation-rail' },
           { text: 'Progress indicators', link: '/components/progress-indicator' },
           { text: 'Radio button', link: '/components/radio-button' },
           { text: 'Scroll fields', link: '/components/scroll-field' },
