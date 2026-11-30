@@ -70,7 +70,7 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [ ] Cards
 - [ ] Sheets
 - [x] Toolbars
-- [ ] Full-screen dialogs (date-pickers, time-pickers, etc)
+- [x] Full-screen dialogs (date-picker, default dialog)
 - [ ] Tabs
 - [ ] Snackbar
 - [x] Badge
