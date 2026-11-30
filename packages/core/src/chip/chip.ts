@@ -1,7 +1,8 @@
 // Chips (assist, filter, input, and suggestion) and the chip set: props, parts, and what a press
 // or a key asks for.
 
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { ChipMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
@@ -188,7 +189,7 @@ function createActionChip<E extends CancelableEvent>(
           'data-type': type,
           'data-elevated': p.elevated ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
         };
         if (isLink()) {
           const link = linkAttrs(p);
@@ -330,7 +331,7 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
           'aria-haspopup': p.menu ? 'menu' : undefined,
           'aria-expanded': p.menu ? String(p.open) : undefined,
           tabindex: p.disabled ? undefined : tabindexOf(options.tabStop?.()),
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
           'data-type': 'filter',
           'data-selected': String(p.selected),
           'data-elevated': p.elevated ? '' : undefined,
@@ -508,7 +509,7 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
         const p = props();
         return {
           class: 'rio-chip rio-focus-ring-target',
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
           'data-type': 'input',
           'data-icon': showsIcon() ? '' : undefined,
           'data-avatar': showsAvatar() ? '' : undefined,
@@ -672,7 +673,7 @@ export function createChipSet(options: ChipSetOptions): ChipSetApi {
         class: 'rio-chip-set',
         role: 'toolbar',
         'data-scroll': props().scroll ? '' : undefined,
-        style: accentStyle(props().color),
+        style: partStyle(accentVars(props().color)),
       }),
     },
     selection: () => props().selection,

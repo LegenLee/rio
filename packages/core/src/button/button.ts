@@ -1,4 +1,5 @@
-import { buttonAccentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { ButtonGroupValue } from '../button-group/button-group';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
@@ -140,7 +141,7 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
             'data-variant': p.variant,
             'data-size': p.size,
             'data-shape': p.shape,
-            style: buttonAccentStyle(p.color),
+            style: partStyle(accentVars(p.color, { button: true })),
           };
         }
         const toggle = isToggle(p);
@@ -153,7 +154,7 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
           'data-size': p.size,
           'data-shape': p.shape,
           'data-selected': toggle ? String(p.selected) : undefined,
-          style: buttonAccentStyle(p.color),
+          style: partStyle(accentVars(p.color, { button: true })),
         };
       },
       touch: () => ({ class: 'rio-button__touch rio-touch-target', 'aria-hidden': 'true' }),

@@ -1,4 +1,5 @@
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { hasModifier } from '../utils/keyboard';
@@ -123,7 +124,7 @@ export function createSwitch(options: SwitchOptions): SwitchApi {
           'data-selected': String(p.selected),
           'data-icon': showsIcon() ? '' : undefined,
           'data-disabled': blocked() ? '' : undefined,
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
         };
       },
       input() {

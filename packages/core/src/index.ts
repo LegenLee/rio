@@ -1,4 +1,4 @@
-// By name: `accentStyle` is the components' own, for their root parts.
+// By name: `accentVars` is the components' own, for their root parts.
 export type { AccentColor } from './accent/accent';
 export * from './app-bar/app-bar';
 export * from './app-bar/interaction';

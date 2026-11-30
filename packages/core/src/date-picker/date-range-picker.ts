@@ -8,7 +8,8 @@
 // - The calendar renders a window of months, which grows as the months scroll near either end of it
 //   (`extend`), and as the keys move the focus past it (`focusDate`).
 
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
@@ -473,7 +474,7 @@ export function createDateRangePickerDialog(
         class: 'rio-dialog rio-date-picker-dialog rio-date-range-picker',
         'aria-labelledby': options.ids.title,
         'data-mode': state().mode,
-        style: accentStyle(props().color),
+        style: partStyle(accentVars(props().color)),
       }),
       header: () => ({ class: 'rio-date-picker-dialog__header' }),
       title: () => ({ class: 'rio-date-picker-dialog__title', id: options.ids.title }),

@@ -1,4 +1,5 @@
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
@@ -42,7 +43,7 @@ export function createRadioGroup(options: RadioGroupOptions): RadioGroupApi {
         class: 'rio-radio-group',
         role: 'radiogroup',
         'aria-label': options.props().label,
-        style: accentStyle(options.props().color),
+        style: partStyle(accentVars(options.props().color)),
       }),
     },
   };
@@ -123,7 +124,7 @@ export function createRadio(options: RadioOptions): RadioApi {
         class: 'rio-radio',
         'data-selected': String(!!props().selected),
         'data-disabled': unavailable() ? '' : undefined,
-        style: accentStyle(props().color),
+        style: partStyle(accentVars(props().color)),
       }),
       input() {
         const p = props();

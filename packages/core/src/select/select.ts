@@ -1,4 +1,5 @@
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { MenuVariant } from '../menu/menu';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import type { TextFieldVariant } from '../text-field/text-field';
@@ -265,7 +266,7 @@ export function createSelect(options: SelectOptions): SelectApi {
           'data-open': p.open ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': p.disabled ? '' : undefined,
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
         };
       },
       frame: () => ({ class: 'rio-text-field__frame' }),

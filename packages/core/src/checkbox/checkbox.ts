@@ -1,4 +1,5 @@
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
@@ -93,7 +94,7 @@ export function createCheckbox(options: CheckboxOptions): CheckboxApi {
           'data-indeterminate': p.indeterminate ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': unavailable() ? '' : undefined,
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
         };
       },
       input() {

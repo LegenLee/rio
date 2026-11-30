@@ -1,10 +1,10 @@
 // Progress indicators, linear and circular: props, parts, and the waves the wavy shape draws.
 
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
-import { joinStyles } from '../utils/css';
 import { resolveProps } from '../utils/object';
 import { progressBarAttrs, progressFraction } from '../utils/progress';
+import { partStyle, type PartStyleVars } from '../utils/style';
 
 /** What the linear and the circular indicator share. */
 export interface ProgressCommonProps {
@@ -47,8 +47,14 @@ const CIRCULAR_AMPLITUDE = 1.6;
 
 const fractionOf = (p: { value?: number; max: number }) => progressFraction(p.value, p.max);
 
-/** The props the root of both indicators shares, for assistive technology and the stylesheet. */
-const rootAttrs = (p: ProgressCommonProps & { max: number; wavy: boolean; thickness: number }) => {
+type ResolvedProgressProps = ProgressCommonProps & {
+  max: number;
+  wavy: boolean;
+  thickness: number;
+};
+
+/** The attributes the root of both indicators shares, for assistive technology and the stylesheet. */
+const rootAttrs = (p: ResolvedProgressProps) => {
   const fraction = fractionOf(p);
   const determinate = fraction !== undefined;
   return {
@@ -59,12 +65,14 @@ const rootAttrs = (p: ProgressCommonProps & { max: number; wavy: boolean; thickn
     'data-full': fraction === 1 ? '' : undefined,
     // The wave lies flat near the ends of determinate progress, below 10% and from 95%.
     'data-flat': p.wavy && determinate && (fraction <= 0.1 || fraction >= 0.95) ? '' : undefined,
-    style: joinStyles(
-      `--rio-progress-value: ${fraction ?? 0}; --rio-progress-thickness: ${p.thickness}px`,
-      accentStyle(p.color),
-    ),
   };
 };
+
+/** The custom properties the root of both indicators shares: the progress and the thickness */
+const rootVars = (p: ResolvedProgressProps): PartStyleVars => ({
+  '--rio-progress-value': fractionOf(p) ?? 0,
+  '--rio-progress-thickness': `${p.thickness}px`,
+});
 
 export interface ProgressOptions<P> {
   /** Returns the current prop values. */
@@ -134,7 +142,14 @@ export function createLinearProgress(
 
   return {
     parts: {
-      root: () => ({ class: 'rio-linear-progress', ...rootAttrs(props()) }),
+      root: () => {
+        const p = props();
+        return {
+          class: 'rio-linear-progress',
+          ...rootAttrs(p),
+          style: partStyle({ ...rootVars(p), ...accentVars(p.color) }),
+        };
+      },
       trackLower: part('track-lower'),
       indicatorLower: part('indicator-lower'),
       trackMiddle: part('track-middle'),
@@ -212,15 +227,16 @@ export function createCircularProgress(
   return {
     parts: {
       root() {
-        const attrs = rootAttrs(props());
+        const p = props();
         return {
           class: 'rio-circular-progress',
-          ...attrs,
-          style: joinStyles(
-            attrs.style,
-            `--rio-circular-progress-size: ${size()}px; ` +
-              `--rio-circular-progress-radius: ${radius()}px`,
-          ),
+          ...rootAttrs(p),
+          style: partStyle({
+            ...rootVars(p),
+            '--rio-circular-progress-size': `${size()}px`,
+            '--rio-circular-progress-radius': `${radius()}px`,
+            ...accentVars(p.color),
+          }),
         };
       },
       svg: () => ({

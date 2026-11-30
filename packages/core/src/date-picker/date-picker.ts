@@ -1,4 +1,5 @@
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
@@ -687,7 +688,7 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
       root: () => ({
         class: 'rio-date-picker',
         'data-variant': variant(),
-        style: accentStyle(props().color),
+        style: partStyle(accentVars(props().color)),
       }),
       field: () => ({ class: 'rio-date-picker__field' }),
       calendarButton: () => ({
@@ -700,7 +701,7 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
         class: 'rio-date-picker__menu',
         role: 'dialog',
         'aria-label': options.messages().title,
-        style: accentStyle(props().color),
+        style: partStyle(accentVars(props().color)),
       }),
       modal: () => ({ class: 'rio-date-picker__modal' }),
       actions: () => ({ class: 'rio-date-picker__actions' }),
@@ -855,7 +856,7 @@ export function createDatePickerDialog(options: DatePickerDialogOptions): DatePi
         class: 'rio-dialog rio-date-picker-dialog',
         'aria-labelledby': options.ids.title,
         'data-mode': state().mode,
-        style: accentStyle(props().color),
+        style: partStyle(accentVars(props().color)),
       }),
       header: () => ({ class: 'rio-date-picker-dialog__header' }),
       calendar: () => ({ class: 'rio-date-picker__calendar' }),

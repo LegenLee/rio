@@ -1,13 +1,13 @@
 // The slider and the range slider: props, parts, and the values they take.
 
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
 import type { SliderMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
-import { joinStyles } from '../utils/css';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { numberFormat } from '../utils/intl';
 import { addSteps } from '../utils/number';
 import { resolveProps } from '../utils/object';
+import { partStyle } from '../utils/style';
 
 /** M3E slider sizes, by the track's thickness. `xsmall` is the default. */
 export const SLIDER_SIZES = ['xsmall', 'small', 'medium', 'large', 'xlarge'] as const;
@@ -221,9 +221,9 @@ const rootAttrs = (p: SliderCommonProps, range: SliderRange, blocked: boolean) =
   'data-disabled': blocked ? '' : undefined,
 });
 
-/** The stop count's declaration for the root's `style`, after the values' */
-const stopsStyle = (p: SliderCommonProps, range: SliderRange) =>
-  p.stops && stopCount(range) > 0 ? `; --rio-slider-stops: ${stopCount(range)}` : '';
+/** The stop count, for the root's `style`, while the slider shows stops */
+const stopsOf = (p: SliderCommonProps, range: SliderRange) =>
+  p.stops && stopCount(range) > 0 ? stopCount(range) : undefined;
 
 const inputAttrs = (
   p: SliderCommonProps,
@@ -267,10 +267,11 @@ export function createSlider(options: SliderOptions): SliderApi {
           'data-centered': p.centered ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
           'data-icon-inactive': showsIcon() && options.iconInactive?.() ? '' : undefined,
-          style: joinStyles(
-            `--rio-slider-value: ${fractionOf(value(), r)}${stopsStyle(p, r)}`,
-            accentStyle(p.color),
-          ),
+          style: partStyle({
+            '--rio-slider-value': fractionOf(value(), r),
+            '--rio-slider-stops': stopsOf(p, r),
+            ...accentVars(p.color),
+          }),
         };
       },
       trackLower: () => ({ class: 'rio-slider__track-lower' }),
@@ -422,11 +423,12 @@ export function createRangeSlider(options: RangeSliderOptions): RangeSliderApi {
           role: 'group',
           'data-range': '',
           ...rootAttrs(p, r, blocked()),
-          style: joinStyles(
-            `--rio-slider-start: ${fractionOf(start, r)}; ` +
-              `--rio-slider-end: ${fractionOf(end, r)}${stopsStyle(p, r)}`,
-            accentStyle(p.color),
-          ),
+          style: partStyle({
+            '--rio-slider-start': fractionOf(start, r),
+            '--rio-slider-end': fractionOf(end, r),
+            '--rio-slider-stops': stopsOf(p, r),
+            ...accentVars(p.color),
+          }),
         };
       },
       trackLower: () => ({ class: 'rio-slider__track-lower' }),

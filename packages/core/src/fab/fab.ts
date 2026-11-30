@@ -1,7 +1,8 @@
 // The floating action button (M3 Expressive): the screen's most important action, as an icon, or
 // extended with its label beside it. Props, parts, and the click.
 
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
@@ -125,7 +126,7 @@ export function createFab<E extends CancelableEvent = MouseEvent>(
           'data-variant': p.variant,
           'data-extended': showsLabel() ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
         };
       },
       // The icon only decorates; the label names the FAB.

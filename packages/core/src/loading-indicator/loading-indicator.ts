@@ -8,7 +8,7 @@
 // coroutines, the morphs' spring runs until it is within 0.01 rather than 0.1, and under reduced
 // motion the morphs don't overshoot.
 
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
 import { materialShape, type MaterialShapeName } from '../primitives/shapes/material-shapes';
 import { createMorph, type Morph } from '../primitives/shapes/morph';
@@ -23,8 +23,8 @@ import {
 import type { Cubic } from '../primitives/shapes/cubic';
 import { solveSpring, type SpringParams } from '../primitives/spring/spring';
 import { resolveProps } from '../utils/object';
-import { joinStyles } from '../utils/css';
 import { progressBarAttrs, progressFraction } from '../utils/progress';
+import { partStyle } from '../utils/style';
 
 export interface LoadingIndicatorProps {
   /**
@@ -350,7 +350,10 @@ export function createLoadingIndicator(options: LoadingIndicatorOptions): Loadin
           class: 'rio-loading-indicator',
           'data-indeterminate': indeterminate() ? '' : undefined,
           'data-contained': p.contained ? '' : undefined,
-          style: joinStyles(`--rio-loading-indicator-size: ${p.size}px`, accentStyle(p.color)),
+          style: partStyle({
+            '--rio-loading-indicator-size': `${p.size}px`,
+            ...accentVars(p.color),
+          }),
         };
       },
       svg: () => ({

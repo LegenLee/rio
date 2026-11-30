@@ -1,4 +1,5 @@
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 
@@ -231,7 +232,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           'data-multiline': p.multiline ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': p.disabled ? '' : undefined,
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
         };
       },
       frame: () => ({ class: 'rio-text-field__frame' }),
@@ -240,7 +241,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
         return {
           class: 'rio-text-field__container',
           // A text area's least height, which the stylesheet works out from its rows
-          style: p.multiline ? `--rio-text-field-rows: ${p.rows}` : undefined,
+          style: partStyle({ '--rio-text-field-rows': p.multiline ? p.rows : undefined }),
         };
       },
       outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),

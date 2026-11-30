@@ -14,7 +14,8 @@
 // - An item has one, two, or three lines: three with an overline and supporting text, or with
 //   supporting text that wraps (`attachListItem` reports it). Three lines align to the top.
 
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
@@ -134,7 +135,7 @@ export function createList(options: ListOptions): ListApi {
           'aria-multiselectable': p.selection === 'multiple' ? 'true' : undefined,
           'aria-label': p.label,
           'data-variant': p.variant,
-          style: accentStyle(p.color),
+          style: partStyle(accentVars(p.color)),
         };
       },
     },
@@ -347,7 +348,7 @@ export function createListItem(options: ListItemOptions): ListItemApi {
           'data-lines': String(lines()),
           'data-selected': selected() ? '' : undefined,
           'data-disabled': disabled ? '' : undefined,
-          style: accentStyle(props().color),
+          style: partStyle(accentVars(props().color)),
         };
       },
       action() {
