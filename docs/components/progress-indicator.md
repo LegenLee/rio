@@ -120,13 +120,16 @@ Active indicator, track, and stop indicator.
 <RioCircularProgress wavy aria-label="Loading episodes" />
 ```
 
-| Prop        | Type                                    | Default                                                        |
-| ----------- | --------------------------------------- | -------------------------------------------------------------- |
-| `value`     | `number`, from 0 to `max`               | none: indeterminate                                            |
-| `max`       | `number`                                | `1`                                                            |
-| `wavy`      | `boolean`                               | `false`                                                        |
-| `thickness` | `number`, in px                         | `4`                                                            |
-| `size`      | `number`, in px (`RioCircularProgress`) | 36px more than the thickness, 44px when wavy: 40 and 48 at 4px |
+| Prop        | Type                                       | Default                                                        |
+| ----------- | ------------------------------------------ | -------------------------------------------------------------- |
+| `value`     | `number`, from 0 to `max`                  | none: indeterminate                                            |
+| `max`       | `number`                                   | `1`                                                            |
+| `wavy`      | `boolean`                                  | `false`                                                        |
+| `thickness` | `number`, in px                            | `4`                                                            |
+| `size`      | `number`, in px (`RioCircularProgress`)    | 36px more than the thickness, 44px when wavy: 40 and 48 at 4px |
+| `color`     | `AccentColor`: a color of the theme, below | —                                                              |
+
+- **`color` takes a color of the theme in place of primary and secondary container: the active indicator and the track** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. `--rio-progress-color` and `--rio-progress-track-color`, below, come before it. In a dark scheme, tertiary and its container are both light, so the indicator and the track look alike in tertiary (section 7 of [foundations.md](../foundations.md)).
 
 - **Without a `value`, the indicator is indeterminate**, as a native `<progress>` is (Rio's choice). A value off the range shows at its end; a `max` that isn't above 0 is 1.
 - **Name it** with `aria-label` or `aria-labelledby`, which go to the root, a `role="progressbar"` with `aria-valuemin`, `aria-valuemax`, and, while determinate, `aria-valuenow`.

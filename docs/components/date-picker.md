@@ -139,9 +139,12 @@ Type a date, or press the field or its calendar button.
 | `firstDayOfWeek`          | `number`, 1 (Monday) to 7 (Sunday)                                  | the language's |
 | `messages`                | replaces any of the picker's text                                   | —              |
 | `clearable`               | `boolean`: a Clear button at the start of Cancel and OK             | `false`        |
+| `color`                   | `AccentColor`: a color of the theme, below                          | —              |
 | `initialMode`             | `'calendar' \| 'input'`: modal, what the dialog starts in           | `'calendar'`   |
 
-`RioDatePickerDialog` takes `v-model`, `v-model:open`, `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, `messages`, `initialMode`, and `clearable`.
+- **`color` takes a color of the theme in place of primary and secondary container: today's ring, the selected day, month, and year, a range between its ends, and the buttons inside, Cancel and OK among them** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. A docked calendar takes it too, though it opens in the top layer.
+
+`RioDatePickerDialog` takes `v-model`, `v-model:open`, `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, `messages`, `initialMode`, `clearable`, and `color`.
 
 - **Values are ISO dates**, `YYYY-MM-DD`, as `<input type="date">` takes them, with no time and no time zone (Rio's choice). `Temporal.PlainDate.from(date)` reads one.
 - **Slots are icons, which the app brings**: Rio ships no icons. `calendar-icon` is the field's button, and the dialog's switch back to the calendar; `edit-icon`, the dialog's switch to the text input; `previous-icon` and `next-icon`, the arrows; and `dropdown-icon`, the month and year buttons' arrow, which turns over while its list shows. A slot left empty takes the icon the app registered for it with `createRio`, by its alias (`calendar`, `edit`, `previous`, `next`, `dropdown`; see [Icons](../guide/icons.md)); without that, its button shows no icon, and its name for assistive technology stays.
@@ -187,6 +190,7 @@ Type a date, or press the field or its calendar button.
 | `open`        | `boolean`, with `v-model:open`                                 | `false`      |
 | `initialMode` | `'calendar' \| 'input'`: what each opening starts in           | `'calendar'` |
 | `clearable`   | `boolean`: a Clear button at the start of Cancel and OK        | `false`      |
+| `color`       | `AccentColor`: a color of the theme, below                     | —            |
 
 It takes `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, and `messages` as the date picker's dialog does. `edit-icon` and `calendar-icon` are the mode button's icons, as in `RioDatePickerDialog`.
 

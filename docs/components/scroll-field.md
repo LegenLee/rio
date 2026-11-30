@@ -127,7 +127,10 @@ States: enabled, hovered, focused, and disabled, each inactive (scrolling) and a
 | `invalid`                  | `boolean`, with `v-model:invalid`             | `false`                                                       |
 | `locale`                   | `string`                                      | the app's language                                            |
 | `name`                     | `string`, submits the value with a form       | none                                                          |
+| `color`                    | `AccentColor`: a color of the theme, below    | —                                                             |
 | `disabled`, `softDisabled` | `boolean`                                     | `false`                                                       |
+
+- **`color` takes a color of the theme in place of primary: the outline, the text, and the caret while typing** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors.
 
 - **Numbers or the app's values**: a range of numbers (`min`, `max`, `step`, as a native range input reads them), or `options`. Numbers are written in the language's digits with at least two, as Compose's default item writes them (Rio's choice).
 - **Finite unless `loop`** (Rio's choice): the spec allows both and sets no default. A finite field tells assistive technology its range. Compose's scroll field only loops.

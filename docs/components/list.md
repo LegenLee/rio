@@ -127,13 +127,17 @@ import Selection from './demos/list/Selection.vue';
 | `control`         | `'checkbox' \| 'radio' \| 'switch' \| 'none'`              | by `selection` |
 | `controlPosition` | `'leading' \| 'trailing'`                                  | `'trailing'`   |
 | `label`           | `string`: names the list; a list box's says what is chosen | —              |
+| `color`           | `AccentColor`: a color of the theme, below                 | —              |
 
 | `RioListItem` prop | Type                                                | Default |
 | ------------------ | --------------------------------------------------- | ------- |
 | `value`            | `string \| number`: the item's value in a selection | —       |
 | `href`             | `string`: makes the item a link                     | —       |
 | `disabled`         | `boolean`                                           | `false` |
+| `color`            | `AccentColor`: a color of the theme, below          | —       |
 | `@click`           | listening makes the item a button                   | —       |
+
+- **`color` takes a color of the theme in place of secondary container and primary: a selected item's container and text, and the radio button, checkbox, or switch in it** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioList` it reaches every item inside, and an item's own `color` comes before it. In a selected item with a color, the control draws in the on-container color, as the spec's tokens draw a selected item's icons in on-secondary-container: the color itself on its container is a pairing the color roles advise against ("apply colors only in the intended pairs"). Without a color, the control keeps the spec's primary.
 
 Slots on `RioListItem`: the default slot is the label; `overline` and `supporting` sit above and under it; `leading` and `trailing` sit at the item's sides, and get `{ selected, disabled }`.
 

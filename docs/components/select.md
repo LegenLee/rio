@@ -110,12 +110,15 @@ The menu's keyboard table, for web:
 | `multiple`             | `boolean`                                                           | `false`      |
 | `supportingText`       | `string`                                                            | —            |
 | `error`                | `boolean`                                                           | `false`      |
+| `color`                | `AccentColor`: a color of the theme, below                          | —            |
 | `errorText`            | `string`: replaces the supporting text while `error` is set         | —            |
 | `required`, `disabled` | `boolean`                                                           | `false`      |
 | `name`                 | `string`: submits the selection with a form                         | —            |
 | `autocomplete`         | `string`: lets the browser fill the selection in, such as `country` | —            |
 | `menuVariant`          | `'standard' \| 'vibrant'`: the list's color style, as a menu's      | `'standard'` |
 | `instant`              | `boolean`: opens and closes without the motion, as a menu's         | `false`      |
+
+- **`color` takes a color of the theme in place of primary in the field: the label, the active indicator, and the arrow while focused or open** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The list keeps a menu's colors, and the error state keeps error's.
 
 `RioSelectOption`:
 

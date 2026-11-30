@@ -127,9 +127,12 @@ Type fewer than six characters.
 | `prefix`, `suffix`                 | `string`                                                    | —          |
 | `supportingText`                   | `string`                                                    | —          |
 | `error`                            | `boolean`                                                   | `false`    |
+| `color`                            | `AccentColor`: a color of the theme, below                  | —          |
 | `errorText`                        | `string`: replaces the supporting text while `error` is set | —          |
 | `maxlength`                        | `number`: limits the input and shows a counter              | —          |
 | `required`, `disabled`, `readonly` | `boolean`                                                   | `false`    |
+
+- **`color` takes a color of the theme in place of primary: the caret, and the label and the active indicator while focused** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The error state keeps error's colors.
 
 - Slots: `leading-icon` and `trailing-icon`. A trailing icon may be an icon button, such as a clear button; its icon then lines up where a plain icon would.
 - **One component with a `variant`**, as with the button.

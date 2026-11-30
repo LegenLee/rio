@@ -81,14 +81,18 @@ A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
 | -------------------- | --------------------------------------------------- | ------------ |
 | `modelValue`         | the selected radio button's `value`, with `v-model` | —            |
 | `label`              | `string`: names the group, typically its title      | —            |
+| `color`              | `AccentColor`: a color of the theme, below          | —            |
 | `name`               | `string`: the name a form submits the value under   | a unique one |
 
 | `RioRadio` prop | Type                                        | Default |
 | --------------- | ------------------------------------------- | ------- |
 | `value`         | `string \| number`, required in a group     | —       |
 | `selected`      | `boolean`: outside a group, shows it        | `false` |
+| `color`         | `AccentColor`: a color of the theme, below  | —       |
 | `disabled`      | `boolean`: native, not focusable            | `false` |
 | `softDisabled`  | `boolean`: `aria-disabled`, still focusable | `false` |
+
+- **`color` takes a color of the theme in place of primary, in the ring and the dot** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioRadioGroup` it reaches every radio button inside, and a radio button's own `color` comes before it.
 
 - **`RioRadioGroup` holds the selection**, as a button group does: it is a `role="radiogroup"` named by `label` (or the app's `aria-labelledby`), and gives the radio buttons inside a shared `name`. A `RioRadio` in a group without a `value` throws an error. Outside a group, a radio button only shows `selected`, and nothing changes it: it is for drawing a list item's state ([list.md](list.md)).
 - **Native `<input type="radio">`s** sit invisible over each 48px target, with the ring drawn under them. The browser moves the tab stop and the arrow keys within the group, wraps around, skips disabled ones, and submits the selected value with a form.

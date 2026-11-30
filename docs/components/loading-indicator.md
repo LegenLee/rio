@@ -105,6 +105,9 @@ Active indicator, and container (optional).
 | `contained` | `boolean`                                                       | `false`                                                     |
 | `size`      | `number`, in px                                                 | `48`                                                        |
 | `shapes`    | at least two names from `MATERIAL_SHAPES`, or `RoundedPolygon`s | the spec's seven, or for a value, a circle and a soft burst |
+| `color`     | `AccentColor`: a color of the theme, below                      | —                                                           |
+
+- **`color` takes a color of the theme in place of primary, or contained, primary container and on-primary container** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. `--rio-loading-indicator-color` and `--rio-loading-indicator-container-color`, below, come before it.
 
 - **Without a `value`, the indicator loops**, as the spec means it to. With one, it morphs as far as the value goes, as Compose's determinate loading indicator does for pull-to-refresh (Rio's choice to offer it). A value off the range shows at its end; a `max` that isn't above 0 is 1.
 - **Name it** with `aria-label` or `aria-labelledby`, which go to the root, a `role="progressbar"` with `aria-valuemin`, `aria-valuemax`, and, with a value, `aria-valuenow`.

@@ -102,11 +102,14 @@ The soft-disabled switch stays focusable. Press Tab to reach it.
 </label>
 ```
 
-| Prop           | Type                               | Default |
-| -------------- | ---------------------------------- | ------- |
-| `selected`     | `boolean`, with `v-model:selected` | `false` |
-| `disabled`     | `boolean`                          | `false` |
-| `softDisabled` | `boolean`                          | `false` |
+| Prop           | Type                                       | Default |
+| -------------- | ------------------------------------------ | ------- |
+| `selected`     | `boolean`, with `v-model:selected`         | `false` |
+| `color`        | `AccentColor`: a color of the theme, below | —       |
+| `disabled`     | `boolean`                                  | `false` |
+| `softDisabled` | `boolean`                                  | `false` |
+
+- **`color` takes a color of the theme in place of primary, primary container, and on-primary while on** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. Off, it keeps its neutral colors.
 
 - Event: `update:selected`.
 - Slots: `selected-icon` and `unselected-icon`. **Rio ships no icons**; apps bring their own. Each slot shows only in its state, and the handle grows to the icon size while one is showing. Fill only `selected-icon` for the spec's "icon on selected switch" configuration. The icons are hidden from assistive technology.

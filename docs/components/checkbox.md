@@ -104,8 +104,11 @@ The parent is indeterminate while only some children are checked. Checking it ch
 | `selected`      | `boolean`, with `v-model:selected`                           | `false` |
 | `indeterminate` | `boolean`: neither checked nor unchecked, as a parent may be | `false` |
 | `error`         | `boolean`: the error colors, and `aria-invalid`              | `false` |
+| `color`         | `AccentColor`: a color of the theme, below                   | —       |
 | `disabled`      | `boolean`: native, not focusable                             | `false` |
 | `softDisabled`  | `boolean`: `aria-disabled`, still focusable                  | `false` |
+
+- **`color` takes a color of the theme in place of primary, in the box and the checkmark** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The error state keeps error's colors, whatever `color` says.
 
 - Event: `update:selected`.
 - **A native `<input type="checkbox">`** sits invisible over the whole 48px target, with the box drawn under it. The input takes the focus, the presses, and the label's clicks, and submits its value with a form. Material Web does the same.

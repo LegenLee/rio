@@ -202,7 +202,7 @@ Toggle buttons replace those colors:
 | elevated | surface-container-low | color              | —       | surface-container-low / color                      | color / on-color |
 | text     | —                     | color              | —       | —                                                  | —                |
 
-- **An outlined button's label and outline take the color too** (Rio's choice), where the spec has neutral on-surface-variant and outline-variant, so an outlined button in error reads as one. Its selected toggle takes the color in place of the inverse surface.
+- **An outlined button's label and outline take the color too** (Rio's choice), where the spec has neutral on-surface-variant and outline-variant, so an outlined button in error reads as one. Its selected toggle takes the color in place of the inverse surface. These neutral places take only the button's own `color`, or its group's: inside another component with a color, as a date picker or a list, an outlined button keeps the spec's colors, while a text button there takes that color, where the spec has primary.
 - **Neutral roles stay the spec's**: an elevated button's surface container, and an unselected filled toggle. Disabled buttons look the same in any color.
 - **A name the theme doesn't have**, as `'success'` without that static color, leaves the spec's colors. Another role of the theme, as `'surface'`, has only some of the four roles and mixes with the spec's colors, so give only the names above.
 - **Inside a toolbar**, a button's own `color` comes before the colors the toolbar gives its buttons ([toolbar.md](toolbar.md)).
