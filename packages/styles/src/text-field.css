@@ -114,13 +114,13 @@
   --_trailing-space: 12px;
 }
 
-/* Hovered */
+/* Hovered. No more specific than the focused rules below, which come after it and win. */
 @media (hover: hover) {
   .rio-text-field:not([data-disabled]):hover {
     --_line: var(--rio-color-on-surface);
   }
 
-  .rio-text-field[data-variant='outlined']:not([data-disabled]):hover {
+  .rio-text-field:where([data-variant='outlined']):not([data-disabled]):hover {
     --_label: var(--rio-color-on-surface);
   }
 

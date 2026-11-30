@@ -28,6 +28,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ### Fixed
 
+- An outlined `RioTextField` focused under the pointer showed its label in the hover color, on-surface, rather than the focused color: the hover rule was more specific than the focused one. The focused color wins now, as it already did for the line. The select and the date picker's field, built on the text field, follow.
 - Near an end of `RioSlider` and `RioRangeSlider`, the track beside the handle, once shorter than its corners, flattened its round end: CSS shrank all its corners at once. Its corners now keep their size. It shows most on the taller L and XL tracks.
 - In WebKit browsers, such as Safari and GNOME Web, a closing dialog moved off its place, to somewhere that depended on the page's scroll, and faded out there: the date, date range, and time picker dialogs too. Menus and tooltips faded out below the top layer, where the page could cover them. Where they can't stay in the top layer as they fade, they now close at once.
 - Text fields, and the select and the date and time fields built on them, drew their outline and label over an app's sticky app bar as they scrolled under it, and checkboxes, radio buttons, and switches put their native input over it, where a press on the bar went to the control: the parts' `z-index` reached the page. Each now keeps its parts' stacking to itself.

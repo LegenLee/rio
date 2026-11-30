@@ -174,6 +174,29 @@ describe('RioTextField', () => {
     expect(getComputedStyle(prefix).opacity).toBe('1');
   });
 
+  test.each(['filled', 'outlined'] as const)(
+    '%s: focused under the pointer, the label and the line keep the focused color',
+    async (variant) => {
+      const { root, input, label, part, settled } = await setup({ label: 'Name', variant });
+      const primary = (() => {
+        const probe = root.appendChild(document.createElement('span'));
+        probe.style.color = 'var(--rio-color-primary)';
+        const color = getComputedStyle(probe).color;
+        probe.remove();
+        return color;
+      })();
+      await userEvent.hover(root);
+      input.focus();
+      await settled();
+      expect(getComputedStyle(label!).color).toBe(primary);
+      const line =
+        variant === 'outlined'
+          ? getComputedStyle(part('outline-start')!).borderTopColor
+          : getComputedStyle(part('container')!).boxShadow;
+      expect(line).toContain(primary);
+    },
+  );
+
   test('the placeholder shows only once the label is out of its way', async () => {
     const { input } = await setup({ label: 'Search', attrs: { placeholder: 'Songs' } });
     const color = () => getComputedStyle(input, '::placeholder').color;
