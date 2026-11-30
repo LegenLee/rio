@@ -1,4 +1,6 @@
-import { describe, expect, test } from 'vitest';
+// The large badge's typeface, so its width doesn't depend on the fonts the system has
+import '@fontsource/roboto/500.css';
+import { beforeAll, describe, expect, test } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, type VNode } from 'vue';
 import ButtonGroup from '../button-group/ButtonGroup.vue';
@@ -22,6 +24,10 @@ const show = async (content: () => VNode, dir = 'ltr') => {
 };
 
 const box = (el: Element) => el.getBoundingClientRect();
+
+beforeAll(async () => {
+  await document.fonts.load('500 11px Roboto');
+});
 
 describe('RioBadge', () => {
   describe('placement', () => {
