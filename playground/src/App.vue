@@ -24,6 +24,8 @@ import {
   mdiContentCut,
   mdiContentPaste,
   mdiDotsVertical,
+  mdiEmail,
+  mdiEmailOutline,
   mdiFormatAlignCenter,
   mdiFormatAlignLeft,
   mdiFormatAlignRight,
@@ -32,15 +34,20 @@ import {
   mdiFormatUnderline,
   mdiHeart,
   mdiHeartOutline,
+  mdiLabelOutline,
   mdiMagnify,
   mdiMenu,
   mdiOpenInNew,
   mdiPencilOutline,
   mdiPause,
   mdiRestore,
+  mdiSend,
+  mdiSendOutline,
   mdiShareVariant,
   mdiSkipNext,
   mdiSkipPrevious,
+  mdiStar,
+  mdiStarOutline,
   mdiVolumeHigh,
   mdiVolumeOff,
 } from '@mdi/js';
@@ -85,6 +92,9 @@ import {
   RioMenuDivider,
   RioMenuGroup,
   RioMenuItem,
+  RioNavigationRail,
+  RioNavigationRailItem,
+  RioNavigationRailSection,
   RioRadio,
   RioRadioGroup,
   RioRangeSlider,
@@ -112,6 +122,14 @@ const direction = ref<'ltr' | 'rtl'>('ltr');
 const switches = reactive({ plain: false, selectedIcon: true, bothIcons: false });
 const progress = ref(0.4);
 const fabExtended = ref(true);
+const rail = reactive({
+  active: 'inbox' as string | number | undefined,
+  expanded: false,
+  modal: false,
+  hideWhenCollapsed: false,
+  align: 'top' as 'top' | 'center',
+  color: 'default' as AccentColor | 'default',
+});
 const chips = reactive({
   filters: ['wifi'] as (string | number)[],
   people: ['Ada', 'Grace', 'Alan'],
@@ -882,6 +900,86 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioButton variant="tonal" @click="fabExtended = !fabExtended">
           {{ fabExtended ? 'Shrink' : 'Extend' }}
         </RioButton>
+      </div>
+    </section>
+
+    <section class="navigation-rails">
+      <div class="controls">
+        <label class="switch-row">
+          <RioSwitch v-model:selected="rail.expanded" />
+          Expanded
+        </label>
+        <label class="switch-row">
+          <RioSwitch v-model:selected="rail.modal" />
+          Modal
+        </label>
+        <label class="switch-row">
+          <RioSwitch v-model:selected="rail.hideWhenCollapsed" />
+          Hide when collapsed
+        </label>
+        <RioSelect v-model="rail.align" label="Align">
+          <RioSelectOption value="top">Top</RioSelectOption>
+          <RioSelectOption value="center">Center</RioSelectOption>
+        </RioSelect>
+        <RioSelect v-model="rail.color" label="Color">
+          <RioSelectOption value="default">Default</RioSelectOption>
+          <RioSelectOption value="primary">Primary</RioSelectOption>
+          <RioSelectOption value="tertiary">Tertiary</RioSelectOption>
+          <RioSelectOption value="error">Error</RioSelectOption>
+        </RioSelect>
+      </div>
+      <div class="rail-frame">
+        <RioNavigationRail
+          v-model="rail.active"
+          v-model:expanded="rail.expanded"
+          :modal="rail.modal"
+          :hide-when-collapsed="rail.hideWhenCollapsed"
+          :align="rail.align"
+          :color="rail.color === 'default' ? undefined : rail.color"
+          label="Mail"
+          menu
+        >
+          <template #fab="{ expanded }">
+            <RioFab label="Compose" :extended="expanded">
+              <RioIcon :icon="{ type: 'svg', path: mdiPencilOutline }" />
+            </RioFab>
+          </template>
+          <RioNavigationRailItem value="inbox" label="Inbox" :badge="3">
+            <RioIcon :icon="{ type: 'svg', path: mdiEmailOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiEmail }" /></template>
+          </RioNavigationRailItem>
+          <RioNavigationRailItem value="sent" label="Sent" badge>
+            <RioIcon :icon="{ type: 'svg', path: mdiSendOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiSend }" /></template>
+          </RioNavigationRailItem>
+          <RioNavigationRailItem value="starred" label="Starred">
+            <RioIcon :icon="{ type: 'svg', path: mdiStarOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiStar }" /></template>
+          </RioNavigationRailItem>
+          <RioNavigationRailItem value="bookmarks" label="Saved" href="#saved">
+            <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiBookmark }" /></template>
+          </RioNavigationRailItem>
+          <RioNavigationRailSection label="Labels">
+            <RioNavigationRailItem value="work" label="Work">
+              <RioIcon :icon="{ type: 'svg', path: mdiLabelOutline }" />
+            </RioNavigationRailItem>
+            <RioNavigationRailItem value="travel" label="Travel">
+              <RioIcon :icon="{ type: 'svg', path: mdiLabelOutline }" />
+            </RioNavigationRailItem>
+          </RioNavigationRailSection>
+        </RioNavigationRail>
+        <div class="rail-content">
+          <RioIconButton
+            v-if="rail.hideWhenCollapsed && !rail.expanded"
+            label="Open navigation"
+            variant="standard"
+            @click="rail.expanded = true"
+          >
+            <RioIcon :icon="{ type: 'svg', path: mdiMenu }" />
+          </RioIconButton>
+          <p>Destination: {{ rail.active }}</p>
+        </div>
       </div>
     </section>
 
@@ -1725,6 +1823,18 @@ main {
   display: grid;
   gap: 8px;
   max-inline-size: 480px;
+}
+
+.rail-frame {
+  display: flex;
+  block-size: 560px;
+  outline: 1px solid var(--rio-color-outline-variant);
+}
+
+.rail-content {
+  flex: auto;
+  padding: 16px 24px;
+  color: var(--rio-color-on-surface);
 }
 
 .row-label {
