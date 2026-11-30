@@ -8,6 +8,7 @@ import {
   type SelectSelected,
   type SelectValue,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
@@ -43,6 +44,7 @@ const {
   supportingText,
   error,
   errorText,
+  color,
   required,
   disabled,
   name,
@@ -99,6 +101,7 @@ const select = createSelect({
       supportingText,
       error,
       errorText,
+      color,
       required,
       disabled,
       name,

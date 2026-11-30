@@ -25,6 +25,8 @@
   --rio-on-accent: initial;
   --rio-accent-container: initial;
   --rio-on-accent-container: initial;
+  --rio-button-accent: initial;
+  --rio-button-on-accent: initial;
 
   display: flex;
   align-items: center;

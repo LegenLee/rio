@@ -14,6 +14,9 @@
  * `attachSlider` moves the handles. An input carries `data-pressed` while pressed, which the root
  * reads with `:has()`, as it reads the input's focus. The range slider's inputs and handles carry
  * `data-thumb`, `start` or `end`.
+ *
+ * Colors: primary and secondary container, and their on-colors, go through the accent variables
+ * (`base/accent.css`), which a `color` prop sets, with the spec's roles as the fallbacks.
  */
 
 /* The handles' widths narrow while pressed or focused; registered, so the gaps follow them. */
@@ -60,13 +63,13 @@
   --rio-slider-handle-width: 4px;
   --rio-slider-end-handle-width: 4px;
 
-  --_active: var(--rio-color-primary);
-  --_inactive: var(--rio-color-secondary-container);
-  --_handle-color: var(--rio-color-primary);
-  --_stop-active: var(--rio-color-on-primary);
-  --_stop-inactive: var(--rio-color-on-secondary-container);
-  --_icon-active: var(--rio-color-on-primary);
-  --_icon-inactive: var(--rio-color-on-secondary-container);
+  --_active: var(--rio-accent, var(--rio-color-primary));
+  --_inactive: var(--rio-accent-container, var(--rio-color-secondary-container));
+  --_handle-color: var(--rio-accent, var(--rio-color-primary));
+  --_stop-active: var(--rio-on-accent, var(--rio-color-on-primary));
+  --_stop-inactive: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+  --_icon-active: var(--rio-on-accent, var(--rio-color-on-primary));
+  --_icon-inactive: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
 
   /* Where a fraction sits along the slider */
   --_length: 100cqi;

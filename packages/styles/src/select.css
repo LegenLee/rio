@@ -8,6 +8,8 @@
  * Material Web's component tokens (`_md-comp-filled-select.scss`, `_md-comp-outlined-select.scss`,
  * Material 3 v34.0.21): on-surface-variant, primary while focused, and the text field's error and
  * disabled colors.
+ *
+ * The focused arrow's primary goes through the accent variables, as the text field's do.
  */
 
 .rio-text-field.rio-select .rio-text-field__container {
@@ -15,7 +17,7 @@
 }
 
 .rio-text-field.rio-select:is([data-focused], :has(.rio-select__field:focus)) {
-  --_trailing: var(--rio-color-primary);
+  --_trailing: var(--rio-accent, var(--rio-color-primary));
 }
 
 /* The field: the selection on one line, over the unseen texts that set its width */

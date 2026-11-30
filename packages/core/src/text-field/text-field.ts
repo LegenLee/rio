@@ -1,3 +1,4 @@
+import { accentStyle, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 
@@ -26,6 +27,11 @@ export interface TextFieldProps {
   error?: boolean;
   /** Takes the supporting text's place while `error` is set, and is announced. */
   errorText?: string;
+  /**
+   * The theme color it takes in place of primary while focused: `'secondary'`, `'tertiary'`, or a
+   * static color of the theme. Without it, primary. `error` comes before it.
+   */
+  color?: AccentColor;
   /** The most characters the input takes. It also shows a counter below the field. */
   maxlength?: number;
   /** The input asks for a value; the label ends with an asterisk. */
@@ -225,6 +231,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           'data-multiline': p.multiline ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': p.disabled ? '' : undefined,
+          style: accentStyle(p.color),
         };
       },
       frame: () => ({ class: 'rio-text-field__frame' }),

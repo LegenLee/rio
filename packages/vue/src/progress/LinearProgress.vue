@@ -5,17 +5,18 @@ import {
   type LinearProgressProps,
   type ProgressDomHandle,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/progress.css';
 import { onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
 
 // The app names the progress bar with `aria-label` or `aria-labelledby`, which go to the root.
-const { value, max, wavy, thickness } = defineProps<LinearProgressProps>();
+const { value, max, wavy, thickness, color } = defineProps<LinearProgressProps>();
 
 const progress = createLinearProgress({
   // `satisfies` fails the build if a prop added to LinearProgressProps is missing here.
   props: () =>
-    ({ value, max, wavy, thickness }) satisfies Record<keyof LinearProgressProps, unknown>,
+    ({ value, max, wavy, thickness, color }) satisfies Record<keyof LinearProgressProps, unknown>,
 });
 
 const root = useTemplateRef<HTMLElement>('root');

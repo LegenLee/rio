@@ -1,4 +1,4 @@
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { buttonAccentStyle, type AccentColor } from '../accent/accent';
 import type { ButtonShape, ButtonSize } from '../button/button';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
@@ -107,7 +107,7 @@ export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
           'data-size': p.size,
           'data-shape': p.shape,
           // The buttons inherit it, unless they set their own.
-          style: accentStyle(p.color),
+          style: buttonAccentStyle(p.color),
         };
       },
     },

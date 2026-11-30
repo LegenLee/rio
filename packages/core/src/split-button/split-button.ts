@@ -1,4 +1,4 @@
-import { accentStyle, type AccentColor } from '../accent/accent';
+import { buttonAccentStyle, type AccentColor } from '../accent/accent';
 import { createButton, type ButtonSize } from '../button/button';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
@@ -156,7 +156,7 @@ export function createSplitButton<E extends CancelableEvent = MouseEvent>(
   return {
     parts: {
       // On the root, which both buttons inherit it from.
-      root: () => ({ class: 'rio-split-button', style: accentStyle(props().color) }),
+      root: () => ({ class: 'rio-split-button', style: buttonAccentStyle(props().color) }),
       leading() {
         const root = leading.parts.root();
         return {

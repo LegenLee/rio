@@ -11,6 +11,9 @@
  * and `data-disabled`. Over it, a transparent native checkbox takes the presses, the focus, and
  * the form: it carries `data-pressed` (from the ripple) and `data-dragging` (from the drag), which
  * the root reads with `:has()`. State rules sit inside `:where()` so the disabled rules always win.
+ *
+ * Colors: the selected switch's primary roles go through the accent variables (`base/accent.css`),
+ * which a `color` prop sets, with primary's roles as the fallbacks. Off, it keeps its neutral ones.
  */
 
 @property --rio-switch-handle-x-target {
@@ -88,12 +91,12 @@
 .rio-switch:where([data-selected='true']) {
   --rio-switch-handle-x-target: var(--rio-switch-handle-x-on);
   --rio-switch-handle-size-target: 24px;
-  --_track: var(--rio-color-primary);
-  --_outline: var(--rio-color-primary);
-  --_handle: var(--rio-color-on-primary);
-  --_handle-active: var(--rio-color-primary-container);
-  --_icon: var(--rio-color-primary);
-  --_state-layer: var(--rio-color-primary);
+  --_track: var(--rio-accent, var(--rio-color-primary));
+  --_outline: var(--rio-accent, var(--rio-color-primary));
+  --_handle: var(--rio-on-accent, var(--rio-color-on-primary));
+  --_handle-active: var(--rio-accent-container, var(--rio-color-primary-container));
+  --_icon: var(--rio-accent, var(--rio-color-primary));
+  --_state-layer: var(--rio-accent, var(--rio-color-primary));
 }
 
 .rio-switch:where([data-icon]) {

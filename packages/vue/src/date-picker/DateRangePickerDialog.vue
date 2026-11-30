@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  type AccentColor,
   attachDialog,
   createDateRangePickerDialog,
   initialDateRangePickerState,
@@ -8,6 +9,7 @@ import {
   type DateRangePickerState,
   type DialogDomHandle,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
@@ -48,6 +50,11 @@ const props = defineProps<{
   initialMode?: 'calendar' | 'input';
   /** A Clear button at the start of Cancel and OK */
   clearable?: boolean;
+  /**
+   * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. Its buttons take it too.
+   */
+  color?: AccentColor;
 }>();
 /** The range's start, `YYYY-MM-DD`, with `v-model:start`. It changes on OK. */
 const start = defineModel<string | undefined>('start');
@@ -88,6 +95,7 @@ const dialog = createDateRangePickerDialog({
       max: props.max,
       locale: locale.value,
       clearable: props.clearable,
+      color: props.color,
       initialMode: props.initialMode,
       rendered: rendered.value,
     }) satisfies Record<keyof DateRangePickerDialogProps, unknown>,

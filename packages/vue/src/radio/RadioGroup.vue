@@ -7,6 +7,7 @@ import {
   type RadioGroupProps,
   type RadioValue,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/radio.css';
 import { nextTick, onBeforeUnmount, onMounted, provide, useId, useTemplateRef, watch } from 'vue';
 import { radioGroupKey } from './context';
@@ -16,7 +17,7 @@ interface Props extends RadioGroupProps {
   name?: string;
 }
 
-const { label, name } = defineProps<Props>();
+const { label, color, name } = defineProps<Props>();
 /** The selected radio button's value, with `v-model`. */
 const model = defineModel<RadioValue | undefined>();
 defineSlots<{
@@ -26,7 +27,7 @@ defineSlots<{
 
 const group = createRadioGroup({
   // `satisfies` fails the build if a prop added to RadioGroupProps is missing here.
-  props: () => ({ label }) satisfies Record<keyof RadioGroupProps, unknown>,
+  props: () => ({ label, color }) satisfies Record<keyof RadioGroupProps, unknown>,
 });
 
 const id = useId();

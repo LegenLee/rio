@@ -1,6 +1,8 @@
 // Progress indicators, linear and circular: props, parts, and the waves the wavy shape draws.
 
+import { accentStyle, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
+import { joinStyles } from '../utils/css';
 import { resolveProps } from '../utils/object';
 import { progressBarAttrs, progressFraction } from '../utils/progress';
 
@@ -17,6 +19,11 @@ export interface ProgressCommonProps {
   wavy?: boolean;
   /** The thickness of the active indicator and the track, in px. Defaults to 4. */
   thickness?: number;
+  /**
+   * The theme color it takes in place of primary and secondary container: `'secondary'`,
+   * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's.
+   */
+  color?: AccentColor;
 }
 
 export type LinearProgressProps = ProgressCommonProps;
@@ -33,7 +40,7 @@ export const progressDefaults = {
   max: 1,
   wavy: false,
   thickness: 4,
-} satisfies Required<Omit<ProgressCommonProps, 'value'>>;
+} satisfies Required<Omit<ProgressCommonProps, 'value' | 'color'>>;
 
 /** The wave's amplitude on a circular indicator, in px, which its default size leaves room for. */
 const CIRCULAR_AMPLITUDE = 1.6;
@@ -52,7 +59,10 @@ const rootAttrs = (p: ProgressCommonProps & { max: number; wavy: boolean; thickn
     'data-full': fraction === 1 ? '' : undefined,
     // The wave lies flat near the ends of determinate progress, below 10% and from 95%.
     'data-flat': p.wavy && determinate && (fraction <= 0.1 || fraction >= 0.95) ? '' : undefined,
-    style: `--rio-progress-value: ${fraction ?? 0}; --rio-progress-thickness: ${p.thickness}px`,
+    style: joinStyles(
+      `--rio-progress-value: ${fraction ?? 0}; --rio-progress-thickness: ${p.thickness}px`,
+      accentStyle(p.color),
+    ),
   };
 };
 
@@ -206,9 +216,11 @@ export function createCircularProgress(
         return {
           class: 'rio-circular-progress',
           ...attrs,
-          style:
-            `${attrs.style}; --rio-circular-progress-size: ${size()}px; ` +
-            `--rio-circular-progress-radius: ${radius()}px`,
+          style: joinStyles(
+            attrs.style,
+            `--rio-circular-progress-size: ${size()}px; ` +
+              `--rio-circular-progress-radius: ${radius()}px`,
+          ),
         };
       },
       svg: () => ({

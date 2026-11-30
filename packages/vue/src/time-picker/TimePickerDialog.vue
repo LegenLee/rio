@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  type AccentColor,
   attachDialog,
   attachTimePicker,
   createTimePicker,
@@ -14,6 +15,7 @@ import {
   type TimePickerProps,
   type TimePickerState,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
@@ -51,6 +53,11 @@ const props = defineProps<{
   initialMode?: TimePickerMode;
   /** Replaces any of the text the dialog shows. */
   messages?: Partial<TimePickerMessages>;
+  /**
+   * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. Its buttons take it too.
+   */
+  color?: AccentColor;
 }>();
 /** The time, `HH:MM` on a 24-hour clock, with `v-model`. It changes on OK. */
 const model = defineModel<string | undefined>();
@@ -93,6 +100,7 @@ const picker = createTimePicker({
       picker: props.picker,
       initialMode: props.initialMode,
       rendered: rendered.value,
+      color: props.color,
     }) satisfies Record<keyof TimePickerProps, unknown>,
   messages: () => messages.value,
   state: () => state,

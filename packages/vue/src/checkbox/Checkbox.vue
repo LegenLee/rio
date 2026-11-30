@@ -6,6 +6,7 @@ import {
   type CheckableHandle,
   type CheckboxProps,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
@@ -17,13 +18,14 @@ import { useRipple } from '../ripple/ripple';
 // `value`, or `aria-label`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-const { selected, indeterminate, error, disabled, softDisabled } = defineProps<CheckboxProps>();
+const { selected, indeterminate, error, color, disabled, softDisabled } =
+  defineProps<CheckboxProps>();
 const emit = defineEmits<{ 'update:selected': [selected: boolean] }>();
 
 const checkbox = createCheckbox({
   // `satisfies` fails the build if a prop added to CheckboxProps is missing here.
   props: () =>
-    ({ selected, indeterminate, error, disabled, softDisabled }) satisfies Record<
+    ({ selected, indeterminate, error, color, disabled, softDisabled }) satisfies Record<
       keyof CheckboxProps,
       unknown
     >,

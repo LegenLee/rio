@@ -1,3 +1,4 @@
+import { accentStyle, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
@@ -12,6 +13,11 @@ export interface CheckboxProps {
   indeterminate?: boolean;
   /** Shows the checkbox in the error color, and marks it invalid for assistive technology. */
   error?: boolean;
+  /**
+   * The theme color it takes in place of primary: `'secondary'`, `'tertiary'`, `'error'`, or a
+   * static color of the theme. Without it, primary. `error` comes before it.
+   */
+  color?: AccentColor;
   /** Native disabled: not focusable and not pressable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -27,7 +33,7 @@ export const checkboxDefaults = {
   error: false,
   disabled: false,
   softDisabled: false,
-} satisfies Required<CheckboxProps>;
+} satisfies Omit<Required<CheckboxProps>, 'color'>;
 
 export interface CheckboxOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -87,6 +93,7 @@ export function createCheckbox(options: CheckboxOptions): CheckboxApi {
           'data-indeterminate': p.indeterminate ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': unavailable() ? '' : undefined,
+          style: accentStyle(p.color),
         };
       },
       input() {

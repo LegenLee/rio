@@ -1,3 +1,4 @@
+import { accentStyle, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
@@ -8,6 +9,11 @@ export type RadioValue = string | number;
 export interface RadioGroupProps {
   /** Names the group for assistive technology, typically its title. */
   label?: string;
+  /**
+   * The theme color its radio buttons take in place of primary: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. A radio button's own `color` comes before it.
+   */
+  color?: AccentColor;
 }
 
 export interface RadioGroupOptions {
@@ -36,6 +42,7 @@ export function createRadioGroup(options: RadioGroupOptions): RadioGroupApi {
         class: 'rio-radio-group',
         role: 'radiogroup',
         'aria-label': options.props().label,
+        style: accentStyle(options.props().color),
       }),
     },
   };
@@ -44,6 +51,11 @@ export function createRadioGroup(options: RadioGroupOptions): RadioGroupApi {
 export interface RadioProps {
   /** Whether this radio button is the group's selection. The group's adapter works it out. */
   selected?: boolean;
+  /**
+   * The theme color it takes in place of primary: `'secondary'`, `'tertiary'`, `'error'`, or a
+   * static color of the theme. Without it, primary, or the group's color.
+   */
+  color?: AccentColor;
   /** Native disabled: not focusable and not selectable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -57,7 +69,7 @@ export const radioDefaults = {
   selected: false,
   disabled: false,
   softDisabled: false,
-} satisfies Required<RadioProps>;
+} satisfies Omit<Required<RadioProps>, 'color'>;
 
 export interface RadioOptions {
   props: () => RadioProps;
@@ -111,6 +123,7 @@ export function createRadio(options: RadioOptions): RadioApi {
         class: 'rio-radio',
         'data-selected': String(!!props().selected),
         'data-disabled': unavailable() ? '' : undefined,
+        style: accentStyle(props().color),
       }),
       input() {
         const p = props();

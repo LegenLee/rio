@@ -8,6 +8,10 @@
  * state part draws the state layer and the ripple over the whole chip in its own color, so a press
  * can show the color it leads to. Type and state rules sit inside `:where()`, so the disabled rules
  * always win.
+ *
+ * Colors: primary and secondary container, and on-secondary container, go through the accent
+ * variables (`base/accent.css`), which a `color` prop sets on the chip or its set, with the spec's
+ * roles as the fallbacks.
  */
 
 .rio-chip {
@@ -15,7 +19,7 @@
   --_outline: var(--rio-color-outline-variant);
   --_focus-outline: var(--rio-color-on-surface-variant);
   --_label: var(--rio-color-on-surface-variant);
-  --_leading: var(--rio-color-primary);
+  --_leading: var(--rio-accent, var(--rio-color-primary));
   --_trailing: var(--rio-color-on-surface-variant);
   --_state: var(--_label);
   --_pressed: var(--_state);
@@ -73,7 +77,7 @@
 
 /* An unselected filter chip's press shows the selected chip's color, and the other way round. */
 .rio-chip:where([data-type='filter']) {
-  --_pressed: var(--rio-color-on-secondary-container);
+  --_pressed: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
 }
 
 .rio-chip:where([data-icon]) {
@@ -97,12 +101,12 @@
 }
 
 .rio-chip:where([data-type='filter'][data-selected='true']) {
-  --_container: var(--rio-color-secondary-container);
+  --_container: var(--rio-accent-container, var(--rio-color-secondary-container));
   --_outline: transparent;
   --_focus-outline: transparent;
-  --_label: var(--rio-color-on-secondary-container);
-  --_leading: var(--rio-color-on-secondary-container);
-  --_trailing: var(--rio-color-on-secondary-container);
+  --_label: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+  --_leading: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+  --_trailing: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
   --_pressed: var(--rio-color-on-surface-variant);
   --_hover-elevation: var(--rio-elevation-level1);
 }

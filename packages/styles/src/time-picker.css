@@ -22,6 +22,10 @@
  * a picker 140px tall at least, with AM, PM, and the mode button 40px each, 8px apart, beside them;
  * the token for the gap between their values, 24px, puts each value in a 60px slot, 8px more than a
  * scroll field's. In a dialog, the token makes them 120px tall, as a scroll field is.
+ *
+ * Colors: primary and primary container, and their on-colors, go through the accent variables
+ * (`base/accent.css`), which a `color` prop sets on the picker, with the spec's roles as the
+ * fallbacks. The buttons and scroll fields inside take the accent too.
  */
 
 .rio-time-picker {
@@ -90,7 +94,7 @@
 }
 
 .rio-time-picker__field[data-selected] {
-  color: var(--rio-color-primary);
+  color: var(--rio-accent, var(--rio-color-primary));
 }
 
 .rio-time-picker__input {
@@ -99,8 +103,8 @@
 
 .rio-time-picker__input:focus {
   outline: none;
-  border-color: var(--rio-color-primary);
-  color: var(--rio-color-primary);
+  border-color: var(--rio-accent, var(--rio-color-primary));
+  color: var(--rio-accent, var(--rio-color-primary));
 }
 
 .rio-time-picker__input[aria-invalid='true'] {
@@ -205,8 +209,8 @@
 .rio-time-picker__period-button[data-selected] {
   --rio-corner-morph-target: var(--_period-selected);
 
-  background-color: var(--rio-color-primary-container);
-  color: var(--rio-color-on-primary-container);
+  background-color: var(--rio-accent-container, var(--rio-color-primary-container));
+  color: var(--rio-on-accent-container, var(--rio-color-on-primary-container));
   font: var(--rio-typescale-emphasized-title-medium);
   letter-spacing: var(--rio-typescale-emphasized-title-medium-tracking);
 }
@@ -254,7 +258,7 @@
 }
 
 .rio-time-picker__number[data-selected] {
-  color: var(--rio-color-on-primary);
+  color: var(--rio-on-accent, var(--rio-color-on-primary));
 }
 
 @media (hover: hover) {
@@ -264,7 +268,7 @@
 }
 
 .rio-time-picker__handle {
-  background-color: var(--rio-color-primary);
+  background-color: var(--rio-accent, var(--rio-color-primary));
 }
 
 .rio-time-picker__track {
@@ -276,7 +280,7 @@
   translate: -50% -100%;
   transform-origin: 50% 100%;
   transform: rotate(var(--rio-time-picker-angle));
-  background-color: var(--rio-color-primary);
+  background-color: var(--rio-accent, var(--rio-color-primary));
 }
 
 .rio-time-picker__center {
@@ -287,7 +291,7 @@
   block-size: 8px;
   translate: -50% -50%;
   border-radius: 50%;
-  background-color: var(--rio-color-primary);
+  background-color: var(--rio-accent, var(--rio-color-primary));
 }
 
 /* The ring of each number, and the selector's: on a 24-hour clock, 12 to 23 sit on the inner one */

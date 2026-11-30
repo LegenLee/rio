@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  type AccentColor,
   attachDatePickerMenu,
   createDatePicker,
   initialDatePickerState,
@@ -10,6 +11,7 @@ import {
   type DatePickerState,
   type TextFieldVariant,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/date-picker.css';
@@ -55,6 +57,11 @@ const props = defineProps<{
   messages?: Partial<DatePickerMessages>;
   /** A Clear button at the start of Cancel and OK */
   clearable?: boolean;
+  /**
+   * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. Its buttons take it too.
+   */
+  color?: AccentColor;
   /** Modal: what the dialog starts in, the calendar or the text input. */
   initialMode?: 'calendar' | 'input';
 }>();
@@ -102,6 +109,7 @@ const picker = createDatePicker({
       max: props.max,
       locale: locale.value,
       clearable: props.clearable,
+      color: props.color,
     }) satisfies Record<keyof DatePickerProps, unknown>,
   isDateDisabled: (date) => !!props.isDateDisabled?.(date),
   messages: () => messages.value,
@@ -203,6 +211,7 @@ onBeforeUnmount(() => handle?.detach());
         :messages
         :initial-mode="initialMode"
         :clearable
+        :color
       >
         <template #previous-icon><slot name="previous-icon" /></template>
         <template #next-icon><slot name="next-icon" /></template>

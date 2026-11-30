@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createFilterChip, type FilterChipProps } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
@@ -11,7 +12,7 @@ import { useChipSetItem } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
 
-const { selected, elevated, value, menu, open, disabled, softDisabled } =
+const { selected, elevated, value, menu, open, color, disabled, softDisabled } =
   defineProps<FilterChipProps>();
 const emit = defineEmits<{
   click: [event: MouseEvent];
@@ -50,6 +51,7 @@ const chip = createFilterChip({
       value,
       menu,
       open,
+      color,
       disabled,
       softDisabled,
     }) satisfies Record<keyof FilterChipProps, unknown>,

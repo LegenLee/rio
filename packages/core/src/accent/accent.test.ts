@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { accentStyle } from './accent';
+import { accentStyle, buttonAccentStyle } from './accent';
 
 describe('accentStyle', () => {
   test('nothing without a color', () => {
@@ -25,5 +25,20 @@ describe('accentStyle', () => {
   test("nothing for a name the theme can't write, so no other style gets in", () => {
     for (const color of ['', 'Error', '1st', 'red; color: red', 'a--b', 'error)'])
       expect(accentStyle(color), color).toBeUndefined();
+  });
+});
+
+describe('buttonAccentStyle', () => {
+  test("the accent variables, and the button's own for its neutral places", () => {
+    expect(buttonAccentStyle('tertiary')).toBe(
+      `${accentStyle('tertiary')}; ` +
+        '--rio-button-accent: var(--rio-color-tertiary); ' +
+        '--rio-button-on-accent: var(--rio-color-on-tertiary)',
+    );
+  });
+
+  test("nothing without a color, or for a name the theme can't write", () => {
+    expect(buttonAccentStyle(undefined)).toBeUndefined();
+    expect(buttonAccentStyle('red; color: red')).toBeUndefined();
   });
 });

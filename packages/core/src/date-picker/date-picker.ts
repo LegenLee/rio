@@ -1,3 +1,4 @@
+import { accentStyle, type AccentColor } from '../accent/accent';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
@@ -478,6 +479,11 @@ interface PickerBase {
   locale: string;
   /** A Clear button at the start of the buttons, which empties the date */
   clearable?: boolean;
+  /**
+   * The theme color it takes in place of primary and secondary container: `'secondary'`,
+   * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's. Its buttons take it too.
+   */
+  color?: AccentColor;
 }
 
 interface PickerCallbacks {
@@ -678,17 +684,23 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
     submits: () => !!props().name,
     showsClear: () => !!props().clearable,
     parts: {
-      root: () => ({ class: 'rio-date-picker', 'data-variant': variant() }),
+      root: () => ({
+        class: 'rio-date-picker',
+        'data-variant': variant(),
+        style: accentStyle(props().color),
+      }),
       field: () => ({ class: 'rio-date-picker__field' }),
       calendarButton: () => ({
         'aria-haspopup': 'dialog',
         'aria-expanded': String(!!props().open),
       }),
       formValue: () => ({ type: 'hidden', name: props().name, value: props().value ?? '' }),
+      // In the top layer, where the accent from the root starts over (`base/accent.css`)
       menu: () => ({
         class: 'rio-date-picker__menu',
         role: 'dialog',
         'aria-label': options.messages().title,
+        style: accentStyle(props().color),
       }),
       modal: () => ({ class: 'rio-date-picker__modal' }),
       actions: () => ({ class: 'rio-date-picker__actions' }),
@@ -843,6 +855,7 @@ export function createDatePickerDialog(options: DatePickerDialogOptions): DatePi
         class: 'rio-dialog rio-date-picker-dialog',
         'aria-labelledby': options.ids.title,
         'data-mode': state().mode,
+        style: accentStyle(props().color),
       }),
       header: () => ({ class: 'rio-date-picker-dialog__header' }),
       calendar: () => ({ class: 'rio-date-picker__calendar' }),

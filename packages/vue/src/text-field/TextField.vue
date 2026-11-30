@@ -6,6 +6,7 @@ import {
   type TextFieldDomHandle,
   type TextFieldProps,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/text-field.css';
 import { onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from 'vue';
@@ -27,6 +28,7 @@ const {
   supportingText,
   error,
   errorText,
+  color,
   maxlength,
   required,
   disabled,
@@ -60,6 +62,7 @@ const field = createTextField({
       supportingText,
       error,
       errorText,
+      color,
       maxlength,
       required,
       disabled,

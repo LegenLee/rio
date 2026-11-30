@@ -1,3 +1,4 @@
+import { accentStyle, type AccentColor } from '../accent/accent';
 import type { MenuVariant } from '../menu/menu';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import type { TextFieldVariant } from '../text-field/text-field';
@@ -27,6 +28,12 @@ export interface SelectProps {
   error?: boolean;
   /** Takes the supporting text's place while `error` is set, and is announced. */
   errorText?: string;
+  /**
+   * The theme color the field takes in place of primary while focused or open: `'secondary'`,
+   * `'tertiary'`, or a static color of the theme. Without it, primary. The list keeps a menu's
+   * colors, and `error` comes before it.
+   */
+  color?: AccentColor;
   /** Asks for a selection; the label ends with an asterisk. */
   required?: boolean;
   disabled?: boolean;
@@ -258,6 +265,7 @@ export function createSelect(options: SelectOptions): SelectApi {
           'data-open': p.open ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': p.disabled ? '' : undefined,
+          style: accentStyle(p.color),
         };
       },
       frame: () => ({ class: 'rio-text-field__frame' }),

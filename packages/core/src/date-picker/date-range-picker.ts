@@ -8,6 +8,7 @@
 // - The calendar renders a window of months, which grows as the months scroll near either end of it
 //   (`extend`), and as the keys move the focus past it (`focusDate`).
 
+import { accentStyle, type AccentColor } from '../accent/accent';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
@@ -314,6 +315,11 @@ export interface DateRangePickerDialogProps {
   locale: string;
   /** A Clear button at the start of the buttons, which empties the range */
   clearable?: boolean;
+  /**
+   * The theme color it takes in place of primary and secondary container: `'secondary'`,
+   * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's. Its buttons take it too.
+   */
+  color?: AccentColor;
   /** What each opening starts in. Defaults to `'calendar'`. */
   initialMode?: 'calendar' | 'input';
   /** Whether the content renders: from opening until the closing motion ends. The adapter keeps it. */
@@ -467,6 +473,7 @@ export function createDateRangePickerDialog(
         class: 'rio-dialog rio-date-picker-dialog rio-date-range-picker',
         'aria-labelledby': options.ids.title,
         'data-mode': state().mode,
+        style: accentStyle(props().color),
       }),
       header: () => ({ class: 'rio-date-picker-dialog__header' }),
       title: () => ({ class: 'rio-date-picker-dialog__title', id: options.ids.title }),

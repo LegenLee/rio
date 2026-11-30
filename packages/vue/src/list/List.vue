@@ -6,6 +6,7 @@ import {
   type ListProps,
   type ListSelected,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/list.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef } from 'vue';
 import { listKey } from './context';
@@ -17,7 +18,7 @@ interface Props extends Omit<ListProps, 'selected'> {
 }
 
 // No defaults here: core fills them in.
-const { variant, selection, required, control, controlPosition, label, modelValue } =
+const { variant, selection, required, control, controlPosition, label, color, modelValue } =
   defineProps<Props>();
 const emit = defineEmits<{ 'update:modelValue': [selected: ListSelected] }>();
 defineSlots<{
@@ -37,6 +38,7 @@ const list = createList({
       control,
       controlPosition,
       label,
+      color,
       selected: modelValue,
     }) satisfies Record<keyof ListProps, unknown>,
   tabStop: () => tabStop.value,

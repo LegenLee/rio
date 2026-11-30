@@ -1,3 +1,4 @@
+import { accentStyle, type AccentColor } from '../accent/accent';
 import { formatNumber } from '../date-picker/date';
 import { formatMessage, type TimePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
@@ -50,6 +51,12 @@ export interface TimePickerState {
 export interface TimePickerProps {
   /** The time, `HH:MM` on a 24-hour clock. The adapter owns it. */
   value?: string;
+  /**
+   * The theme color it takes in place of primary and primary container: `'secondary'`,
+   * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's. Its buttons
+   * take it too.
+   */
+  color?: AccentColor;
   /** The dialog's `open`. The adapter owns it. */
   open?: boolean;
   /** The language, already resolved */
@@ -377,6 +384,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         'data-mode': view(),
         'data-layout': dialog ? (props().layout ?? 'auto') : undefined,
         'data-hour-cycle': String(cycle()),
+        style: accentStyle(props().color),
       }),
       body: () => ({ class: 'rio-time-picker__body' }),
       fields: () => ({ class: 'rio-time-picker__fields' }),

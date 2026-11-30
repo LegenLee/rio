@@ -6,6 +6,7 @@ import {
   type SliderDomHandle,
   type SliderMessages,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
@@ -44,6 +45,7 @@ const slider = createRangeSlider({
       locale: locale.value,
       disabled: props.disabled,
       softDisabled: props.softDisabled,
+      color: props.color,
       name: props.name,
     }) satisfies Record<keyof RangeSliderProps, unknown>,
   messages: () => messages.value,

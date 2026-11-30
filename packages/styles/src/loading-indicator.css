@@ -8,7 +8,8 @@
  * view box: its scale keeps the spec's 38dp in 48dp, whatever the size.
  *
  * The app may set `--rio-loading-indicator-color` and `--rio-loading-indicator-container-color`,
- * as for an indicator in a button.
+ * as for an indicator in a button. Before them, primary and primary container, and on-primary
+ * container, go through the accent variables (`base/accent.css`), which a `color` prop sets.
  */
 
 .rio-loading-indicator {
@@ -20,15 +21,18 @@
   /* The container's shape, full (a circle), which also clips the uncontained indicator, as Compose does */
   border-radius: 50%;
   overflow: hidden;
-  color: var(--rio-loading-indicator-color, var(--rio-color-primary));
+  color: var(--rio-loading-indicator-color, var(--rio-accent, var(--rio-color-primary)));
 }
 
 .rio-loading-indicator[data-contained] {
   background-color: var(
     --rio-loading-indicator-container-color,
-    var(--rio-color-primary-container)
+    var(--rio-accent-container, var(--rio-color-primary-container))
   );
-  color: var(--rio-loading-indicator-color, var(--rio-color-on-primary-container));
+  color: var(
+    --rio-loading-indicator-color,
+    var(--rio-on-accent-container, var(--rio-color-on-primary-container))
+  );
 }
 
 .rio-loading-indicator__svg {

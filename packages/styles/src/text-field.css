@@ -13,6 +13,9 @@
  * `data-focused` makes the field look focused while the focus is elsewhere, as a select's is while
  * its list is open. The label moves to the top while the field is populated or focused, and for
  * inputs that always show something, such as dates.
+ *
+ * Colors: the caret, and the focused label and line, go through the accent variables
+ * (`base/accent.css`), which a `color` prop sets, with primary as the fallback. Error keeps its own.
  */
 
 .rio-text-field {
@@ -41,7 +44,7 @@
   --_icon: var(--rio-color-on-surface-variant);
   --_trailing: var(--rio-color-on-surface-variant);
   --_supporting: var(--rio-color-on-surface-variant);
-  --_caret: var(--rio-color-primary);
+  --_caret: var(--rio-accent, var(--rio-color-primary));
   --_line: var(--rio-color-on-surface-variant);
   --_line-width: 1px;
 
@@ -129,8 +132,8 @@
 
 /* Focused */
 .rio-text-field:is([data-focused], :has(.rio-text-field__input:focus)) {
-  --_label: var(--rio-color-primary);
-  --_line: var(--rio-color-primary);
+  --_label: var(--rio-accent, var(--rio-color-primary));
+  --_line: var(--rio-accent, var(--rio-color-primary));
   --_line-width: 2px;
 }
 
