@@ -179,7 +179,7 @@ describe('createRangeCalendar', () => {
 });
 
 /** A range dialog whose adapter takes every change it is asked for */
-const setup = (props: Partial<DateRangePickerDialogProps> = {}) => {
+const setup = (props: Partial<DateRangePickerDialogProps> = {}, compact?: boolean) => {
   const current: DateRangePickerDialogProps = {
     locale: 'en-US',
     rendered: true,
@@ -202,6 +202,7 @@ const setup = (props: Partial<DateRangePickerDialogProps> = {}) => {
     messages: () => en,
     state: () => state,
     ids: { title: 'the-title', headline: 'the-headline' },
+    compact: compact === undefined ? undefined : () => compact,
     onChange,
     onOpenChange,
     onStateChange: (next) => Object.assign(state, next),
@@ -239,6 +240,24 @@ describe('initialDateRangePickerState', () => {
 });
 
 describe('createDateRangePickerDialog', () => {
+  test('adaptive by default: full-screen in a compact window, basic in a wider one, or without a report', () => {
+    const compact = setup({}, true).dialog;
+    expect([compact.fullScreen(), compact.showsBar()]).toEqual([true, true]);
+    expect(compact.parts.root()['data-full-screen']).toBe('');
+    expect(compact.parts.bar()).toEqual({ class: 'rio-date-picker-dialog__bar' });
+    for (const wide of [setup({}, false).dialog, setup().dialog]) {
+      expect([wide.fullScreen(), wide.showsBar()]).toEqual([false, false]);
+      expect(wide.parts.root()['data-full-screen']).toBeUndefined();
+    }
+  });
+
+  test("'full-screen' and 'basic' whatever the window; the bar only while it renders", () => {
+    expect(setup({ variant: 'full-screen' }, false).dialog.fullScreen()).toBe(true);
+    expect(setup({ variant: 'basic' }, true).dialog.fullScreen()).toBe(false);
+    const closed = setup({ variant: 'full-screen', rendered: false }).dialog;
+    expect([closed.fullScreen(), closed.showsBar()]).toEqual([true, false]);
+  });
+
   test('a day starts the range; a later one, or the same, ends it; an earlier one starts it again', () => {
     const { dialog, state } = setup();
     dialog.select('2026-08-17', false);

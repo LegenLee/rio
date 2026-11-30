@@ -34,6 +34,8 @@ export const en: RioMessages = {
     endDate: 'End date',
     invalidRange: 'Choose an end date after the start date',
     startRequired: 'Enter a start date',
+    close: 'Close',
+    save: 'Save',
   },
   dialog: {
     close: 'Close',

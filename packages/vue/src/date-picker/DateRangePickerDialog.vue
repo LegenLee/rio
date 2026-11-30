@@ -8,6 +8,7 @@ import {
   type DateRangePickerDialogProps,
   type DateRangePickerState,
   type DialogDomHandle,
+  type DialogVariant,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
@@ -55,6 +56,12 @@ const props = defineProps<{
    * `'error'`, or a static color of the theme. Its buttons take it too.
    */
   color?: AccentColor;
+  /**
+   * `'full-screen'`, covering the window under a bar with a close button and Save; `'basic'`, a
+   * basic dialog; or `'adaptive'`, full-screen in a compact window, narrower than 600px, and basic
+   * in a wider one. Defaults to `'adaptive'`.
+   */
+  variant?: DialogVariant;
 }>();
 /** The range's start, `YYYY-MM-DD`, with `v-model:start`. It changes on OK. */
 const start = defineModel<string | undefined>('start');
@@ -73,6 +80,8 @@ defineSlots<{
    * `calendar` icon registered with `createRio`.
    */
   'calendar-icon'?: () => unknown;
+  /** The full-screen picker's close icon, in place of the one the app registered (`close`) */
+  'close-icon'?: () => unknown;
 }>();
 
 const locale = useLocale(() => props.locale);
@@ -82,6 +91,8 @@ const state = reactive<DateRangePickerState>(
 );
 // The content renders from opening until the closing motion ends.
 const rendered = ref(open.value);
+// Whether the window is compact, as `attachDialog` reports it
+const compact = ref(false);
 
 const id = useId();
 const dialog = createDateRangePickerDialog({
@@ -97,11 +108,13 @@ const dialog = createDateRangePickerDialog({
       clearable: props.clearable,
       color: props.color,
       initialMode: props.initialMode,
+      variant: props.variant,
       rendered: rendered.value,
     }) satisfies Record<keyof DateRangePickerDialogProps, unknown>,
   isDateDisabled: (date) => !!props.isDateDisabled?.(date),
   messages: () => messages.value,
   state: () => state,
+  compact: () => compact.value,
   ids: { title: `${id}-title`, headline: `${id}-headline` },
   onChange: (nextStart, nextEnd) => {
     start.value = nextStart;
@@ -126,6 +139,7 @@ onMounted(() => {
     onClosed: () => {
       if (!open.value) rendered.value = false;
     },
+    onCompactChange: (next) => (compact.value = next),
     // The date the calendar opens on, or the start field
     initialFocus: () =>
       root.value?.querySelector<HTMLElement>(
@@ -151,6 +165,12 @@ onBeforeUnmount(() => handle?.detach());
 <template>
   <dialog ref="root" v-bind="dialog.parts.root()" v-on="keepPresses">
     <template v-if="rendered">
+      <div v-if="dialog.showsBar()" v-bind="dialog.parts.bar()">
+        <IconButton :label="messages.close" variant="standard" @click="dialog.cancel">
+          <slot name="close-icon"><RioIcon alias="close" /></slot>
+        </IconButton>
+        <Button variant="text" @click="dialog.confirm">{{ messages.save }}</Button>
+      </div>
       <div v-bind="dialog.parts.header()">
         <span v-bind="dialog.parts.title()">{{ messages.rangeTitle }}</span>
         <span v-bind="dialog.parts.headline()">{{ dialog.headline() }}</span>

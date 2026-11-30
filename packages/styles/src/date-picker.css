@@ -355,6 +355,58 @@
   letter-spacing: var(--rio-typescale-title-large-tracking);
 }
 
+/*
+ * The full-screen range picker (`data-full-screen`): the window covered, on the modal picker's
+ * container color, without its corners or shadow (`dialog.css`), under a bar with the close button
+ * and Save. Values come from the spec's range selection tokens and measurement drawing: the bar
+ * 12px from the top, the close button in a 48px place at the start, Save 12px from the end; the
+ * title and the headline 16px after the close button's place, 8px apart and 12px above the
+ * divider, which makes the 128px header; the mode button in a 48px place 12px from the end.
+ */
+.rio-dialog.rio-date-range-picker[data-full-screen] {
+  inline-size: 100%;
+  max-inline-size: none;
+  block-size: 100%;
+}
+
+.rio-dialog.rio-date-range-picker[data-full-screen]::before {
+  background-color: var(--rio-color-surface-container-high);
+}
+
+.rio-date-picker-dialog__bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  block-size: 60px;
+  padding-block-start: 12px;
+  padding-inline: 0 12px;
+}
+
+.rio-date-picker-dialog__bar > .rio-icon-button {
+  margin-inline: 4px;
+}
+
+.rio-date-range-picker[data-full-screen] .rio-date-picker-dialog__header {
+  row-gap: 8px;
+  min-block-size: 0;
+  padding: 0;
+  padding-block-end: 12px;
+  padding-inline: 64px 12px;
+}
+
+.rio-date-range-picker[data-full-screen] .rio-date-picker-dialog__title {
+  grid-column: 1;
+}
+
+.rio-date-range-picker[data-full-screen] .rio-date-picker-dialog__header > .rio-icon-button {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+  align-self: end;
+  margin-inline: 4px;
+}
+
 /* The weekdays stay above the months, which scroll; the rows reach the container's edges. */
 .rio-date-picker__calendar[data-variant='range'] {
   flex: 1;

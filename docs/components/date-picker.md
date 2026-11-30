@@ -2,7 +2,7 @@
 
 `RioDatePicker`, `RioDatePickerDialog`, and `RioDateRangePickerDialog` from `@rio-m3e/vue`, built on `createCalendar`, `createDatePicker`, `createDatePickerDialog`, `createRangeCalendar`, `createDateRangePickerDialog`, `attachCalendar`, `attachRangeCalendar`, and `attachDatePickerMenu` from `@rio-m3e/core`, and `@rio-m3e/styles/date-picker.css`, with the text field, the icon button, the button, and the dialog's stylesheet. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-22.
+> Last verified: 2026-11-30.
 
 ## Examples
 
@@ -73,6 +73,7 @@ Type a date, or press the field or its calendar button.
 - **Modal**: a dialog with a title, the selected date as its headline, an icon button to the text input, the month and year with arrows, and the days. Tapping the year opens a grid of years. "Don't use a modal date picker to prompt for dates in the distant past or future, such as a date of birth. In these cases, use a modal input picker or a docked date picker instead."
 - **Modal input**: the dialog with a text field instead of the calendar. "You can swap between the modal date picker and modal date input using the edit or calendar icon."
 - **Date range selection** (modal): "Date range selection provides a start and end date. Common use cases include: Booking a flight, Reserving a hotel." "To select a range of dates, tap the start and end dates on the calendar." "To navigate across months, scroll vertically." Its anatomy: a headline, supporting text, a close icon button, the container, a text button (Save), an icon button to the text input, a divider, the weekdays, today, the selected range with its start, unselected dates, the month labels, and text buttons. "Modal date inputs allow the manual entry of dates using the numbers on a keyboard. People can input a date or a range of dates in a dialog": a range takes two text fields side by side, the start and the end.
+- **The range picker is full-screen**: its container is `corner-none` at elevation level 0 (`md.comp.date-picker.modal.range-selection.container.*`), the modal picker's `surface-container-high`, with a 128dp header and a title-large headline. The measurement drawing puts the close button in a 48dp place at the start, 12dp from the top, Save 12dp from the end, the title and the headline 16dp after the close button's place and 8dp apart, 12dp above the divider, the mode button in a 48dp place 12dp from the end, and Cancel and OK under the months.
 - "On compact breakpoints, such as mobile, a full-screen modal date picker is recommended to increase readability and touch target size. It can cover the entire screen." "Mobile full-screen pickers also have an additional close affordance (x) icon button and Save confirmation."
 - "Selection is indicated through color, drawing visual attention. In date ranges, start and end dates are selected, while dates in-between appear connected with a subtle highlight."
 - Date pickers "can be embedded into":
@@ -180,6 +181,7 @@ Type a date, or press the field or its calendar button.
 <RioDateRangePickerDialog v-model:start="depart" v-model:end="back" v-model:open="open">
   <template #edit-icon><EditIcon /></template>
   <template #calendar-icon><CalendarIcon /></template>
+  <template #close-icon><CloseIcon /></template>
 </RioDateRangePickerDialog>
 ```
 
@@ -190,14 +192,17 @@ Type a date, or press the field or its calendar button.
 | `open`        | `boolean`, with `v-model:open`                                 | `false`      |
 | `initialMode` | `'calendar' \| 'input'`: what each opening starts in           | `'calendar'` |
 | `clearable`   | `boolean`: a Clear button at the start of Cancel and OK        | `false`      |
+| `variant`     | `'basic' \| 'full-screen' \| 'adaptive'`                       | `'adaptive'` |
 | `color`       | `AccentColor`: a color of the theme, below                     | —            |
 
-It takes `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, and `messages` as the date picker's dialog does. `edit-icon` and `calendar-icon` are the mode button's icons, as in `RioDatePickerDialog`.
+It takes `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, and `messages` as the date picker's dialog does. `edit-icon` and `calendar-icon` are the mode button's icons, as in `RioDatePickerDialog`; `close-icon` is the full-screen picker's close button's, in place of the registered `close`.
 
 - **A dialog the app opens with its own button** (Rio's choice), as the spec's range picker is modal; there is no field and no docked range picker. The app shows the range wherever it likes.
 - **Two values, each a date as the date picker's** (Rio's choice): `v-model:start` and `v-model:end`, which change together on OK. OK with only a start sets it, and leaves the end empty.
 - **Choosing a range** (Rio's choice, as Compose's `DateRangePicker` does): a press starts the range; the next, on that day or a later one, ends it, and on an earlier one starts it there instead. With both ends chosen, a press starts a new range. The same day twice is a range of one day.
-- **A basic dialog, 360 × 568px, in any window** (Rio's choice: the spec shows a full-screen picker, not built yet, as below; the 568px is Compose's height for the modal date picker). Its header is the date picker dialog's, with the title, the headline, and the mode button; Cancel and OK sit below the months, as in the spec's drawing.
+- **Full-screen in a compact window, narrower than 600px, and a basic dialog, 360 × 568px, in a wider one** (`variant="adaptive"`, the default; Rio's choice: the spec gives the range picker only as full-screen, its container `corner-none` at elevation level 0, and nothing for a wider window; the 568px is Compose's height for the modal date picker). `'full-screen'` and `'basic'` keep one whatever the window. It switches as the window does, while open too, as the [dialog](dialog.md)'s adaptive variant.
+- **Full-screen**, as the spec's drawing has it: the window covered, on `surface-container-high`, under a bar with the close button in a 48dp place at the start, 12dp from the top, and Save, 12dp from the end. The title and the headline sit 16dp after the close button's place, 8dp apart and 12dp above the divider, which makes the 128dp header; the mode button sits in a 48dp place, 12dp from the end. Cancel and OK stay under the months, as in the drawing, which has both: "Mobile full-screen pickers also have an additional close affordance (x) icon button and Save confirmation." The close button, named "Close" in the picker's language (`messages.close`), leaves without saving, as Cancel does; Save (`messages.save`) saves, as OK does. It opens and closes with the full-screen dialog's motion.
+- **Basic**: the header is the date picker dialog's, with the title, the headline, and the mode button; Cancel and OK sit below the months.
 - **The months lie one under another**, each under its name, and scroll; the weekdays stay above them. The dialog opens with the start's month at the top, or today's. It renders the three months before and the year after, and a year more as the months scroll near either end, as far as `min` and `max`, or 1900 to 2100 and further to take in the range (Rio's choice). Months added above leave those in view where they were.
 - **Keys** work as in the date picker's calendar, from month to month: Page Up and Page Down go to the same date a month away, rendering more months on the way. **Enter chooses the day, and confirms the range when the day ends it** (Rio's choice: the spec's table has Enter close the calendar and save the date).
 - Each month is a grid named by the month, as "August 2026", that takes more than one selection; the range's ends and the days between them are its selected cells (`aria-selected`; Rio's choice). The weekdays above are hidden from assistive technology, as each day's name says its weekday. The headline, announced as it changes, says the range so far, as "Aug 17 – Aug 23", with "Start date" or "End date" for an end not chosen yet, as Compose's headline does; the message table writes the range as each language does, such as 8월 17일 ~ 8월 23일.
@@ -217,7 +222,7 @@ Every text, the format, the names of months and days, and the first day of the w
 
 ### Not yet
 
-- The full-screen pickers for compact windows, for a date and for a range, as full-screen dialogs ([dialog.md](dialog.md)).
+- **A full-screen date picker for a single date.** The guidelines recommend one in compact windows ("a full-screen modal date picker is recommended"), but the spec's full-screen drawings show only the range picker, so there is no layout of its own to follow.
 - Months the range picker scrolled far from stay rendered: a long scroll keeps hundreds of months of days in the page.
 - A range picker on the page, as a field or docked: the spec has none.
 - Swiping between months in the modal picker.
@@ -233,6 +238,6 @@ Every text, the format, the names of months and days, and the first day of the w
 - [Material Web component tokens @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass) (`_md-comp-date-picker-docked.scss`, `_md-comp-date-picker-modal.scss`, `_md-comp-date-input-modal.scss`)
 - Implementation references, not spec: [Compose Material3 `DatePicker.kt` @ 807cd48](https://github.com/androidx/androidx/blob/807cd489d33d48421b3cb1f8469d93e72ab0ea81/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/DatePicker.kt) (`DatePicker`, `DatePickerDefaults.YearRange`; public interface only), and [`DatePickerModalTokens.kt`](https://github.com/androidx/androidx/blob/807cd489d33d48421b3cb1f8469d93e72ab0ea81/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/DatePickerModalTokens.kt)
 - Compose Material3 @ 807cd48: [`DateRangePicker.kt`](https://github.com/androidx/androidx/blob/807cd489d33d48421b3cb1f8469d93e72ab0ea81/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/DateRangePicker.kt) (`DateRangePicker` and `DateRangePickerDefaults`' title and headline; under In Rio, how presses choose a range and the months' names' padding, from its implementation)
-- The spec page's images of the modal date range picker (Specs: anatomy, measurements) and of the modal date input's configurations
+- The spec page's images of the modal date range picker (Specs: anatomy, measurements) and of the modal date input's configurations, and the token data it loads (`/_dsm/data/dsdb-m3/2026-11-19_06-20-01/TOKEN_TABLE.01c5310367774eb8.json`, `md.comp.date-picker.modal.range-selection.*`: the container's `corner-none` and level 0, the 128dp header)
 - [M3 Design Kit (Figma)](https://www.figma.com/design/KUbK7eyq8eGvywjORqcJbt/Material-3-Design-Kit--Community-) (Date & time pickers page): the paddings
 - [WAI-ARIA Authoring Practices: Date Picker Dialog](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/examples/datepicker-dialog/)

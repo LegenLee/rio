@@ -1612,6 +1612,41 @@ describe('RioDateRangePickerDialog', () => {
     expect(headline!.textContent?.trim()).toBe(api.headline());
     expect(modeButton!.getAttribute('aria-label')).toBe(api.modeButtonLabel());
   });
+
+  test('open, full-screen: the bar, then the rest', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const app = createApp(() =>
+      h(DateRangePickerDialog, {
+        locale: 'en-US',
+        open: true,
+        variant: 'full-screen',
+        start: '2026-08-17',
+        end: '2026-08-23',
+      }),
+    );
+    app.mount(host);
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    const root = host.querySelector('dialog')!;
+    await vi.waitFor(() => expect(root.open).toBe(true));
+    const title = root.querySelector('.rio-date-picker-dialog__title')!.id;
+    const api = createDateRangePickerDialog({
+      props: () => ({ locale: 'en-US', rendered: true, variant: 'full-screen' }),
+      messages: () => messagesFor('en').datePicker,
+      state: () => initialDateRangePickerState('2026-08-17', '2026-08-23', 'en-US'),
+      ids: { title, headline: title.replace(/-title$/, '-headline') },
+      onChange: noop,
+      onOpenChange: noop,
+      onStateChange: noop,
+    });
+    expectSkeleton(root, dateRangePickerDialogSkeleton, api);
+    // The bar: the close icon button, then Save
+    const [close, save] = root.querySelector('.rio-date-picker-dialog__bar')!.children;
+    expect(close!.getAttribute('aria-label')).toBe('Close');
+    expect(save!.textContent?.trim()).toBe('Save');
+  });
 });
 
 /** An element inside a part that holds content, against the attributes core gives it */

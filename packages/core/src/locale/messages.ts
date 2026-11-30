@@ -55,6 +55,10 @@ export interface DatePickerMessages {
   invalidRange: string;
   /** A typed end date without a start date */
   startRequired: string;
+  /** The full-screen range picker's close button, which leaves without saving */
+  close: string;
+  /** The full-screen range picker's button that saves the range, as OK does */
+  save: string;
 }
 
 /** The time picker's text */

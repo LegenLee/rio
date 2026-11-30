@@ -9,6 +9,8 @@
 //   (`extend`), and as the keys move the focus past it (`focusDate`).
 
 import { accentVars, type AccentColor } from '../accent/accent';
+import type { DialogVariant } from '../dialog/dialog';
+import { showsFullScreen } from '../dialog/variant';
 import { partStyle } from '../utils/style';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
@@ -323,12 +325,20 @@ export interface DateRangePickerDialogProps {
   color?: AccentColor;
   /** What each opening starts in. Defaults to `'calendar'`. */
   initialMode?: 'calendar' | 'input';
+  /**
+   * `'full-screen'`, covering the window under a bar with a close button and Save; `'basic'`, a
+   * basic dialog; or `'adaptive'`, full-screen in a compact window, narrower than 600px, and basic
+   * in a wider one. Defaults to `'adaptive'`.
+   */
+  variant?: DialogVariant;
   /** Whether the content renders: from opening until the closing motion ends. The adapter keeps it. */
   rendered: boolean;
 }
 
 export interface DateRangePickerDialogOptions {
   props: () => DateRangePickerDialogProps;
+  /** Whether the window is compact, as `attachDialog` reports it, for an adaptive picker */
+  compact?: () => boolean;
   /** Makes dates unavailable, besides those outside `min` and `max`. */
   isDateDisabled?: (date: string) => boolean;
   messages: () => DatePickerMessages;
@@ -342,8 +352,13 @@ export interface DateRangePickerDialogOptions {
 }
 
 export interface DateRangePickerDialogParts {
-  /** A `<dialog>`, with a basic dialog's container and motion (`rio-dialog`) */
+  /**
+   * A `<dialog>`, with a dialog's container and motion (`rio-dialog`): a basic dialog's, or while
+   * `fullScreen`, a full-screen one's
+   */
   root: () => PartAttrs;
+  /** Full-screen: holds the close icon button (`cancel`) and the Save text button (`confirm`) */
+  bar: () => PartAttrs;
   /** The title, the headline, and the icon button that switches modes (`iconButtonSkeleton`) */
   header: () => PartAttrs;
   /** Holds the title message, which names the dialog */
@@ -359,16 +374,18 @@ export interface DateRangePickerDialogParts {
   actions: () => PartAttrs;
 }
 
-type DateRangePickerDialogWhen = 'rendered' | 'calendarMode' | 'inputMode';
+type DateRangePickerDialogWhen = 'rendered' | 'calendarMode' | 'inputMode' | 'showsBar';
 
 /** The dialog's content renders from opening until the closing motion ends. */
 export const dateRangePickerDialogSkeleton: PartNode<
-  'root' | 'header' | 'divider' | 'calendar' | 'input' | 'actions',
+  'root' | 'bar' | 'header' | 'divider' | 'calendar' | 'input' | 'actions',
   DateRangePickerDialogWhen
 > = {
   part: 'root',
   tag: 'dialog',
   children: [
+    // The close icon button and Save (`iconButtonSkeleton`, `buttonSkeleton`)
+    { part: 'bar', tag: 'div', when: 'showsBar', content: true },
     { part: 'header', tag: 'div', when: 'rendered', content: true },
     { part: 'divider', tag: 'div', when: 'rendered' },
     { part: 'calendar', tag: 'div', when: 'calendarMode', content: true },
@@ -381,6 +398,8 @@ export const dateRangePickerDialogSkeleton: PartNode<
 
 export interface DateRangePickerDialogApi extends Record<DateRangePickerDialogWhen, () => boolean> {
   parts: DateRangePickerDialogParts;
+  /** Whether it shows full-screen: a full-screen picker, or an adaptive one in a compact window */
+  fullScreen: () => boolean;
   showsClear: () => boolean;
   /** The range chosen so far, such as Aug 17 – Aug 23, with words for an end not chosen yet */
   headline: () => string;
@@ -412,6 +431,7 @@ export function createDateRangePickerDialog(
   const state = () => options.state();
   const messages = () => options.messages();
   const rendered = () => props().rendered;
+  const fullScreen = () => showsFullScreen(props().variant ?? 'adaptive', options.compact?.());
   const close = () => options.onOpenChange(false);
   const commit = (start: string | undefined, end: string | undefined) => {
     if (start !== props().start || end !== props().end) options.onChange(start, end);
@@ -468,14 +488,18 @@ export function createDateRangePickerDialog(
     rendered,
     calendarMode: () => rendered() && state().mode === 'calendar',
     inputMode: () => rendered() && state().mode === 'input',
+    showsBar: () => rendered() && fullScreen(),
     showsClear: () => !!props().clearable,
+    fullScreen,
     parts: {
       root: () => ({
         class: 'rio-dialog rio-date-picker-dialog rio-date-range-picker',
         'aria-labelledby': options.ids.title,
         'data-mode': state().mode,
+        'data-full-screen': fullScreen() ? '' : undefined,
         style: partStyle(accentVars(props().color)),
       }),
+      bar: () => ({ class: 'rio-date-picker-dialog__bar' }),
       header: () => ({ class: 'rio-date-picker-dialog__header' }),
       title: () => ({ class: 'rio-date-picker-dialog__title', id: options.ids.title }),
       headline: () => ({

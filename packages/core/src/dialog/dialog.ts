@@ -1,5 +1,6 @@
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
+import { showsFullScreen } from './variant';
 
 /**
  * The dialog's ARIA role: `alertdialog` for a prompt that asks for a response, such as a
@@ -134,10 +135,7 @@ const NO_CONTENT: DialogContent = { icon: false, headline: false, actions: false
 export function createDialog(options: DialogOptions): DialogApi {
   const props = () => resolveProps(dialogDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
-  const fullScreen = () => {
-    const { variant } = props();
-    return variant === 'full-screen' || (variant === 'adaptive' && !!options.compact?.());
-  };
+  const fullScreen = () => showsFullScreen(props().variant, options.compact?.());
   const showsDismiss = () => props().variant !== 'basic';
   const role = (): DialogRole =>
     props().role ?? (props().variant === 'basic' ? 'alertdialog' : 'dialog');

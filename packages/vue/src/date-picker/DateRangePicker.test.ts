@@ -163,13 +163,30 @@ describe('RioDateRangePickerDialog', () => {
     expect(band('2025-08-21').content).toBe('none');
   });
 
-  test('a basic dialog 360 × 568, in a compact window too', async () => {
+  test('adaptive by default: a basic dialog 360 × 568 in a wider window, full-screen in a compact one', async () => {
     const { open, dialog } = await setup({}, '2025-08-17');
     await open();
     expect([dialog.offsetWidth, dialog.offsetHeight]).toEqual([360, 568]);
+    expect(dialog.querySelector('.rio-date-picker-dialog__bar')).toBeNull();
     await page.viewport(412, 800);
     onTestFinished(() => page.viewport(1280, 720));
-    await vi.waitFor(() => expect(dialog.offsetWidth).toBe(360));
+    await vi.waitFor(() => expect(dialog.hasAttribute('data-full-screen')).toBe(true));
+    expect([dialog.offsetWidth, dialog.offsetHeight]).toEqual([412, 800]);
+    expect(dialog.querySelector('.rio-date-picker-dialog__bar')).not.toBeNull();
+  });
+
+  test("'basic' stays a basic dialog in a compact window; 'full-screen' covers a wide one", async () => {
+    await page.viewport(412, 800);
+    onTestFinished(() => page.viewport(1280, 720));
+    const basic = await setup({ variant: 'basic' }, '2025-08-17');
+    await basic.open();
+    expect(basic.dialog.hasAttribute('data-full-screen')).toBe(false);
+    expect(basic.dialog.offsetWidth).toBe(360);
+    basic.screen.unmount();
+    await page.viewport(1280, 720);
+    const full = await setup({ variant: 'full-screen' }, '2025-08-17');
+    await full.open();
+    expect([full.dialog.offsetWidth, full.dialog.offsetHeight]).toEqual([1280, 720]);
   });
 
   test('the text input takes both dates; Enter confirms, and a range backwards shows an error', async () => {
@@ -204,5 +221,108 @@ describe('RioDateRangePickerDialog', () => {
         .closest('td')!
         .hasAttribute('data-range-end'),
     ).toBe(true);
+  });
+});
+
+describe('RioDateRangePickerDialog, full-screen', () => {
+  const box = (el: Element) => el.getBoundingClientRect();
+  /** A color as `getComputedStyle` writes it, from a variable of the theme */
+  const color = (dialog: HTMLElement, value: string) => {
+    const probe = dialog.appendChild(document.createElement('span'));
+    probe.style.color = value;
+    const result = getComputedStyle(probe).color;
+    probe.remove();
+    return result;
+  };
+
+  test('covers the window on surface container high, under the bar, by the spec’s measurements', async () => {
+    const { screen, open, dialog } = await setup(
+      { variant: 'full-screen' },
+      '2025-08-17',
+      '2025-08-23',
+    );
+    await open();
+    await vi.waitFor(() => expect(dialog.getAnimations({ subtree: true })).toHaveLength(0));
+    expect([box(dialog).width, box(dialog).height]).toEqual([
+      window.innerWidth,
+      window.innerHeight,
+    ]);
+    const container = getComputedStyle(dialog, '::before');
+    expect(container.backgroundColor).toBe(
+      color(dialog, 'var(--rio-color-surface-container-high)'),
+    );
+    expect([container.borderRadius, container.boxShadow]).toEqual(['0px', 'none']);
+
+    // The bar: the close button in a 48px place at the start, 12px from the top; Save 12px from the end
+    const close = screen.getByRole('button', { name: 'Close' }).element();
+    expect(box(close).left + box(close).width / 2).toBe(24);
+    expect(box(close).top + box(close).height / 2).toBe(12 + 24);
+    const save = screen.getByRole('button', { name: 'Save' }).element();
+    expect(window.innerWidth - box(save).right).toBe(12);
+    expect(box(save).top + box(save).height / 2).toBe(12 + 24);
+
+    // The title and the headline 16px after the close button's place; the header is 128px tall.
+    const title = dialog.querySelector('.rio-date-picker-dialog__title')!;
+    const headline = dialog.querySelector('.rio-date-picker-dialog__headline')!;
+    expect(box(title).left).toBe(64);
+    expect(box(headline).left).toBe(64);
+    expect(getComputedStyle(headline).fontSize).toBe('22px');
+    expect(box(dialog.querySelector('.rio-date-picker-dialog__divider')!).top).toBe(128);
+    // The mode button in a 48px place, 12px from the end
+    const mode = screen.getByRole('button', { name: 'Switch to text input' }).element();
+    expect(window.innerWidth - box(mode).right).toBe(12 + 4);
+    // Cancel and OK stay at the bottom, as in the spec's drawing.
+    await expect.element(screen.getByRole('button', { name: 'OK' })).toBeVisible();
+  });
+
+  test('the close button leaves without saving; Save saves the range, as OK does', async () => {
+    const leave = await setup({ variant: 'full-screen' }, '2025-08-17', '2025-08-23');
+    await leave.open();
+    await userEvent.click(leave.day('2025-08-20'));
+    await userEvent.click(leave.screen.getByRole('button', { name: 'Close' }));
+    await vi.waitFor(() => expect(leave.dialog.open).toBe(false));
+    expect([leave.state.start, leave.state.end]).toEqual(['2025-08-17', '2025-08-23']);
+    leave.screen.unmount();
+
+    const save = await setup({ variant: 'full-screen' }, '2025-08-17', '2025-08-23');
+    await save.open();
+    await userEvent.click(save.day('2025-08-20'));
+    await userEvent.click(save.day('2025-08-22'));
+    await userEvent.click(save.screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(save.dialog.open).toBe(false));
+    expect([save.state.start, save.state.end]).toEqual(['2025-08-20', '2025-08-22']);
+  });
+
+  test('the bar’s names follow the language; the close-icon slot takes the icon’s place', async () => {
+    const ko = await setup({ variant: 'full-screen', locale: 'ko' });
+    await ko.open();
+    await expect.element(ko.screen.getByRole('button', { name: '닫기' })).toBeVisible();
+    await expect.element(ko.screen.getByRole('button', { name: '저장' })).toBeVisible();
+    ko.screen.unmount();
+    // It opens after the render: the test renderer moves what it renders into place, which would
+    // close it.
+    const shown = reactive({ open: false });
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(
+            DateRangePickerDialog,
+            {
+              locale: 'en-US',
+              variant: 'full-screen',
+              open: shown.open,
+              'onUpdate:open': (next: boolean) => (shown.open = next),
+            },
+            { 'close-icon': () => h('i', { class: 'mine' }) },
+          ),
+      ),
+    );
+    shown.open = true;
+    const bar = await vi.waitFor(() => {
+      const found = (screen.container as HTMLElement).querySelector('.rio-date-picker-dialog__bar');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    expect(bar.querySelector('.mine')).not.toBeNull();
   });
 });

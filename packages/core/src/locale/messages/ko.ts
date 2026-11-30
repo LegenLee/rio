@@ -34,6 +34,8 @@ export const ko: RioMessages = {
     endDate: '종료일',
     invalidRange: '시작일 이후의 종료일을 선택하세요',
     startRequired: '시작일을 입력하세요',
+    close: '닫기',
+    save: '저장',
   },
   dialog: {
     close: '닫기',
