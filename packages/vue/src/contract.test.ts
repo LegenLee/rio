@@ -117,6 +117,10 @@ import {
   toolbarSkeleton,
   tooltipSkeleton,
   tooltipTriggerSkeleton,
+  badgeAnchorSkeleton,
+  badgeSkeleton,
+  createBadge,
+  type BadgeProps,
   type ButtonGroupProps,
   type ButtonProps,
   type CheckboxProps,
@@ -160,6 +164,7 @@ import DatePickerDialog from './date-picker/DatePickerDialog.vue';
 import DateRangeCalendar from './date-picker/DateRangeCalendar.vue';
 import DateRangePickerDialog from './date-picker/DateRangePickerDialog.vue';
 import Dialog from './dialog/Dialog.vue';
+import Badge from './badge/Badge.vue';
 import Fab from './fab/Fab.vue';
 import IconButton from './icon-button/IconButton.vue';
 import List from './list/List.vue';
@@ -302,6 +307,35 @@ describe('RioIconButton', () => {
     // Which icon fills the icon part is core's call too.
     const icon = findPart(rootOf(screen), skeleton, 'icon', api);
     expect(icon?.textContent).toBe(api.showsSelectedIcon() ? '♥' : '♡');
+  });
+});
+
+describe('RioBadge', () => {
+  test.each<[string, BadgeProps, boolean]>([
+    ['a small badge on an icon', {}, true],
+    // Every prop away from its default, on an icon
+    [
+      'a large badge with a count over max, in a color',
+      { value: 120, max: 99, color: 'tertiary' },
+      true,
+    ],
+    ['a large badge on its own', { value: 'New' }, false],
+  ])('%s', async (_, props, anchored) => {
+    const screen = await render(Badge, {
+      props,
+      slots: anchored ? { default: () => h('span', null, '✉') } : {},
+    });
+    const api = createBadge({ props: () => ({ locale: 'en', ...props }) });
+    const outer = rootOf(screen);
+    if (anchored) {
+      expectSkeleton(outer, badgeAnchorSkeleton, api);
+      expect(outer.firstElementChild?.textContent).toBe('✉');
+      expectSkeleton(outer.lastElementChild as HTMLElement, badgeSkeleton, api);
+      expect(outer.lastElementChild?.textContent).toBe(api.label() ?? '');
+    } else {
+      expectSkeleton(outer, badgeSkeleton, api);
+      expect(outer.textContent).toBe(api.label());
+    }
   });
 });
 

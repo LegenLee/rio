@@ -73,6 +73,9 @@ packages/
       app-bar.ts            small and flexible app bars: props, parts, the headline's heading level
       interaction.ts        whether content is scrolled under it (DOM, tested through the Vue component)
       app-bar.test.ts
+    badge/
+      badge.ts              the badge's text, a count up to its max, and its own color variables
+      badge.test.ts
     button/                 component logic
       button.ts
       button.test.ts
@@ -193,6 +196,7 @@ packages/
       state-layer.css
       touch-target.css      the 48px press target of buttons, chips, and the time picker's period buttons
     app-bar.css             sets --rio-button-standard-content-color for the leading button
+    badge.css               the small and large badge, and its place at the corner of what it marks
     button.css
     button-group.css
     checkbox.css
@@ -216,6 +220,8 @@ packages/
   vue/src/
     app-bar/
       AppBar.vue
+    badge/
+      Badge.vue             the anchor around the default slot, or the badge on its own
     button/
       Button.vue
     button-group/
