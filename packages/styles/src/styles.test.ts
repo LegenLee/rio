@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
+// TODO: Import `@rio-m3e/core` by name, as a devDependency, or move this check to a root test
 import { BREAKPOINT_WIDTHS } from '../../core/src/layout/breakpoints';
 
 const sheets = (dir: string): string[] =>

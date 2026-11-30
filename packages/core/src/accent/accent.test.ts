@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 // The theme's own names for a static color's variables, to check the accent's agree
+// TODO: Import `@rio-m3e/tokens` by name, as a devDependency, or move this check to a root test
 import { staticColorVars } from '../../../tokens/src/color/color';
 import { partStyle } from '../utils/style';
 import { accentVars } from './accent';
