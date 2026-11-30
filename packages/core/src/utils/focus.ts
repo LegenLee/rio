@@ -24,7 +24,8 @@ const TABBABLE = [
 export const isRadio = (element: Element): element is HTMLInputElement =>
   element.localName === 'input' && (element as HTMLInputElement).type === 'radio';
 
-const visible = (element: HTMLElement) =>
+/** Whether an element is shown: rendered, and not hidden by `visibility` */
+export const isVisible = (element: HTMLElement) =>
   typeof element.checkVisibility === 'function'
     ? element.checkVisibility({ visibilityProperty: true })
     : element.getClientRects().length > 0;
@@ -40,7 +41,7 @@ export const tabbablesIn = (root: HTMLElement) => {
       element.tabIndex >= 0 &&
       !element.matches(':disabled') &&
       !element.closest('[inert]') &&
-      visible(element),
+      isVisible(element),
   );
   return all.filter((element) => {
     if (!isRadio(element) || !element.name) return true;

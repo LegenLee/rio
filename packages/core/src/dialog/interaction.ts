@@ -25,8 +25,10 @@
 import type { CancelableEvent } from '../parts';
 import { breakpointQuery } from '../layout/breakpoints';
 import { attachOverlay } from '../primitives/overlay/overlay';
+import { attachScrimClick } from '../primitives/scrim/scrim';
+import { lockScroll, unlockScroll } from '../primitives/scroll-lock/scroll-lock';
+import { wrapTab } from '../primitives/tab-wrap/tab-wrap';
 import { tabbablesIn } from '../utils/focus';
-import { hasModifier } from '../utils/keyboard';
 import type { DialogOverflow } from './dialog';
 
 /**
@@ -77,41 +79,6 @@ const COMPACT = breakpointQuery('compact');
 /** How far, in px, the content may scroll and still count as at its end */
 const SCROLL_SLOP = 1;
 
-// The page's scroll, locked while any dialog in the document is open. The root's own inline values
-// come back when the last one closes.
-const scrollLocks = new WeakMap<Document, { count: number; restore: () => void }>();
-
-const lockScroll = (document: Document) => {
-  const lock = scrollLocks.get(document);
-  if (lock) {
-    lock.count++;
-    return;
-  }
-  const html = document.documentElement;
-  const view = document.defaultView!;
-  const { overflow, scrollbarGutter } = html.style;
-  const scrollbar = view.innerWidth - html.clientWidth;
-  html.style.overflow = 'hidden';
-  // The scrollbar's space stays, unless the page reserves it already.
-  if (scrollbar > 0 && view.getComputedStyle(html).scrollbarGutter === 'auto') {
-    html.style.scrollbarGutter = 'stable';
-  }
-  scrollLocks.set(document, {
-    count: 1,
-    restore() {
-      html.style.overflow = overflow;
-      html.style.scrollbarGutter = scrollbarGutter;
-    },
-  });
-};
-
-const unlockScroll = (document: Document) => {
-  const lock = scrollLocks.get(document);
-  if (!lock || --lock.count > 0) return;
-  lock.restore();
-  scrollLocks.delete(document);
-};
-
 export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions): DialogDomHandle {
   const document = root.ownerDocument;
 
@@ -144,47 +111,13 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
 
   // Tab
 
-  const onKeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' || event.defaultPrevented) return;
-    if (hasModifier(event)) return;
-    const tabbables = tabbablesIn(root);
-    const first = tabbables[0];
-    const last = tabbables.at(-1);
-    if (!first || !last) {
-      // Nothing to move to: the focus stays in the dialog.
-      event.preventDefault();
-      return;
-    }
-    const focused = document.activeElement;
-    const atEdge = event.shiftKey ? focused === first || focused === root : focused === last;
-    if (!atEdge) return;
-    event.preventDefault();
-    (event.shiftKey ? last : first).focus();
-  };
+  const onKeydown = (event: KeyboardEvent) => wrapTab(root, event);
 
-  // Scrim. A click on the `::backdrop` targets the dialog, outside its box. A press that starts in
-  // the dialog and ends on the scrim, as selecting text may, isn't a click on the scrim. Each press
-  // is seen while capturing, even one that something inside keeps from bubbling, as a menu does.
-
-  const onScrim = (event: MouseEvent) => {
-    if (event.target !== root) return false;
-    const box = root.getBoundingClientRect();
-    return (
-      event.clientX < box.left ||
-      event.clientX > box.right ||
-      event.clientY < box.top ||
-      event.clientY > box.bottom
-    );
-  };
-  let pressedScrim = false;
-  const onPointerDown = (event: PointerEvent) => {
-    pressedScrim = onScrim(event) && !overlay.covered();
-  };
-  const onClick = (event: MouseEvent) => {
-    const pressed = pressedScrim;
-    pressedScrim = false;
-    if (pressed && onScrim(event)) cancel('scrim');
-  };
+  // A click on the scrim asks to close.
+  const scrim = attachScrimClick(root, {
+    covered: () => overlay.covered(),
+    onClick: () => cancel('scrim'),
+  });
 
   // Overflow
 
@@ -277,8 +210,6 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
   };
 
   root.addEventListener('keydown', onKeydown);
-  root.addEventListener('pointerdown', onPointerDown, { capture: true });
-  root.addEventListener('click', onClick);
 
   return {
     sync(open) {
@@ -312,8 +243,7 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
     detach() {
       compact?.removeEventListener('change', onCompactChange);
       root.removeEventListener('keydown', onKeydown);
-      root.removeEventListener('pointerdown', onPointerDown, { capture: true });
-      root.removeEventListener('click', onClick);
+      scrim.detach();
       unwatch();
       overlay.detach();
       closings++;
