@@ -41,6 +41,9 @@ export const ko: RioMessages = {
     close: '닫기',
     cancel: '취소',
   },
+  navigationBar: {
+    newNotification: '새 알림',
+  },
   navigationRail: {
     menu: '내비게이션 메뉴',
     navigation: '내비게이션',

@@ -117,7 +117,7 @@ Press the inbox to read the messages, and its badge goes.
 ### Assistive technology
 
 - **The badge is hidden from assistive technology** (`aria-hidden`), and the element it marks says it in its name, after the destination (Rio's choice): `label="Inbox, 3 unread"` on an icon button, `"Notifications, new notification"` for a small badge. An element's name, as an icon button's `aria-label`, takes the place of its content, so a badge inside wouldn't be read; and inside a navigation item, it would come before the destination's name, not after it, as the spec orders them.
-- **A navigation rail's destination takes a badge of its own** (its `badge`), and joins its text to the destination's name: see [Navigation rail](navigation-rail.md#badges).
+- **A navigation rail's or a navigation bar's destination takes a badge of its own** (its `badge`), and joins its text to the destination's name: see [Navigation rail](navigation-rail.md#badges) and [Navigation bar](navigation-bar.md#badges).
 
 ### Colors
 
@@ -127,7 +127,7 @@ Press the inbox to read the messages, and its badge goes.
 
 ### Not yet
 
-- **Badges in navigation bars and tabs**, which take a badge and join its text to the destination's name, as a navigation rail's destination does.
+- **Badges in tabs**, which take a badge and join its text to the destination's name, as a navigation rail's and a navigation bar's destinations do.
 
 ## Sources
 

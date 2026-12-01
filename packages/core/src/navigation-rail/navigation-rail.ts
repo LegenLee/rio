@@ -14,10 +14,9 @@
 // - Sections hold destinations only an expanded rail shows, under an optional header.
 
 import { accentVars, type AccentColor } from '../accent/accent';
-import { createBadge } from '../badge/badge';
 import type { NavigationRailMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
-import { linkAttrs } from '../utils/link';
+import { createDestination } from '../utils/destination';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
@@ -341,24 +340,12 @@ export function createNavigationRailItem(
   options: NavigationRailItemOptions,
 ): NavigationRailItemApi {
   const props = () => options.props();
-  const content = () => options.content?.() ?? NO_ITEM_CONTENT;
-  const active = () => options.rail().isActive(props().value);
-  const isLink = () => props().href !== undefined;
-  const showsBadge = () => {
-    const { badge } = props();
-    return badge !== undefined && badge !== false && badge !== '';
-  };
-  const badgeValue = () => {
-    const { badge } = props();
-    return typeof badge === 'number' || typeof badge === 'string' ? badge : undefined;
-  };
-  // The badge's text as it shows, a count in the language's digits up to its max
-  const badge = createBadge({ props: () => ({ value: badgeValue(), locale: props().locale }) });
-  /** The destination's name, with the badge's text after it */
-  const name = () => {
-    if (!showsBadge()) return undefined;
-    return `${props().label}, ${badge.label() ?? options.messages().newNotification}`;
-  };
+  const destination = createDestination({
+    props,
+    isActive: (value) => options.rail().isActive(value),
+    newNotification: () => options.messages().newNotification,
+    activeIcon: () => (options.content?.() ?? NO_ITEM_CONTENT).activeIcon,
+  });
 
   return {
     parts: {
@@ -366,16 +353,7 @@ export function createNavigationRailItem(
         class: 'rio-navigation-rail__item',
         style: partStyle(accentVars(props().color)),
       }),
-      action() {
-        const p = props();
-        return {
-          class: 'rio-navigation-rail__action',
-          ...(isLink() ? linkAttrs({ href: p.href }) : { type: 'button' }),
-          'aria-label': name(),
-          'aria-current': active() ? 'page' : undefined,
-          'data-active': active() ? '' : undefined,
-        };
-      },
+      action: () => destination.action('rio-navigation-rail__action'),
       content: () => ({ class: 'rio-navigation-rail__content' }),
       state: () => ({
         class: 'rio-navigation-rail__state rio-focus-ring-target',
@@ -386,11 +364,11 @@ export function createNavigationRailItem(
       label: () => ({ class: 'rio-navigation-rail__label' }),
       underLabel: () => ({ class: 'rio-navigation-rail__under-label', 'aria-hidden': 'true' }),
     },
-    active,
-    isLink,
-    showsActiveIcon: () => active() && content().activeIcon,
-    showsBadge,
-    badgeValue,
+    active: destination.active,
+    isLink: destination.isLink,
+    showsActiveIcon: destination.showsActiveIcon,
+    showsBadge: destination.showsBadge,
+    badgeValue: destination.badgeValue,
     handleClick() {
       options.rail().choose(props().value);
       return true;

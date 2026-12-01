@@ -65,7 +65,7 @@ Development status: early. Before 1.0, any minor version may break the API.
 
 - [x] App bar
 - [x] FABs
-- [ ] Navigation drawer + Bottom Navigation bar
+- [x] Navigation drawer + Bottom Navigation bar
 - [x] Navigation Button (rail)
 - [ ] Cards
 - [ ] Sheets

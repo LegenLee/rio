@@ -19,6 +19,12 @@ import {
   listSkeleton,
   type ListItemProps,
   type ListProps,
+  createNavigationBar,
+  createNavigationBarItem,
+  navigationBarItemSkeleton,
+  navigationBarSkeleton,
+  type NavigationBarItemProps,
+  type NavigationBarProps,
   createNavigationRail,
   createNavigationRailItem,
   createNavigationRailSection,
@@ -177,6 +183,8 @@ import IconButton from './icon-button/IconButton.vue';
 import List from './list/List.vue';
 import ListItem from './list/ListItem.vue';
 import Menu from './menu/Menu.vue';
+import NavigationBar from './navigation-bar/NavigationBar.vue';
+import NavigationBarItem from './navigation-bar/NavigationBarItem.vue';
 import NavigationRail from './navigation-rail/NavigationRail.vue';
 import NavigationRailItem from './navigation-rail/NavigationRailItem.vue';
 import NavigationRailSection from './navigation-rail/NavigationRailSection.vue';
@@ -1502,6 +1510,64 @@ describe('RioListItem', () => {
           : listItemSkeleton;
     expectSkeleton(root, skeleton, api);
     expect(root.querySelector('.rio-list-item__label')!.textContent).toBe('Label');
+  });
+});
+
+describe('RioNavigationBar', () => {
+  test.each<[string, NavigationBarProps]>([
+    ['laid out by the window', {}],
+    ['vertical', { layout: 'vertical' }],
+    // Every prop away from its default
+    [
+      'horizontal, named, in a color',
+      { active: 'a', layout: 'horizontal', label: 'Main', color: 'error' },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(NavigationBar, {
+      props: { ...props, modelValue: props.active },
+      slots: { default: () => [h(NavigationBarItem, { value: 'a', label: 'A' }, () => h('svg'))] },
+    });
+    const api = createNavigationBar({ props: () => props, onChange: noop });
+    expectSkeleton(rootOf(screen), navigationBarSkeleton, api);
+  });
+});
+
+describe('RioNavigationBarItem', () => {
+  const messages = () => messagesFor('en').navigationBar;
+  test.each<[string, NavigationBarItemProps, boolean]>([
+    ['a button', { value: 'b', label: 'Browse' }, false],
+    ['a link, active, with its active icon', { value: 'a', label: 'Home', href: '/home' }, true],
+    ['with a badge, in a color', { value: 'b', label: 'Browse', badge: 3, color: 'error' }, true],
+    ['with a small badge', { value: 'b', label: 'Browse', badge: true }, false],
+  ])('%s', async (_, props, activeIcon) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(NavigationBar, { modelValue: 'a' }, () =>
+            h(
+              NavigationBarItem,
+              { ...props },
+              {
+                default: () => h('svg', { class: 'outlined' }),
+                ...(activeIcon ? { 'active-icon': () => h('svg', { class: 'filled' }) } : {}),
+              },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-navigation-bar__item')!;
+    const api = createNavigationBarItem({
+      props: () => ({ ...props, locale: 'en-US' }),
+      bar: () => ({ isActive: (value) => value === 'a', choose: noop }),
+      content: () => ({ activeIcon }),
+      messages,
+    });
+    const skeleton = navigationBarItemSkeleton(api.isLink() ? 'a' : 'button');
+    expectSkeleton(root, skeleton, api);
+    const icon = findPart(root, skeleton, 'icon', api)!;
+    expect(icon.querySelector(api.showsActiveIcon() ? '.filled' : '.outlined')).not.toBeNull();
+    expect(!!icon.querySelector('.rio-badge')).toBe(api.showsBadge());
+    expect(findPart(root, skeleton, 'label', api)!.textContent).toBe(props.label);
   });
 });
 

@@ -27,6 +27,8 @@ export { default as RioMenuDivider } from './menu/MenuDivider.vue';
 export { default as RioMenuGroup } from './menu/MenuGroup.vue';
 export { default as RioMenuItem } from './menu/MenuItem.vue';
 export { default as RioSubMenu } from './menu/SubMenu.vue';
+export { default as RioNavigationBar } from './navigation-bar/NavigationBar.vue';
+export { default as RioNavigationBarItem } from './navigation-bar/NavigationBarItem.vue';
 export { default as RioNavigationRail } from './navigation-rail/NavigationRail.vue';
 export { default as RioNavigationRailItem } from './navigation-rail/NavigationRailItem.vue';
 export { default as RioNavigationRailSection } from './navigation-rail/NavigationRailSection.vue';
