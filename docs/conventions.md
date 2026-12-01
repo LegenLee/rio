@@ -137,6 +137,7 @@ packages/
     navigation-rail/
       navigation-rail.ts    the rail, its destinations, and its sections: props, parts, the active destination, where the content goes
       interaction.ts        the arrow keys, Space on a link, and the modal (DOM, tested through the Vue components)
+      motion.ts             the destinations' motion between the two layouts, as the spec's video has it (DOM, tested through the Vue components)
       navigation-rail.test.ts
     progress/
       progress.ts           linear and circular indicators: props, parts, and the waves' paths

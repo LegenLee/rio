@@ -199,8 +199,9 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
       panel: () => ({
         class: 'rio-navigation-rail__panel',
         'aria-label': props().label,
-        // A rail that hides keeps its expanded content as its modal closes: it never shows collapsed.
-        'data-expanded': expanded() || (props().hideWhenCollapsed && inModal()) ? '' : undefined,
+        // A rail that hides never shows its content collapsed, so it keeps it expanded, as the rail
+        // or its modal closes.
+        'data-expanded': expanded() || props().hideWhenCollapsed ? '' : undefined,
       }),
       header: () => ({ class: 'rio-navigation-rail__header' }),
       menu: () => ({ class: 'rio-navigation-rail__menu' }),
@@ -280,12 +281,18 @@ export interface NavigationRailItemParts {
   state: () => PartAttrs;
   /** Holds the icon, with the badge on it */
   icon: () => PartAttrs;
+  /** The destination's name, beside the icon in the expanded rail: the one read out */
   label: () => PartAttrs;
+  /** The name again, under the icon in the collapsed rail, hidden from assistive technology */
+  underLabel: () => PartAttrs;
 }
 
 type NavigationRailItemPart = keyof NavigationRailItemParts;
 
-/** An item: the action holds the active indicator, the icon, and the label. */
+/**
+ * An item: the action holds the active indicator, the icon, and the label beside it, then the label
+ * under it. The rail shows one or the other, and fades between them as it expands or collapses.
+ */
 export const navigationRailItemSkeleton = (
   tag: 'a' | 'button',
 ): PartNode<NavigationRailItemPart> => ({
@@ -306,6 +313,7 @@ export const navigationRailItemSkeleton = (
             { part: 'label', tag: 'span', content: true },
           ],
         },
+        { part: 'underLabel', tag: 'span', content: true },
       ],
     },
   ],
@@ -376,6 +384,7 @@ export function createNavigationRailItem(
       indicator: () => ({ class: 'rio-navigation-rail__indicator' }),
       icon: () => ({ class: 'rio-navigation-rail__icon', 'aria-hidden': 'true' }),
       label: () => ({ class: 'rio-navigation-rail__label' }),
+      underLabel: () => ({ class: 'rio-navigation-rail__under-label', 'aria-hidden': 'true' }),
     },
     active,
     isLink,

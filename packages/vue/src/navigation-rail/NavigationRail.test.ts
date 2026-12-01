@@ -118,9 +118,13 @@ describe('RioNavigationRail, collapsed', () => {
     const indicator = from(rail, part('Inbox', 'indicator'));
     expect(indicator).toEqual({ left: 20, top: 44 + 6, width: 56, height: 32 });
     expect(from(rail, part('Inbox', 'icon'))).toMatchObject({ left: 36, top: 44 + 6 + 4 });
-    const label = part('Inbox', 'label');
+    const label = part('Inbox', 'under-label');
     expect(from(rail, label).top).toBe(44 + 6 + 32 + 4);
+    expect(centerX(rail, label)).toBe(48);
     expect(getComputedStyle(label).fontSize).toBe('12px');
+    // The label beside the icon, the one read out, is there, but doesn't show.
+    expect(getComputedStyle(part('Inbox', 'label')).opacity).toBe('0');
+    expect(label.ariaHidden).toBe('true');
     // The state layer, the ripple, and the focus ring go in the indicator's place.
     expect(from(rail, part('Sent', 'state'))).toEqual({
       left: 20,
@@ -175,6 +179,10 @@ describe('RioNavigationRail, expanded', () => {
     expect(from(rail, part('Inbox', 'icon'))).toMatchObject({ left: 36, top: 44 + 16 });
     expect(label.left).toBe(36 + 24 + 8);
     expect(indicator.left + indicator.width).toBeCloseTo(label.left + label.width + 16, 0);
+    // It expands from its middle as its destination becomes active.
+    const [x, y] = getComputedStyle(part('Inbox', 'indicator')).transformOrigin.split(' ');
+    expect(parseFloat(x!)).toBeCloseTo(indicator.width / 2, 2);
+    expect(parseFloat(y!)).toBeCloseTo(indicator.height / 2, 2);
     expect(getComputedStyle(part('Inbox', 'label')).fontSize).toBe('14px');
   });
 
@@ -243,10 +251,10 @@ describe('RioNavigationRail, colors', () => {
       rgb(scheme.secondaryContainer),
     );
     expect(paint(part('Inbox', 'icon'))).toBe(rgb(scheme.onSecondaryContainer));
-    expect(paint(part('Inbox', 'label'))).toBe(rgb(scheme.secondary));
+    expect(paint(part('Inbox', 'under-label'))).toBe(rgb(scheme.secondary));
     expect(getComputedStyle(part('Sent', 'indicator')).opacity).toBe('0');
     expect(paint(part('Sent', 'icon'))).toBe(rgb(scheme.onSurfaceVariant));
-    expect(paint(part('Sent', 'label'))).toBe(rgb(scheme.onSurfaceVariant));
+    expect(paint(part('Sent', 'under-label'))).toBe(rgb(scheme.onSurfaceVariant));
     expect(paint(part('Sent', 'state'))).toBe(rgb(scheme.onSecondaryContainer));
   });
 
@@ -267,7 +275,7 @@ describe('RioNavigationRail, colors', () => {
     expect(getComputedStyle(part('Inbox', 'indicator')).backgroundColor).toBe(
       rgb(scheme.tertiaryContainer),
     );
-    expect(paint(part('Inbox', 'label'))).toBe(rgb(scheme.tertiary));
+    expect(paint(part('Inbox', 'under-label'))).toBe(rgb(scheme.tertiary));
     expect(paint(part('Sent', 'state'))).toBe(rgb(scheme.onErrorContainer));
   });
 });
@@ -443,6 +451,33 @@ describe('RioNavigationRail, modal', () => {
     expect(document.activeElement).not.toBe(content);
   });
 
+  test('the destinations move from the rail into the modal as it opens, and back as it closes', async () => {
+    const { rail, part, state } = await setup({ props: { modal: true, menu: true } });
+    const modal = modalOf(rail);
+    const where = () => [box(part('Sent', 'icon')).left, box(part('Sent', 'icon')).top];
+    const collapsed = where();
+    const paused = () => {
+      for (const animation of document.getAnimations()) animation.pause();
+    };
+    state.expanded = true;
+    await vi.waitFor(() => expect(part('Sent', 'icon').getAnimations()).not.toHaveLength(0));
+    paused();
+    expect(modal.contains(part('Sent', 'icon'))).toBe(true);
+    for (const animation of document.getAnimations()) animation.currentTime = 0;
+    // From where it was in the rail
+    expect(where()).toEqual(collapsed);
+    for (const animation of document.getAnimations()) animation.play();
+    await settle(modal);
+    await vi.waitFor(() => expect(part('Sent', 'icon').getAnimations()).toHaveLength(0));
+    const expanded = where();
+    expect(expanded[1]).toBe(44 + 56 + 40 + 56 + 16);
+    state.expanded = false;
+    await vi.waitFor(() => expect(part('Sent', 'icon').getAnimations()).not.toHaveLength(0));
+    paused();
+    for (const animation of document.getAnimations()) animation.currentTime = 0;
+    expect(where()).toEqual(expanded);
+  });
+
   test('Escape collapses it, and the content goes back to the rail, with the focus', async () => {
     const { rail, screen, onExpanded } = await setup({ props: { modal: true, menu: true } });
     await userEvent.click(screen.getByRole('button', { name: 'Navigation menu' }));
@@ -485,5 +520,98 @@ describe('RioNavigationRail, modal', () => {
     await settle(modal);
     expect(box(rail).width).toBe(0);
     expect([box(modal).left, box(modal).width]).toEqual([0, 220]);
+  });
+});
+
+// Expanding or collapsing, the destinations move between their two layouts (core's `motion.ts`).
+describe('RioNavigationRail, motion', () => {
+  // The rail of the spec's video: the menu button, the FAB, and four destinations, the first active
+  const NAMES = { inbox: 'Inbox', outbox: 'Outbox', favorites: 'Favorites', trash: 'Trash' };
+  const ICONS = Object.keys(NAMES) as (keyof typeof NAMES)[];
+  const UNDER = ['outbox', 'favorites'] as const;
+  const SIDE = ['favorites', 'trash'] as const;
+  const content = () => [
+    h(NavigationRailItem, { value: 'inbox', label: 'Inbox' }, () => icon()),
+    h(NavigationRailItem, { value: 'outbox', label: 'Outbox', badge: 3 }, () => icon()),
+    h(NavigationRailItem, { value: 'favorites', label: 'Favorites', badge: true }, () => icon()),
+    h(NavigationRailItem, { value: 'trash', label: 'Trash' }, () => icon()),
+  ];
+
+  /** Everything paused `t` ms into its motion */
+  const at = (t: number) => {
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = t;
+    }
+  };
+
+  /** What the rail shows, from its top left corner */
+  const look = (rail: HTMLElement, part: (label: string, name: string) => HTMLElement) => {
+    const origin = box(rail);
+    const edges = (element: Element) => {
+      const { left, right, top, bottom } = box(element);
+      return {
+        left: left - origin.left,
+        right: right - origin.left,
+        top: top - origin.top,
+        bottom: bottom - origin.top,
+      };
+    };
+    const middle = (element: Element) => {
+      const { top, bottom } = edges(element);
+      return (top + bottom) / 2;
+    };
+    const label = (name: string, kind: string) => {
+      const element = part(name, kind);
+      return {
+        opacity: parseFloat(getComputedStyle(element).opacity),
+        left: edges(element).left,
+        y: middle(element),
+      };
+    };
+    return {
+      indicator: edges(part('Inbox', 'indicator')),
+      icons: Object.fromEntries(
+        Object.entries(NAMES).map(([key, name]) => [key, middle(part(name, 'icon'))]),
+      ) as Record<keyof typeof NAMES, number>,
+      underLabels: {
+        outbox: label('Outbox', 'under-label'),
+        favorites: label('Favorites', 'under-label'),
+      },
+      sideLabels: { favorites: label('Favorites', 'label'), trash: label('Trash', 'label') },
+    };
+  };
+
+  test('turned back in the middle, it goes on from where everything is', async () => {
+    const { rail, part, state } = await setup({ props: { menu: true }, fab: true, content });
+    await settle(rail);
+    state.expanded = true;
+    await vi.waitFor(() => expect(part('Inbox', 'icon').getAnimations()).not.toHaveLength(0));
+    at(100);
+    const was = look(rail, part);
+    const expanding = document.getAnimations();
+    state.expanded = false;
+    await vi.waitFor(() =>
+      expect(
+        part('Inbox', 'icon')
+          .getAnimations()
+          .some((a) => !expanding.includes(a)),
+      ).toBe(true),
+    );
+    at(0);
+    const now = look(rail, part);
+    for (const name of ICONS)
+      expect(now.icons[name], `${name} icon`).toBeCloseTo(was.icons[name], 0);
+    for (const edge of ['left', 'right', 'top', 'bottom'] as const) {
+      expect(now.indicator[edge], `indicator ${edge}`).toBeCloseTo(was.indicator[edge], 0);
+    }
+    for (const name of UNDER) {
+      expect(now.underLabels[name].opacity).toBeCloseTo(was.underLabels[name].opacity, 2);
+      expect(now.underLabels[name].y).toBeCloseTo(was.underLabels[name].y, 0);
+    }
+    for (const name of SIDE) {
+      expect(now.sideLabels[name].opacity).toBeCloseTo(was.sideLabels[name].opacity, 2);
+      expect(now.sideLabels[name].left).toBeCloseTo(was.sideLabels[name].left, 0);
+    }
   });
 });

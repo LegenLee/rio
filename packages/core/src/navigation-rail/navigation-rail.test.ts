@@ -86,11 +86,12 @@ describe('createNavigationRail', () => {
     expect(setup({ modal: true, label: 'Main' }).rail.parts.modal()['aria-label']).toBe('Main');
   });
 
-  test('a modal that hides keeps its content expanded as it closes', () => {
+  test('a rail that hides keeps its content expanded, as it never shows it collapsed', () => {
     const closing = (props: NavigationRailProps) =>
       setup({ modal: true, ...props }, true).rail.parts.panel()['data-expanded'];
     expect(closing({ hideWhenCollapsed: true })).toBe('');
     expect(closing({})).toBeUndefined();
+    expect(setup({ hideWhenCollapsed: true }).rail.parts.panel()['data-expanded']).toBe('');
   });
 
   test('hidden while collapsed: no room unless it is expanded beside the content', () => {
@@ -183,6 +184,15 @@ describe('createNavigationRailItem', () => {
       'data-focus-ring': 'inner',
     });
     expect(parts.icon()).toEqual({ class: 'rio-navigation-rail__icon', 'aria-hidden': 'true' });
+  });
+
+  test('the label beside the icon is read out; the one under it, a copy, is not', () => {
+    const { parts } = item();
+    expect(parts.label()).toEqual({ class: 'rio-navigation-rail__label' });
+    expect(parts.underLabel()).toEqual({
+      class: 'rio-navigation-rail__under-label',
+      'aria-hidden': 'true',
+    });
   });
 
   test('a link, with `href`', () => {

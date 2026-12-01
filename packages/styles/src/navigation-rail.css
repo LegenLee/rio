@@ -19,8 +19,11 @@
  * the icon and on secondary container beside it; inactive icons and labels on surface variant; the
  * state layer on secondary container. A `color` takes the accent in place of secondary.
  *
- * Right to left, `--rio-dir-sign` from `base/direction.css` mirrors the modal's slide and where
- * the expanded indicator grows from.
+ * The motion between the two layouts follows the spec's navigation rail video (the overview's
+ * first), which `attachNavigationRail` plays: see "The destinations" below.
+ *
+ * Right to left, `--rio-dir-sign` from `base/direction.css` mirrors the modal's slide, the label's
+ * slide beside the icon, and the label under it.
  */
 
 /* The rail in the layout: its room, and the container behind the content */
@@ -64,6 +67,20 @@
   transition: visibility var(--rio-motion-default-spatial);
 }
 
+/*
+ * Expanded, the content takes its room at once, as wide as its widest destination, and the rail,
+ * or the modal, uncovers it as it widens: the destinations move to where they end up.
+ */
+.rio-navigation-rail__panel[data-expanded] {
+  inline-size: max-content;
+  min-inline-size: 220px;
+  max-inline-size: 360px;
+}
+
+.rio-navigation-rail__modal > .rio-navigation-rail__panel[data-expanded] {
+  max-inline-size: min(360px, 100vw);
+}
+
 .rio-navigation-rail[data-hidden] > .rio-navigation-rail__panel {
   visibility: hidden;
 }
@@ -103,7 +120,12 @@
   }
 }
 
-/* The destinations */
+/*
+ * The destinations, in two layouts: collapsed, each icon over its label; expanded, beside it. The
+ * layout switches at once, and `attachNavigationRail` moves what shows from the old one to the new
+ * (core's `navigation-rail/motion.ts`): the icons and the active indicator move, and the labels
+ * fade where they are, as the spec's motion video has it.
+ */
 .rio-navigation-rail__items,
 .rio-navigation-rail__section-items {
   display: flex;
@@ -128,57 +150,88 @@
   display: flex;
 }
 
-/* What a press lands on: as wide as the rail, whatever the indicator covers */
+/*
+ * What a press lands on: as wide as the rail. The indicator's box, 20px from the leading edge, so
+ * in the middle of the collapsed rail, then the label under the icon, whose row closes as the rail
+ * expands.
+ */
 .rio-navigation-rail__action {
-  display: flex;
+  display: grid;
   flex: auto;
-  flex-direction: column;
-  align-items: center;
+  grid-template-rows: auto 1fr;
+  row-gap: 4px;
+  justify-items: start;
+  align-content: start;
   box-sizing: border-box;
   min-inline-size: 0;
   min-block-size: 64px;
   margin: 0;
-  padding: 6px 4px;
+  padding: 6px 20px;
   border: 0;
   outline: none;
   background: none;
   color: var(--rio-color-on-surface-variant);
   font: var(--rio-typescale-label-medium);
   letter-spacing: var(--rio-typescale-label-medium-tracking);
-  text-align: center;
+  text-align: start;
   text-decoration: none;
   cursor: pointer;
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
 
-/* The icon, then the label under it; the indicator's pill around the icon */
+.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__action {
+  grid-template-rows: auto 0fr;
+  row-gap: 0;
+  min-block-size: 56px;
+  padding-block: 0;
+}
+
+/*
+ * The indicator's box: the icon, then the label beside it, in a column that opens as the rail
+ * expands. Collapsed, 56×32px around the icon; expanded, 56px high, 16px each side of the icon and
+ * the label, and 8px between them.
+ */
 .rio-navigation-rail__content {
   position: relative;
-  display: flex;
-  flex-direction: column;
+  display: grid;
+  grid-template-columns: 24px 0fr;
+  column-gap: 8px;
   align-items: center;
-  gap: 4px;
-  /* At least the indicator's width, which centers on it */
-  min-inline-size: 56px;
-  max-inline-size: 100%;
+  box-sizing: border-box;
+  block-size: 32px;
+  padding-inline: 16px 8px;
   isolation: isolate;
 }
 
+.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__content {
+  grid-template-columns: 24px 1fr;
+  block-size: 56px;
+  padding-inline-end: 16px;
+}
+
+/* As wide as the box, and in the middle of it, as high as it ends up */
 .rio-navigation-rail__content > :is(.rio-navigation-rail__indicator, .rio-navigation-rail__state) {
   position: absolute;
   z-index: -1;
-  inset-block-start: 0;
-  inset-inline: 0;
+  inset: 0;
   box-sizing: border-box;
-  inline-size: 56px;
   block-size: 32px;
-  margin-inline: auto;
+  margin-block: auto;
   border-radius: var(--rio-shape-corner-full);
   pointer-events: none;
 }
 
-/* The active indicator expands from the icon's center as its destination becomes active. */
+.rio-navigation-rail__panel[data-expanded]
+  .rio-navigation-rail__content
+  > :is(.rio-navigation-rail__indicator, .rio-navigation-rail__state) {
+  block-size: 56px;
+}
+
+/*
+ * The active indicator expands from its middle as its destination becomes active: the icon's center
+ * in the collapsed rail, and between the icon and the label in the expanded one.
+ */
 .rio-navigation-rail__indicator {
   /* Transparent, but forced-colors mode paints it, which keeps the active destination visible. */
   border: 1px solid transparent;
@@ -226,12 +279,11 @@
 
 .rio-navigation-rail__icon {
   display: inline-flex;
-  flex: none;
+  grid-column: 1;
   align-items: center;
   justify-content: center;
   inline-size: 24px;
   block-size: 24px;
-  margin-block: 4px;
   font-size: 24px;
   transition: color var(--rio-motion-fast-effects);
 }
@@ -245,62 +297,49 @@
   color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
 }
 
+/* The label beside the icon, which the expanded rail shows, on one line, so it doesn't wrap */
 .rio-navigation-rail__label {
-  max-inline-size: 100%;
+  grid-column: 2;
+  min-inline-size: 0;
+  font: var(--rio-typescale-label-large);
+  letter-spacing: var(--rio-typescale-label-large-tracking);
+  white-space: nowrap;
+  opacity: 0;
+  transition: color var(--rio-motion-fast-effects);
+}
+
+.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__label {
+  opacity: 1;
+}
+
+.rio-navigation-rail__action[data-active] .rio-navigation-rail__label {
+  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+}
+
+/*
+ * The label under the icon, which the collapsed rail shows, in the middle of it, as wide as the
+ * rail less 4px each side at most: it wraps between words when it has to.
+ */
+.rio-navigation-rail__under-label {
+  /* Its own height, in a row the expanded rail closes */
+  align-self: start;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 88px;
+  min-block-size: 0;
+  margin-inline-start: 28px;
+  translate: calc(-50% * var(--rio-dir-sign)) 0;
+  text-align: center;
   overflow-wrap: break-word;
   transition: color var(--rio-motion-fast-effects);
 }
 
-.rio-navigation-rail__action[data-active] .rio-navigation-rail__label {
+.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__under-label {
+  opacity: 0;
+}
+
+.rio-navigation-rail__action[data-active] .rio-navigation-rail__under-label {
   color: var(--rio-accent, var(--rio-color-secondary));
-}
-
-/* Expanded: the icon beside the label, the indicator around both */
-
-.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__action {
-  align-items: flex-start;
-  min-block-size: 56px;
-  padding: 0 20px;
-  font: var(--rio-typescale-label-large);
-  letter-spacing: var(--rio-typescale-label-large-tracking);
-  text-align: start;
-}
-
-.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__content {
-  flex-direction: row;
-  gap: 8px;
-  min-block-size: 56px;
-  padding-inline: 16px;
-  box-sizing: border-box;
-}
-
-.rio-navigation-rail__panel[data-expanded]
-  .rio-navigation-rail__content
-  > :is(.rio-navigation-rail__indicator, .rio-navigation-rail__state) {
-  inset: 0;
-  inline-size: auto;
-  block-size: auto;
-  margin: 0;
-}
-
-/* It expands from the icon's center: 16px and half the icon from the indicator's leading edge. */
-.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__indicator {
-  transform-origin: calc(50% - (50% - 28px) * var(--rio-dir-sign)) 50%;
-}
-
-.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__icon {
-  margin-block: 0;
-}
-
-/* On one line, so it doesn't wrap as the rail widens */
-.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__label {
-  white-space: nowrap;
-}
-
-.rio-navigation-rail__panel[data-expanded]
-  .rio-navigation-rail__action[data-active]
-  .rio-navigation-rail__label {
-  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
 }
 
 /* Sections: only the expanded rail shows them. */

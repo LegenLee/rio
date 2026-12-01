@@ -14,6 +14,7 @@ import '@rio-m3e/styles/navigation-rail.css';
 import {
   nextTick,
   onBeforeUnmount,
+  onBeforeUpdate,
   onMounted,
   onUpdated,
   provide,
@@ -105,7 +106,9 @@ onMounted(async () => {
 });
 // After the render, so the content is in the modal when it opens.
 watch(rail.modalOpen, (open) => handle?.sync(open), { flush: 'post' });
-// The content may be back in place, to take the focus it had.
+// Where the content is before the render, so it can move to its new layout after it
+onBeforeUpdate(() => handle?.capture(rail.parts.panel()['data-expanded'] !== undefined));
+// The content moves to its new layout, and may be back in place, to take the focus it had.
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => {
   handle?.detach();

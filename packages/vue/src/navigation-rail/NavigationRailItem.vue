@@ -102,6 +102,7 @@ useRipple(useTemplateRef<HTMLElement>('action'), useTemplateRef<HTMLElement>('st
         </span>
         <span v-bind="item.parts.label()">{{ label }}</span>
       </span>
+      <span v-bind="item.parts.underLabel()">{{ label }}</span>
     </component>
   </li>
 </template>

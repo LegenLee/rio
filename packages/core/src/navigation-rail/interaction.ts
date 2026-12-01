@@ -12,6 +12,8 @@
 // - `onModalClosed` tells the adapter when the closing motion has ended, so it can move the content
 //   back. The focus then goes back to the element in the content that had it, if the collapsed
 //   rail shows it, and otherwise to the menu button.
+// - As the rail expands or collapses, its content moves from the old layout to the new one
+//   (`motion.ts`): `capture` reads where it is before the render, and `update` moves it after.
 
 import { attachOverlay, type OverlayHandle } from '../primitives/overlay/overlay';
 import { attachScrimClick, type ScrimClickHandle } from '../primitives/scrim/scrim';
@@ -19,6 +21,7 @@ import { lockScroll, unlockScroll } from '../primitives/scroll-lock/scroll-lock'
 import { wrapTab } from '../primitives/tab-wrap/tab-wrap';
 import { isVisible } from '../utils/focus';
 import { hasModifier } from '../utils/keyboard';
+import { captureRail, playRail, type RailSnapshot } from './motion';
 
 export interface NavigationRailDomOptions {
   /** Escape or a click on the scrim asks to collapse a modal rail. The adapter sets `expanded`. */
@@ -36,7 +39,20 @@ export interface NavigationRailDomHandle {
    * rail is modal. Call it once attached, and whenever it changes, after the render.
    */
   sync(modalOpen: boolean): void;
-  /** Call it after each render: the content may be back in place, to take the focus it had. */
+  /**
+   * Reads where the content is, so it can move from there to its new layout. Call it before each
+   * render, before the DOM changes, with whether the content will be laid out expanded then (the
+   * `panel` part's `data-expanded`); it reads nothing unless that switches. In Vue, `onBeforeUpdate`;
+   * a React class component's `getSnapshotBeforeUpdate`, or a ref read while rendering, in a
+   * function component, which has no hook that runs before the DOM changes.
+   */
+  capture(expanded: boolean): void;
+  /**
+   * Call it after each render: the content moves to its new layout, if it has one, and may be back
+   * in place, to take the focus it had. The motion starts in a microtask, once the adapter's work
+   * after the render, as `sync`, is done in the same task: in React, call both from
+   * `useLayoutEffect`, not `useEffect`, which may run after the page is painted.
+   */
   update(): void;
   detach(): void;
 }
@@ -44,6 +60,7 @@ export interface NavigationRailDomHandle {
 const ACTION = '.rio-navigation-rail__action';
 const MODAL = ':scope > .rio-navigation-rail__modal';
 const MENU_BUTTON = '.rio-navigation-rail__menu button';
+const PANEL = '.rio-navigation-rail__panel';
 
 export function attachNavigationRail(
   root: HTMLElement,
@@ -137,6 +154,11 @@ export function attachNavigationRail(
     else root.querySelector<HTMLElement>(MENU_BUTTON)?.focus();
   };
 
+  // The motion between the layouts
+  let snapshot: RailSnapshot | undefined;
+  let motion: Animation[] = [];
+  let detached = false;
+
   root.addEventListener('keydown', onKeydown);
 
   return {
@@ -163,11 +185,28 @@ export function attachNavigationRail(
         lockScroll(document);
       }
     },
+    capture(expanded) {
+      const panel = root.querySelector<HTMLElement>(PANEL);
+      snapshot =
+        panel && panel.hasAttribute('data-expanded') !== expanded ? captureRail(panel) : undefined;
+    },
     update() {
       giveFocusBack();
+      const before = snapshot;
+      snapshot = undefined;
+      if (!before) return;
+      // Once the render is through, the modal's opening included, which the adapter may do after
+      // this call
+      queueMicrotask(() => {
+        const panel = detached ? null : root.querySelector<HTMLElement>(PANEL);
+        if (panel) motion = playRail(panel, before, motion);
+      });
     },
     detach() {
+      detached = true;
       root.removeEventListener('keydown', onKeydown);
+      for (const animation of motion) animation.cancel();
+      motion = [];
       release();
       closings++;
       if (locked) {

@@ -2,7 +2,7 @@
 
 `RioNavigationRail`, `RioNavigationRailItem`, and `RioNavigationRailSection` from `@rio-m3e/vue`, built on `createNavigationRail`, `createNavigationRailItem`, `createNavigationRailSection`, and `attachNavigationRail` from `@rio-m3e/core` and `@rio-m3e/styles/navigation-rail.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-30.
+> Last verified: 2026-12-01.
 
 ## Examples
 
@@ -95,6 +95,7 @@ The measurements come from the tokens (`md.comp.nav-rail.*`): the containers' wi
 - "The navigation item’s target area always spans the full width of the nav rail, even if the item container hugs its contents."
 - "When a destination is tapped, the destination screen uses a top level transition pattern. In addition, the icon becomes filled and the active indicator expands from the center of the icon."
 - "When the navigation rail transitions from collapsed to expanded, the contents of the page should automatically adjust to fit." "The contents of the navigation rail also expand to fill the space. For example, the FAB should transition into an extended FAB."
+- The overview's first video shows two rails expanding and collapsing. Expanding, the labels under the icons fade out, the active indicator grows from its leading edge around the icon and the label, the icons move to the middle of the shorter rows, and the labels beside the icons fade in a moment later as they slide along the line. Collapsing, the labels fade between each other at once and the icons move back. The labels don't move with the rows: each fades where its layout puts it.
 - Predictive back, on Android, "only applies to the modal expanded navigation rail."
 
 ### Accessibility
@@ -166,7 +167,11 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
 
 - **The rail is a column of the app's layout, at the window's leading edge**: put it in a flex row beside the content, as high as the window, as in the examples. The rail doesn't fix itself in place (Rio's choice): the layout keeps it on screen as the content scrolls, as the guidelines ask. Its destinations scroll inside it when they don't fit.
 - **Collapsed, it is 96px wide**, each destination as wide as the rail. **Expanded beside the content, it is as wide as its content, from 220px to 360px**, and takes the room from the content, which adjusts, as the spec asks. The width animates; to the content's width only where the browser animates to `fit-content` (`interpolate-size`, in Chromium), and elsewhere up to 220px at once and on from there.
-- **The destinations switch at once between their two layouts**, icon over label and beside it, as the rail's width animates (Rio's choice).
+- **The destinations move between their two layouts as the spec's video shows**, as measured from it frame by frame. Expanding, the labels under the icons fade out where they are, the active indicator grows from its leading edge around the icon and the label, the icons move to the middle of their rows, and the labels beside the icons fade in from 100ms on, sliding 24px along the line. Collapsing, the labels fade between each other at once, each where it is, the icons move back, and the indicator shrinks back around the icon.
+  - The springs are the ones the video follows, and the theme's (`--rio-motion-*-damping` and `-stiffness`): default spatial for the icons and the indicator as the rail expands, fast spatial for the icons as it collapses, and fast effects for the labels. Rio follows the springs themselves, not curves that resemble them. Under reduced motion, nothing moves, and the labels still fade.
+  - The layout switches at once, and `attachNavigationRail` moves what shows from where it was to where it is. A modal rail's destinations move from the rail into the modal as it opens, and back as it closes; a rail that hides keeps its destinations expanded, and slides in and out with them.
+  - Each destination has its label twice, under the icon and beside it, so the two can fade between each other. Assistive technology reads only the one beside the icon.
+  - Compose moves a single label instead, with the icon, fading it out and in around the middle of the motion (implementation reference, not spec).
 - **The menu button's icon and each destination's icon stay 48px from the leading edge**, and the FAB's leading edge 20px, collapsed or expanded, as the measurements place them; the FAB 4px under the menu button's 56px row. An expanded destination leaves 20px after its indicator, as before it (Rio's choice: the spec measures only the leading side).
 - **A collapsed destination's label is as wide as the rail, less 4px each side**, and wraps between words when it has to (Rio's choice); an expanded one stays on one line, as the guidelines would rather it did.
 - **`align="center"` centers the destinations in the room under the menu and the FAB** (Rio's choice), so they never meet.
@@ -188,7 +193,7 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
   ```
 
 - **The active destination's icon is `active-icon`'s**, as the spec fills it; without one, the default icon stays.
-- **The active indicator expands from the icon's center**, as the spec describes, across the default spatial motion.
+- **The active indicator expands from its middle**, across the default spatial motion: from the icon's center in the collapsed rail, as the spec describes, and from between the icon and the label in the expanded one (Rio's choice: the spec shows no destination chosen in an expanded rail, and Compose's wide rail grows it from its leading edge).
 - **The whole width takes presses**, as the spec asks; the state layer, the ripple, and the focus ring take the indicator's shape, around the icon collapsed and around the icon and the label expanded.
 
 ### Badges
@@ -233,14 +238,13 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
 
 ### Not yet
 
-- **Each destination's morph between its collapsed and expanded layouts**, as Compose animates the icon's move and the label's.
 - **The narrow collapsed rail**, 80dp wide, and the baseline rail, which the spec no longer recommends.
 - **Predictive back**, an Android gesture.
 - **The navigation bar**, for compact windows, which a rail would turn into as the window narrows.
 
 ## Sources
 
-- [M3 Navigation rail – Overview](https://m3.material.io/components/navigation-rail/overview)
+- [M3 Navigation rail – Overview](https://m3.material.io/components/navigation-rail/overview), and its first video ([`GM3_Expressive_Nav-Rail_Overview_01_IA_v02.mp4`](https://firebasestorage.googleapis.com/v0/b/design-spec/o/projects%2Fgoogle-material-3%2Fimages%2Fmbs2h57x-GM3_Expressive_Nav-Rail_Overview_01_IA_v02.mp4?alt=media)), measured frame by frame: when each part of a destination moves or fades, which way, and how far
 - [M3 Navigation rail – Specs](https://m3.material.io/components/navigation-rail/specs), and the token data it loads (`/_dsm/data/dsdb-m3/2026-11-19_06-20-01/TOKEN_TABLE.5b55bd7cc1ea6e29.json`, `md.comp.nav-rail.*`)
 - [M3 Navigation rail – Guidelines](https://m3.material.io/components/navigation-rail/guidelines)
 - [M3 Navigation rail – Accessibility](https://m3.material.io/components/navigation-rail/accessibility)
