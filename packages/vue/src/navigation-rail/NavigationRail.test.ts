@@ -493,6 +493,53 @@ describe('RioNavigationRail, modal', () => {
     expect(part('Sent', 'icon').getAnimations()).toHaveLength(0);
   });
 
+  test('the content goes back to the rail only once its own motion has ended, when the modal itself doesn’t move', async () => {
+    const { rail, part, state } = await setup({ props: { modal: true, menu: true } });
+    // As under reduced motion: the modal opens and closes at once, while the labels still fade.
+    for (const token of ['fast-spatial', 'default-spatial', 'default-effects']) {
+      rail.parentElement!.style.setProperty(`--rio-motion-${token}`, '0ms');
+    }
+    const modal = modalOf(rail);
+    state.expanded = true;
+    await vi.waitFor(() => expect(modal.contains(part('Sent', 'icon'))).toBe(true));
+    await vi.waitFor(() => expect(modal.getAnimations({ subtree: true })).toHaveLength(0));
+    let running: number | undefined;
+    const back = new MutationObserver(() => {
+      const panel = rail.querySelector(':scope > .rio-navigation-rail__panel');
+      if (panel && running === undefined) {
+        running = panel
+          .getAnimations({ subtree: true })
+          .filter((a) => a.playState === 'running').length;
+      }
+    });
+    back.observe(rail, { childList: true });
+    state.expanded = false;
+    await vi.waitFor(() => expect(running).toBeDefined(), { timeout: 3000 });
+    back.disconnect();
+    expect(running).toBe(0);
+  });
+
+  test('a rail scrolled down moves into the modal from where its content was, not by how far it was scrolled', async () => {
+    const many = () =>
+      Array.from({ length: 12 }, (_, i) =>
+        h(NavigationRailItem, { value: `item-${i}`, label: `Item ${i}` }, () => icon()),
+      );
+    const { rail, part, state } = await setup({ props: { modal: true }, content: many });
+    const panel = () => rail.querySelector<HTMLElement>('.rio-navigation-rail__panel')!;
+    panel().scrollTop = 200;
+    /** The icon's place in the content, wherever it is scrolled to */
+    const where = () => box(part('Item 2', 'icon')).top - box(panel()).top + panel().scrollTop;
+    const collapsed = where();
+    state.expanded = true;
+    await vi.waitFor(() => expect(part('Item 2', 'icon').getAnimations()).not.toHaveLength(0));
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+    expect(panel().scrollTop).toBe(0);
+    expect(where()).toBeCloseTo(collapsed, 0);
+  });
+
   test('Escape collapses it, and the content goes back to the rail, with the focus', async () => {
     const { rail, screen, onExpanded } = await setup({ props: { modal: true, menu: true } });
     await userEvent.click(screen.getByRole('button', { name: 'Navigation menu' }));

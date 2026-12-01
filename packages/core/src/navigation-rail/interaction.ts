@@ -136,8 +136,11 @@ export function attachNavigationRail(
     const element = modal;
     const ended = (animations: Animation[]) =>
       Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
-    // The modal's own closing motion, then the content's, which starts once the render is through
+    // The modal's own closing motion, then the content's, which starts once the render is through:
+    // `update`, called by then, has set `started`, even when the modal itself doesn't move, as
+    // under reduced motion.
     void ended(element?.getAnimations({ subtree: true }) ?? [])
+      .then(() => started)
       .then(() => ended(motion))
       .then(() => {
         if (closing === closings && !element?.open) options.onModalClosed?.();
@@ -159,6 +162,8 @@ export function attachNavigationRail(
   // The motion between the layouts
   let snapshot: RailSnapshot | undefined;
   let motion: Animation[] = [];
+  /** Settles once the motion of the last render has started, if it has any */
+  let started: Promise<void> = Promise.resolve();
   let detached = false;
 
   root.addEventListener('keydown', onKeydown);
@@ -199,10 +204,17 @@ export function attachNavigationRail(
       if (!before) return;
       // Once the render is through, the modal's opening included, which the adapter may do after
       // this call
-      queueMicrotask(() => {
-        const panel = detached ? null : root.querySelector<HTMLElement>(PANEL);
-        if (panel) motion = playRail(panel, before, motion);
-      });
+      started = new Promise((resolve) =>
+        queueMicrotask(() => {
+          // Settles whatever happens, so a closing modal still hands its content back.
+          try {
+            const panel = detached ? null : root.querySelector<HTMLElement>(PANEL);
+            if (panel) motion = playRail(panel, before, motion);
+          } finally {
+            resolve();
+          }
+        }),
+      );
     },
     detach() {
       detached = true;

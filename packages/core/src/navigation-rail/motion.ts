@@ -42,6 +42,9 @@ export interface RailSnapshot {
   expanded: boolean;
   /** The content's box, which places are read from */
   origin: DOMRect;
+  /** Where the content was, in the rail or in its modal, and how far it was scrolled there */
+  container: Element | null;
+  scrollTop: number;
   seen: Map<HTMLElement, Seen>;
 }
 
@@ -57,6 +60,8 @@ export function captureRail(panel: HTMLElement): RailSnapshot {
   return {
     expanded: panel.hasAttribute('data-expanded'),
     origin: panel.getBoundingClientRect(),
+    container: panel.parentElement,
+    scrollTop: panel.scrollTop,
     seen,
   };
 }
@@ -121,10 +126,13 @@ export function playRail(
   const still = prefersReducedMotion();
   const rtl = getComputedStyle(panel).direction === 'rtl';
   const sign = rtl ? -1 : 1;
-  // How far the content's box moved, by its inline-start edge: into the modal, as it opens
+  // How far the content's box moved, by its inline-start edge: into the modal, as it opens. Moved,
+  // it is scrolled back to the top, so places are compared in the content, wherever it was scrolled
+  // to; in place, as it was scrolled, which is what shows.
   const origin = panel.getBoundingClientRect();
+  const moved = panel.parentElement !== before.container;
   const shiftX = rtl ? before.origin.right - origin.right : before.origin.left - origin.left;
-  const shiftY = before.origin.top - origin.top;
+  const shiftY = before.origin.top - origin.top - (moved ? before.scrollTop - panel.scrollTop : 0);
 
   const motion: Animation[] = [];
   const play = (element: HTMLElement, keyframes: Keyframe[], timing: Timing, delay = 0): void => {
