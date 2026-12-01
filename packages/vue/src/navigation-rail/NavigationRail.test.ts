@@ -451,10 +451,18 @@ describe('RioNavigationRail, modal', () => {
     expect(document.activeElement).not.toBe(content);
   });
 
-  test('the destinations move from the rail into the modal as it opens, and back as it closes', async () => {
+  test('the destinations move into the modal as it opens, from their collapsed places in it, and back as it closes', async () => {
     const { rail, part, state } = await setup({ props: { modal: true, menu: true } });
+    // Away from the window's edge, where the modal opens, as in a page's layout
+    rail.parentElement!.style.padding = '100px 0 0 200px';
     const modal = modalOf(rail);
-    const where = () => [box(part('Sent', 'icon')).left, box(part('Sent', 'icon')).top];
+    const panel = () => rail.querySelector('.rio-navigation-rail__panel')!;
+    /** The icon's place in the content's box, wherever that is */
+    const where = () => {
+      const icon = box(part('Sent', 'icon'));
+      const content = box(panel());
+      return [icon.left - content.left, icon.top - content.top];
+    };
     const collapsed = where();
     const paused = () => {
       for (const animation of document.getAnimations()) animation.pause();
@@ -464,8 +472,9 @@ describe('RioNavigationRail, modal', () => {
     paused();
     expect(modal.contains(part('Sent', 'icon'))).toBe(true);
     for (const animation of document.getAnimations()) animation.currentTime = 0;
-    // From where it was in the rail
+    // From its collapsed place, in the modal at the window's edge: not from the rail, 200px away
     expect(where()).toEqual(collapsed);
+    expect(box(part('Sent', 'icon')).left).toBe(36);
     for (const animation of document.getAnimations()) animation.play();
     await settle(modal);
     await vi.waitFor(() => expect(part('Sent', 'icon').getAnimations()).toHaveLength(0));
@@ -476,6 +485,12 @@ describe('RioNavigationRail, modal', () => {
     paused();
     for (const animation of document.getAnimations()) animation.currentTime = 0;
     expect(where()).toEqual(expanded);
+    // The content goes back to the rail once its own motion has ended too.
+    for (const animation of document.getAnimations()) animation.play();
+    await vi.waitFor(() => expect(modal.contains(part('Sent', 'icon'))).toBe(false), {
+      timeout: 3000,
+    });
+    expect(part('Sent', 'icon').getAnimations()).toHaveLength(0);
   });
 
   test('Escape collapses it, and the content goes back to the rail, with the focus', async () => {

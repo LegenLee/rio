@@ -11,6 +11,8 @@
 //
 // `captureRail` reads where everything is before the layout switches; `playRail` animates from
 // there once it has. A switch in the middle of the motion starts from where things are then.
+// Places are read from the content's box, which moves into a modal rail's `<dialog>` as it opens:
+// the modal, at the window's edge, starts from the collapsed layout there, wherever the rail is.
 
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { readSpringParams, solveSpring, type SpringParams } from '../primitives/spring/spring';
@@ -38,6 +40,8 @@ interface Seen {
 /** Where the rail's content was, and how it was laid out */
 export interface RailSnapshot {
   expanded: boolean;
+  /** The content's box, which places are read from */
+  origin: DOMRect;
   seen: Map<HTMLElement, Seen>;
 }
 
@@ -50,7 +54,11 @@ export function captureRail(panel: HTMLElement): RailSnapshot {
       opacity: parseFloat(getComputedStyle(element).opacity),
     });
   }
-  return { expanded: panel.hasAttribute('data-expanded'), seen };
+  return {
+    expanded: panel.hasAttribute('data-expanded'),
+    origin: panel.getBoundingClientRect(),
+    seen,
+  };
 }
 
 interface Timing {
@@ -113,6 +121,10 @@ export function playRail(
   const still = prefersReducedMotion();
   const rtl = getComputedStyle(panel).direction === 'rtl';
   const sign = rtl ? -1 : 1;
+  // How far the content's box moved, by its inline-start edge: into the modal, as it opens
+  const origin = panel.getBoundingClientRect();
+  const shiftX = rtl ? before.origin.right - origin.right : before.origin.left - origin.left;
+  const shiftY = before.origin.top - origin.top;
 
   const motion: Animation[] = [];
   const play = (element: HTMLElement, keyframes: Keyframe[], timing: Timing, delay = 0): void => {
@@ -123,9 +135,9 @@ export function playRail(
     if (!panel.contains(element)) continue;
     const now = element.getBoundingClientRect();
     const appeared = was.rect.width === 0 && was.rect.height === 0;
-    // From its old place, by its inline-start edge
-    const dx = rtl ? was.rect.right - now.right : was.rect.left - now.left;
-    const dy = was.rect.top - now.top;
+    // From its old place in the content's box, by its inline-start edge
+    const dx = (rtl ? was.rect.right - now.right : was.rect.left - now.left) - shiftX;
+    const dy = was.rect.top - now.top - shiftY;
     const opacity = parseFloat(getComputedStyle(element).opacity);
 
     if (has(element, ICON)) {
@@ -141,7 +153,7 @@ export function playRail(
       if (still || appeared || was.rect.width === 0 || now.width === 0) continue;
       if (has(element, STATE) && !shows(element)) continue;
       // It sits at its box's inline-start edge and in the middle of it, as high as it is.
-      const dyMiddle = was.rect.top + was.rect.height / 2 - (now.top + now.height / 2);
+      const dyMiddle = was.rect.top + was.rect.height / 2 - (now.top + now.height / 2) - shiftY;
       play(
         element,
         [

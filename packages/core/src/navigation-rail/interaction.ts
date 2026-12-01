@@ -134,12 +134,14 @@ export function attachNavigationRail(
     unlockScroll(document);
     const closing = ++closings;
     const element = modal;
-    const motion = (element?.getAnimations({ subtree: true }) ?? []).map((animation) =>
-      animation.finished.catch(() => undefined),
-    );
-    void Promise.all(motion).then(() => {
-      if (closing === closings && !element?.open) options.onModalClosed?.();
-    });
+    const ended = (animations: Animation[]) =>
+      Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+    // The modal's own closing motion, then the content's, which starts once the render is through
+    void ended(element?.getAnimations({ subtree: true }) ?? [])
+      .then(() => ended(motion))
+      .then(() => {
+        if (closing === closings && !element?.open) options.onModalClosed?.();
+      });
   };
 
   // The content moved out of the modal and back, which loses the focus, unless it went elsewhere,
