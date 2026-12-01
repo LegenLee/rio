@@ -19,7 +19,8 @@
  * Colors: the container surface container; the active indicator secondary container, the active
  * icon on secondary container, the active label secondary; inactive icons and labels on surface
  * variant; the state layer on secondary container. A `color` takes the accent in place of
- * secondary.
+ * secondary, but inside a horizontal item's indicator the active label takes its on-container
+ * role, the one made to sit on the indicator's color.
  */
 
 .rio-navigation-bar {
@@ -233,4 +234,19 @@
 
 .rio-navigation-bar__action[data-active] .rio-navigation-bar__label {
   color: var(--rio-accent, var(--rio-color-secondary));
+}
+
+/* Inside the indicator, with a `color`, the role made for its container */
+.rio-navigation-bar[data-layout='horizontal']
+  .rio-navigation-bar__action[data-active]
+  .rio-navigation-bar__label {
+  color: var(--rio-on-accent-container, var(--rio-color-secondary));
+}
+
+@media (min-width: 600px) {
+  .rio-navigation-bar[data-layout='auto']
+    .rio-navigation-bar__action[data-active]
+    .rio-navigation-bar__label {
+    color: var(--rio-on-accent-container, var(--rio-color-secondary));
+  }
 }

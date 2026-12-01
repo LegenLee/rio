@@ -174,6 +174,7 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 - **The spec's colors**, above: the active label is secondary in either layout, as the color roles and the token (`md.comp.nav-bar.item.active.label-text.color`) give it. Compose draws a horizontal item's active label on secondary container, by a default marked as waiting for its token.
 - **No shadow**, as the spec has it.
 - **`color` takes a color of the theme in place of secondary and secondary container** (Rio's choice; section 7 of [foundations.md](../foundations.md)): the active indicator, icon, and label, and the state layer. On the bar it reaches every destination, and a destination's own `color` comes before it.
+- **With a `color`, a horizontal item's active label takes the color's on-container role**, inside the indicator (Rio's choice), as a colored list item's control does. The color itself on its own container is a pairing the color roles advise against ("apply colors only in the intended pairs"), and it can all but vanish: tertiary on tertiary container is 1.15:1 in the default dark theme, error on error container 2.38:1 in the light one. Without a `color`, the label stays the spec's secondary, which reads well on secondary container.
 - In forced colors mode, the active indicator keeps an outline, so the active destination stays visible (Rio's choice).
 
 ### Not yet

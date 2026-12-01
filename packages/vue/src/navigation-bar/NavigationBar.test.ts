@@ -244,6 +244,25 @@ describe('RioNavigationBar, colors', () => {
     expect(paint(part('Home', 'label'))).toBe(rgb(scheme.secondary));
   });
 
+  test('with a color, beside the icon, the active label in the role made for the indicator', async () => {
+    const colored = (color: string, label: string) =>
+      setup({
+        props: { layout: 'horizontal', modelValue: label.toLowerCase() },
+        content: () => [
+          h(NavigationBarItem, { value: label.toLowerCase(), label, color }, () => icon()),
+        ],
+      });
+    const tertiary = await colored('tertiary', 'Home');
+    expect(paint(tertiary.part('Home', 'label'))).toBe(rgb(scheme.onTertiaryContainer));
+    tertiary.screen.unmount();
+    // Under the icon, on the bar's container, the color itself
+    const vertical = await setup({
+      props: { layout: 'vertical', color: 'error' },
+      content: () => [h(NavigationBarItem, { value: 'home', label: 'Home' }, () => icon())],
+    });
+    expect(paint(vertical.part('Home', 'label'))).toBe(rgb(scheme.error));
+  });
+
   test('the state layer: 8% hovered, 10% focused', async () => {
     const { part, action } = await setup({ props: { layout: 'horizontal' } });
     const layer = () => getComputedStyle(part('Browse', 'state'), '::before').opacity;
