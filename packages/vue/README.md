@@ -81,6 +81,7 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Scroll fields](https://legenlee.github.io/rio/components/scroll-field): `RioScrollField`
 - [Select](https://legenlee.github.io/rio/components/select): `RioSelect`, `RioSelectOption`
 - [Slider](https://legenlee.github.io/rio/components/slider): `RioSlider`, `RioRangeSlider`
+- [Snackbar](https://legenlee.github.io/rio/components/snackbar): `RioSnackbarHost`, `useSnackbar`, `RioSnackbar`
 - [Split button](https://legenlee.github.io/rio/components/split-button): `RioSplitButton`
 - [Switch](https://legenlee.github.io/rio/components/switch): `RioSwitch`
 - [Text field](https://legenlee.github.io/rio/components/text-field): `RioTextField`

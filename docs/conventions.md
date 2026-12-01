@@ -17,6 +17,7 @@ How the Rio repository is organized and how code in it is written. Read this bef
 Adapters own state. `core` only reports what should change, and the adapter decides how to store it (`v-model` in Vue, a callback prop in React). See `core/src/switch/switch.ts`.
 
 - **The component APIs keep nothing between calls.** Whatever a component needs to remember, such as whether the date picker opened from the keyboard, is state the adapter holds, which `core` asks to change through `onChange`, `on<State>Change`, or `onStateChange`.
+  - One exception: `createSnackbarQueue` keeps the snackbars asked for, each with its promise's resolver and its signal's abort listener, which settle and stop only from the queue. Every adapter would keep the same, so `core` keeps it, and reports each change at the front (`onChange`).
 - **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, and ones undone within the same task. Detaching never takes off what a part renders.
 
 ## Folder layout
@@ -161,6 +162,12 @@ packages/
       slider.ts             the slider and the range slider: props, parts, and the values they take
       interaction.ts        the pointer, the inputs' values, and the inset icon's room (DOM, tested through the Vue components)
       slider.test.ts
+    snackbar/
+      snackbar.ts           the snackbar and its host: props and parts
+      queue.ts              the app's snackbars, one at a time, and how each ended
+      interaction.ts        showing, placing above what is under it and beside a rail, the time, the keys and the focus, the announcement it reports, and waiting for a modal dialog (DOM, tested through the Vue components)
+      snackbar.test.ts
+      queue.test.ts
     split-button/
       split-button.ts       two createButtons, and the trailing one's menu state
       menu-icon.ts          the menu icon's springs (DOM, tested through the Vue component)
@@ -192,9 +199,9 @@ packages/
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
       destination.ts        createDestination: a navigation destination's active state, link or button, and badge, for the navigation rail and the navigation bar
       disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both
-      focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog and toolbar; isVisible, for navigation rail and bar
+      focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog, toolbar, and snackbar; isVisible, for navigation rail, navigation bar, and snackbar
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options
-      keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts
+      keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
       number.ts             parseFloatStrict, a number as Kotlin reads it, for the shapes' parsers; addSteps, for slider and scroll field
       object.ts             resolveProps, which every component with defaults reads its props through
@@ -232,6 +239,7 @@ packages/
     radio.css               the radio buttons and their group
     scroll-field.css
     slider.css              the slider and the range slider
+    snackbar.css            the snackbar, and its host at the bottom of the window
     split-button.css        layered on top of button.css
     switch.css
     text-field.css
@@ -308,6 +316,11 @@ packages/
       Slider.vue            a native range input; class and style on the root, other attributes on the input
       RangeSlider.vue       two native range inputs in a group, which takes the app's attributes
       Slider.vrt.test.ts    screenshot test (see Visual regression)
+    snackbar/
+      SnackbarHost.vue      around the app's content: shows the snackbars useSnackbar asks for (see snackbar.md)
+      Snackbar.vue          the snackbar alone, as the host draws it
+      snackbar.ts           useSnackbar, and what the host provides
+      Snackbar.vrt.test.ts  screenshot test (see Visual regression)
     switch/
       Switch.vue            a native checkbox; class and style on the root, other attributes on the input
       Switch.vrt.test.ts    screenshot test (see Visual regression)
@@ -429,7 +442,7 @@ A primitive is a DOM behavior that several components share, such as the press r
 
 ### Overlays
 
-Menus, tooltips, dialogs, and a modal navigation rail float above the page. Two primitives carry them: `attachOverlay` shows them and keeps them in order, and `attachAnchoredPosition` places menus and tooltips next to what opened them. These are Rio's decisions; the spec only asks that "menus temporarily appear in front of all other permanent UI elements".
+Menus, tooltips, dialogs, and a modal navigation rail float above the page, and so does a snackbar, apart from them. Two primitives carry them: `attachOverlay` shows them and keeps them in order, and `attachAnchoredPosition` places menus and tooltips next to what opened them. These are Rio's decisions; the spec only asks that "menus temporarily appear in front of all other permanent UI elements".
 
 - **Overlays live in the top layer, not on a z-index.** Menus and tooltips are popovers, and dialogs and a modal navigation rail are `<dialog>` shown with `showModal()`. The top layer stacks them in the order they open, above the page, so a dialog covers a menu opened before it, and a menu opened from a dialog covers the dialog. No ancestor's `overflow` or `transform` clips them, and the app doesn't manage z-indexes. The cost: nothing outside the top layer can sit above an open Rio overlay. A top layer element the app opens later, such as its own dialog, does.
 - **Menus use the browser's popover stack** (`popover="auto"`). A popover inside another one, or shown from an element inside it (`show(source)`), keeps that one open; showing an unrelated one closes the rest; a click outside closes them all; and a modal dialog closes them as it opens. That is how nested menus behave, and it held in Chromium 158, WebKit 27.2, and Firefox 160.
@@ -441,7 +454,8 @@ Menus, tooltips, dialogs, and a modal navigation rail float above the page. Two 
   - A transient overlay, such as a tooltip, closes when any other overlay opens. Tooltips are `manual` popovers, since Safari doesn't support `popover="hint"` yet.
   - `covered()` tells whether an overlay opened later, other than a transient one, is still open. A click on a dialog's scrim asks the dialog to close only when nothing covers it, so the click closes the menu over it first (Rio's choice).
   - Each document keeps its own record, so overlays in an iframe stack among themselves.
-- **Adapters keep clicks and presses in an overlay**, in their framework's own events: a dialog, a tooltip, a menu and its submenus, a select's list, and the docked date picker's calendar. The overlay shows in the top layer but sits in the app's markup, where a card or a row around it may handle clicks of its own. Keys go on, for Escape. Core can't stop them: frameworks such as React handle events at the app's root, so a native `stopPropagation()` in the overlay would hide every click in it from the app. Core names the events (`OVERLAY_PRESS_EVENTS`); Vue stops each on the overlay's root with `v-on="keepPresses"`, and a React adapter would stop React's events on the overlay's root.
+- **A snackbar shows in the top layer, but isn't one of these overlays.** It shows without the person doing anything, so it stays out of `attachOverlay`'s order: it doesn't close a transient tooltip as an overlay opening does, and takes Escape only with the focus in it, leaving it to the overlays otherwise. `attachSnackbarHost` shows it as a manual popover itself. A modal dialog makes a popover shown above it inert, so the next snackbar waits while one is open (see snackbar.md).
+- **Adapters keep clicks and presses in an overlay**, in their framework's own events: a dialog, a tooltip, a menu and its submenus, a select's list, the docked date picker's calendar, and a snackbar. The overlay shows in the top layer but sits in the app's markup, where a card or a row around it may handle clicks of its own. Keys go on, for Escape. Core can't stop them: frameworks such as React handle events at the app's root, so a native `stopPropagation()` in the overlay would hide every click in it from the app. Core names the events (`OVERLAY_PRESS_EVENTS`); Vue stops each on the overlay's root with `v-on="keepPresses"`, and a React adapter would stop React's events on the overlay's root.
 - **`open` stays the adapter's,** with one limit. The adapter calls `show()` and `hide()`, and `onClose(reason)` tells it when an overlay closes or asks to close on its own:
   - `'escape'`: Escape, or the back gesture on a dialog. This one is a request: the overlay is still open, and the adapter can turn it down, as a dialog with unsaved changes might.
   - `'dismiss'`: the browser closed it, after a click outside or another popover or modal dialog opening. A closing popover's `beforetoggle` can't be canceled, so this can't be stopped.
