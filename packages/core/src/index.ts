@@ -42,6 +42,8 @@ export {
 } from './loading-indicator/loading-indicator';
 export * from './menu/interaction';
 export * from './menu/menu';
+export * from './navigation-bar/interaction';
+export * from './navigation-bar/navigation-bar';
 export * from './navigation-rail/interaction';
 export * from './navigation-rail/navigation-rail';
 export * from './parts';

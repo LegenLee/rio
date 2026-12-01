@@ -134,6 +134,10 @@ packages/
       menu.ts               the menu, its items, submenus, groups, and dividers: props, parts, selection
       interaction.ts        opening, placement, keyboard, focus, and submenus (DOM, tested through the Vue components)
       menu.test.ts
+    navigation-bar/
+      navigation-bar.ts     the bar and its destinations: props, parts, the active destination
+      interaction.ts        the arrow keys, Home, End, and Space on a link (DOM, tested through the Vue components)
+      navigation-bar.test.ts
     navigation-rail/
       navigation-rail.ts    the rail, its destinations, and its sections: props, parts, the active destination, where the content goes
       interaction.ts        the arrow keys, Space on a link, and the modal (DOM, tested through the Vue components)
@@ -184,8 +188,9 @@ packages/
     parts.ts                PartAttrs, CancelableEvent, and mergePartAttrs (see Core output)
     utils/                  level 2 helpers (see Shared helpers)
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
+      destination.ts        createDestination: a navigation destination's active state, link or button, and badge, for the navigation rail and the navigation bar
       disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both
-      focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog and toolbar; isVisible, for navigation rail
+      focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog and toolbar; isVisible, for navigation rail and bar
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options
       keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
@@ -219,6 +224,7 @@ packages/
     list.css                the list and its items, standard and segmented
     loading-indicator.css
     menu.css
+    navigation-bar.css      vertical and horizontal items, and by the window's width
     navigation-rail.css     collapsed and expanded, the destinations' two layouts, sections, and the modal
     progress.css            the linear and circular indicators, flat, and their indeterminate motion
     radio.css               the radio buttons and their group
@@ -269,6 +275,11 @@ packages/
     loading-indicator/
       LoadingIndicator.vue
       LoadingIndicator.vrt.test.ts  screenshot test (see Visual regression)
+    navigation-bar/
+      NavigationBar.vue
+      NavigationBarItem.vue  class and style on the <li>, other attributes on the link or button
+      NavigationBar.vrt.test.ts  screenshot test (see Visual regression)
+      context.ts            what a bar provides to its destinations
     navigation-rail/
       NavigationRail.vue    the rail, whose content moves into its modal and back (Teleport)
       NavigationRailItem.vue  class and style on the <li>, other attributes on the link or button

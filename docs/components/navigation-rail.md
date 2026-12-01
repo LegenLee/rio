@@ -240,7 +240,7 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
 
 - **The narrow collapsed rail**, 80dp wide, and the baseline rail, which the spec no longer recommends.
 - **Predictive back**, an Android gesture.
-- **The navigation bar**, for compact windows, which a rail would turn into as the window narrows.
+- **Turning into the [navigation bar](navigation-bar.md)** as the window narrows to a compact one: an app shows one or the other.
 
 ## Sources
 

@@ -12,6 +12,8 @@ import {
   type MotionToken,
 } from '@rio-m3e/tokens';
 import {
+  mdiAccountCircle,
+  mdiAccountCircleOutline,
   mdiArrowLeft,
   mdiBookmark,
   mdiBookmarkOutline,
@@ -19,6 +21,8 @@ import {
   mdiCheck,
   mdiChevronRight,
   mdiClockOutline,
+  mdiCompass,
+  mdiCompassOutline,
   mdiClose,
   mdiContentCopy,
   mdiContentCut,
@@ -34,6 +38,8 @@ import {
   mdiFormatUnderline,
   mdiHeart,
   mdiHeartOutline,
+  mdiHome,
+  mdiHomeOutline,
   mdiLabelOutline,
   mdiMagnify,
   mdiMenu,
@@ -60,6 +66,7 @@ import {
   ICON_BUTTON_WIDTHS,
   SPLIT_BUTTON_VARIANTS,
   type AccentColor,
+  type NavigationBarLayout,
   type ButtonShape,
   type ButtonSize,
   type ButtonVariant,
@@ -92,6 +99,8 @@ import {
   RioMenuDivider,
   RioMenuGroup,
   RioMenuItem,
+  RioNavigationBar,
+  RioNavigationBarItem,
   RioNavigationRail,
   RioNavigationRailItem,
   RioNavigationRailSection,
@@ -128,6 +137,11 @@ const rail = reactive({
   modal: false,
   hideWhenCollapsed: false,
   align: 'top' as 'top' | 'center',
+  color: 'default' as AccentColor | 'default',
+});
+const navigationBar = reactive({
+  active: 'home' as string | number | undefined,
+  layout: 'auto' as NavigationBarLayout,
   color: 'default' as AccentColor | 'default',
 });
 const chips = reactive({
@@ -983,6 +997,50 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       </div>
     </section>
 
+    <section class="navigation-bars">
+      <div class="controls">
+        <RioSelect v-model="navigationBar.layout" label="Layout">
+          <RioSelectOption value="auto">By the window</RioSelectOption>
+          <RioSelectOption value="vertical">Vertical</RioSelectOption>
+          <RioSelectOption value="horizontal">Horizontal</RioSelectOption>
+        </RioSelect>
+        <RioSelect v-model="navigationBar.color" label="Color">
+          <RioSelectOption value="default">Default</RioSelectOption>
+          <RioSelectOption value="primary">Primary</RioSelectOption>
+          <RioSelectOption value="tertiary">Tertiary</RioSelectOption>
+          <RioSelectOption value="error">Error</RioSelectOption>
+        </RioSelect>
+      </div>
+      <div class="bar-frame">
+        <p class="bar-content">Destination: {{ navigationBar.active }}</p>
+        <RioNavigationBar
+          v-model="navigationBar.active"
+          :layout="navigationBar.layout"
+          :color="navigationBar.color === 'default' ? undefined : navigationBar.color"
+          label="Main"
+        >
+          <RioNavigationBarItem value="home" label="Home">
+            <RioIcon :icon="{ type: 'svg', path: mdiHomeOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiHome }" /></template>
+          </RioNavigationBarItem>
+          <RioNavigationBarItem value="explore" label="Explore" badge>
+            <RioIcon :icon="{ type: 'svg', path: mdiCompassOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiCompass }" /></template>
+          </RioNavigationBarItem>
+          <RioNavigationBarItem value="saved" label="Saved" :badge="3">
+            <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiBookmark }" /></template>
+          </RioNavigationBarItem>
+          <RioNavigationBarItem value="profile" label="Profile" href="#profile">
+            <RioIcon :icon="{ type: 'svg', path: mdiAccountCircleOutline }" />
+            <template #active-icon>
+              <RioIcon :icon="{ type: 'svg', path: mdiAccountCircle }" />
+            </template>
+          </RioNavigationBarItem>
+        </RioNavigationBar>
+      </div>
+    </section>
+
     <section class="buttons toolbars">
       <div v-for="variant in ['standard', 'vibrant'] as const" :key="variant" class="controls">
         <code class="row-label">{{ variant }}</code>
@@ -1833,6 +1891,20 @@ main {
 
 .rail-content {
   flex: auto;
+  padding: 16px 24px;
+  color: var(--rio-color-on-surface);
+}
+
+.bar-frame {
+  display: flex;
+  flex-direction: column;
+  block-size: 240px;
+  outline: 1px solid var(--rio-color-outline-variant);
+}
+
+.bar-content {
+  flex: auto;
+  margin: 0;
   padding: 16px 24px;
   color: var(--rio-color-on-surface);
 }

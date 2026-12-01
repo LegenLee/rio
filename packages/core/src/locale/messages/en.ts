@@ -41,6 +41,9 @@ export const en: RioMessages = {
     close: 'Close',
     cancel: 'Cancel',
   },
+  navigationBar: {
+    newNotification: 'New notification',
+  },
   navigationRail: {
     menu: 'Navigation menu',
     navigation: 'Navigation',

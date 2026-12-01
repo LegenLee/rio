@@ -105,6 +105,12 @@ export interface DialogMessages {
   cancel: string;
 }
 
+/** What a small badge on a navigation bar's destination says */
+export interface NavigationBarMessages {
+  /** Read after a destination's name when its badge is a small one, a dot */
+  newNotification: string;
+}
+
 /** The navigation rail's menu button, its modal's name, and what a small badge says. */
 export interface NavigationRailMessages {
   /** The menu button, which expands and collapses the rail */
@@ -125,6 +131,7 @@ export interface RioMessages {
   chip: ChipMessages;
   datePicker: DatePickerMessages;
   dialog: DialogMessages;
+  navigationBar: NavigationBarMessages;
   navigationRail: NavigationRailMessages;
   slider: SliderMessages;
   timePicker: TimePickerMessages;
