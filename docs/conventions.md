@@ -43,6 +43,8 @@ packages/
         checkable.ts        keeps a native checkbox or radio button in line with the adapter's state
       corner-morph/
         corner-morph.ts     the corner radius, on top of spring-property
+      destination-keys/
+        destination-keys.ts  the keys of a navigation's destinations: the arrows, Home, End, and Space on a link, for navigation rail and navigation bar
       direction/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
       drag/
@@ -136,7 +138,7 @@ packages/
       menu.test.ts
     navigation-bar/
       navigation-bar.ts     the bar and its destinations: props, parts, the active destination
-      interaction.ts        the arrow keys, Home, End, and Space on a link (DOM, tested through the Vue components)
+      interaction.ts        its destinations' keys, from primitives/destination-keys (DOM, tested through the Vue components)
       navigation-bar.test.ts
     navigation-rail/
       navigation-rail.ts    the rail, its destinations, and its sections: props, parts, the active destination, where the content goes

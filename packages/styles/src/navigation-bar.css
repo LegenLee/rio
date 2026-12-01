@@ -4,22 +4,21 @@
  * on the root, and the items `data-active` on the active destination's action.
  *
  * Values come from the spec's tokens (`md.comp.nav-bar.*`) and measurements: the container 64px
- * high on surface container, without a shadow, as the spec has it ("No shadow"; the token's level 2
- * elevation is the container's color). Vertical items share the bar's width equally: 6px above
- * and below, a 56×32px active indicator around the 24px icon, and a label-medium label 4px under
- * it. Horizontal items have a 40px high indicator around the icon and the label, 16px each side of
- * them and 4px between them, 12px above and below; each item is as wide as the widest, with 24px
- * each side of its indicator, and together they sit in the middle of the bar (Rio's choice: the
- * spec gives them a fixed width, but no number, and draws about 24px). When they don't fit the bar,
- * they share it, and their labels end with an ellipsis (Rio's choice).
+ * high on surface container, without a shadow ("No shadow" in the specs; the token's level 2
+ * elevation is the container's color). Vertical items share the bar's width equally, 4px in from
+ * each side: 6px above and below, a 56×32px active indicator around the 24px icon, and a
+ * label-medium label 4px under it. Horizontal items have an indicator at least 40px high around the
+ * icon and the label, 16px each side of them and 4px between them, 12px above and below; each item
+ * is as wide as the widest, with 24px each side of its indicator, and together they sit in the
+ * middle of the bar. When they don't fit the bar, they share it, and their labels end with an
+ * ellipsis. A larger text size makes the items taller.
  *
- * `data-layout='auto'` has vertical items in a compact window, narrower than 600px, and horizontal
- * ones from there up, as the spec puts them.
+ * `data-layout='auto'` has vertical items in a compact window, narrower than 600px, the medium
+ * breakpoint, and horizontal ones from there up.
  *
  * Colors: the container surface container; the active indicator secondary container, the active
- * icon on secondary container, the active label secondary under the icon and on secondary container
- * beside it, as Compose's `ShortNavigationBarItemDefaults.colors`; inactive icons and labels on
- * surface variant; the state layer on secondary container. A `color` takes the accent in place of
+ * icon on secondary container, the active label secondary; inactive icons and labels on surface
+ * variant; the state layer on secondary container. A `color` takes the accent in place of
  * secondary.
  */
 
@@ -62,6 +61,7 @@
   --_label-bleed: 2px;
 }
 
+/* The same, for `auto` from 600px up */
 @media (min-width: 600px) {
   .rio-navigation-bar[data-layout='auto'] {
     --_columns: 1fr;
@@ -129,7 +129,7 @@
   /* At least the vertical indicator's width, which centers on it */
   min-inline-size: 56px;
   max-inline-size: 100%;
-  block-size: var(--_content-size);
+  min-block-size: var(--_content-size);
   padding-inline: var(--_content-padding);
   isolation: isolate;
 }
@@ -233,18 +233,4 @@
 
 .rio-navigation-bar__action[data-active] .rio-navigation-bar__label {
   color: var(--rio-accent, var(--rio-color-secondary));
-}
-
-.rio-navigation-bar[data-layout='horizontal']
-  .rio-navigation-bar__action[data-active]
-  .rio-navigation-bar__label {
-  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
-}
-
-@media (min-width: 600px) {
-  .rio-navigation-bar[data-layout='auto']
-    .rio-navigation-bar__action[data-active]
-    .rio-navigation-bar__label {
-    color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
-  }
 }

@@ -46,6 +46,7 @@ describe('RioNavigationBar', () => {
       [cell(bar({ layout: 'vertical' }), 412)],
       [cell(bar({ layout: 'horizontal' }), 720)],
       [cell(bar({ layout: 'vertical' }), 412, 'rtl')],
+      [cell(bar({ layout: 'horizontal' }), 720, 'rtl')],
       [cell(bar({ layout: 'horizontal', modelValue: 'saved', color: 'tertiary' }), 720)],
     ]);
     const bars = gallery.element().querySelectorAll<HTMLElement>('.rio-navigation-bar');
@@ -53,7 +54,8 @@ describe('RioNavigationBar', () => {
       expect([...bars].flatMap((each) => each.getAnimations({ subtree: true }))).toHaveLength(0),
     );
     // The focus ring and the state layer, in the indicator's place
-    const focused = bars[3]!.querySelector<HTMLElement>('.rio-navigation-bar__action')!;
+    // On the bar in a color, the last
+    const focused = bars[4]!.querySelector<HTMLElement>('.rio-navigation-bar__action')!;
     await keyboardFocus(focused);
     expect(focused.matches(':focus-visible')).toBe(true);
     await expect.element(gallery).toMatchScreenshot(`navigation-bars-${scheme}`);

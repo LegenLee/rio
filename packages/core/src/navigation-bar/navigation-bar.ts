@@ -4,7 +4,7 @@
 //
 // - Each destination is an icon and its label, under the icon (vertical items) or beside it
 //   (horizontal items). `layout` picks them, or the window's width does: vertical in a compact
-//   window, horizontal from a medium one, as the spec has it.
+//   window, horizontal from a medium one, 600px wide and up.
 // - The active destination is the item whose `value` is the bar's `active`. A press on another
 //   item asks for its value (`onChange`).
 

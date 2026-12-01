@@ -1,9 +1,10 @@
 import type { NavigationBarValue } from '@rio-m3e/core';
-import { describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
 import { accentTheme, rgb, scheme } from '../test/accent';
+import { keyboardFocus } from '../test/vrt';
 import NavigationBar from './NavigationBar.vue';
 import NavigationBarItem from './NavigationBarItem.vue';
 
@@ -238,10 +239,35 @@ describe('RioNavigationBar, colors', () => {
     expect(paint(part('Browse', 'state'))).toBe(rgb(scheme.onSecondaryContainer));
   });
 
-  test('beside the icon, the active label on secondary container', async () => {
+  test('beside the icon, the active label secondary too', async () => {
     const { part } = await setup({ props: { layout: 'horizontal' } });
-    expect(paint(part('Home', 'label'))).toBe(rgb(scheme.onSecondaryContainer));
+    expect(paint(part('Home', 'label'))).toBe(rgb(scheme.secondary));
   });
+
+  test('the state layer: 8% hovered, 10% focused', async () => {
+    const { part, action } = await setup({ props: { layout: 'horizontal' } });
+    const layer = () => getComputedStyle(part('Browse', 'state'), '::before').opacity;
+    await userEvent.hover(action('Browse'));
+    await vi.waitFor(() => expect(layer()).toBe('0.08'));
+    await userEvent.unhover(action('Browse'));
+    await keyboardFocus(action('Browse'));
+    await vi.waitFor(() => expect(layer()).toBe('0.1'));
+  });
+
+  test.skipIf(server.browser !== 'chromium')(
+    'in forced colors mode, the active indicator keeps an outline',
+    async () => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'forced-colors', value: 'active' }],
+      });
+      onTestFinished(async () => {
+        await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+      });
+      const { part } = await setup({ props: { layout: 'vertical' } });
+      const border = getComputedStyle(part('Home', 'indicator')).borderTopColor;
+      expect(border).not.toBe('rgba(0, 0, 0, 0)');
+    },
+  );
 
   test('its color, and an item’s own', async () => {
     const { part } = await setup({
@@ -355,6 +381,33 @@ describe('RioNavigationBar, keys', () => {
     await userEvent.keyboard('{End}');
     expect(document.activeElement?.textContent).toContain('Library');
   });
+
+  test('right to left, horizontal items run from the right, each icon before its label', async () => {
+    const { part } = await setup({ props: { layout: 'horizontal' }, dir: 'rtl' });
+    const box = (element: Element) => element.getBoundingClientRect();
+    expect(box(part('Home', 'indicator')).left).toBeGreaterThan(
+      box(part('Browse', 'indicator')).left,
+    );
+    expect(box(part('Home', 'icon')).left).toBeGreaterThan(box(part('Home', 'label')).left);
+  });
+
+  test.skipIf(server.browser !== 'chromium')(
+    'under reduced motion, the indicator shows at once, its color fading',
+    async () => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+      });
+      onTestFinished(async () => {
+        await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+      });
+      const { part } = await setup();
+      const [scale, opacity] = getComputedStyle(part('Home', 'indicator'))
+        .transitionDuration.split(',')
+        .map((each) => each.trim());
+      expect(scale).toBe('0s');
+      expect(opacity).not.toBe('0s');
+    },
+  );
 
   test('right to left, the left arrow goes forward', async () => {
     const { screen } = await setup({ dir: 'rtl' });

@@ -53,7 +53,7 @@ In a medium window, as a tablet's, each icon beside its label, the destinations 
 | Width                      | "dynamically change width to equally fit the container" | "a fixed width, so extra space is added to the ends of the navigation bar" |
 
 - "The navigation bar stretches the full window width." Between items, the tokens give no space (`md.comp.nav-bar.item.between-space`, 0).
-- "Horizontal nav items have the same width in medium and expanded windows. Only the padding changes."
+- The guidelines page's figure of horizontal items, in its alt text: "Horizontal nav items have the same width in medium and expanded windows. Only the padding changes."
 
 ### Colors
 
@@ -71,28 +71,32 @@ In a medium window, as a tablet's, each icon beside its label, the destinations 
 ### States and behavior
 
 - States: enabled, hovered (8% state layer), focused (10%), and pressed (10%).
-- "The icon becomes filled and the active indicator expands from the center of the icon when switching between destinations." "The active indicator animation should only apply on one axis to better represent a flat, shared plane."
-- "Re-selecting the currently active destination should reset the scroll position to the top of the page."
-- "Upon scroll, the navigation bar can appear or disappear." "Don't hide the navigation bar on scroll when a screen reader is active."
+- "The icon becomes filled and the active indicator expands from the center of the icon when switching between destinations."
+- "Upon scroll, the navigation bar can appear or disappear."
 - "Navigation bars can display badges in the upper right corners of the destination icon." "Badges overlap the icon in both vertical and horizontal navigation items".
 
 ### Accessibility
 
-- "Initial focus lands directly on the first navigation item". Keys: "Tab: Move between navigation items"; "Space / Enter: Selects the focused navigation item".
-- "The accessibility label for a navigation item is typically the same as the destination name." When the visible text is ambiguous, the accessibility label should say more, as "Music library" for Library.
-- "When someone sets their device to show a larger text size, the navigation bar should grow vertically to accommodate larger labels while retaining the default padding. It's okay for scaled text to wrap in navigation items."
-- "Use a filled icon with a bold label for selected destinations. For unselected destinations use an outlined icon with a medium label."
+- "Initial focus lands directly on the first navigation item". The keyboard table: Tab, "Move between navigation items"; Space / Enter, "Selects the focused navigation item".
+- "The accessibility label for a navigation item is typically the same as the destination name."
 
 ## Recommendations
 
 - Use a navigation bar for "Three to five main pages in the product", on "Mobile or tablet only". Not for more than five destinations ("consider using tabs ... or hide the navigation behind a menu icon using a modal expanded navigation rail"), nor fewer than three ("use tabs").
 - "Only use navigation bars for compact and medium breakpoints." In expanded windows and up, "Use a navigation rail instead."
-- "Use vertical items in compact windows, like mobile. Use horizontal items in medium windows, like tablets."
+- "Use vertical items in compact windows, like mobile"; "Use horizontal items in medium windows, like tablets".
 - "All navigation items require a label text. It should be 1-2 words." "Don't wrap or truncate text"; "Don't shrink longer text to fit on a single line"; "Don't remove the labels".
 - "Use a filled icon for the active destination and outlined icons for inactive destinations. If an icon doesn't have a filled version, apply semibold weight to the icon instead."
 - "Use the active indicator only for the active destination". Don't use "multiple or low-contrast colors in a navigation bar".
 - "The FAB should be right-aligned above the navigation bar"; "Don't cover the navigation bar with a FAB". "Nav bars are always placed at the bottom of the window."
 - "Navigation bar destinations have fixed positions. Don't scroll them or modify their positions." Swiping across the screen doesn't navigate between destinations.
+- "The active indicator animation should only apply on one axis to better represent a flat, shared plane."
+- "Re-selecting the currently active destination should reset the scroll position to the top of the page."
+- "Don't hide the navigation bar on scroll when a screen reader is active."
+- When the visible text is ambiguous, the accessibility label should say more, as "Music library" for Library.
+- "When someone sets their device to show a larger text size, the navigation bar should grow vertically to accommodate larger labels while retaining the default padding. It's okay for scaled text to wrap in navigation items."
+- "Use a filled icon with a bold label for selected destinations. For unselected destinations use an outlined icon with a medium label."
+- "In navigation bars, hide the badge once the destination has been selected", from the badge's guidelines.
 
 ## In Rio
 
@@ -136,21 +140,27 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 
 - **The bar is a row of the app's layout, at the bottom of the window**: put it last in a column as high as the window, as in the examples, so it spans the window's width. The bar doesn't fix itself in place (Rio's choice): the layout keeps it on screen as the content scrolls.
 - **`layout="auto"`, the default, lays the items out by the window's width**: vertical in a compact window, narrower than 600px, the spec's compact breakpoint (section 8 of [foundations.md](../foundations.md)), and horizontal from there up, as the spec puts them (Rio's choice: Compose leaves it to the app). `layout="vertical"` and `layout="horizontal"` keep one of them whatever the width. The width is the window's, as the bar spans it.
-- **Vertical items share the bar's width equally**, 6px from its top, their labels 4px under the indicators. Under a larger text size, a label wraps between words, and the bar grows, as the accessibility guidance allows.
+- **Vertical items share the bar's width equally**, 6px from its top, their labels 4px under the indicators, and 4px in from each side of the item (Rio's choice: the figure draws none, and the tokens give no space between items, `item.between-space`; the 4px keeps the labels of neighbors apart). A label that doesn't fit its item wraps between words, and the bar grows with it, as it does under a larger text size.
 - **Horizontal items are each as wide as the widest, with 24px each side of its indicator, and sit together in the middle of the bar** (Rio's choice: the spec gives them a fixed width, but no number, and its figure draws about 24px). They stay as wide however wide the window gets, as the spec has it; only the space at the ends grows. A label stays on one line. Compose spreads them over a share of the bar's width instead, from 60% for three to 90% for six, in code that isn't public.
-- **When horizontal items don't fit the bar, they share it, and a label that doesn't fit its indicator ends with an ellipsis** (Rio's choice). The guidelines would rather labels were never cut short ("Don't wrap or truncate text"): with many destinations or long labels in a medium window, use `layout="vertical"`. Assistive technology still reads the whole name.
+- **When horizontal items don't fit the bar, they share it, and a label that doesn't fit its indicator ends with an ellipsis.** Assistive technology still reads the whole name.
+
+  > **Deviation from a recommendation.** The guidelines ask for labels that are neither wrapped nor cut short: "Don't wrap or truncate text". Rio wraps a vertical item's label and cuts a horizontal one's short when it doesn't fit, rather than letting it run over its neighbors or out of the bar. Keep labels to the guidelines' one or two words; with many destinations or long labels in a medium window, use `layout="vertical"`.
 
 ### Destinations
 
 - **The active destination is the one whose `value` is the bar's `v-model`.** A press on another asks for its value: `v-model` changes, and the app's own `@click` runs after, as it does on the active destination, where the app can scroll its page back to the top, as the spec asks. The active destination is the current page to assistive technology (`aria-current="page"`).
 - **`href` makes a destination a link**, followed with Enter or, as the spec lists Space for selecting, Space. With a router, give it the router's `href` and `navigate`, as for [the button's links](button.md#links).
-- **The active destination's icon is `active-icon`'s**, as the spec fills it; without one, the default icon stays. Its label stays label-medium, as the tokens have it (Rio's choice: the accessibility guidance asks for a bold label).
+- **The active destination's icon is `active-icon`'s**, as the spec fills it; without one, the default icon stays. Its label stays label-medium, in the weight the tokens give every label.
+
+  > **Deviation from a recommendation.** The accessibility guidance asks for a bold label on the active destination: "Use a filled icon with a bold label for selected destinations." Rio keeps the tokens' weight, the same for every label (`md.comp.nav-bar.item.vertical.label-text.font` and `horizontal.label-text.font`, label-medium), as the specs page draws it; the active label's color and the filled icon mark it.
+
 - **The active indicator expands from its middle**, along the line only, across the default spatial motion: from the icon's center for vertical items, as the spec describes, and from between the icon and the label for horizontal ones, as on the expanded [navigation rail](navigation-rail.md) (Rio's choice).
 - **The whole item takes presses**; the state layer, the ripple, and the focus ring take the indicator's shape.
 
 ### Badges
 
 - **`badge` puts one on the icon**, in either layout, as the guidelines place it: `true` for a small badge, a count or a short label for a large one, drawn by [the badge](badge.md), with its 999+ limit and the language's digits. Beside the icon, a large badge reaches over the start of the label, as the spec's own figure draws it.
+- **The app takes the badge away once its destination is chosen**, as the badge's guidelines ask, by leaving `badge` out.
 - **Its text is read after the destination's name**: "Saved, 3", or "Explore, New notification" for a small badge (`newNotification` in the messages).
 
 ### Keyboard
@@ -161,7 +171,7 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 
 ### Colors
 
-- **The spec's colors**, above. Beside the icon, inside the indicator, the active label is on secondary container, as Compose's `ShortNavigationBarItemDefaults.colors` has it (the spec names one active label color, secondary).
+- **The spec's colors**, above: the active label is secondary in either layout, as the color roles and the token (`md.comp.nav-bar.item.active.label-text.color`) give it. Compose draws a horizontal item's active label on secondary container, by a default marked as waiting for its token.
 - **No shadow**, as the spec has it.
 - **`color` takes a color of the theme in place of secondary and secondary container** (Rio's choice; section 7 of [foundations.md](../foundations.md)): the active indicator, icon, and label, and the state layer. On the bar it reaches every destination, and a destination's own `color` comes before it.
 - In forced colors mode, the active indicator keeps an outline, so the active destination stays visible (Rio's choice).

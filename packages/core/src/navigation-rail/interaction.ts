@@ -15,12 +15,12 @@
 // - As the rail expands or collapses, its content moves from the old layout to the new one
 //   (`motion.ts`): `capture` reads where it is before the render, and `update` moves it after.
 
+import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
 import { attachOverlay, type OverlayHandle } from '../primitives/overlay/overlay';
 import { attachScrimClick, type ScrimClickHandle } from '../primitives/scrim/scrim';
 import { lockScroll, unlockScroll } from '../primitives/scroll-lock/scroll-lock';
 import { wrapTab } from '../primitives/tab-wrap/tab-wrap';
 import { isVisible } from '../utils/focus';
-import { hasModifier } from '../utils/keyboard';
 import { captureRail, playRail, type RailSnapshot } from './motion';
 
 export interface NavigationRailDomOptions {
@@ -73,27 +73,12 @@ export function attachNavigationRail(
   const onKeydown = (event: KeyboardEvent) => {
     const modal = root.querySelector<HTMLDialogElement>(MODAL);
     if (modal?.open && modal.contains(event.target as Node)) wrapTab(modal, event);
-    if (event.defaultPrevented || hasModifier(event) || event.shiftKey) return;
-    const target = event.target as HTMLElement;
-    const action = target.closest<HTMLElement>(ACTION);
-    if (!action) return;
-    if (event.key === ' ' && action instanceof HTMLAnchorElement && action.hasAttribute('href')) {
-      event.preventDefault();
-      action.click();
-      return;
-    }
-    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
-    // The destinations of the content the focus is in, wherever it is
-    const panel = action.closest('.rio-navigation-rail__panel');
-    const list = [...(panel?.querySelectorAll<HTMLElement>(ACTION) ?? [])].filter(isVisible);
-    const index = list.indexOf(action);
-    if (index < 0) return;
-    let next: number;
-    if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = list.length - 1;
-    else next = (index + (event.key === 'ArrowDown' ? 1 : -1) + list.length) % list.length;
-    event.preventDefault();
-    list[next]!.focus();
+    handleDestinationKeys(event, {
+      action: ACTION,
+      // The destinations of the content the focus is in, wherever it is
+      group: (action) => action.closest(PANEL),
+      axis: 'vertical',
+    });
   };
 
   // The modal. It may come and go with the props, so it is looked up as it opens.

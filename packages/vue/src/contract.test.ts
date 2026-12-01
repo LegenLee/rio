@@ -1516,6 +1516,7 @@ describe('RioListItem', () => {
 describe('RioNavigationBar', () => {
   test.each<[string, NavigationBarProps]>([
     ['laid out by the window', {}],
+    ['vertical', { layout: 'vertical' }],
     // Every prop away from its default
     [
       'horizontal, named, in a color',
@@ -1537,6 +1538,7 @@ describe('RioNavigationBarItem', () => {
     ['a button', { value: 'b', label: 'Browse' }, false],
     ['a link, active, with its active icon', { value: 'a', label: 'Home', href: '/home' }, true],
     ['with a badge, in a color', { value: 'b', label: 'Browse', badge: 3, color: 'error' }, true],
+    ['with a small badge', { value: 'b', label: 'Browse', badge: true }, false],
   ])('%s', async (_, props, activeIcon) => {
     const screen = await render(
       defineComponent(
