@@ -1,7 +1,7 @@
 import type { SnackbarResult } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import {
   createApp,
@@ -174,14 +174,95 @@ describe('RioSnackbarHost', () => {
         ),
       ];
 
-    test('only what stays put on the screen: fixed or sticky, or inside what is', async () => {
+    test('only what stays put on the screen: not a footer that scrolls with the page', async () => {
       const position = ref('absolute');
-      const { snackbar, host, isOpen } = await setup({}, {}, footer(position));
+      const { snackbar, host, isOpen } = await setup({}, {}, () => [
+        // A page longer than the window, which scrolls
+        h('div', { style: { blockSize: '2000px' } }),
+        ...footer(position)(),
+      ]);
       void snackbar.show({ message: 'Archived', action: 'Undo' });
       await vi.waitFor(() => expect(isOpen()).toBe(true));
       expect(await lifted(host())).toBe(12);
       position.value = 'fixed';
       await vi.waitFor(async () => expect(await lifted(host())).toBe(76));
+    });
+
+    /**
+     * An app shell: a column as high as the window, its content scrolling, a navigation bar its last
+     * row, and a rail beside the content, as Rio's navigation components lay out
+     */
+    const shell = async (
+      props: Record<string, unknown>,
+      parts: { bar?: boolean; rail?: boolean },
+    ) => {
+      let snackbar!: SnackbarController;
+      const Content = defineComponent(() => {
+        snackbar = useSnackbar();
+        return () =>
+          h('div', { style: { display: 'flex', flexDirection: 'column', blockSize: '100vh' } }, [
+            h('div', { style: { display: 'flex', flex: 'auto', minBlockSize: '0' } }, [
+              parts.rail
+                ? h('nav', {
+                    class: 'rio-navigation-rail',
+                    style: { flex: 'none', inlineSize: '96px' },
+                  })
+                : null,
+              h('main', { style: { flex: 'auto', overflow: 'auto' } }, [
+                h('div', { style: { blockSize: '3000px' } }),
+              ]),
+            ]),
+            parts.bar
+              ? h('nav', {
+                  class: 'rio-navigation-bar',
+                  style: { flex: 'none', blockSize: '80px' },
+                })
+              : null,
+          ]);
+      });
+      document.body.style.margin = '0';
+      onTestFinished(() => {
+        document.body.style.margin = '';
+      });
+      await render(
+        defineComponent(
+          () => () => h('div', { style: theme }, [h(SnackbarHost, props, () => h(Content))]),
+        ),
+      );
+      void snackbar.show({ message: 'Archived', action: 'Undo' });
+      const host = document.querySelector<HTMLElement>('.rio-snackbar-host')!;
+      await vi.waitFor(() => expect(host.matches(':popover-open')).toBe(true));
+      await vi.waitFor(async () => {
+        await settled(host);
+        expect(host.getAnimations()).toHaveLength(0);
+      });
+      return host;
+    };
+
+    test('in an app shell, the navigation bar in its last row: nothing around it scrolls', async () => {
+      const host = await shell({}, { bar: true });
+      await vi.waitFor(async () => expect(await lifted(host)).toBe(80 + 12));
+    });
+
+    test('beside a navigation rail: in the width it leaves, centered or at its start', async () => {
+      const width = document.documentElement.clientWidth;
+      const centered = await shell({}, { rail: true });
+      await vi.waitFor(() =>
+        expect(rect(centered).left).toBe(96 + (width - 96 - rect(centered).width) / 2),
+      );
+      document.body.replaceChildren();
+      const start = await shell({ align: 'start' }, { rail: true });
+      await vi.waitFor(() => expect(rect(start).left).toBe(96 + 12));
+    });
+
+    test('right to left, beside a rail on the right, from its start', async () => {
+      document.documentElement.dir = 'rtl';
+      onTestFinished(() => {
+        document.documentElement.dir = '';
+      });
+      const width = document.documentElement.clientWidth;
+      const host = await shell({ align: 'start' }, { rail: true });
+      await vi.waitFor(() => expect(rect(host).right).toBe(width - 96 - 12));
     });
 
     test('`anchor` names one wherever it is', async () => {
@@ -325,6 +406,25 @@ describe('RioSnackbarHost', () => {
       expect(performance.now() - left).toBeLessThan(900);
     });
 
+    test('stops while the page is hidden', async () => {
+      const { snackbar, isOpen } = await setup();
+      void snackbar.show({ message: 'Archived', duration: 300 });
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      Object.defineProperty(document, 'visibilityState', {
+        configurable: true,
+        get: () => 'hidden',
+      });
+      onTestFinished(() => {
+        Reflect.deleteProperty(document, 'visibilityState');
+      });
+      document.dispatchEvent(new Event('visibilitychange'));
+      await pause(600);
+      expect(isOpen()).toBe(true);
+      Reflect.deleteProperty(document, 'visibilityState');
+      document.dispatchEvent(new Event('visibilitychange'));
+      await vi.waitFor(() => expect(isOpen()).toBe(false));
+    });
+
     test('stops while the focus is in it', async () => {
       const { snackbar, isOpen, button, trigger } = await setup();
       void snackbar.show({ message: 'Archived', dismissible: true, duration: 400 });
@@ -352,6 +452,43 @@ describe('RioSnackbarHost', () => {
       await vi.waitFor(() => expect(isOpen()).toBe(false));
       // The focus goes back to where it came from.
       expect(document.activeElement).toBe(trigger());
+    });
+
+    test('Escape while composing text, or handled already, is left alone', async () => {
+      const { snackbar, isOpen, button } = await setup();
+      void snackbar.show({ message: 'Archived', action: 'Undo' });
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      const undo = button('Undo');
+      undo.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', isComposing: true, bubbles: true }),
+      );
+      undo.addEventListener('keydown', (event) => event.preventDefault(), { once: true });
+      undo.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }),
+      );
+      await pause(100);
+      expect(isOpen()).toBe(true);
+    });
+
+    test('under a modal dialog, the shortcut leaves the key to the page', async () => {
+      const { snackbar, isOpen, trigger } = await setup({ shortcut: 'Alt+G' });
+      void snackbar.show({ message: 'Archived', action: 'Undo' });
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      const dialog = document.body.appendChild(document.createElement('dialog'));
+      dialog.append(document.createElement('button'));
+      onTestFinished(() => dialog.remove());
+      dialog.showModal();
+      const focused = document.activeElement;
+      const event = new KeyboardEvent('keydown', {
+        key: 'g',
+        code: 'KeyG',
+        altKey: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      (focused ?? trigger()).dispatchEvent(event);
+      expect(event.defaultPrevented).toBe(false);
+      expect(document.activeElement).toBe(focused);
     });
 
     test('the shortcut moves the focus to its first button; leaving gives it back', async () => {
@@ -580,6 +717,38 @@ describe('RioSnackbarHost', () => {
     await userEvent.keyboard('{Shift}');
     await userEvent.click(button('Undo'));
     expect(seen).toEqual(['keydown']);
+  });
+
+  test.skipIf(server.browser !== 'chromium')(
+    'under reduced motion it fades in and out without growing',
+    async () => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'prefers-reduced-motion', value: 'reduce' }],
+      });
+      onTestFinished(async () => {
+        await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+      });
+      const { snackbar, host, isOpen } = await setup();
+      void snackbar.show({ message: 'Archived' });
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      const durations = getComputedStyle(host())
+        .transitionDuration.split(',')
+        .map((d) => d.trim());
+      // opacity, scale
+      expect(durations[0]).not.toBe('0s');
+      expect(durations[1]).toBe('0s');
+    },
+  );
+
+  test('unmounting in the closing motion settles it, and nothing is left behind', async () => {
+    const { snackbar, screen, isOpen } = await setup();
+    const result = snackbar.show({ message: 'Archived', action: 'Undo' });
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    snackbar.dismiss();
+    await nextTick();
+    screen.unmount();
+    expect(await result).toBe('dismissed');
+    expect(document.querySelector('.rio-snackbar-host')).toBeNull();
   });
 
   test('unmounting dismisses every snackbar, shown or waiting', async () => {

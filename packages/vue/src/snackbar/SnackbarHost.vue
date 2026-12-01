@@ -4,6 +4,7 @@ import {
   createSnackbarHost,
   createSnackbarQueue,
   mergePartAttrs,
+  type SnackbarClearance,
   type SnackbarEntry,
   type SnackbarHostDomHandle,
   type SnackbarHostProps,
@@ -59,8 +60,10 @@ defineSlots<{
   }) => unknown;
 }>();
 
-/** How far the snackbar is lifted to clear what is under its place, as core reports it */
-const lift = ref(0);
+/** How far the snackbar is moved to clear what stays put on the screen, as core reports it */
+const clearance = ref<SnackbarClearance>({ lift: 0, start: 0, end: 0 });
+/** What the status region holds, as core gives it */
+const announcement = ref('');
 const host = createSnackbarHost({
   // `satisfies` fails the build if a prop added to SnackbarHostProps is missing here.
   props: () =>
@@ -71,7 +74,7 @@ const host = createSnackbarHost({
       anchor: anchor && typeof anchor === 'object' && '$el' in anchor ? anchor.$el : anchor,
       shortcut,
     }) satisfies Record<keyof SnackbarHostProps, unknown>,
-  lift: () => lift.value,
+  clearance: () => clearance.value,
 });
 
 // The queue changes outside Vue: counting its changes tells the render and `sync` when.
@@ -90,13 +93,13 @@ provide(snackbarKey, controller);
 defineExpose(controller);
 
 const root = useTemplateRef<HTMLElement>('root');
-const live = useTemplateRef<HTMLElement>('live');
 let handle: SnackbarHostDomHandle | undefined;
 onMounted(() => {
-  handle = attachSnackbarHost(root.value!, live.value!, {
+  handle = attachSnackbarHost(root.value!, {
     queue,
     placement: host.placement,
-    onLiftChange: (next) => (lift.value = next),
+    onClearanceChange: (next) => (clearance.value = next),
+    onAnnounce: (message) => (announcement.value = message),
     shortcut: () => shortcut,
   });
   handle.sync();
@@ -113,7 +116,7 @@ onBeforeUnmount(() => {
 
 <template>
   <slot />
-  <div ref="live" v-bind="host.parts.live()" />
+  <div v-bind="host.parts.live()">{{ announcement }}</div>
   <div
     ref="root"
     v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, host.parts.root())"

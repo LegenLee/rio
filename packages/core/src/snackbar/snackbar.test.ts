@@ -69,12 +69,22 @@ describe('createSnackbarHost', () => {
   test('at the start edge, its own offset, lifted as the DOM behavior reports', () => {
     const lifted = createSnackbarHost({
       props: () => ({ align: 'start', offset: 24, anchor: '.player' }),
-      lift: () => 80,
+      clearance: () => ({ lift: 80, start: 0, end: 0 }),
     });
     expect(lifted.parts.root()).toMatchObject({
       'data-align': 'start',
       style: '--rio-snackbar-offset: 24px; --rio-snackbar-lift: 80px',
     });
     expect(lifted.placement()).toEqual({ offset: 24, anchor: '.player' });
+  });
+
+  test('kept off the start or the end edge, beside a rail, as the DOM behavior reports', () => {
+    const beside = createSnackbarHost({
+      props: () => ({}),
+      clearance: () => ({ lift: 0, start: 96, end: 0 }),
+    });
+    expect(beside.parts.root().style).toBe(
+      '--rio-snackbar-offset: 12px; --rio-snackbar-clear-start: 96px',
+    );
   });
 });

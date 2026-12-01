@@ -1,22 +1,24 @@
 // The snackbar host's behavior in the DOM. `root` holds the snackbar and shows it in the top layer,
-// as a manual popover, at the bottom of the window; `live` is a status region apart from it. The
-// host shows the queue's snackbars one at a time (`queue.ts`).
+// as a manual popover, at the bottom of the window. The host shows the queue's snackbars one at a
+// time (`queue.ts`).
 //
 // - Each snackbar stays for its duration, then leaves, and the next one shows once its closing
 //   motion has ended. The time stops while the pointer is over the snackbar, the focus is in it,
 //   or the page is hidden, and runs on from where it stopped.
-// - A snackbar doesn't take the focus. `live` announces its message politely, a moment after it
-//   shows: some screen readers miss a change made at once, and only an emptied region that fills
-//   again after a moment reads the same message twice.
+// - A snackbar doesn't take the focus. `onAnnounce` gives the message for the adapter's status
+//   region (`live`), politely, a moment after it shows, and empties it first: some screen readers
+//   miss a change made at once, and only an emptied region that fills again after a moment reads
+//   the same message twice.
 // - The snackbar sits `offset` above the bottom of the window, or above the FABs, toolbars, and
-//   navigation bars under its place that stay put on the screen (fixed or sticky, themselves or
-//   inside something that is), and the `anchor` the app names, wherever it is, as Compose's
-//   `Scaffold` puts it above the FAB or the bottom bar: each one that overlaps the snackbar's
-//   width, and reaches up into its place, lifts it to `offset` above its top, until none does. One
-//   that scrolls with the page would leave the snackbar over an empty place once scrolled away. It
-//   is placed as it shows, and again as the window, the snackbar, or what it keeps clear of
-//   changes size, and after each render (`update`). `onLiftChange` reports how far it is lifted,
-//   for the root's style.
+//   navigation bars under its place that stay put on the screen, and the `anchor` the app names,
+//   wherever it is: each one that overlaps the snackbar's width, and reaches up into its place,
+//   lifts it to `offset` above its top, until none does. Beside a navigation rail that stays put, it
+//   keeps to the rest of the window's width. An element stays put when it, or something around it,
+//   is fixed or sticky, or when nothing around it scrolls, the document included, as a bar in the
+//   last row of a column as high as the window; one that scrolls with the page would leave the
+//   snackbar clear of an empty place once scrolled away. It is placed as it shows, and again as the
+//   window, the snackbar, or what it keeps clear of changes size, and after each render (`update`).
+//   `onClearanceChange` reports how far it is moved, for the root's style.
 // - Escape, with the focus in the snackbar, dismisses it. The app's `shortcut`, such as Alt+G,
 //   moves the focus to the snackbar's first button. When a snackbar leaves with the focus in it,
 //   the focus goes back to the element it came from, if that is still in the page.
@@ -34,7 +36,8 @@
 import { isVisible, tabbablesIn } from '../utils/focus';
 import { MODIFIER_KEYS, type ModifierKeys } from '../utils/keyboard';
 import type { SnackbarEntry, SnackbarQueue } from './queue';
-import type { SnackbarPlacement } from './snackbar';
+import { isRtl } from '../primitives/direction/direction';
+import type { SnackbarClearance, SnackbarPlacement } from './snackbar';
 
 export interface SnackbarHostDomOptions {
   /** The snackbars to show. The adapter renders the one at the front in `root`. */
@@ -42,10 +45,16 @@ export interface SnackbarHostDomOptions {
   /** Where the snackbar goes (`createSnackbarHost`'s), read as it is placed */
   placement: () => SnackbarPlacement;
   /**
-   * How far, in px, the snackbar is now lifted off the bottom of the window, to clear what is under
-   * its place. The adapter keeps it for `createSnackbarHost`'s `lift`.
+   * How far, in px, the snackbar is now moved to clear what stays put on the screen: lifted off
+   * the bottom of the window, and kept off its start and end edges. The adapter keeps it for
+   * `createSnackbarHost`'s `clearance`.
    */
-  onLiftChange?: (lift: number) => void;
+  onClearanceChange?: (clearance: SnackbarClearance) => void;
+  /**
+   * The message for the status region to hold: the shown snackbar's, a moment after it shows, or
+   * `''` to empty it first and as it leaves. The adapter renders it in the `live` part.
+   */
+  onAnnounce?: (message: string) => void;
   /** The key combination that moves the focus to the snackbar, read at each key press */
   shortcut?: () => string | undefined;
 }
@@ -67,6 +76,8 @@ const ANNOUNCE_DELAY_MS = 100;
 
 /** Rio's components that sit at the bottom of the window, which a snackbar keeps clear of */
 const KEPT_CLEAR = '.rio-fab, .rio-toolbar, .rio-navigation-bar';
+/** Rio's components that run along a side of the window, which a snackbar keeps beside */
+const KEPT_BESIDE = '.rio-navigation-rail';
 
 /** A key combination, as `shortcut` names it: the modifier keys held, Shift, and one key */
 interface Shortcut extends ModifierKeys {
@@ -142,7 +153,6 @@ type Phase = 'idle' | 'showing' | 'closing';
 
 export function attachSnackbarHost(
   root: HTMLElement,
-  live: HTMLElement,
   options: SnackbarHostDomOptions,
 ): SnackbarHostDomHandle {
   const { queue } = options;
@@ -190,9 +200,9 @@ export function attachSnackbarHost(
   let announceTimer: ReturnType<typeof setTimeout> | undefined;
   const announce = (message: string | undefined) => {
     clearTimeout(announceTimer);
-    live.textContent = '';
+    options.onAnnounce?.('');
     if (message === undefined) return;
-    announceTimer = setTimeout(() => (live.textContent = message), ANNOUNCE_DELAY_MS);
+    announceTimer = setTimeout(() => options.onAnnounce?.(message), ANNOUNCE_DELAY_MS);
   };
 
   // Focus. The element the focus came from, while it is in the snackbar
@@ -249,9 +259,10 @@ export function attachSnackbarHost(
     const shortcut = parseShortcut(text);
     if (!shortcut || !matchesShortcut(event, shortcut)) return;
     const first = tabbablesIn(root)[0];
-    if (!first) return;
-    event.preventDefault();
+    // Under a modal dialog, the snackbar takes no focus: the key goes on.
+    if (!first || blocked()) return;
     first.focus();
+    if (root.contains(document.activeElement)) event.preventDefault();
   };
 
   // Modal dialogs. While one that doesn't hold the host is open, the next snackbar waits; changes
@@ -280,22 +291,48 @@ export function attachSnackbarHost(
   // Placing. The snackbar's width and height are its layout's, which the showing motion's scale
   // leaves alone, as it does the center.
 
-  let lift = 0;
-  /** Whether an element stays put on the screen: it, or something around it, is fixed or sticky */
+  let clearance: SnackbarClearance = { lift: 0, start: 0, end: 0 };
+  /** Whether a box scrolls its content: it can, and has more than it shows */
+  const scrolls = (element: Element) => {
+    const { overflowY } = getComputedStyle(element);
+    return (
+      (overflowY === 'auto' || overflowY === 'scroll') &&
+      element.scrollHeight > element.clientHeight
+    );
+  };
+  /**
+   * Whether an element stays put on the screen: it, or something around it, is fixed or sticky; or
+   * nothing around it scrolls, the document included.
+   */
   const pinned = (element: Element) => {
+    let moves = false;
     for (let at: Element | null = element; at; at = at.parentElement) {
       const { position } = getComputedStyle(at);
       if (position === 'fixed' || position === 'sticky') return true;
+      if (
+        at !== element &&
+        at !== document.documentElement &&
+        at !== document.body &&
+        scrolls(at)
+      ) {
+        moves = true;
+      }
     }
-    return false;
+    if (moves) return false;
+    const page = document.scrollingElement ?? document.documentElement;
+    const { overflowY } = getComputedStyle(document.documentElement);
+    return overflowY === 'hidden' || overflowY === 'clip' || page.scrollHeight <= page.clientHeight;
   };
+  const shows = (element: Element) => !root.contains(element) && isVisible(element as HTMLElement);
   /** What the snackbar keeps clear of: Rio's components that stay put, and the app's `anchor` */
   const keptClear = (anchor: SnackbarPlacement['anchor']) => {
     const found = [...document.querySelectorAll(KEPT_CLEAR)].filter(pinned);
     if (typeof anchor === 'string') found.push(...document.querySelectorAll(anchor));
     else if (anchor) found.push(anchor);
-    return found.filter((element) => !root.contains(element) && isVisible(element as HTMLElement));
+    return found.filter(shows);
   };
+  /** What the snackbar keeps beside: navigation rails that stay put */
+  const keptBeside = () => [...document.querySelectorAll(KEPT_BESIDE)].filter(pinned).filter(shows);
   // Watching sizes. Observing an element reports its size once more, so only a new set is
   // observed anew, or each report would bring another.
   const resizes = new ResizeObserver(() => place());
@@ -317,16 +354,26 @@ export function attachSnackbarHost(
     if (phase !== 'showing') return;
     const { offset, anchor } = options.placement();
     const elements = keptClear(anchor);
-    watchSizes(elements);
+    const rails = keptBeside();
+    watchSizes([...elements, ...rails]);
+    const bottom = document.documentElement.clientHeight;
+    const width = document.documentElement.clientWidth;
+    // The window's width a rail by its place keeps: one in the left half up to its right edge, one
+    // in the right half from its left edge
+    let [left, right] = [0, 0];
+    for (const rect of rails.map((rail) => rail.getBoundingClientRect())) {
+      if (!rect.width || rect.bottom <= bottom - offset - root.offsetHeight) continue;
+      if (rect.left + rect.width / 2 < width / 2) left = Math.max(left, rect.right);
+      else right = Math.max(right, width - rect.left);
+    }
     const box = root.getBoundingClientRect();
     const center = box.left + box.width / 2;
-    const [left, right] = [center - root.offsetWidth / 2, center + root.offsetWidth / 2];
+    const [from, to] = [center - root.offsetWidth / 2, center + root.offsetWidth / 2];
     const rects = elements
       .map((element) => element.getBoundingClientRect())
-      .filter((rect) => rect.width && rect.height && rect.left < right && rect.right > left);
+      .filter((rect) => rect.width && rect.height && rect.left < to && rect.right > from);
     // The line the snackbar sits `offset` above: the window's bottom, or the top of what reaches
     // up into its place, and then of what reaches into the place above that.
-    const bottom = document.documentElement.clientHeight;
     let floor = bottom;
     for (;;) {
       const top = floor - offset - root.offsetHeight;
@@ -335,10 +382,21 @@ export function attachSnackbarHost(
       if (next >= floor) break;
       floor = next;
     }
-    const lifted = bottom - floor;
-    if (lifted === lift) return;
-    lift = lifted;
-    options.onLiftChange?.(lift);
+    const rtl = isRtl(root);
+    const next: SnackbarClearance = {
+      lift: bottom - floor,
+      start: rtl ? right : left,
+      end: rtl ? left : right,
+    };
+    if (
+      next.lift === clearance.lift &&
+      next.start === clearance.start &&
+      next.end === clearance.end
+    ) {
+      return;
+    }
+    clearance = next;
+    options.onClearanceChange?.(clearance);
   };
   const onWindowResize = () => place();
 

@@ -55,7 +55,7 @@ The action goes under the message, and the snackbar sits at the start edge of a 
 
 ## Spec
 
-- "Snackbars show short updates about app processes at the bottom of the screen." They "shouldn't interrupt the user's experience", and "can disappear on their own or remain on screen until the user takes action".
+- "Snackbars show short updates about app processes at the bottom of the screen". They "shouldn't interrupt the user's experience", and "can disappear on their own or remain on screen until the user takes action".
 - Anatomy: a container, supporting text, an optional action, and an optional close button ("Icon (optional close affordance)").
 - Configurations: a single line, a single line with an action, two lines, two lines with an action, and two lines with a longer action under them.
 
@@ -93,26 +93,28 @@ The action's state layer is inverse-primary, and the close icon's inverse-on-sur
 - Placement: "Snackbars should be placed at the bottom of a UI, in front of the main content. In some cases, snackbars can be nudged upwards to avoid overlapping with other UI elements near the bottom, such as FABs or docked toolbars." "Snackbars should appear above FABs."
 - Compact windows: "snackbars should expand vertically from 48dp to 64dp to accommodate one or two lines of text, while maintaining a fixed distance from the leading, trailing, and bottom edges of the screen."
 - Medium and expanded windows: "snackbars should scale horizontally to accommodate longer text strings, keeping in mind that the ideal line length for text is typically between 40-60 characters." "In wider layouts, snackbars can be left-aligned or center-aligned if they are consistently placed on the same spot at the bottom of the screen."
-- "Snackbars without actions can auto-dismiss after 4–10 seconds, depending on platform. Avoid using auto-dismissing snackbars on web unless there's also inline feedback." "Snackbars with actions should remain on the screen until the user takes an action on the snackbar, or dismisses it."
+- "Snackbars without actions can auto-dismiss after 4–10 seconds, depending on platform." "Snackbars with actions should remain on the screen until the user takes an action on the snackbar, or dismisses it."
 
 ### Accessibility
 
 - People should be able to "be alerted, but not disrupted, when a snackbar appears", "move focus to an actionable snackbar", and "take action on a snackbar using assistive technology".
 - On the web, "auto-dismissing snackbars are inaccessible for people with low vision or who require additional time to perceive information". Either "add inline feedback", as a Save button that turns into "Saved", or "make the snackbar actionable", so it "doesn't dismiss until acted on".
-- Focus: "When a snackbar appears, announce the message but don't move focus." "Don't trap focus in the snackbar." "On web, a shortcut should exist for users to move focus to snackbars with actions (like Alt+G). Ensure that this shortcut is clearly documented, like in a help article."
+- Focus: "When a snackbar appears, announce the message but don't move focus." "On web, a shortcut should exist for users to move focus to snackbars with actions (like Alt+G). Ensure that this shortcut is clearly documented, like in a help article."
 - "Ideally, focus should either return to the element that triggered the snackbar, or go to the next most logical element on the page."
-- Keyboard: Tab moves between interactive elements; "Esc: Dismisses the snackbar when in focus".
+- The keyboard table: Tab, "Moves focus between interactive elements"; Esc, "Dismisses the snackbar when in focus".
 - "On Android and web, use a live region with a polite (queued) announcement instead of an assertive announcement." "If a snackbar appears when the app is launched, it should be announced after the page's title, but not receive focus."
 
 ## Recommendations
 
 - "Keep the snackbar text label to one line long when possible."
-- "Avoid adding icons to snackbars." "Avoid using stylized text or inline links in snackbars." "If your message needs a link, add a button instead, or use a different component."
+- "Avoid adding icons to snackbars." "Avoid using stylized text or inline links in snackbars; they can add unwanted complexity. If your message needs a link, add a button instead, or use a different component."
 - "Don't use a filled or elevated button in a snackbar, as it draws too much attention." "To allow users to amend choices, display an 'Undo' action."
 - "A dismiss action is unnecessary, as snackbar disappears on their own by default."
 - "Snackbars shouldn't be the only way to access a core use case, to make an app usable."
 - "Avoid placing a snackbar in front of frequently used touch targets or navigation." "Don't let the snackbar fully cover elements in focus."
-- "Don't stack snackbars on top of one another." "Don't place consecutive snackbars side by side." "Don't animate other components along with snackbar animations, such as the floating action button."
+- "Don't stack snackbars on top of one another"; "Don't place consecutive snackbars side by side or next to one another"; "Don't animate other components along with snackbar animations, such as the floating action button".
+- "Avoid using auto-dismissing snackbars on web unless there's also inline feedback."
+- "Don't trap focus in the snackbar."
 
 ## In Rio
 
@@ -178,7 +180,7 @@ async function archive(conversation: Conversation) {
 ### Showing and leaving
 
 - **One at a time, in the order asked.** The next one shows once the one before has ended and its closing motion is over.
-- **4 seconds without an action, and until the person acts with one**, as Compose's `SnackbarHostState` does: `'short'` and `'long'` are Compose's 4 and 10 seconds.
+- **4 seconds without an action, and until the person acts with one**, as Compose's `SnackbarHostState` does with an action. `'short'` and `'long'` are 4 and 10 seconds (Rio's choice: the spec gives 4 to 10 seconds, and these are Compose's, in code that isn't public). A duration past what a timer can wait, about 24.8 days, or one that isn't a number, stays until the snackbar is ended.
 - **The time stops while the pointer is over the snackbar, while the focus is in it, and while the page is hidden, and runs on from where it stopped** (Rio's choice; Compose doesn't stop it). It helps a person who is reading it, but the time still runs out, and that alone doesn't meet WCAG 2.2.1 Timing Adjustable: on the web, give an auto-dismissing snackbar inline feedback too, as the spec asks, or an action.
 - **An aborted `signal` takes a snackbar back**: one waiting leaves the queue, and one on the screen leaves it. Abort the outdated one and show the new one for the spec's "a snackbar with updated information can immediately replace an outdated snackbar".
 - Unmounting the host ends every snackbar, shown or waiting, as dismissed.
@@ -190,9 +192,14 @@ async function archive(conversation: Conversation) {
 - **Escape, with the focus in the snackbar, dismisses it.** Elsewhere it does nothing, and Rio's overlays keep it.
 - **When a snackbar leaves with the focus in it, the focus goes back to where it came from**, as the spec asks. If that element has left the page, the focus goes to the page rather than staying on a button that is fading out.
 
+  > **Deviation from a recommendation.** The spec would rather the focus went "to the next most logical element on the page" then. Which element that is depends on the app's page, which the host can't tell, so it leaves the focus to the page, where the next Tab starts from the snackbar's place in it.
+
 ### Assistive technology
 
-- **A status region apart from the snackbar announces each message politely** (`role="status"`), visually hidden, as the spec's "live region with a polite (queued) announcement". It is in the page before any message arrives, and takes the message 100ms after the snackbar shows, as Angular CDK's `LiveAnnouncer` waits, for screen readers that miss a change made at once, and to read the same message a second time. The snackbar itself isn't a live region: it is hidden until it shows, and a region that appears with its text isn't announced everywhere.
+- **A status region apart from the snackbar announces each message politely** (`role="status"`), visually hidden, as the spec's "live region with a polite (queued) announcement". It is in the page before any message arrives, and takes the message 100ms after the snackbar shows, as Angular CDK's `LiveAnnouncer` waits, for screen readers that miss a change made at once, and to read the same message a second time.
+
+  > **Deviation from the spec.** The spec's labeling figure gives the snackbar itself the role: "Label: Photo deleted / Role: Status". Rio's snackbar isn't the live region: it is hidden until it shows, and a region that appears with its text isn't announced everywhere, so the region that announces stays in the page, apart from it.
+
 - The region says the message only. The buttons are named by their labels; the close button by "Dismiss" in the host's language (`messages.dismiss`).
 - The region empties as the snackbar leaves, so the same message again is announced again.
 
@@ -204,21 +211,29 @@ async function archive(conversation: Conversation) {
 
 ### Placement and shape
 
-- **At the bottom of the window, 12px from its edges, at most 600px wide**, Compose's `Snackbar` padding and its container's maximum width: across a compact window, and 600px wide in a wider one, centered or at the start edge (`align`). The spec's "scale horizontally to accommodate longer text strings" leaves the width open; Compose's is the one taken. The window's bottom safe area is kept clear too.
-- **It sits above the FABs, toolbars, and navigation bars under its place that stay put on the screen**: fixed or sticky, themselves or inside something that is, as the spec asks ("Snackbars should appear above FABs", nudged up past "docked toolbars"), and as Compose's `Scaffold` puts it above the FAB or the bottom bar. Rio has no scaffold, so the host measures: each of them that overlaps the snackbar's width and reaches up into its place lifts it above its top, and then the one above that, as a FAB over a docked toolbar does in a compact window. A FAB beside its place, as at the end of a wider window with the snackbar centered, leaves it where it is. One that scrolls with the page doesn't count (Rio's choice): it may be gone from under the snackbar a moment later. The FAB doesn't move, as the spec asks.
+- **At the bottom of the window, 12px from its edges, at most 600px wide** (Rio's choice: Compose's `Snackbar` padding and its container's maximum width, in code that isn't public): across a compact window, and 600px wide in a wider one, centered or at the start edge (`align`). The spec's "scale horizontally to accommodate longer text strings" leaves the width open. The window's bottom safe area is kept clear too.
+- **It sits above the FABs, toolbars, and navigation bars under its place that stay put on the screen**, as the spec asks ("Snackbars should appear above FABs", nudged up past "docked toolbars", and "Avoid placing a snackbar in front of ... navigation"), and as Compose's `Scaffold` puts it above the FAB or the bottom bar. Rio has no scaffold, so the host measures: each of them that overlaps the snackbar's width and reaches up into its place lifts it above its top, and then the one above that, as a FAB over a docked toolbar does in a compact window. A FAB beside its place, as at the end of a wider window with the snackbar centered, leaves it where it is. The FAB doesn't move, as the spec asks.
+- **What stays put** is fixed or sticky, or inside something that is, or has nothing around it that scrolls, the document included, as a navigation bar in the last row of a column as high as the window. One that scrolls with the page doesn't count (Rio's choice): it may be gone from under the snackbar a moment later.
+- **Beside a navigation rail that stays put, it keeps to the width the rail leaves**, centered in it or at its start, as a Compose app's `Scaffold`, and its snackbar host, sits in the content beside the rail (Rio's choice: the rail runs the window's height, so lifting the snackbar wouldn't clear it).
 - **`anchor` names what else it keeps clear of**, wherever it is: a bar of the app's own, as a media player, by its element, a component's template ref, or a selector, much as Material Components for Android's `setAnchorView` takes the view to sit above. As with Rio's own, it lifts the snackbar only where it is under the snackbar's place (Rio's choice).
-- **`offset` is the space under the snackbar**: above the bottom of the window, or above what it keeps clear of. 12px by default, Compose's padding.
-- It is placed as it shows, and again as the window, the snackbar, or what it keeps clear of changes size. Something that shows up, or moves, while a snackbar is on the screen, without changing size, isn't seen until the next one. A `class` on the host still moves it, as past a navigation rail at the start edge.
+- **`offset` is the space under the snackbar**: above the bottom of the window, or above what it keeps clear of. 12px by default (Rio's choice, as Compose's `Snackbar` padding).
+- It is placed as it shows, and again as the window, the snackbar, or what it keeps clear of changes size. Something that shows up, or moves, while a snackbar is on the screen, without changing size, isn't seen until the next one. A `class` on the host still moves it.
 - **The snackbar shows in the top layer, but isn't one of Rio's overlays** (see "Overlays" in [conventions.md](../conventions.md)): it shows without the person doing anything, so it doesn't close an open tooltip, and takes Escape only with the focus in it. A dialog, menu, or tooltip opened after it covers it.
 - The message has 14px above and below, so a line is 48px high and two are 68px, with 16px before it and 8px after the action, as the measurements give. The close button's icon sits 12px from the end and from the action: Rio's icon button is 40px wide, with 4px either side, where Compose's is 48px.
-- `actionOnNewLine` puts the action, and the close button, under the message, at the end, 4px above the bottom edge, as Compose lays them out. Whether a label is too long to sit beside the message is the app's call, as in Compose.
-- The action is Rio's small text button, with its 16px padding; the spec's figures show the older 12px, so its label sits 4px further in.
-- **The focus ring is inverse primary**, as the action is (Rio's choice): the ring's own color, secondary, barely shows on the inverse surface.
+- `actionOnNewLine` puts the action, and the close button, under the message, at the end, 4px above the bottom edge (Rio's choice, as Compose lays them out in code that isn't public). Whether a label is too long to sit beside the message is the app's call, as in Compose.
+- The action is Rio's small text button, with its 16px padding, so its label sits 4px further in than the spec's figures draw it.
+
+  > **Deviation from the spec.** The spec's figures draw the action with 12px of padding, the older text button's. Rio uses its text button as it is, with the 16px of the M3 Expressive small button, rather than a snackbar-only variant of it.
+
+- **The focus ring is inverse primary**, as the action is.
+
+  > **Deviation from the spec.** The focus indicator's color is secondary, for every component's ring ([foundations.md](../foundations.md), the state tokens). On the snackbar's inverse surface, secondary barely shows, so the ring takes the action's inverse primary.
+
 - In forced colors, the snackbar gets a 1px border.
 
 ### Motion
 
-- **Showing, the snackbar fades in on `fast-effects` and grows from 80% on `fast-spatial`; leaving, it fades out and shrinks back**, as Compose's `SnackbarHost` animates it. Under reduced motion it doesn't grow or shrink; the fades stay.
+- **Showing, the snackbar fades in on `fast-effects` and grows from 80% on `fast-spatial`; leaving, it fades out and shrinks back** (Rio's choice: the spec gives no motion, and this is Compose's `SnackbarHost`'s, in code that isn't public). Under reduced motion it doesn't grow or shrink; the fades stay.
 - Where the browser can't animate leaving the top layer, it leaves at once.
 - While it leaves, presses go through it, to the page under it.
 

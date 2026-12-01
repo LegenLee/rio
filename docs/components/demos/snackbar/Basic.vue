@@ -14,7 +14,7 @@ const save = async () => {
 </script>
 
 <template>
-  <!-- The button says it too: on the web, a snackbar that leaves on its own isn't enough. -->
+  <!-- The button says it too, as inline feedback -->
   <RioButton variant="tonal" @click="save">{{ saved ? 'Saved' : 'Save draft' }}</RioButton>
   <RioSnackbarHost ref="snackbar" />
 </template>

@@ -127,19 +127,32 @@ export interface SnackbarPlacement {
   anchor: string | Element | null | undefined;
 }
 
+/** How far, in px, the snackbar is moved to clear what stays put on the screen */
+export interface SnackbarClearance {
+  /** Lifted off the bottom of the window, over what is under its place */
+  lift: number;
+  /** Kept off the window's start edge, beside a navigation rail there */
+  start: number;
+  /** Kept off the window's end edge */
+  end: number;
+}
+
 export interface SnackbarHostOptions {
   props: () => SnackbarHostProps;
   /**
-   * How far, in px, the snackbar is lifted off the bottom of the window to clear what is under its
-   * place, as `attachSnackbarHost` reports it (`onLiftChange`). 0 without it.
+   * How far the snackbar is moved to clear what stays put on the screen, as `attachSnackbarHost`
+   * reports it (`onClearanceChange`). None without it.
    */
-  lift?: () => number;
+  clearance?: () => SnackbarClearance;
 }
 
 export interface SnackbarHostParts {
   /** Holds the snackbar in the top layer: a manual popover, at the bottom of the window */
   root: () => PartAttrs;
-  /** A status region, visually hidden, that announces each message as its snackbar shows */
+  /**
+   * A status region, visually hidden, that announces each message as its snackbar shows. It holds
+   * the message `attachSnackbarHost` gives (`onAnnounce`).
+   */
   live: () => PartAttrs;
 }
 
@@ -147,13 +160,15 @@ export interface SnackbarHostParts {
 export const snackbarHostSkeleton: PartNode<'root'> = { part: 'root', tag: 'div', content: true };
 
 /** Apart from the snackbar, so it is in the page before a message arrives. */
-export const snackbarLiveSkeleton: PartNode<'live'> = { part: 'live', tag: 'div' };
+export const snackbarLiveSkeleton: PartNode<'live'> = { part: 'live', tag: 'div', content: true };
 
 export interface SnackbarHostApi {
   parts: SnackbarHostParts;
   /** Where the snackbar goes, with the defaults filled in, for `attachSnackbarHost` */
   placement: () => SnackbarPlacement;
 }
+
+const NO_CLEARANCE: SnackbarClearance = { lift: 0, start: 0, end: 0 };
 
 export function createSnackbarHost(options: SnackbarHostOptions): SnackbarHostApi {
   const props = () => resolveProps(snackbarHostDefaults, options.props());
@@ -162,14 +177,17 @@ export function createSnackbarHost(options: SnackbarHostOptions): SnackbarHostAp
     parts: {
       root() {
         const p = props();
-        const lift = options.lift?.() ?? 0;
+        const { lift, start, end } = options.clearance?.() ?? NO_CLEARANCE;
+        const px = (value: number) => (value ? `${value}px` : undefined);
         return {
           class: 'rio-snackbar-host',
           popover: 'manual',
           'data-align': p.align,
           style: partStyle({
             '--rio-snackbar-offset': `${p.offset}px`,
-            '--rio-snackbar-lift': lift ? `${lift}px` : undefined,
+            '--rio-snackbar-lift': px(lift),
+            '--rio-snackbar-clear-start': px(start),
+            '--rio-snackbar-clear-end': px(end),
           }),
         };
       },

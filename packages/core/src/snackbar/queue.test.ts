@@ -61,6 +61,10 @@ describe('createSnackbarQueue', () => {
     expect(duration({ message: 'Deleted', action: 'Undo', duration: 'short' })).toBe(4000);
     expect(duration({ message: 'Saved', duration: 2500 })).toBe(2500);
     expect(duration({ message: 'Saved', duration: -1 })).toBe(0);
+    // Not a number, or past what a timer can wait: until it is ended
+    expect(duration({ message: 'Saved', duration: Number.NaN })).toBe(Infinity);
+    expect(duration({ message: 'Saved', duration: 2 ** 31 })).toBe(Infinity);
+    expect(duration({ message: 'Saved', duration: 2 ** 31 - 1 })).toBe(2 ** 31 - 1);
   });
 
   test('each entry has its own id, and only what the host renders', () => {

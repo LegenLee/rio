@@ -3,11 +3,14 @@
 // at the front (`attachSnackbarHost`), and moves on once it has ended and left the screen.
 //
 // - Without a `duration`, a snackbar with an action stays until the person acts on it or closes
-//   it, as the spec asks; one without stays 4 seconds, Compose's short duration.
+//   it; one without stays 4 seconds. A duration past what a timer can wait, about 24.8 days, or
+//   one that isn't a number, stays until it is ended.
 // - An `AbortSignal` takes a snackbar back: from the queue, or off the screen. A snackbar whose
 //   news is out of date gives way at once to the one with the new news this way.
 
-/** How long a snackbar stays, in ms: Compose's `SnackbarDuration.Short` and `Long` */
+import { snackbarDefaults } from './snackbar';
+
+/** How long a snackbar stays, in ms: short and long */
 export const SNACKBAR_DURATIONS = { short: 4000, long: 10000 } as const;
 
 /**
@@ -73,11 +76,15 @@ export interface SnackbarQueue {
   clear(): void;
 }
 
+/** The longest a timer waits, in ms; a longer wait ends at once. */
+const LONGEST_WAIT = 2 ** 31 - 1;
+
 const durationOf = (request: SnackbarRequest) => {
   const duration = request.duration ?? (request.action ? 'indefinite' : 'short');
   if (duration === 'indefinite') return Infinity;
   if (typeof duration === 'string') return SNACKBAR_DURATIONS[duration];
-  return Number.isNaN(duration) ? Infinity : Math.max(0, duration);
+  if (Number.isNaN(duration) || duration > LONGEST_WAIT) return Infinity;
+  return Math.max(0, duration);
 };
 
 interface Item {
@@ -117,8 +124,8 @@ export function createSnackbarQueue(options: SnackbarQueueOptions = {}): Snackba
             id: ++ids,
             message: request.message,
             action: request.action || undefined,
-            dismissible: !!request.dismissible,
-            actionOnNewLine: !!request.actionOnNewLine,
+            dismissible: request.dismissible ?? snackbarDefaults.dismissible,
+            actionOnNewLine: request.actionOnNewLine ?? snackbarDefaults.actionOnNewLine,
             duration: durationOf(request),
           },
           ended: false,
