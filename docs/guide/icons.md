@@ -44,7 +44,7 @@ These docs register the [Material Design Icons below](#with-material-design-icon
 | `menu`          | A split button's menu button (`menu-icon`): an expand icon pointing down, not the menu (hamburger) icon | `keyboard_arrow_down` | <RioIcon alias="menu" /> `mdiChevronDown`           |
 | `check`         | A selected filter chip's checkmark (`selected-icon`)                                                    | `check`               | <RioIcon alias="check" /> `mdiCheck`                |
 | `submenu`       | A menu item's arrow to its submenu (`RioSubMenu`'s `trailing-icon`)                                     | `arrow_right`         | <RioIcon alias="submenu" /> `mdiMenuRight`          |
-| `close`         | A full-screen dialog's close button (`RioDialog`'s `close-icon`)                                        | `close`               | <RioIcon alias="close" /> `mdiClose`                |
+| `close`         | A full-screen dialog's close button (`RioDialog`'s `close-icon`), and a snackbar's (`RioSnackbar`'s)    | `close`               | <RioIcon alias="close" /> `mdiClose`                |
 | `expand-rail`   | A navigation rail's menu button while the rail is collapsed (`expand-icon`)                             | `menu`                | <RioIcon alias="expand-rail" /> `mdiMenu`           |
 | `collapse-rail` | A navigation rail's menu button while the rail is expanded (`collapse-icon`)                            | `menu_open`           | <RioIcon alias="collapse-rail" /> `mdiMenuOpen`     |
 

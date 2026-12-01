@@ -50,6 +50,9 @@ export const ko: RioMessages = {
     rangeStart: '최솟값',
     rangeEnd: '최댓값',
   },
+  snackbar: {
+    dismiss: '닫기',
+  },
   timePicker: {
     selectTime: '시간 선택',
     enterTime: '시간 입력',

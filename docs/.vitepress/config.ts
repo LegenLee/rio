@@ -58,6 +58,7 @@ export default defineConfig({
           { text: 'Scroll fields', link: '/components/scroll-field' },
           { text: 'Select', link: '/components/select' },
           { text: 'Slider', link: '/components/slider' },
+          { text: 'Snackbar', link: '/components/snackbar' },
           { text: 'Split button', link: '/components/split-button' },
           { text: 'Switch', link: '/components/switch' },
           { text: 'Text field', link: '/components/text-field' },

@@ -16,6 +16,7 @@ import SubMenu from '../menu/SubMenu.vue';
 import { createRio } from '../rio/rio';
 import Select from '../select/Select.vue';
 import SelectOption from '../select/SelectOption.vue';
+import Snackbar from '../snackbar/Snackbar.vue';
 import SplitButton from '../split-button/SplitButton.vue';
 import TimePickerDialog from '../time-picker/TimePickerDialog.vue';
 import TimeScroll from '../time-picker/TimeScroll.vue';
@@ -172,6 +173,15 @@ describe.each([
     await vi.waitFor(() => expect(dismiss()).not.toBeNull());
     // `close` is the same icon as `remove`, so it is told by its value.
     expect(drawnValues(dismiss()!)).toEqual([valueOf(icons, 'close')]);
+  });
+
+  test('a snackbar’s close button', async () => {
+    const container = await mount(icons, () =>
+      h(Snackbar, { message: 'Archived', dismissible: true }),
+    );
+    expect(drawnValues(container.querySelector('.rio-snackbar__actions')!)).toEqual([
+      valueOf(icons, 'close'),
+    ]);
   });
 
   test('an item’s arrow to its submenu', async () => {

@@ -1,0 +1,162 @@
+/*
+ * M3 snackbars. `attachSnackbarHost` from `@rio-m3e/core` shows the host, which holds the
+ * snackbar, in the top layer as a popover, at the bottom of the window. The snackbar's buttons are
+ * Rio's text button and standard icon button (`button.css`, `icon-button.css`).
+ *
+ * Values come from the spec's tokens (`md.comp.snackbar.*`) and measurements, and from Compose's
+ * `Snackbar` and `SnackbarHost` (androidx, Material 3) for what the spec leaves out:
+ * - The container inverse surface, elevation level 3, corner extra small; the message body medium
+ *   on inverse surface; the action inverse primary; the close icon inverse on surface.
+ * - The message 14px above and below, so a line is 48px high and two are 68px; 16px before it,
+ *   and 8px after the action.
+ * - The close button's icon sits 12px from the end and from the action: Compose's icon button is
+ *   48px wide, Rio's is 40px with 4px either side.
+ * - An action under the message: the message 16px from the end, and the buttons at the end, 4px
+ *   above the bottom edge.
+ * - In the window: 12px from its edges, at most 600px wide, centered or at the start edge. Core
+ *   lifts it over the FABs, toolbars, and navigation bars under its place
+ *   (`--rio-snackbar-lift`), as Compose's `Scaffold` puts it above the FAB or the bottom bar, and
+ *   `offset` (`--rio-snackbar-offset`, 12px by default) sets the space under it.
+ * - Showing, it fades in on fast effects and grows from 80% on fast spatial; leaving reverses both
+ *   (Compose's `FadeInFadeOutWithScale`).
+ *
+ * Rio's choices:
+ * - The action is Rio's small text button, with its 16px padding; the spec's figures still show
+ *   the older 12px.
+ * - The focus ring is inverse primary, as the action is: secondary, the ring's own color, barely
+ *   shows on the inverse surface.
+ */
+
+/* The host: in the top layer, at the bottom of the window, as wide as the snackbar */
+
+.rio-snackbar-host {
+  --_margin: 12px;
+
+  box-sizing: border-box;
+  /* `offset` above the window's bottom and its safe area, or above what core lifts it over */
+  inset: auto 0
+    calc(
+      max(var(--rio-snackbar-lift, 0px), env(safe-area-inset-bottom, 0px)) +
+        var(--rio-snackbar-offset, var(--_margin))
+    );
+  inline-size: min(600px, 100% - 2 * var(--_margin));
+  block-size: auto;
+  margin: 0 auto;
+  border: 0;
+  padding: 0;
+  overflow: visible;
+  background: none;
+  color: inherit;
+  transition:
+    opacity var(--rio-motion-fast-effects),
+    scale var(--rio-motion-fast-spatial),
+    overlay var(--rio-motion-fast-effects) allow-discrete,
+    display var(--rio-motion-fast-effects) allow-discrete;
+}
+
+.rio-snackbar-host[data-align='start'] {
+  margin-inline: var(--_margin) auto;
+}
+
+/* Leaving, it takes no more presses: they reach the page under it. */
+.rio-snackbar-host:not(:popover-open) {
+  opacity: 0;
+  scale: 0.8;
+  pointer-events: none;
+}
+
+@starting-style {
+  .rio-snackbar-host:popover-open {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+
+/* Without `overlay`, leaving is instant, as for a menu (`menu.css`). */
+@supports not (overlay: auto) {
+  .rio-snackbar-host:not(:popover-open) {
+    transition: none;
+  }
+}
+
+/* The status region that announces each message, hidden from view */
+.rio-snackbar-live {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  margin: -1px;
+  padding: 0;
+  border: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* The snackbar */
+
+.rio-snackbar {
+  /* The close button */
+  --rio-button-standard-content-color: var(--rio-color-inverse-on-surface);
+  --rio-focus-ring-color: var(--rio-color-inverse-primary);
+
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  min-block-size: 48px;
+  padding-inline: 16px 8px;
+  border-radius: var(--rio-shape-corner-extra-small);
+  background-color: var(--rio-color-inverse-surface);
+  color: var(--rio-color-inverse-on-surface);
+  box-shadow: var(--rio-elevation-level3);
+  font: var(--rio-typescale-body-medium);
+  letter-spacing: var(--rio-typescale-body-medium-tracking);
+}
+
+.rio-snackbar[data-dismissible] {
+  padding-inline-end: 4px;
+}
+
+.rio-snackbar__supporting-text {
+  flex: 1 1 auto;
+  min-inline-size: 0;
+  padding-block: 14px;
+  overflow-wrap: break-word;
+}
+
+.rio-snackbar__actions {
+  /* The action's text button */
+  --rio-accent: var(--rio-color-inverse-primary);
+
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+}
+
+/* The action under the message */
+
+.rio-snackbar[data-action-on-new-line] {
+  flex-direction: column;
+  align-items: stretch;
+  padding-inline-end: 0;
+}
+
+.rio-snackbar[data-action-on-new-line] .rio-snackbar__supporting-text {
+  padding-inline-end: 16px;
+}
+
+.rio-snackbar[data-action-on-new-line] .rio-snackbar__actions {
+  align-self: flex-end;
+  padding-block-end: 4px;
+  padding-inline-end: 8px;
+}
+
+.rio-snackbar[data-action-on-new-line][data-dismissible] .rio-snackbar__actions {
+  padding-inline-end: 4px;
+}
+
+@media (forced-colors: active) {
+  .rio-snackbar {
+    border: 1px solid CanvasText;
+  }
+}

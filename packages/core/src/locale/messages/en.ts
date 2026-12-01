@@ -50,6 +50,9 @@ export const en: RioMessages = {
     rangeStart: 'Minimum',
     rangeEnd: 'Maximum',
   },
+  snackbar: {
+    dismiss: 'Dismiss',
+  },
   timePicker: {
     selectTime: 'Select time',
     enterTime: 'Enter time',

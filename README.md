@@ -72,7 +72,7 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [x] Toolbars
 - [x] Full-screen dialogs (date-picker, default dialog)
 - [ ] Tabs
-- [ ] Snackbar
+- [x] Snackbar
 - [x] Badge
 - [ ] Search (Is it really necessary?)
 

@@ -1,0 +1,140 @@
+<script setup lang="ts">
+import {
+  attachSnackbarHost,
+  createSnackbarHost,
+  createSnackbarQueue,
+  mergePartAttrs,
+  type SnackbarEntry,
+  type SnackbarHostDomHandle,
+  type SnackbarHostProps,
+  type SnackbarMessages,
+} from '@rio-m3e/core';
+import '@rio-m3e/styles/base/reduced-motion.css';
+import '@rio-m3e/styles/snackbar.css';
+import {
+  computed,
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  provide,
+  ref,
+  useTemplateRef,
+  watch,
+  type ComponentPublicInstance,
+} from 'vue';
+import { keepPresses } from '../overlay/presses';
+import Snackbar from './Snackbar.vue';
+import { snackbarKey, type SnackbarController } from './snackbar';
+
+interface Props extends Omit<SnackbarHostProps, 'anchor'> {
+  /**
+   * What else the snackbar keeps clear of, besides Rio's FABs, toolbars, and navigation bars: an
+   * element, a component's template ref, or a selector for some.
+   */
+  anchor?: string | Element | ComponentPublicInstance | null;
+  /** A language tag, for the close button's name. Without it, the one provided, or the page's. */
+  locale?: string;
+  /** Replaces the close button's name. */
+  messages?: Partial<SnackbarMessages>;
+}
+
+// The app's attributes, as a class, go to the element that holds the snackbar.
+defineOptions({ inheritAttrs: false });
+
+// No defaults here: core fills them in.
+const { align, offset, anchor, shortcut, locale, messages } = defineProps<Props>();
+defineSlots<{
+  /** The app's content: `useSnackbar()` inside it shows snackbars here. */
+  default?: () => unknown;
+  /**
+   * The snackbar, in place of a `RioSnackbar` with the request's message and buttons: a
+   * `RioSnackbar` of the app's own, with `action` and `dismiss` on its buttons.
+   */
+  snackbar?: (props: {
+    snackbar: SnackbarEntry;
+    /** Ends the snackbar with its action. */
+    action: () => void;
+    /** Ends the snackbar, dismissed. */
+    dismiss: () => void;
+  }) => unknown;
+}>();
+
+/** How far the snackbar is lifted to clear what is under its place, as core reports it */
+const lift = ref(0);
+const host = createSnackbarHost({
+  // `satisfies` fails the build if a prop added to SnackbarHostProps is missing here.
+  props: () =>
+    ({
+      align,
+      offset,
+      // A component's template ref stands for its root element.
+      anchor: anchor && typeof anchor === 'object' && '$el' in anchor ? anchor.$el : anchor,
+      shortcut,
+    }) satisfies Record<keyof SnackbarHostProps, unknown>,
+  lift: () => lift.value,
+});
+
+// The queue changes outside Vue: counting its changes tells the render and `sync` when.
+const changes = ref(0);
+const queue = createSnackbarQueue({ onChange: () => changes.value++ });
+const current = computed(() => {
+  void changes.value;
+  return queue.current();
+});
+
+const action = () => queue.end('action');
+const dismiss = () => queue.end('dismissed');
+const controller: SnackbarController = { show: queue.show, dismiss };
+provide(snackbarKey, controller);
+// For the component that renders the host, which `useSnackbar()` can't reach: a template ref.
+defineExpose(controller);
+
+const root = useTemplateRef<HTMLElement>('root');
+const live = useTemplateRef<HTMLElement>('live');
+let handle: SnackbarHostDomHandle | undefined;
+onMounted(() => {
+  handle = attachSnackbarHost(root.value!, live.value!, {
+    queue,
+    placement: host.placement,
+    onLiftChange: (next) => (lift.value = next),
+    shortcut: () => shortcut,
+  });
+  handle.sync();
+});
+// After the render, so the snackbar holds the one it shows.
+watch(changes, () => handle?.sync(), { flush: 'post' });
+// The snackbar, `offset`, or `anchor` may have changed, and with them its place.
+onUpdated(() => handle?.update());
+onBeforeUnmount(() => {
+  handle?.detach();
+  queue.clear();
+});
+</script>
+
+<template>
+  <slot />
+  <div ref="live" v-bind="host.parts.live()" />
+  <div
+    ref="root"
+    v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, host.parts.root())"
+    :class="$attrs.class"
+    :style="$attrs.style"
+    v-on="keepPresses"
+  >
+    <template v-if="current">
+      <slot name="snackbar" :snackbar="current" :action="action" :dismiss="dismiss">
+        <Snackbar
+          :key="current.id"
+          :message="current.message"
+          :action="current.action"
+          :dismissible="current.dismissible"
+          :action-on-new-line="current.actionOnNewLine"
+          :locale="locale"
+          :messages="messages"
+          @action="action"
+          @dismiss="dismiss"
+        />
+      </slot>
+    </template>
+  </div>
+</template>

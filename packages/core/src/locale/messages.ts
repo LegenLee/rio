@@ -115,6 +115,11 @@ export interface NavigationRailMessages {
   newNotification: string;
 }
 
+/** The snackbar's close button */
+export interface SnackbarMessages {
+  dismiss: string;
+}
+
 /** The range slider's inputs, as assistive technology names them inside the app's group. */
 export interface SliderMessages {
   rangeStart: string;
@@ -127,6 +132,7 @@ export interface RioMessages {
   dialog: DialogMessages;
   navigationRail: NavigationRailMessages;
   slider: SliderMessages;
+  snackbar: SnackbarMessages;
   timePicker: TimePickerMessages;
 }
 

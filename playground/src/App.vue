@@ -102,6 +102,7 @@ import {
   RioSelect,
   RioSelectOption,
   RioSlider,
+  RioSnackbarHost,
   RioSplitButton,
   RioSuggestionChip,
   RioSubMenu,
@@ -113,6 +114,7 @@ import {
   RioToolbar,
   RioTooltip,
   vRipple,
+  type SnackbarController,
 } from '@rio-m3e/vue';
 import { computed, reactive, ref, useTemplateRef } from 'vue';
 import { theme } from './theme';
@@ -302,6 +304,15 @@ const layout = ref<string | number | undefined>('grid');
 const sortBy = ref<string | number | undefined>('date');
 const filters = ref<(string | number)[] | string | number | undefined>(['photos']);
 const lastAction = ref('');
+
+// Snackbars: the host at the end of the page, reached by its template ref
+const snackbars = useTemplateRef<SnackbarController>('snackbars');
+const snackbarAlign = ref<'center' | 'start'>('center');
+const snackbarResult = ref('');
+const showSnackbar = async (request: Parameters<SnackbarController['show']>[0]) => {
+  const result = await snackbars.value?.show(request);
+  snackbarResult.value = `${request.message}: ${result}`;
+};
 const contextPoint = ref<MenuAnchorPoint | null>(null);
 const editButton = useTemplateRef('editButton');
 const moreButton = useTemplateRef('moreButton');
@@ -1071,6 +1082,52 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       </div>
     </section>
 
+    <section class="buttons snackbars">
+      <div class="controls">
+        <RioButton variant="tonal" @click="showSnackbar({ message: 'Draft saved' })">
+          Message
+        </RioButton>
+        <RioButton
+          variant="tonal"
+          @click="showSnackbar({ message: 'Conversation archived', action: 'Undo' })"
+        >
+          Action
+        </RioButton>
+        <RioButton
+          variant="tonal"
+          @click="
+            showSnackbar({
+              message: 'Photos wait for Wi-Fi to upload.',
+              action: 'Upload over mobile data',
+              actionOnNewLine: true,
+              dismissible: true,
+            })
+          "
+        >
+          Longer action and close
+        </RioButton>
+        <RioButton
+          variant="tonal"
+          @click="
+            showSnackbar({
+              message: 'The item already has the label “travel.” Add a new label to sort it.',
+              duration: 'long',
+            })
+          "
+        >
+          Two lines, 10s
+        </RioButton>
+        <RioButton variant="text" @click="snackbars?.dismiss()">Dismiss</RioButton>
+        <RioButton
+          variant="text"
+          @click="snackbarAlign = snackbarAlign === 'center' ? 'start' : 'center'"
+        >
+          align={{ snackbarAlign }}
+        </RioButton>
+      </div>
+      <code>Alt+G moves the focus to a snackbar's buttons. {{ snackbarResult }}</code>
+    </section>
+
     <section class="buttons dialogs">
       <div class="controls">
         <RioButton variant="tonal" @click="dialogs.discard = true">Discard draft</RioButton>
@@ -1636,6 +1693,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <span>{{ role }}</span>
       </div>
     </section>
+    <RioSnackbarHost ref="snackbars" :align="snackbarAlign" shortcut="Alt+G" />
   </main>
 </template>
 

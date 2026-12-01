@@ -119,6 +119,13 @@ import {
   selectOptionSkeleton,
   selectSkeleton,
   splitButtonSkeleton,
+  createSnackbar,
+  createSnackbarHost,
+  snackbarHostSkeleton,
+  snackbarLiveSkeleton,
+  snackbarSkeleton,
+  type SnackbarHostProps,
+  type SnackbarProps,
   switchSkeleton,
   textFieldSkeleton,
   toolbarSkeleton,
@@ -208,6 +215,9 @@ import TimeScroll from './time-picker/TimeScroll.vue';
 import Toolbar from './toolbar/Toolbar.vue';
 import AppBar from './app-bar/AppBar.vue';
 import Tooltip from './tooltip/Tooltip.vue';
+import Snackbar from './snackbar/Snackbar.vue';
+import SnackbarHost from './snackbar/SnackbarHost.vue';
+import { useSnackbar, type SnackbarController } from './snackbar/snackbar';
 
 const noop = () => {};
 const rootOf = (screen: { container: Element }) => screen.container.firstElementChild!;
@@ -780,6 +790,65 @@ describe('RioToolbar', () => {
       slots: { default: () => [h(Button, () => 'A'), h(Button, () => 'B')] },
     });
     expectSkeleton(rootOf(screen), toolbarSkeleton, createToolbar({ props: () => props }));
+  });
+});
+
+describe('RioSnackbar', () => {
+  test.each<[string, SnackbarProps]>([
+    ['the message alone', {}],
+    ['a close button alone', { dismissible: true }],
+    // Every prop away from its default
+    [
+      'an action under the message, and a close button',
+      { action: 'Undo', dismissible: true, actionOnNewLine: true },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(Snackbar, { props: { ...props, message: 'Archived' } });
+    const api = createSnackbar({ props: () => props });
+    expectSkeleton(rootOf(screen), snackbarSkeleton, api);
+    expect(findPart(rootOf(screen), snackbarSkeleton, 'supportingText', api)?.textContent).toBe(
+      'Archived',
+    );
+  });
+});
+
+describe('RioSnackbarHost', () => {
+  test.each<[string, SnackbarHostProps]>([
+    ['by default', {}],
+    // Every prop away from its default
+    [
+      'at the start, above an offset, with a shortcut',
+      { align: 'start', offset: 80, shortcut: 'Alt+G' },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(SnackbarHost, {
+      props,
+      slots: { default: () => h('p', null, 'Content') },
+    });
+    const api = createSnackbarHost({ props: () => props });
+    // The app's content, then the status region, then the snackbar's holder
+    const [content, live, root] = [...screen.container.children];
+    expect(content!.textContent).toBe('Content');
+    expectSkeleton(live!, snackbarLiveSkeleton, api);
+    expectSkeleton(root!, snackbarHostSkeleton, api);
+  });
+
+  test('the snackbar it shows is the request’s', async () => {
+    let snackbar!: SnackbarController;
+    const Content = defineComponent(() => {
+      snackbar = useSnackbar();
+      return () => null;
+    });
+    const screen = await render(SnackbarHost, { slots: { default: () => h(Content) } });
+    const request = { action: 'Undo', dismissible: true, actionOnNewLine: true };
+    void snackbar.show({ message: 'Archived', ...request });
+    const root = screen.container.querySelector('.rio-snackbar-host')!;
+    await vi.waitFor(() => expect(root.firstElementChild).not.toBeNull());
+    expectSkeleton(
+      root.firstElementChild!,
+      snackbarSkeleton,
+      createSnackbar({ props: () => request }),
+    );
   });
 });
 
