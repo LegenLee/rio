@@ -229,6 +229,8 @@ packages/
     text-field.css
     toolbar.css             sets the --rio-button-*-color variables button.css reads
     tooltip.css
+  styles/unused/            kept for reference, not published (`files` ships only `src/`) nor imported
+    navigation-rail/        the rail's motion on CSS transitions, in place of core's navigation-rail/motion.ts
   vue/src/
     app-bar/
       AppBar.vue
@@ -394,7 +396,7 @@ How an adapter turns `core`'s API into components.
 
 ## Primitives
 
-A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/` and are public API, exported from `core/src/index.ts` for every adapter to use.
+A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/`. Those an adapter attaches itself, as the ripple, are public API, exported from `core/src/index.ts` for every adapter to use. Those only `core`'s own DOM behaviors use, as the page's scroll lock or a click on a dialog's scrim, stay inside `core`: they aren't exported, so they can change with the behaviors that use them.
 
 - **Only behaviors that need JavaScript.** If CSS alone can do it, it belongs in `styles/src/base/` instead. The state layer and the focus ring turned out to be CSS-only; the ripple needs the press position, and the spring needs per-frame math.
 - **Not every primitive attaches to an element.** `spring/` is math plus a value driver (`solveSpring`, `createSpring`), which element primitives such as `corner-morph/` build on. It still lives in `primitives/` because it exists to drive DOM animation. `shapes/` is math too: polygons and the morphs between them, which components draw.

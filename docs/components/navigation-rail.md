@@ -193,7 +193,7 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
   ```
 
 - **The active destination's icon is `active-icon`'s**, as the spec fills it; without one, the default icon stays.
-- **The active indicator expands from its middle**, across the default spatial motion: from the icon's center in the collapsed rail, as the spec describes, and from between the icon and the label in the expanded one (Rio's choice: the spec shows no destination chosen in an expanded rail, and Compose's wide rail grows it from its leading edge).
+- **The active indicator expands from its middle**, across the default spatial motion: from the icon's center in the collapsed rail, as the spec describes, and from between the icon and the label in the expanded one (Rio's choice: the spec shows no destination being chosen in an expanded rail, though one is active there, and Compose's wide rail grows it from its leading edge).
 - **The whole width takes presses**, as the spec asks; the state layer, the ripple, and the focus ring take the indicator's shape, around the icon collapsed and around the icon and the label expanded.
 
 ### Badges

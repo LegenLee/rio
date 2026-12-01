@@ -186,6 +186,21 @@ describe('RioNavigationRail, expanded', () => {
     expect(getComputedStyle(part('Inbox', 'label')).fontSize).toBe('14px');
   });
 
+  test('a label the rail doesn’t show reaches past nothing', async () => {
+    const content = () => [
+      h(NavigationRailItem, { value: 'a', label: 'A label far longer than the rail' }, () =>
+        icon(),
+      ),
+    ];
+    const collapsed = await setup({ content });
+    const panel = collapsed.rail.querySelector('.rio-navigation-rail__panel')!;
+    expect(panel.scrollWidth).toBe(panel.clientWidth);
+    collapsed.screen.unmount();
+    const expanded = await setup({ props: { expanded: true } });
+    await settle(expanded.rail);
+    expect(box(expanded.part('Drafts', 'under-label')).height).toBe(0);
+  });
+
   test('the menu button and the FAB stay where they were; the FAB extends', async () => {
     const { rail, screen } = await setup({ props: { menu: true, expanded: true }, fab: true });
     await settle(rail);
@@ -628,6 +643,7 @@ describe('RioNavigationRail, motion', () => {
       return {
         opacity: parseFloat(getComputedStyle(element).opacity),
         left: edges(element).left,
+        top: edges(element).top,
         y: middle(element),
       };
     };
@@ -669,7 +685,8 @@ describe('RioNavigationRail, motion', () => {
     }
     for (const name of UNDER) {
       expect(now.underLabels[name].opacity).toBeCloseTo(was.underLabels[name].opacity, 2);
-      expect(now.underLabels[name].y).toBeCloseTo(was.underLabels[name].y, 0);
+      // By its top, where its text starts: a hidden one has no room of its own.
+      expect(now.underLabels[name].top).toBeCloseTo(was.underLabels[name].top, 0);
     }
     for (const name of SIDE) {
       expect(now.sideLabels[name].opacity).toBeCloseTo(was.sideLabels[name].opacity, 2);

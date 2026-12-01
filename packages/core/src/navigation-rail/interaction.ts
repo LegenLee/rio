@@ -43,8 +43,9 @@ export interface NavigationRailDomHandle {
    * Reads where the content is, so it can move from there to its new layout. Call it before each
    * render, before the DOM changes, with whether the content will be laid out expanded then (the
    * `panel` part's `data-expanded`); it reads nothing unless that switches. In Vue, `onBeforeUpdate`;
-   * a React class component's `getSnapshotBeforeUpdate`, or a ref read while rendering, in a
-   * function component, which has no hook that runs before the DOM changes.
+   * in React, a class component's `getSnapshotBeforeUpdate`. A function component has no hook that
+   * runs before the DOM changes, and reading the DOM while rendering isn't one: React may render
+   * again, or throw a render away, before the DOM changes.
    */
   capture(expanded: boolean): void;
   /**

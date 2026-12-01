@@ -6,7 +6,8 @@
 //   spatial spring as the rail expands; collapsing, the icons on the fast spatial one.
 // - The labels don't move with the rows: each fades where it is, on the fast effects spring. The
 //   label beside the icon shows 100ms in, sliding 24px along the line; collapsing, it fades where it
-//   was. The label under the icon fades out where it was, or in where it is.
+//   was. The label under the icon fades out where it was, or in where it is. A label fading out
+//   shows past its box, which has no room in the new layout.
 // - A section, which only the expanded rail shows, fades in with the labels beside the icons.
 //
 // `captureRail` reads where everything is before the layout switches; `playRail` animates from
@@ -189,12 +190,13 @@ export function playRail(
           );
         }
       } else if (!appeared) {
+        // Past its box, which the stylesheet cuts it off by once it is hidden
         const stay = translate(dx, dy);
         play(
           element,
           [
-            { opacity: was.opacity, transform: stay },
-            { opacity, transform: stay },
+            { opacity: was.opacity, transform: stay, overflow: 'visible' },
+            { opacity, transform: stay, overflow: 'visible' },
           ],
           fade,
         );

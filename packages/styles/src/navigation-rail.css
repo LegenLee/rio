@@ -297,10 +297,16 @@
   color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
 }
 
-/* The label beside the icon, which the expanded rail shows, on one line, so it doesn't wrap */
+/*
+ * The label beside the icon, which the expanded rail shows, on one line, so it doesn't wrap. Cut
+ * off by its box, which has no room in the collapsed rail, so the hidden text reaches nowhere; the
+ * motion lets it show past its box as it fades out.
+ */
 .rio-navigation-rail__label {
   grid-column: 2;
   min-inline-size: 0;
+  /* Along the line only, so tall marks above and below the letters still show */
+  overflow-x: clip;
   font: var(--rio-typescale-label-large);
   letter-spacing: var(--rio-typescale-label-large-tracking);
   white-space: nowrap;
@@ -334,7 +340,10 @@
   transition: color var(--rio-motion-fast-effects);
 }
 
+/* No room in the expanded rail, and cut off by it, as the label beside the icon is collapsed */
 .rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__under-label {
+  max-block-size: 0;
+  overflow-y: clip;
   opacity: 0;
 }
 
