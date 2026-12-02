@@ -1,12 +1,13 @@
 import { mdiFormatBold, mdiFormatItalic, mdiFormatUnderline } from '@mdi/js';
 import type { ToolbarProps } from '@rio-m3e/core';
 import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, type VNode } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
+import { scrollAndRead, scrollBox } from '../test/scroll';
 import Toolbar from './Toolbar.vue';
 
 const SOURCE = '#6750a4';
@@ -315,5 +316,61 @@ describe('RioToolbar', () => {
       (document.querySelector('[data-testid="popover"]') as HTMLElement).showPopover();
       expect(getComputedStyle(named('Inside')).color).toBe(rgb(scheme.onSurfaceVariant));
     });
+  });
+});
+
+describe('hiding on scroll', () => {
+  const show = async (props: Record<string, unknown>, style: string, dir = 'ltr') => {
+    const screen = await render(
+      scrollBox((target) => [
+        h('div', { dir }, [
+          h(
+            Toolbar,
+            { hideOnScroll: true, scrollTarget: target.value, style, ...props },
+            formatting,
+          ),
+        ]),
+      ]),
+    );
+    const box = screen.getByTestId('box').element() as HTMLElement;
+    const toolbar = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    return { box, toolbar, rect: () => toolbar.getBoundingClientRect() };
+  };
+  const width = () => document.documentElement.clientWidth;
+  const height = () => document.documentElement.clientHeight;
+
+  test('docked: down off the window by its height', async () => {
+    const { box, rect } = await show({}, 'position: fixed; inset-inline: 0; bottom: 0');
+    expect(await scrollAndRead(box, 20, () => height() - rect().top)).toBe(64 - 20);
+    expect(await scrollAndRead(box, 400, () => rect().top)).toBe(height());
+  });
+
+  test('floating: all the way past the bottom edge, from where it sits', async () => {
+    const { box, rect } = await show(
+      { type: 'floating' },
+      'position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%)',
+    );
+    expect(height() - rect().bottom).toBe(16);
+    await scrollAndRead(box, 400, () => undefined);
+    await vi.waitFor(() => expect(rect().top).toBe(height()));
+  });
+
+  test('vertical: toward the end edge, the left one right to left', async () => {
+    const { box, rect } = await show(
+      { type: 'floating', orientation: 'vertical' },
+      'position: fixed; right: 16px; top: 100px',
+    );
+    await scrollAndRead(box, 400, () => undefined);
+    await vi.waitFor(() => expect(rect().left).toBe(width()));
+  });
+
+  test('vertical, right to left: toward the left edge', async () => {
+    const { box, rect } = await show(
+      { type: 'floating', orientation: 'vertical' },
+      'position: fixed; left: 16px; top: 100px',
+      'rtl',
+    );
+    await scrollAndRead(box, 400, () => undefined);
+    await vi.waitFor(() => expect(rect().right).toBe(0));
   });
 });

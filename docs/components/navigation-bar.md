@@ -2,11 +2,12 @@
 
 `RioNavigationBar` and `RioNavigationBarItem` from `@rio-m3e/vue`, built on `createNavigationBar`, `createNavigationBarItem`, and `attachNavigationBar` from `@rio-m3e/core` and `@rio-m3e/styles/navigation-bar.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-12-01.
+> Last verified: 2026-12-02.
 
 ## Examples
 
 <script setup>
+import HidingOnScroll from './demos/navigation-bar/HidingOnScroll.vue';
 import Horizontal from './demos/navigation-bar/Horizontal.vue';
 import Vertical from './demos/navigation-bar/Vertical.vue';
 </script>
@@ -121,6 +122,8 @@ In a medium window, as a tablet's, each icon beside its label, the destinations 
 | `layout`                | `'auto' \| 'vertical' \| 'horizontal'`: the items' layout, below     | `'auto'`                        |
 | `label`                 | `string`: names the navigation                                       | —                               |
 | `color`                 | `AccentColor`: a color of the theme, below                           | —                               |
+| `hideOnScroll`          | `boolean`: hides as the content scrolls down, below                  | `false`                         |
+| `scrollTarget`          | `HTMLElement`: what scrolls, for `hideOnScroll`                      | the window                      |
 | `locale`                | `string`: the language of badges' counts                             | the provided one, or the page's |
 | `messages`              | `Partial<NavigationBarMessages>`: replaces what a small badge says   | —                               |
 
@@ -177,9 +180,22 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 - **With a `color`, a horizontal item's active label takes the color's on-container role**, inside the indicator (Rio's choice), as a colored list item's control does. The color itself on its own container is a pairing the color roles advise against ("apply colors only in the intended pairs"), and it can all but vanish: tertiary on tertiary container is 1.15:1 in the default dark theme, error on error container 2.38:1 in the light one. Without a `color`, the label stays the spec's secondary, which reads well on secondary container.
 - In forced colors mode, the active indicator keeps an outline, so the active destination stays visible (Rio's choice).
 
+### Hiding on scroll
+
+- **`hideOnScroll` takes the bar down off the window as the content scrolls down, and brings it back as the content scrolls up**, as the spec allows ("Upon scroll, the navigation bar can appear or disappear"), pixel by pixel, as Compose's bottom app bar does with `exitAlwaysScrollBehavior`. When the scrolling stops with the bar part way, it springs to the nearer end on `fast-spatial`, Compose's spring for it. At the top of the content it is always in place. It follows the scroll target, the window unless `scrollTarget` gives an element.
+- **At the end of the content it is in place too, and comes back as the content reaches it** (Rio's choice): it hides only as far as the content can still scroll down with it in place. In a column, where its room goes to the content, only half that far, so it is back over the last two of its heights, at half the scroll's pace: a bar hidden further would end the content's overflow before its end, and the browser would pull the scroll position back.
+- **It gives its room to the content as it goes**: a negative bottom margin as large as how far it went, so in the last row of a column, as above, the content above grows into its place, and a bar fixed at the bottom of the window moves down out of it. **Put the bar in one of the two**: a sticky bar (`position: sticky; bottom: 0`) doesn't hide, as sticky keeps it in view while the margin only shortens the page.
+- **The keyboard's focus in it brings it back, and so does a key pressed in it.** The spec asks not to hide the bar while a screen reader is on, which a page can't tell: a keyboard or a screen reader that reaches a hidden bar's destinations shows it again (Rio's choice). The focus a click leaves on a destination doesn't keep it in view. An app that knows its people use screen readers leaves `hideOnScroll` off.
+- A [snackbar](snackbar.md) above the bar follows it down.
+
+<Demo><HidingOnScroll /></Demo>
+
+::: details Code
+<<< ./demos/navigation-bar/HidingOnScroll.vue
+:::
+
 ### Not yet
 
-- **Hiding the bar as the page scrolls down**, and showing it as it scrolls up.
 - **The baseline navigation bar**, 80dp high, which the spec no longer recommends.
 
 ## Sources
@@ -189,3 +205,4 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 - [M3 Navigation bar – Guidelines](https://m3.material.io/components/navigation-bar/guidelines)
 - [M3 Navigation bar – Accessibility](https://m3.material.io/components/navigation-bar/accessibility)
 - Implementation reference, not spec: Compose Material3 @ androidx `079e2e3`: [`ShortNavigationBar.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ShortNavigationBar.kt) (`ShortNavigationBar`, `ShortNavigationBarItem`, `ShortNavigationBarItemDefaults`)
+- Compose's bottom app bar on scroll @ androidx `079e2e3`: [`ExitAlwaysScrollBehavior` and `settleAppBarBottom`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L2560-L2648), and its snap spring, [`BottomAppBarDefaults.snapAnimationSpec`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L2367-L2368) (fast spatial)

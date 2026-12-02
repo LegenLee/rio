@@ -28,6 +28,12 @@ export interface ToolbarProps {
   orientation?: ToolbarOrientation;
   /** Takes a floating toolbar's shadow off, as on a background distinct from it. */
   flat?: boolean;
+  /**
+   * Moves the toolbar off the window as the content scrolls down, and back as it scrolls up, as
+   * the spec allows (`attachToolbar`): a docked or a horizontal floating toolbar down, a vertical
+   * floating toolbar toward the end edge. Defaults to false.
+   */
+  hideOnScroll?: boolean;
 }
 
 export const toolbarDefaults = {
@@ -35,6 +41,7 @@ export const toolbarDefaults = {
   variant: 'standard',
   orientation: 'horizontal',
   flat: false,
+  hideOnScroll: false,
 } satisfies Required<ToolbarProps>;
 
 export interface ToolbarOptions {
@@ -58,6 +65,11 @@ export interface ToolbarApi {
   parts: ToolbarParts;
   /** The layout, with the default filled in: always horizontal for a docked toolbar. */
   orientation: () => ToolbarOrientation;
+  /**
+   * Where the toolbar goes as it hides on scroll, `undefined` without `hideOnScroll`: off the
+   * bottom of the window, or off its end edge, for a vertical floating toolbar.
+   */
+  hidesToward: () => 'bottom' | 'end' | undefined;
 }
 
 export function createToolbar(options: ToolbarOptions): ToolbarApi {
@@ -85,5 +97,7 @@ export function createToolbar(options: ToolbarOptions): ToolbarApi {
       },
     },
     orientation,
+    hidesToward: () =>
+      props().hideOnScroll ? (orientation() === 'vertical' ? 'end' : 'bottom') : undefined,
   };
 }

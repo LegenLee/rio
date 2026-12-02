@@ -2,12 +2,13 @@
 
 `RioAppBar` from `@rio-m3e/vue`, built on `createAppBar` and `attachAppBar` from `@rio-m3e/core` and `@rio-m3e/styles/app-bar.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-24.
+> Last verified: 2026-12-02.
 
 ## Examples
 
 <script setup>
 import Flexible from './demos/app-bar/Flexible.vue';
+import ScrollBehavior from './demos/app-bar/ScrollBehavior.vue';
 import Scrolling from './demos/app-bar/Scrolling.vue';
 import Small from './demos/app-bar/Small.vue';
 </script>
@@ -34,6 +35,16 @@ import Small from './demos/app-bar/Small.vue';
 
 ::: details Code
 <<< ./demos/app-bar/Scrolling.vue
+:::
+
+### Collapsing or hiding on scroll
+
+Collapsing, the medium flexible bar turns small as the content scrolls down, and back at the top. Hiding, it goes up with the content and comes back as the content scrolls up.
+
+<Demo column><ScrollBehavior /></Demo>
+
+::: details Code
+<<< ./demos/app-bar/ScrollBehavior.vue
 :::
 
 ## Spec
@@ -100,15 +111,16 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 <RioAppBar variant="large-flexible" headline="Photos" subtitle="Last week" align="center" />
 ```
 
-| Prop           | Type                                               | Default             |
-| -------------- | -------------------------------------------------- | ------------------- |
-| `variant`      | `'small' \| 'medium-flexible' \| 'large-flexible'` | `'small'`           |
-| `align`        | `'start' \| 'center'`                              | `'start'`           |
-| `headline`     | `string`                                           | —                   |
-| `subtitle`     | `string`                                           | —                   |
-| `headingLevel` | `1` to `6`                                         | `1`                 |
-| `scrolled`     | `boolean`                                          | the scroll target's |
-| `scrollTarget` | `HTMLElement`                                      | the window          |
+| Prop             | Type                                                                           | Default             |
+| ---------------- | ------------------------------------------------------------------------------ | ------------------- |
+| `variant`        | `'small' \| 'medium-flexible' \| 'large-flexible'`                             | `'small'`           |
+| `align`          | `'start' \| 'center'`                                                          | `'start'`           |
+| `headline`       | `string`                                                                       | —                   |
+| `subtitle`       | `string`                                                                       | —                   |
+| `headingLevel`   | `1` to `6`                                                                     | `1`                 |
+| `scrolled`       | `boolean`                                                                      | the scroll target's |
+| `scrollBehavior` | `'pinned' \| 'hide' \| 'collapse'`: what it does as the content scrolls, below | `'pinned'`          |
+| `scrollTarget`   | `HTMLElement`                                                                  | the window          |
 
 - **Slots**: `leading` and `trailing` for the buttons; `headline` and `subtitle` in place of the props, as for a logo.
 - **Markup** (Rio's choice): the root is a `<header>`, and the headline an `<h1>`, or the heading at `headingLevel`, so the page's title is in the document's outline. The subtitle is a `<p>`.
@@ -119,6 +131,16 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - **The color fill, without a shadow**, as the overview says, though the token gives level 2. Compose's public `TopAppBarDefaults.topAppBarColors()` likewise only changes the container's color on scroll (`scrolledContainerColor`).
 - **Where it sits is the app's** (Rio's choice): to keep it at the top as the content scrolls, give it `position: sticky; top: 0`, and a `z-index` such as 1, as in the example. Without one, content the page positions itself, such as a card with `position: relative`, scrolls over the bar rather than under it. Rio's components keep their own layers to themselves, so they stay under a bar with a `z-index` of 1 or more.
 
+### Hiding and collapsing
+
+- **`scrollBehavior="hide"` takes the bar up with the content as it scrolls down, and brings it back as it scrolls up**, anywhere on the page, as Compose's `enterAlwaysScrollBehavior` does: it follows the scroll pixel by pixel, and when the scrolling stops with the bar part way, it springs to the nearer end on `default-effects`, Compose's spring for it. At the top of the content it is always in place. It moves with the `translate` property: place the bar with `transform` or `inset`, not `translate`.
+- **`scrollBehavior="collapse"` turns a flexible bar small as the content scrolls down from its top, and keeps it small until the content is back at the top**, as the spec says ("They should remain small until the page is scrolled back to the top") and as Compose's `exitUntilCollapsedScrollBehavior` does. The text row goes up with the content, under the buttons' row, and fades out; the bar's bottom edge goes up with the content to the buttons' row; and a copy of the headline fades in beside the buttons, in title-large, as a small bar's, near the end, on Compose's curve for it (`cubic-bezier(.8, 0, .8, .15)`). When the scrolling stops part way, the content scrolls on to the nearer end, with the browser's smooth scroll, unless the content can't scroll that far: the same end as Compose's bar reaches with its spring. A small bar has nothing to collapse, and stays (`'pinned'`).
+- **A collapsing bar fills with surface container once it has collapsed** (Rio's choice): until then its bottom edge goes up with the content, and nothing is under it. Compose fills it as it collapses, on an accelerating curve.
+- **The copy of the headline is hidden from assistive technology** (`aria-hidden`, `inert`): a screen reader reads the headline itself, the page's heading, whether it shows or not.
+- **Both follow the scroll target**, the window unless `scrollTarget` gives an element, and need the bar sticky at its top, as above: for collapsing, first in what scrolls, as the collapse goes by how far the content is scrolled from its top.
+- **The keyboard's focus in a hidden bar brings it back**, and so does a key pressed in it, so a keyboard reaching its buttons sees them; the focus a click leaves doesn't keep it in view. Under reduced motion, it settles at once.
+- `attachAppBar` drives them through `--rio-app-bar-offset`, how far the bar has gone, and for collapsing `--rio-app-bar-collapsed`, the share of the way, and `--rio-app-bar-collapsed-title`, the copy's opacity, written on the root's style as the content scrolls (`primitives/scroll-follow` in `@rio-m3e/core`).
+
 ### Layout
 
 - **Small**: one row. An icon button in the leading or trailing slot, in a `RioTooltip` or not, takes a 48dp place, 4dp of margin each side of its 40dp container; other content, as an avatar, should take 48dp too. The headline starts 4dp after the leading button, or 16dp from the edge without one (Rio's choice: the flexible bars' 16dp), and ends 4dp before the trailing buttons. The headline and subtitle stay on one line, ending in an ellipsis if they don't fit.
@@ -128,7 +150,6 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 ### Not yet
 
 - **The search app bar**, with the search bar and the search view.
-- **Scrolling behaviors**: hiding the bar as the page scrolls, and a medium flexible or large flexible bar collapsing into a small one.
 - **Overflowing**: moving trailing actions into a menu as the window narrows.
 
 ## Sources
@@ -138,3 +159,4 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - [M3 App bars – Guidelines](https://m3.material.io/components/app-bars/guidelines)
 - [M3 App bars – Accessibility](https://m3.material.io/components/app-bars/accessibility)
 - Compose Material3 @ androidx `079e2e3`: [`AppBar.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt) (`TopAppBarDefaults`)
+- Compose's scroll behaviors @ androidx `079e2e3`: [`EnterAlwaysScrollBehavior`, `ExitUntilCollapsedScrollBehavior`, and `settleAppBar`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3400-L3590), the snap spring [`TopAppBarDefaults.snapAnimationSpec`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L1539-L1540) (default effects), and the collapsing two-row bar's titles, [`TwoRowsTopAppBar`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L2782-L2920), with `TopTitleAlphaEasing`

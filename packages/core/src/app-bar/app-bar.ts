@@ -12,6 +12,14 @@ export type AppBarVariant = (typeof APP_BAR_VARIANTS)[number];
 export const APP_BAR_ALIGNS = ['start', 'center'] as const;
 export type AppBarAlign = (typeof APP_BAR_ALIGNS)[number];
 
+/**
+ * What the bar does as the content scrolls under it: stays (`'pinned'`); hides as the content
+ * scrolls down and comes back as it scrolls up (`'hide'`); or, for a flexible bar, collapses into a
+ * small one and stays so until the content is back at its top (`'collapse'`).
+ */
+export const APP_BAR_SCROLL_BEHAVIORS = ['pinned', 'hide', 'collapse'] as const;
+export type AppBarScrollBehavior = (typeof APP_BAR_SCROLL_BEHAVIORS)[number];
+
 /** The level of the headline's heading element, `h1` to `h6` */
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
@@ -27,12 +35,18 @@ export interface AppBarProps {
    * follows its scroll target (`attachAppBar`).
    */
   scrolled?: boolean;
+  /**
+   * What the bar does as the content scrolls: `'pinned'`, `'hide'`, or `'collapse'`, which a small
+   * bar takes as `'pinned'`. Defaults to `'pinned'`.
+   */
+  scrollBehavior?: AppBarScrollBehavior;
 }
 
 export const appBarDefaults = {
   variant: 'small',
   align: 'start',
   headingLevel: 1,
+  scrollBehavior: 'pinned',
 } satisfies Omit<Required<AppBarProps>, 'scrolled'>;
 
 /** What the app puts in the bar */
@@ -62,11 +76,17 @@ export interface AppBarParts {
   headline: () => PartAttrs;
   subtitle: () => PartAttrs;
   trailing: () => PartAttrs;
+  /**
+   * A collapsing bar's headline again, beside the buttons, which shows as the bar collapses. A
+   * copy, hidden from assistive technology, which reads the headline itself.
+   */
+  collapsedHeadline: () => PartAttrs;
 }
 
 type AppBarPart = keyof AppBarParts;
 type AppBarWhen =
   | 'showsLeading'
+  | 'showsCollapsedHeadline'
   | 'showsText'
   | 'showsHeadline'
   | 'showsSubtitle'
@@ -78,6 +98,7 @@ export const appBarSkeleton = (level: HeadingLevel = 1): PartNode<AppBarPart, Ap
   tag: 'header',
   children: [
     { part: 'leading', tag: 'div', when: 'showsLeading', content: true },
+    { part: 'collapsedHeadline', tag: 'div', when: 'showsCollapsedHeadline', content: true },
     {
       part: 'text',
       tag: 'div',
@@ -97,6 +118,8 @@ export interface AppBarApi extends Record<AppBarWhen, () => boolean> {
   headingTag: () => `h${HeadingLevel}`;
   /** Whether it shows scrolled: the `scrolled` prop, or else what the scroll target reports */
   scrolled: () => boolean;
+  /** What it does as the content scrolls: `'collapse'` only for a flexible bar */
+  scrollBehavior: () => AppBarScrollBehavior;
 }
 
 const NO_CONTENT: AppBarContent = {
@@ -110,6 +133,11 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
   const props = () => resolveProps(appBarDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
   const scrolled = () => props().scrolled ?? options.scrolled?.() ?? false;
+  const scrollBehavior = (): AppBarScrollBehavior => {
+    const p = props();
+    return p.scrollBehavior === 'collapse' && p.variant === 'small' ? 'pinned' : p.scrollBehavior;
+  };
+  const collapses = () => scrollBehavior() === 'collapse';
 
   return {
     parts: {
@@ -120,6 +148,7 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
           'data-variant': p.variant,
           'data-align': p.align,
           'data-scrolled': scrolled() ? '' : undefined,
+          'data-scroll-behavior': scrollBehavior() === 'pinned' ? undefined : scrollBehavior(),
         };
       },
       leading: () => ({ class: 'rio-app-bar__leading' }),
@@ -127,13 +156,20 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
       headline: () => ({ class: 'rio-app-bar__headline' }),
       subtitle: () => ({ class: 'rio-app-bar__subtitle' }),
       trailing: () => ({ class: 'rio-app-bar__trailing' }),
+      collapsedHeadline: () => ({
+        class: 'rio-app-bar__collapsed-headline',
+        'aria-hidden': 'true',
+        inert: '',
+      }),
     },
     showsLeading: () => content().leading,
+    showsCollapsedHeadline: () => collapses() && content().headline,
     showsText: () => content().headline || content().subtitle,
     showsHeadline: () => content().headline,
     showsSubtitle: () => content().subtitle,
     showsTrailing: () => content().trailing,
     headingTag: () => `h${props().headingLevel}`,
     scrolled,
+    scrollBehavior,
   };
 }

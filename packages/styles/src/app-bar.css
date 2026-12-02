@@ -8,6 +8,14 @@
  * the buttons in 48px places, 4px from the ends; a small bar's text 4px from the buttons; a flexible
  * bar's text 16px from the start edge and 12px above the bottom. Variant and alignment rules sit
  * inside `:where()`, so an app's single class overrides them.
+ *
+ * Scroll behaviors, which `attachAppBar` drives through `--rio-app-bar-offset` and, collapsing,
+ * `--rio-app-bar-collapsed` and `--rio-app-bar-collapsed-title`, as Compose's top app bars move:
+ * - Hiding (`data-scroll-behavior='hide'`), the bar moves up by the offset.
+ * - Collapsing (`data-scroll-behavior='collapse'`), a flexible bar's text row moves up under the
+ *   buttons' row and fades out, its bottom edge going up with the content, until the buttons' row
+ *   is left, and the headline's copy fades in beside the buttons, as small bar's headline
+ *   (Compose's `TwoRowsTopAppBar`).
  */
 
 .rio-app-bar {
@@ -148,4 +156,47 @@
 
 .rio-app-bar:where([data-variant='large-flexible']):has(.rio-app-bar__subtitle) {
   min-block-size: 152px;
+}
+
+/* Hiding: up by the offset */
+.rio-app-bar[data-scroll-behavior='hide'] {
+  translate: 0 calc(-1 * var(--rio-app-bar-offset, 0px));
+}
+
+/*
+ * Collapsing: the bottom edge goes up with the content, down to the buttons' row. Only the edge
+ * that moves is cut, and nothing at rest, so focus rings inside show whole.
+ */
+.rio-app-bar[data-scroll-behavior='collapse'] {
+  clip-path: inset(-100vmax -100vmax var(--rio-app-bar-offset, -100vmax) -100vmax);
+}
+
+/* The text row goes up with it, under the buttons' row, fading out. */
+.rio-app-bar[data-scroll-behavior='collapse'] .rio-app-bar__text {
+  translate: 0 calc(-1 * var(--rio-app-bar-offset, 0px));
+  clip-path: inset(var(--rio-app-bar-offset, -100vmax) -100vmax -100vmax -100vmax);
+  opacity: calc(1 - var(--rio-app-bar-collapsed, 0));
+}
+
+/* The headline's copy beside the buttons, as a small bar's, fading in near the end */
+.rio-app-bar__collapsed-headline {
+  grid-area: 1 / 2;
+  align-self: center;
+  min-inline-size: 0;
+  padding-inline: 4px;
+  overflow: hidden;
+  font: var(--rio-typescale-title-large);
+  letter-spacing: var(--rio-typescale-title-large-tracking);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  opacity: var(--rio-app-bar-collapsed-title, 0);
+}
+
+/* Without a leading button, 16px from the edge, as a small bar's text */
+.rio-app-bar__collapsed-headline:first-child {
+  padding-inline-start: 12px;
+}
+
+.rio-app-bar:where([data-align='center']) .rio-app-bar__collapsed-headline {
+  text-align: center;
 }

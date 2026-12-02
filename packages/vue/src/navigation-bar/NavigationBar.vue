@@ -8,8 +8,9 @@ import {
   type NavigationBarValue,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-bar.css';
-import { onBeforeUnmount, onMounted, provide, useTemplateRef } from 'vue';
+import { onBeforeUnmount, onMounted, onUpdated, provide, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { navigationBarKey } from './context';
 
@@ -21,10 +22,13 @@ interface Props extends Omit<NavigationBarProps, 'active'> {
   locale?: string;
   /** Replaces what a small badge says. */
   messages?: Partial<NavigationBarMessages>;
+  /** The element whose scrolling hides the bar, with `hideOnScroll`. Defaults to the window. */
+  scrollTarget?: HTMLElement | null;
 }
 
 // No defaults here: core fills them in.
-const { layout, label, color, modelValue, locale, messages } = defineProps<Props>();
+const { layout, label, color, hideOnScroll, scrollTarget, modelValue, locale, messages } =
+  defineProps<Props>();
 const emit = defineEmits<{ 'update:modelValue': [value: NavigationBarValue] }>();
 defineSlots<{
   /** The destinations (`RioNavigationBarItem`) */
@@ -41,6 +45,7 @@ const bar = createNavigationBar({
       layout,
       label,
       color,
+      hideOnScroll,
     }) satisfies Record<keyof NavigationBarProps, unknown>,
   onChange: (value) => emit('update:modelValue', value),
 });
@@ -55,8 +60,14 @@ provide(navigationBarKey, {
 const root = useTemplateRef<HTMLElement>('root');
 let handle: NavigationBarDomHandle | undefined;
 onMounted(() => {
-  handle = attachNavigationBar(root.value!);
+  handle = attachNavigationBar(root.value!, {
+    hidesOnScroll: bar.hidesOnScroll,
+    target: () => scrollTarget ?? undefined,
+  });
 });
+// `hideOnScroll` or the scroll target may have changed, or a new `color` written over the root's
+// style, the offset with it.
+onUpdated(() => handle?.update());
 onBeforeUnmount(() => {
   handle?.detach();
   handle = undefined;

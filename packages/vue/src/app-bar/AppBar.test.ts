@@ -1,6 +1,7 @@
 import { mdiArrowLeft, mdiCalendar, mdiDotsVertical } from '@mdi/js';
 import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, ref, type VNode } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
@@ -10,6 +11,7 @@ import Radio from '../radio/Radio.vue';
 import Switch from '../switch/Switch.vue';
 import TextField from '../text-field/TextField.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
+import { keyboardFocus } from '../test/vrt';
 import AppBar from './AppBar.vue';
 
 const SOURCE = '#6750a4';
@@ -159,6 +161,154 @@ describe('RioAppBar', () => {
       await vi.waitFor(() =>
         expect(getComputedStyle(bar).backgroundColor).toBe(rgb(scheme.surfaceContainer)),
       );
+    });
+  });
+
+  describe('scroll behavior', () => {
+    const style = (bar: HTMLElement, name: string) => bar.style.getPropertyValue(name);
+    /** A bar stuck at the top of a 300px box whose content scrolls, as an app shell's */
+    const page = async (props: Record<string, unknown>) => {
+      const target = ref<HTMLElement | null>(null);
+      const behavior = ref(props);
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h(
+              'div',
+              {
+                ref: target,
+                'data-testid': 'target',
+                style: { ...theme, blockSize: '300px', overflow: 'auto' },
+              },
+              [
+                h(
+                  AppBar,
+                  {
+                    headline: 'Inbox',
+                    scrollTarget: target.value,
+                    style: 'position: sticky; top: 0; z-index: 1',
+                    ...behavior.value,
+                  },
+                  { leading: back, trailing: actions },
+                ),
+                h('div', { style: { blockSize: '2000px' } }),
+              ],
+            ),
+        ),
+      );
+      const box = screen.getByTestId('target').element() as HTMLElement;
+      const bar = box.querySelector<HTMLElement>('.rio-app-bar')!;
+      /** How far the bar sits above the top of the box */
+      const above = () => box.getBoundingClientRect().top - bar.getBoundingClientRect().top;
+      /**
+       * Scrolls the box, and returns how far the bar went up and its offset as the scroll arrived:
+       * when the scrolling stops part way, the bar goes on to the nearer end.
+       */
+      const scroll = (top: number) =>
+        new Promise<{ above: number; offset: string }>((resolve) => {
+          box.addEventListener(
+            'scroll',
+            () => resolve({ above: above(), offset: style(bar, '--rio-app-bar-offset') }),
+            { once: true },
+          );
+          box.scrollTo({ top, behavior: 'instant' });
+        });
+      return { box, bar, above, scroll, behavior };
+    };
+    test('hiding: up with the content as it scrolls down, back as it scrolls up', async () => {
+      const { bar, scroll } = await page({ scrollBehavior: 'hide' });
+      expect(bar.getAttribute('data-scroll-behavior')).toBe('hide');
+      expect((await scroll(20)).above).toBe(20);
+      expect((await scroll(400)).above).toBe(64);
+      expect((await scroll(380)).above).toBe(44);
+    });
+
+    test('hiding: part way when the scrolling stops, it goes to the nearer end', async () => {
+      const { above, scroll } = await page({ scrollBehavior: 'hide' });
+      await scroll(400);
+      await scroll(390);
+      // 10px of 64 back: hidden again
+      await vi.waitFor(() => expect(above()).toBe(64), { timeout: 3000 });
+      await scroll(350);
+      // 50px back: in place
+      await vi.waitFor(() => expect(above()).toBe(0), { timeout: 3000 });
+    });
+
+    test("hiding: in place at the top, and while the keyboard's focus is in it", async () => {
+      const { bar, above, scroll } = await page({ scrollBehavior: 'hide' });
+      await scroll(400);
+      await vi.waitFor(() => expect(above()).toBe(64));
+      await keyboardFocus(bar.querySelector('button')!);
+      await vi.waitFor(() => expect(above()).toBe(0), { timeout: 3000 });
+      await scroll(800);
+      expect(above()).toBe(0);
+      (document.activeElement as HTMLElement).blur();
+      await scroll(900);
+      await vi.waitFor(() => expect(above()).toBe(64));
+      await scroll(0);
+      await vi.waitFor(() => expect(above()).toBe(0));
+    });
+
+    test("hiding: a click's focus doesn't keep it in place", async () => {
+      const { bar, scroll } = await page({ scrollBehavior: 'hide' });
+      await userEvent.click(bar.querySelector('button')!);
+      expect(bar.contains(document.activeElement)).toBe(true);
+      expect((await scroll(400)).above).toBe(64);
+    });
+
+    test('collapsing: the text row goes under the buttons, a small headline fades in', async () => {
+      const { bar, scroll } = await page({
+        variant: 'medium-flexible',
+        scrollBehavior: 'collapse',
+      });
+      const copy = bar.querySelector<HTMLElement>('.rio-app-bar__collapsed-headline')!;
+      expect(copy.textContent).toBe('Inbox');
+      expect(copy.getAttribute('aria-hidden')).toBe('true');
+      expect(copy.hasAttribute('inert')).toBe(true);
+      // 112px high: 48px to collapse, down to the buttons' row
+      const range = bar.offsetHeight - 64;
+      expect(range).toBe(48);
+      expect((await scroll(12)).offset).toBe('12px');
+      expect(style(bar, '--rio-app-bar-collapsed')).toBe('0.25');
+      // Nothing is under it until it has collapsed: it fills only then.
+      await nextTick();
+      expect(bar.hasAttribute('data-scrolled')).toBe(false);
+      expect(Number(getComputedStyle(copy).opacity)).toBeLessThan(0.05);
+      await scroll(400);
+      await vi.waitFor(() => expect(style(bar, '--rio-app-bar-offset')).toBe('48px'));
+      expect(style(bar, '--rio-app-bar-collapsed')).toBe('1');
+      await vi.waitFor(() => expect(bar.hasAttribute('data-scrolled')).toBe(true));
+      expect(getComputedStyle(copy).opacity).toBe('1');
+      expect(getComputedStyle(bar.querySelector('.rio-app-bar__text')!).opacity).toBe('0');
+      // It stays collapsed as the content scrolls back, until the top.
+      await scroll(300);
+      expect(style(bar, '--rio-app-bar-offset')).toBe('48px');
+      await scroll(0);
+      await vi.waitFor(() => expect(style(bar, '--rio-app-bar-offset')).toBe(''));
+    });
+
+    test('collapsing: stopped part way, the content goes to the nearer end', async () => {
+      const { box, scroll } = await page({ variant: 'large-flexible', scrollBehavior: 'collapse' });
+      await scroll(40);
+      await vi.waitFor(() => expect(box.scrollTop).toBe(56), { timeout: 3000 });
+      // Once that scrolling has ended
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      await scroll(20);
+      await vi.waitFor(() => expect(box.scrollTop).toBe(0), { timeout: 3000 });
+    });
+
+    test('a small bar takes collapsing as pinned; pinned again, it is back in place', async () => {
+      const { bar, above, scroll, behavior } = await page({ scrollBehavior: 'collapse' });
+      expect(bar.hasAttribute('data-scroll-behavior')).toBe(false);
+      expect(bar.querySelector('.rio-app-bar__collapsed-headline')).toBeNull();
+      behavior.value = { scrollBehavior: 'hide' };
+      await nextTick();
+      await scroll(400);
+      await vi.waitFor(() => expect(above()).toBe(64));
+      behavior.value = { scrollBehavior: 'pinned' };
+      await nextTick();
+      await vi.waitFor(() => expect(above()).toBe(0));
+      expect(style(bar, '--rio-app-bar-offset')).toBe('');
     });
   });
 

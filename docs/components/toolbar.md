@@ -2,13 +2,14 @@
 
 `RioToolbar` from `@rio-m3e/vue`, built on `createToolbar` and `attachToolbar` from `@rio-m3e/core` and `@rio-m3e/styles/toolbar.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-23.
+> Last verified: 2026-12-02.
 
 ## Examples
 
 <script setup>
 import Docked from './demos/toolbar/Docked.vue';
 import Floating from './demos/toolbar/Floating.vue';
+import HidingOnScroll from './demos/toolbar/HidingOnScroll.vue';
 import Overflow from './demos/toolbar/Overflow.vue';
 import Vertical from './demos/toolbar/Vertical.vue';
 </script>
@@ -106,12 +107,14 @@ The icon buttons the spec pairs with each: standard, "Filled button (Primary, On
 <RioToolbar aria-label="Tools" type="floating" orientation="vertical" flat>…</RioToolbar>
 ```
 
-| Prop          | Type                         | Default        |
-| ------------- | ---------------------------- | -------------- |
-| `type`        | `'docked' \| 'floating'`     | `'docked'`     |
-| `variant`     | `'standard' \| 'vibrant'`    | `'standard'`   |
-| `orientation` | `'horizontal' \| 'vertical'` | `'horizontal'` |
-| `flat`        | `boolean`                    | `false`        |
+| Prop           | Type                                                               | Default        |
+| -------------- | ------------------------------------------------------------------ | -------------- |
+| `type`         | `'docked' \| 'floating'`                                           | `'docked'`     |
+| `variant`      | `'standard' \| 'vibrant'`                                          | `'standard'`   |
+| `orientation`  | `'horizontal' \| 'vertical'`                                       | `'horizontal'` |
+| `flat`         | `boolean`                                                          | `false`        |
+| `hideOnScroll` | `boolean`: moves off the window as the content scrolls down, below | `false`        |
+| `scrollTarget` | `HTMLElement`: what scrolls, for `hideOnScroll`                    | the window     |
 
 - **Name it** with `aria-label` or `aria-labelledby`, which go to the root, a `role="toolbar"`, with `aria-orientation="vertical"` when vertical. The `default` slot holds the items: buttons, icon buttons, text fields, a menu, or anything else.
 - **`type`** is the spec's docked or floating toolbar, and **`variant`** its standard or vibrant colors, named as the menu's are (Rio's choice: `color` is kept for the color a component takes from the theme, as on the buttons).
@@ -131,10 +134,23 @@ The icon buttons the spec pairs with each: standard, "Filled button (Primary, On
 - **Where it sits is the app's** (Rio's choice): a docked toolbar at the bottom of the window, as with `position: fixed`, and a floating one at least 16dp, or 24dp when vertical, from the window's edges.
 - **The buttons inside follow its colors**, the spec's above: the toolbar sets `--rio-button-standard-content-color`, `--rio-button-tonal-toggle-container-color` and `--rio-button-tonal-toggle-content-color`, and `--rio-button-tonal-selected-container-color` and `--rio-button-tonal-selected-content-color`, which `button.css` reads. A menu, dialog, or tooltip opened inside the toolbar sets them back, and a button's own `color` comes before them ([button.md](button.md#colors)). A `color` set outside the toolbar, as on a button group around it, stops at the toolbar.
 
+### Hiding on scroll
+
+- **`hideOnScroll` moves the toolbar off the window as the content scrolls down, and back as it scrolls up**, as the spec allows ("Docked toolbars can either remain on the screen during scroll, or animate offscreen"; floating ones "can remain on the screen, animate offscreen, or collapse into a single, high-emphasis action"), pixel by pixel, and when the scrolling stops part way, it springs to the nearer end. At the top of the content it is always in place, and at its end too, coming back as the content reaches it, as a [navigation bar](navigation-bar.md) does (Rio's choice). It follows the scroll target, the window unless `scrollTarget` gives an element.
+- **A docked toolbar goes down by its height, giving its room to the content**, as a navigation bar does, on `fast-spatial`, Compose's spring for a bottom app bar. Fix it at the bottom of the window or put it in the last row of a column: a sticky one doesn't hide.
+- **A floating toolbar goes all the way past the window's edge**, from where it sits: down for a horizontal one, toward the end edge for a vertical one (Rio's choice: Compose takes the direction as a parameter), on `default-effects`, Compose's spring for it. It moves with the `translate` property: place it with `transform` or `inset`, not `translate`.
+- The keyboard's focus in it brings it back, and so does a key pressed in it; the focus a click leaves doesn't keep it in view.
+
+<Demo><HidingOnScroll /></Demo>
+
+::: details Code
+<<< ./demos/toolbar/HidingOnScroll.vue
+:::
+
 ### Not yet
 
 - **A [FAB](fab.md) beside the floating toolbar**, 8dp away, in secondary container (standard) or tertiary container (vibrant), as part of the toolbar. An app can place a `RioFab` beside it.
-- **Scrolling**: hiding the toolbar as the page scrolls, or collapsing a floating toolbar into a single action.
+- **Collapsing a floating toolbar into a single action** as the page scrolls, which needs the FAB beside it. The spec asks not to collapse it and move it off the window at once.
 - **Overflowing**: moving the trailing items into a menu as the window narrows. An app puts its own menu in the toolbar, as in the example above.
 - **The bottom app bar**, which the spec no longer recommends.
 
@@ -147,3 +163,4 @@ The icon buttons the spec pairs with each: standard, "Filled button (Primary, On
 - [M3 Breakpoints – Overview](https://m3.material.io/foundations/layout/breakpoints/overview): compact, under 600dp
 - [WAI-ARIA Authoring Practices – Toolbar Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)
 - Compose Material3 @ androidx `079e2e3`: [`FloatingToolbar.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingToolbar.kt) (`FloatingToolbarDefaults`), [`AppBar.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt) (`BottomAppBarDefaults`)
+- Compose's floating toolbar on scroll @ androidx `079e2e3`: [`ExitAlwaysFloatingToolbarScrollBehavior`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingToolbar.kt#L540-L628), and [`exitAlwaysScrollBehavior`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingToolbar.kt#L722-L736) with its snap spring (default effects)

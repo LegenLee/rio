@@ -38,11 +38,17 @@ export interface NavigationBarProps {
    * comes before it.
    */
   color?: AccentColor;
+  /**
+   * Hides the bar as the content scrolls down, and brings it back as the content scrolls up, as
+   * the spec allows (`attachNavigationBar`). Defaults to false.
+   */
+  hideOnScroll?: boolean;
 }
 
 export const navigationBarDefaults = {
   layout: 'auto',
-} satisfies Required<Pick<NavigationBarProps, 'layout'>>;
+  hideOnScroll: false,
+} satisfies Required<Pick<NavigationBarProps, 'layout' | 'hideOnScroll'>>;
 
 export interface NavigationBarOptions {
   props: () => NavigationBarProps;
@@ -70,6 +76,8 @@ export interface NavigationBarApi {
   isActive: (value: NavigationBarValue | undefined) => boolean;
   /** A press on a destination: asks for its value, unless it is active already. */
   choose: (value: NavigationBarValue | undefined) => void;
+  /** Whether it hides as the content scrolls down (`hideOnScroll`) */
+  hidesOnScroll: () => boolean;
 }
 
 export function createNavigationBar(options: NavigationBarOptions): NavigationBarApi {
@@ -94,6 +102,7 @@ export function createNavigationBar(options: NavigationBarOptions): NavigationBa
     choose(value) {
       if (value !== undefined && !isActive(value)) options.onChange(value);
     },
+    hidesOnScroll: () => props().hideOnScroll,
   };
 }
 

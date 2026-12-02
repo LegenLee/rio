@@ -61,6 +61,8 @@ packages/
         ripple.test.ts
       scrim/
         scrim.ts            a click on a modal `<dialog>`'s scrim, for dialog and navigation rail
+      scroll-follow/
+        scroll-follow.ts    moves an element with the scrolling under it, hiding or collapsing, for app bar, navigation bar, toolbar, and FAB
       scroll-lock/
         scroll-lock.ts      the page's scroll, locked while a dialog or a modal navigation rail is open
       shapes/               the Material shape library and morphs, ported from androidx (see Ported code)
@@ -80,7 +82,7 @@ packages/
       accent.test.ts
     app-bar/
       app-bar.ts            small and flexible app bars: props, parts, the headline's heading level
-      interaction.ts        whether content is scrolled under it (DOM, tested through the Vue component)
+      interaction.ts        whether content is scrolled under it, and hiding or collapsing on scroll (DOM, tested through the Vue component)
       app-bar.test.ts
     badge/
       badge.ts              the badge's text, a count up to its max, and its own color variables
@@ -116,6 +118,7 @@ packages/
       icon.test.ts
     fab/
       fab.ts                the FAB and the extended FAB: props, parts, and the click
+      interaction.ts        shrinking on scroll (DOM, tested through the Vue component)
       fab.test.ts
     icon-button/
       icon-button.ts        wraps createButton
@@ -139,7 +142,7 @@ packages/
       menu.test.ts
     navigation-bar/
       navigation-bar.ts     the bar and its destinations: props, parts, the active destination
-      interaction.ts        its destinations' keys, from primitives/destination-keys (DOM, tested through the Vue components)
+      interaction.ts        its destinations' keys, from primitives/destination-keys, and hiding on scroll (DOM, tested through the Vue components)
       navigation-bar.test.ts
     navigation-rail/
       navigation-rail.ts    the rail, its destinations, and its sections: props, parts, the active destination, where the content goes
@@ -188,7 +191,7 @@ packages/
       time-picker.test.ts
     toolbar/
       toolbar.ts            docked and floating toolbars: props, the root part
-      interaction.ts        the arrow keys, Home, and End between the items (DOM, tested through the Vue component)
+      interaction.ts        the arrow keys, Home, and End between the items, and hiding on scroll (DOM, tested through the Vue component)
       toolbar.test.ts
     tooltip/
       tooltip.ts            plain and rich tooltips: props, parts, roles, placement
@@ -335,6 +338,7 @@ packages/
     test/
       setup.ts              fails a test during which Vue warns
       vrt.ts                shared setup for the screenshot tests
+      scroll.ts             a box whose content scrolls, for the components that move with it
     contract.test.ts        every component against core's skeletons (see Testing)
     menu/                   a component family keeps its parts together
       Menu.vue

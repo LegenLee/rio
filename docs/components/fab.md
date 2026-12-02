@@ -2,7 +2,7 @@
 
 `RioFab` from `@rio-m3e/vue`, built on `createFab` from `@rio-m3e/core` and `@rio-m3e/styles/fab.css`. One component is the FAB and the extended FAB: `extended` shows the label beside the icon. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-26.
+> Last verified: 2026-12-02.
 
 ## Examples
 
@@ -130,20 +130,23 @@ The FAB: container and icon. The extended FAB: container, label text, and icon (
 </RioFab>
 ```
 
-| Prop       | Type                                                                          | Default    |
-| ---------- | ----------------------------------------------------------------------------- | ---------- |
-| `label`    | `string`, required                                                            | —          |
-| `size`     | `'small' \| 'medium' \| 'large'`                                              | `'small'`  |
-| `variant`  | `'tonal' \| 'filled'`                                                         | `'tonal'`  |
-| `color`    | `'primary' \| 'secondary' \| 'tertiary' \| 'error'`, or a static color's name | primary    |
-| `extended` | `boolean`                                                                     | `false`    |
-| `type`     | `'button' \| 'submit' \| 'reset'`                                             | `'button'` |
-| `href`     | `string`, which makes it a link                                               | —          |
+| Prop             | Type                                                                          | Default    |
+| ---------------- | ----------------------------------------------------------------------------- | ---------- |
+| `label`          | `string`, required                                                            | —          |
+| `size`           | `'small' \| 'medium' \| 'large'`                                              | `'small'`  |
+| `variant`        | `'tonal' \| 'filled'`                                                         | `'tonal'`  |
+| `color`          | `'primary' \| 'secondary' \| 'tertiary' \| 'error'`, or a static color's name | primary    |
+| `extended`       | `boolean`                                                                     | `false`    |
+| `shrinkOnScroll` | `boolean`: an extended FAB shrinks as the content scrolls down                | `false`    |
+| `scrollTarget`   | `HTMLElement`: what scrolls, for `shrinkOnScroll`                             | the window |
+| `type`           | `'button' \| 'submit' \| 'reset'`                                             | `'button'` |
+| `href`           | `string`, which makes it a link                                               | —          |
 
 - Events: `click`. The default slot is the icon, hidden from assistive technology. **Rio ships no icons**; apps bring their own.
 - **`label` names the action, and is the label an extended FAB shows.** It is the FAB's `aria-label` whether the label shows or not, so the name stays the same as the FAB extends and shrinks; the visible label is hidden from assistive technology rather than read twice. A longer name, such as "Compose a new message", goes in `aria-label` on the FAB, which replaces it; start it with the visible label's first word, as the spec asks.
 - **The spec's six color styles are a `color` and a `variant`** (Rio's choice: `color` names a color of the theme, as on the buttons, and `variant` how the FAB takes it, as a button's variant does; the spec's own FAB variants are its sizes, `size` here). `tonal`, the default, puts it on the color's container: primary container, secondary container, or tertiary container. `filled` puts it on the color itself: primary, secondary, or tertiary. `color` takes `'error'` and the theme's static colors too, as `'success'`, beyond the spec's six; a name the theme doesn't have leaves primary's roles.
 - **`extended` shows the label beside the icon**, and turning it off shrinks the FAB back to its icon, as on scroll. Without an icon, the label always shows: a FAB needs an icon to shrink to.
+- **`shrinkOnScroll` shrinks an extended FAB to its icon as the content scrolls down, and extends it again as the content scrolls up or reaches its top**, as the extended FAB's guidelines say ("The extended FAB can transform into a FAB when scrolling down, and back to an extended FAB when scrolling up"). The FAB's guidelines say it expands "on reaching the bottom of the view" instead, and [Compose's samples](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/samples/src/main/java/androidx/compose/material3/samples/FloatingActionButtonSamples.kt#L345) extend it only at the top of the list (`firstVisibleItemIndex == 0`); Rio takes the extended FAB's guidelines (Rio's choice). It follows the scroll target, the window unless `scrollTarget` gives an element. The FAB stays where it is. The keyboard's focus in it extends it again, so its label shows; a click doesn't.
 - **No `disabled`** (Rio's choice): the recommendation is not to disable a FAB but to leave it out, so render it only while its action is available, as with `v-if`.
 - **For the tooltip the guidelines ask for**, wrap a FAB that shows only its icon in a [`RioTooltip`](tooltip.md) with the same text as `label`, as for an icon button.
 - **`href` makes it a link**: an `<a>` that looks the same, named by `label`. `type` doesn't apply to it.
@@ -164,7 +167,6 @@ The FAB: container and icon. The extended FAB: container, label text, and icon (
 
 - **The FAB menu**, which a FAB opens into.
 - **Appearing and disappearing**, expanding from the center, and the **container transform** into another surface, such as a full-screen dialog.
-- **Shrinking on scroll by itself**: the app sets `extended` from its own scrolling, as in the example.
 
 ## Sources
 
@@ -174,6 +176,6 @@ The FAB: container and icon. The extended FAB: container, label text, and icon (
 - [M3 FAB – Accessibility](https://m3.material.io/components/floating-action-button/accessibility)
 - [M3 Extended FAB – Overview](https://m3.material.io/components/extended-fab/overview)
 - [M3 Extended FAB – Specs](https://m3.material.io/components/extended-fab/specs) (token tables read with each set selected)
-- [M3 Extended FAB – Guidelines](https://m3.material.io/components/extended-fab/guidelines)
+- [M3 Extended FAB – Guidelines](https://m3.material.io/components/extended-fab/guidelines), with its scrolling: "The extended FAB can transform into a FAB when scrolling down, and back to an extended FAB when scrolling up"
 - [M3 Extended FAB – Accessibility](https://m3.material.io/components/extended-fab/accessibility)
 - Implementation reference, not spec: Compose Material3 @ androidx `079e2e3`: [`FloatingActionButton.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/FloatingActionButton.kt) (the extended FAB's `expanded` motion) and its [`tokens/`](https://github.com/androidx/androidx/tree/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens) (`Fab*Tokens`, `ExtendedFab*Tokens`)

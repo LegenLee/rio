@@ -12,6 +12,26 @@ const setup = (props: Partial<FabProps> = {}, content: FabContent | undefined = 
 };
 
 describe('createFab', () => {
+  test('shrinking on scroll: its icon only while the content is scrolled down', () => {
+    let shrunk = true;
+    const extended = (props: Partial<FabProps>, content: FabContent = { icon: true }) =>
+      createFab({
+        props: () => ({ label: 'Compose', extended: true, ...props }),
+        content: () => content,
+        onClick: () => {},
+        shrunk: () => shrunk,
+      });
+    expect(extended({}).showsLabel()).toBe(true);
+    const shrinking = extended({ shrinkOnScroll: true });
+    expect([shrinking.shrinksOnScroll(), shrinking.showsLabel()]).toEqual([true, false]);
+    expect(shrinking.parts.root()['data-extended']).toBeUndefined();
+    shrunk = false;
+    expect(shrinking.showsLabel()).toBe(true);
+    // Without an icon, the label always shows.
+    shrunk = true;
+    expect(extended({ shrinkOnScroll: true }, { icon: false }).showsLabel()).toBe(true);
+  });
+
   test('the spec’s three sizes, and its color styles as two variants of a color', () => {
     expect(FAB_SIZES).toEqual(['small', 'medium', 'large']);
     expect(FAB_VARIANTS).toEqual(['tonal', 'filled']);

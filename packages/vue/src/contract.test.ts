@@ -767,6 +767,13 @@ describe('RioAppBar', () => {
       { headingLevel: 3, align: 'center' },
       { ...all, headline: false },
     ],
+    // The headline's copy beside the buttons
+    [
+      'a large flexible bar collapsing on scroll',
+      { variant: 'large-flexible', scrollBehavior: 'collapse' },
+      all,
+    ],
+    ['a small bar hiding on scroll', { scrollBehavior: 'hide' }, all],
   ])('%s', async (_, props, content) => {
     const slots: Record<string, () => VNode> = {};
     if (content.leading) slots.leading = () => h(Button, () => 'Back');
