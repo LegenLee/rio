@@ -8,6 +8,7 @@ import ButtonGroup from '../button-group/ButtonGroup.vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import MenuItem from '../menu/MenuItem.vue';
+import Search from '../search/Search.vue';
 import Toolbar from '../toolbar/Toolbar.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
 import OverflowItem from './OverflowItem.vue';
@@ -438,6 +439,35 @@ describe('an overflow menu, in a button group and an app bar', () => {
     expect(rect('.rio-app-bar__trailing').right).toBeLessThanOrEqual(
       bar.getBoundingClientRect().right + 0.5,
     );
+  });
+
+  test('a search app bar: the buttons go before its search has less than half the room', async () => {
+    const box = await inBox(
+      () =>
+        h(
+          AppBar,
+          { variant: 'search', overflow: true },
+          {
+            leading: () => action('Menu', []),
+            search: () => h(Search, { placeholder: 'Search mail' }),
+            trailing: () => ['Voice', 'Share', 'Help', 'Account'].map((l) => action(l, [])),
+          },
+        ),
+      412,
+    );
+    const bar = document.querySelector<HTMLElement>('.rio-app-bar')!;
+    const search = () => bar.querySelector('.rio-search')!.getBoundingClientRect().width;
+    await settle();
+    // 340px of room past the leading button and the search's padding: the search keeps 170px.
+    expect(shownIn(bar)).toEqual(['Menu', 'Voice', 'Share']);
+    expect(search()).toBeGreaterThanOrEqual(170);
+    expect(bar.scrollWidth).toBeLessThanOrEqual(bar.clientWidth);
+    // Wider, they all show, and the search keeps 312px.
+    box.value = 1000;
+    await vi.waitFor(() =>
+      expect(shownIn(bar)).toEqual(['Menu', 'Voice', 'Share', 'Help', 'Account']),
+    );
+    expect(search()).toBeGreaterThanOrEqual(312);
   });
 
   test('an app bar with maxItems', async () => {

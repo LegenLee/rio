@@ -26,7 +26,7 @@ const actions = [
 
 <template>
   <RioAppBar
-    headline="Trip to Jeju"
+    headline="Trip to the mountains"
     :heading-level="2"
     overflow
     :max-items="compact ? 3 : undefined"

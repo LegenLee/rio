@@ -34,6 +34,9 @@ export interface AppBarHandle {
   detach(): void;
 }
 
+/** What a search app bar's search keeps from its trailing buttons: half the room, up to this */
+const SEARCH_FLOOR_CAP = 312;
+
 /** The buttons' row, which a collapsed bar keeps */
 const COLLAPSED_HEIGHT = 64;
 
@@ -131,7 +134,9 @@ export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppB
  * of the text beside them, which gives way first, ending in an ellipsis, as Compose measures the
  * actions before the title, whatever the alignment. The text beside them is a small bar's, or the
  * headline's copy a collapsing flexible bar shows in the buttons' row; a flexible bar's own text
- * is in a row of its own.
+ * is in a row of its own. A search app bar's search keeps its padding and at least half of what
+ * is left, up to 312px, the width past which its own rule stops filling the room: the buttons go
+ * into the menu before the search gets narrower.
  */
 export function appBarTrailingRoom(root: HTMLElement): number {
   const inline = (element: Element) => {
@@ -147,5 +152,10 @@ export function appBarTrailingRoom(root: HTMLElement): number {
       : ':scope > .rio-app-bar__collapsed-headline',
   );
   if (text) room -= inline(text);
+  const search = root.querySelector(':scope > .rio-app-bar__search');
+  if (search) {
+    room -= inline(search);
+    room -= Math.min(SEARCH_FLOOR_CAP, room / 2);
+  }
   return room;
 }
