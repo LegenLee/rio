@@ -8,6 +8,7 @@
 
 <script setup>
 import Icons from './demos/text-field/Icons.vue';
+import MultiLine from './demos/text-field/MultiLine.vue';
 import TextArea from './demos/text-field/TextArea.vue';
 import Validation from './demos/text-field/Validation.vue';
 import Variants from './demos/text-field/Variants.vue';
@@ -45,6 +46,16 @@ Type fewer than six characters.
 
 ::: details Code
 <<< ./demos/text-field/TextArea.vue
+:::
+
+### Multi-line field
+
+It starts as high as a single line, and grows as lines are added. The second stops at five lines and scrolls.
+
+<Demo><MultiLine /></Demo>
+
+::: details Code
+<<< ./demos/text-field/MultiLine.vue
 :::
 
 ## Spec
@@ -117,27 +128,29 @@ Type fewer than six characters.
 <RioTextField v-model="email" variant="outlined" label="Email" type="email" required />
 ```
 
-| Prop                               | Type                                                        | Default    |
-| ---------------------------------- | ----------------------------------------------------------- | ---------- |
-| `modelValue`                       | `string`, with `v-model`; a number with `type="number"`     | `''`       |
-| `variant`                          | `'filled' \| 'outlined'`                                    | `'filled'` |
-| `label`                            | `string`                                                    | —          |
-| `multiline`                        | `boolean`: a text area                                      | `false`    |
-| `rows`                             | `number`: a text area's lines                               | `3`        |
-| `prefix`, `suffix`                 | `string`                                                    | —          |
-| `supportingText`                   | `string`                                                    | —          |
-| `error`                            | `boolean`                                                   | `false`    |
-| `color`                            | `AccentColor`: a color of the theme, below                  | —          |
-| `errorText`                        | `string`: replaces the supporting text while `error` is set | —          |
-| `maxlength`                        | `number`: limits the input and shows a counter              | —          |
-| `required`, `disabled`, `readonly` | `boolean`                                                   | `false`    |
+| Prop                               | Type                                                         | Default              |
+| ---------------------------------- | ------------------------------------------------------------ | -------------------- |
+| `modelValue`                       | `string`, with `v-model`; a number with `type="number"`      | `''`                 |
+| `variant`                          | `'filled' \| 'outlined'`                                     | `'filled'`           |
+| `label`                            | `string`                                                     | —                    |
+| `multiline`                        | `boolean`: a text area                                       | `false`              |
+| `rows`                             | `number`: a text area's lines, or a growing field's fewest   | `3`; `1` with `grow` |
+| `grow`                             | `boolean`: with `multiline`, it grows with its text, below   | `false`              |
+| `maxRows`                          | `number`: with `grow`, the most lines, past which it scrolls | —                    |
+| `prefix`, `suffix`                 | `string`                                                     | —                    |
+| `supportingText`                   | `string`                                                     | —                    |
+| `error`                            | `boolean`                                                    | `false`              |
+| `color`                            | `AccentColor`: a color of the theme, below                   | —                    |
+| `errorText`                        | `string`: replaces the supporting text while `error` is set  | —                    |
+| `maxlength`                        | `number`: limits the input and shows a counter               | —                    |
+| `required`, `disabled`, `readonly` | `boolean`                                                    | `false`              |
 
 - **`color` takes a color of the theme in place of primary: the caret, and the label and the active indicator while focused** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The error state keeps error's colors.
 
 - Slots: `leading-icon` and `trailing-icon`. A trailing icon may be an icon button, such as a clear button; its icon then lines up where a plain icon would.
 - **One component with a `variant`**, as with the button.
 - **A native `<input>`, or a `<textarea>` with `multiline`**, inside the container. `class` and `style` go to the root; every other attribute, such as `type`, `name`, `placeholder`, `autocomplete`, or `inputmode`, and every listener goes to the input.
-- **Single lines and text areas.** A text area keeps its height and scrolls; a field that grows with its text isn't in yet. **The person can make a text area taller** by dragging the field's corner, never shorter than its `rows`. Material Web's text areas resize both ways; Rio's resize only vertically, since the layout sets the width. Turn it off with `resize: none` on `.rio-text-field__container`. Checked in Chromium; WebKit's resize corner doesn't answer the test driver's drag.
+- **Single lines, text areas, and multi-line fields.** A text area keeps its height and scrolls. **With `grow`, it is the spec's multi-line field instead, which grows with its text** ("Multi-line text fields grow"): from `rows` lines, one by default, so that it starts as high as a single line, up to `maxRows`, past which it scrolls. It fits as the text is typed or set, and as the field's width or the fonts change (`attachTextField`), and has no corner to drag. The spec prefers text areas on the web ("Text areas should be used instead of multi-line fields on the web"); a multi-line field suits short text of unknown length, as a message (Rio's choice). **The person can make a text area taller** by dragging the field's corner, never shorter than its `rows`. Material Web's text areas resize both ways; Rio's resize only vertically, since the layout sets the width. Turn it off with `resize: none` on `.rio-text-field__container`. Checked in Chromium; WebKit's resize corner doesn't answer the test driver's drag.
 - The label is a `<label>` for the input, so it names it and a click on it focuses it. With `required`, it ends with an asterisk, and the input is `required`. The asterisk stays in the accessible name, as the spec asks ("The accessibility label must include the asterisk").
 - An `id` given to the field stays the input's, for the app's own `<label for>` or `aria-labelledby`.
 - **The value updates once an IME has finished composing**, as Vue's `v-model` on an input does, so an app that reformats the value doesn't break a syllable being composed.
@@ -165,7 +178,6 @@ Type fewer than six characters.
 
 ### Not yet
 
-- Multi-line fields that grow with their text.
 - Density.
 - Updating the value while an IME composes, for a search that follows each keystroke.
 - The browser's validation messages as error text.

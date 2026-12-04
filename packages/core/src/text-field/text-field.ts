@@ -14,10 +14,20 @@ export interface TextFieldProps {
   label?: string;
   /** The text in the field. The adapter owns it. */
   value?: string;
-  /** A text area: several lines, at a fixed height that scrolls, instead of one line. */
+  /**
+   * A text area: several lines, at a fixed height that scrolls, instead of one line. With `grow`,
+   * a multi-line field, which grows with its text.
+   */
   multiline?: boolean;
-  /** How many lines a text area shows. Defaults to 3. */
+  /**
+   * How many lines a text area shows, 3 by default; for a growing field, the fewest, 1 by default,
+   * so that it starts as high as a single line.
+   */
   rows?: number;
+  /** With `multiline`, the field grows with its text from `rows` lines. Defaults to false. */
+  grow?: boolean;
+  /** With `grow`, the most lines it grows to; past them, it scrolls. None by default. */
+  maxRows?: number;
   /** Text before the input, such as a currency symbol */
   prefix?: string;
   /** Text after the input, such as a unit or an email domain */
@@ -47,6 +57,7 @@ export const textFieldDefaults = {
   value: '',
   multiline: false,
   rows: 3,
+  grow: false,
   error: false,
   required: false,
   disabled: false,
@@ -177,6 +188,14 @@ export interface TextFieldApi extends Record<TextFieldWhen, () => boolean> {
   showsErrorText: () => boolean;
   /** Characters used and the most allowed, such as `12 / 20` */
   counterText: () => string;
+  /** For a growing field, the fewest and the most lines it takes, for `attachTextField` */
+  growth: () => TextFieldGrowth | undefined;
+}
+
+/** The lines a growing field takes: from `rows` up to `maxRows`, or without end */
+export interface TextFieldGrowth {
+  rows: number;
+  maxRows: number | undefined;
 }
 
 const NO_CONTENT: TextFieldContent = { leadingIcon: false, trailingIcon: false };
@@ -197,6 +216,10 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
   const showsSupporting = () => showsSupportingText() || showsCounter();
 
   const labelText = () => `${props().label ?? ''}${props().required ? '*' : ''}`;
+
+  const grows = () => props().multiline && props().grow;
+  /** A text area's lines, or a growing field's fewest: one by default, as a single line's height */
+  const rows = () => (grows() && options.props().rows === undefined ? 1 : props().rows);
 
   const control = (): PartAttrs => {
     const p = props();
@@ -230,6 +253,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           'data-leading-icon': content().leadingIcon ? '' : undefined,
           'data-trailing-icon': content().trailingIcon ? '' : undefined,
           'data-multiline': p.multiline ? '' : undefined,
+          'data-grow': grows() ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': p.disabled ? '' : undefined,
           style: partStyle(accentVars(p.color)),
@@ -241,7 +265,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
         return {
           class: 'rio-text-field__container',
           // A text area's least height, which the stylesheet works out from its rows
-          style: partStyle({ '--rio-text-field-rows': p.multiline ? p.rows : undefined }),
+          style: partStyle({ '--rio-text-field-rows': p.multiline ? rows() : undefined }),
         };
       },
       outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),
@@ -253,7 +277,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
       label: () => ({ class: 'rio-text-field__label', for: ids.input }),
       prefix: () => ({ class: 'rio-text-field__prefix', id: ids.prefix }),
       input: control,
-      textarea: () => ({ ...control(), rows: String(props().rows) }),
+      textarea: () => ({ ...control(), rows: String(rows()) }),
       suffix: () => ({ class: 'rio-text-field__suffix', id: ids.suffix }),
       trailingIcon: () => ({ class: 'rio-text-field__trailing-icon' }),
       supporting: () => ({ class: 'rio-text-field__supporting' }),
@@ -280,5 +304,13 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
     supportingTextNow,
     showsErrorText: showingError,
     counterText: () => `${props().value.length} / ${props().maxlength}`,
+    growth: () => {
+      if (!grows()) return undefined;
+      const maxRows = props().maxRows;
+      return {
+        rows: rows(),
+        maxRows: maxRows === undefined ? undefined : Math.max(maxRows, rows()),
+      };
+    },
   };
 }

@@ -1,7 +1,7 @@
 import { mdiClose, mdiMagnify } from '@mdi/js';
 import type { TextFieldProps } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, ref } from 'vue';
@@ -261,6 +261,108 @@ describe('RioTextField', () => {
       targetPosition: { x: 4, y: below.getBoundingClientRect().height / 2 },
     });
     expect(container.getBoundingClientRect().height).toBeGreaterThan(height + 20);
+  });
+
+  describe('a growing field', () => {
+    const height = (element: Element) => element.getBoundingClientRect().height;
+
+    test('starts as high as a single line, and grows and shrinks with its text', async () => {
+      const { state, input, part } = await setup({ label: 'Message', multiline: true, grow: true });
+      const container = part('container')!;
+      expect(height(container)).toBe(56);
+      expect(getComputedStyle(container).resize).toBe('none');
+      input.focus();
+      await userEvent.keyboard('one{Enter}two{Enter}three');
+      expect(state.value).toBe('one\ntwo\nthree');
+      expect(height(container)).toBe(56 + 2 * 24);
+      await userEvent.keyboard('{Backspace>6}');
+      expect(state.value).toBe('one\ntwo');
+      expect(height(container)).toBe(56 + 24);
+      expect(getComputedStyle(input).overflowY).toBe('hidden');
+    });
+
+    test('from its rows, up to maxRows, past which it scrolls; a value the app sets fits', async () => {
+      const { state, input, part } = await setup({
+        label: 'Message',
+        multiline: true,
+        grow: true,
+        rows: 2,
+        maxRows: 4,
+      });
+      const container = part('container')!;
+      expect(height(container)).toBe(32 + 2 * 24);
+      state.value = Array.from({ length: 8 }, (_, i) => `line ${i}`).join('\n');
+      await vi.waitFor(() => expect(height(container)).toBe(32 + 4 * 24));
+      expect(getComputedStyle(input).overflowY).toBe('auto');
+      expect(input.scrollHeight).toBeGreaterThan(input.clientHeight);
+      state.value = 'one';
+      await vi.waitFor(() => expect(height(container)).toBe(32 + 2 * 24));
+    });
+
+    test('narrower, its text wraps onto more lines, and it grows', async () => {
+      const { state, root, part } = await setup({
+        label: 'Message',
+        multiline: true,
+        grow: true,
+        value: 'A sentence long enough to wrap once the field is narrow',
+      });
+      const container = part('container')!;
+      expect(height(container)).toBe(56 + 24);
+      root.style.inlineSize = '160px';
+      await vi.waitFor(() => expect(height(container)).toBeGreaterThan(56 + 2 * 24));
+      expect(state.value).toContain('narrow');
+    });
+
+    // Chromium settles the page's scroll after the fit, so here this holds even without the
+    // container keeping its height while the text area is measured; that is for engines that
+    // settle it as they lay out.
+    test('at the end of a page scrolled to it, typing doesn’t scroll the page', async () => {
+      const { input, root } = await setup({
+        label: 'Message',
+        multiline: true,
+        grow: true,
+        value: 'one\ntwo\nthree',
+        attrs: { style: { marginBlockStart: '3000px' } },
+      });
+      onTestFinished(() => window.scrollTo(0, 0));
+      root.scrollIntoView({ block: 'end' });
+      window.scrollTo(0, document.documentElement.scrollHeight);
+      const before = window.scrollY;
+      expect(before).toBeGreaterThan(0);
+      input.focus({ preventScroll: true });
+      input.setSelectionRange(input.value.length, input.value.length);
+      await userEvent.keyboard('s');
+      expect(window.scrollY).toBe(before);
+    });
+
+    test('with a line height of `normal`, as from the app’s font shorthand, lines still fit', async () => {
+      const { state, input } = await setup({
+        label: 'Message',
+        multiline: true,
+        grow: true,
+        maxRows: 3,
+        attrs: { style: { font: '14px sans-serif' } },
+      });
+      expect(getComputedStyle(input).lineHeight).toBe('normal');
+      const one = height(input);
+      expect(one).toBeGreaterThan(10);
+      state.value = 'a\nb';
+      await vi.waitFor(() => expect(height(input)).toBeCloseTo(2 * one, 0));
+      expect(getComputedStyle(input).overflowY).toBe('hidden');
+      expect(input.scrollHeight).toBeLessThanOrEqual(input.clientHeight + 1);
+      state.value = 'a\nb\nc\nd\ne';
+      await vi.waitFor(() => expect(height(input)).toBeCloseTo(3 * one, 0));
+      expect(getComputedStyle(input).overflowY).toBe('auto');
+    });
+
+    test('without grow, a text area keeps its height', async () => {
+      const { input, part } = await setup({ label: 'Notes', multiline: true });
+      const container = part('container')!;
+      const before = height(container);
+      input.focus();
+      await userEvent.keyboard('a{Enter}b{Enter}c{Enter}d{Enter}e');
+      expect(height(container)).toBe(before);
+    });
   });
 
   test('a single line can’t be resized', async () => {

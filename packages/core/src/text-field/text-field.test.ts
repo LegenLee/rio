@@ -16,6 +16,7 @@ describe('createTextField', () => {
       'data-leading-icon': undefined,
       'data-trailing-icon': undefined,
       'data-multiline': undefined,
+      'data-grow': undefined,
       'data-error': undefined,
       'data-disabled': undefined,
     });
@@ -80,6 +81,24 @@ describe('createTextField', () => {
   test('multiline: a text area of three rows by default', () => {
     expect(setup({ multiline: true }).parts.textarea().rows).toBe('3');
     expect(setup({ multiline: true, rows: 5 }).parts.textarea().rows).toBe('5');
+  });
+
+  test('grow: a multi-line field from one row by default, up to maxRows', () => {
+    const field = setup({ multiline: true, grow: true });
+    expect(field.parts.root()['data-grow']).toBe('');
+    expect(field.parts.textarea().rows).toBe('1');
+    expect(field.parts.container().style).toBe('--rio-text-field-rows: 1');
+    expect(field.growth()).toEqual({ rows: 1, maxRows: undefined });
+    expect(setup({ multiline: true, grow: true, rows: 2, maxRows: 6 }).growth()).toEqual({
+      rows: 2,
+      maxRows: 6,
+    });
+    // Never fewer than its rows
+    expect(setup({ multiline: true, grow: true, rows: 4, maxRows: 2 }).growth()?.maxRows).toBe(4);
+    // A single line doesn't grow, and a text area keeps its height.
+    expect(setup({ grow: true }).parts.root()['data-grow']).toBeUndefined();
+    expect(setup({ grow: true }).growth()).toBeUndefined();
+    expect(setup({ multiline: true }).growth()).toBeUndefined();
   });
 
   test('icons come from the content', () => {

@@ -9,7 +9,8 @@
  * at each side.
  *
  * The root carries `data-variant`, and `data-populated`, `data-label`, `data-leading-icon`,
- * `data-trailing-icon`, `data-multiline`, `data-error`, and `data-disabled` when they apply.
+ * `data-trailing-icon`, `data-multiline`, `data-grow`, `data-error`, and `data-disabled` when they
+ * apply.
  * `data-focused` makes the field look focused while the focus is elsewhere, as a select's is while
  * its list is open. The label moves to the top while the field is populated or focused, and for
  * inputs that always show something, such as dates.
@@ -222,6 +223,11 @@
 .rio-text-field[data-multiline]:not([data-disabled]) .rio-text-field__container {
   overflow: hidden;
   resize: vertical;
+}
+
+/* A growing field fits its text area to its text (`attachTextField`): no corner to drag. */
+.rio-text-field[data-grow]:not([data-disabled]) .rio-text-field__container {
+  resize: none;
 }
 
 .rio-text-field[data-disabled] .rio-text-field__container {
