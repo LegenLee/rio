@@ -48,6 +48,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ### Changed
 
+- **`RioTextField`'s value follows the text as an IME composes it**, in every language, where it waited for the composition to end, as Vue's `v-model` on an input does: a search follows each Korean syllable as it forms, and with many Android keyboards, as Gboard, which compose whole words, even in English, each letter. Japanese and Chinese text comes before its conversion, as kana or pinyin. A value the app rewrites while the IME composes still waits for the composition to end, so what is being composed isn't broken.
+
 - `RioDateRangePickerDialog` shows full-screen in a window narrower than 600px, as a phone's, by default: an app that changes nothing gets the full-screen picker there. `variant="basic"` keeps the dialog it was in every window.
 
 ### Fixed

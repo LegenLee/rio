@@ -81,6 +81,28 @@ const field = createTextField({
   },
 });
 
+// The value follows the text as an IME composes it, in every language, where Vue's `v-model` on an
+// input waits for the composition to end: a search follows each syllable, and many Android
+// keyboards, as Gboard, which compose whole words, even in English, don't hold the value back a
+// word. `v-model` skips
+// the input events from compositionstart to compositionend, and this takes them. `v-model` still
+// doesn't write the value into the input while it composes, so an app that rewrites the value
+// doesn't break what is being composed; the input takes it once the composition ends.
+let composing = false;
+const onComposition = (event: CompositionEvent) => {
+  composing = event.type === 'compositionstart';
+};
+const onInput = (event: Event) => {
+  if (!composing) return;
+  const target = event.target as HTMLInputElement | HTMLTextAreaElement;
+  // Past `maxlength`, the browser lets a composition run on and takes it back as it ends, so the
+  // value keeps to what stays.
+  if (maxlength !== undefined && target.value.length > maxlength) return;
+  // A number for `type="number"`, as `v-model` gives it
+  const number = target.type === 'number' ? parseFloat(target.value) : NaN;
+  model.value = Number.isNaN(number) ? target.value : number;
+};
+
 const container = useTemplateRef<HTMLElement>('container');
 const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>('input');
 let handle: TextFieldDomHandle | undefined;
@@ -103,11 +125,14 @@ onBeforeUnmount(() => handle?.detach());
         </span>
         <div v-bind="field.parts.content()">
           <span v-if="field.showsPrefix()" v-bind="field.parts.prefix()">{{ prefix }}</span>
-          <!-- v-model, not :value and @input: it waits for an IME to finish composing. -->
+          <!-- v-model, which keeps the input as it is while an IME composes, and onInput -->
           <input
             v-if="field.singleLine()"
             ref="input"
             v-model="model"
+            @compositionstart="onComposition"
+            @compositionend="onComposition"
+            @input="onInput"
             v-bind="
               mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, field.parts.input())
             "
@@ -116,6 +141,9 @@ onBeforeUnmount(() => handle?.detach());
             v-else
             ref="input"
             v-model="model"
+            @compositionstart="onComposition"
+            @compositionend="onComposition"
+            @input="onInput"
             v-bind="
               mergePartAttrs(
                 { ...$attrs, class: undefined, style: undefined },
