@@ -140,7 +140,7 @@ Type fewer than six characters.
 - **Single lines and text areas.** A text area keeps its height and scrolls; a field that grows with its text isn't in yet. **The person can make a text area taller** by dragging the field's corner, never shorter than its `rows`. Material Web's text areas resize both ways; Rio's resize only vertically, since the layout sets the width. Turn it off with `resize: none` on `.rio-text-field__container`. Checked in Chromium; WebKit's resize corner doesn't answer the test driver's drag.
 - The label is a `<label>` for the input, so it names it and a click on it focuses it. With `required`, it ends with an asterisk, and the input is `required`. The asterisk stays in the accessible name, as the spec asks ("The accessibility label must include the asterisk").
 - An `id` given to the field stays the input's, for the app's own `<label for>` or `aria-labelledby`.
-- **The value updates once an IME has finished composing**, as Vue's `v-model` on an input does, so an app that reformats the value doesn't break a syllable being composed.
+- **The value follows the text as an IME composes it**, in every language: a Korean syllable as it forms, Japanese kana before they become kanji, pinyin before its character is chosen, and the words many Android keyboards, as Gboard, compose, even in English. Vue's own `v-model` on an input waits for the composition to end, which holds a search back a syllable, or on Android a word. While the IME composes, a value the app rewrites, as to capitals, waits: the input keeps what is being composed, and takes the app's value once the composition ends. Past `maxlength`, where the browser lets a composition run on and takes it back as it ends, the value and the counter keep to what stays. An app that wants only finished text, as a search in Japanese before conversion, can listen for `compositionstart` and `compositionend` on the field, which go to the input.
 - **The label moves to the top** while the field is focused or holds text, while the browser autofills it, and for inputs that always show something (dates and times). In the outlined variant it moves into a gap in the outline, at the container's start even beside a leading icon. The prefix, the suffix, and the placeholder show only once the label is out of their way.
 - **A press anywhere on the field focuses the input**, with the caret at the end (`attachTextField`). Presses on an icon button in it are its own.
 - The width is the app's: style the root, as with `class="w-full"` or `style="inline-size: 320px"`.
@@ -167,7 +167,6 @@ Type fewer than six characters.
 
 - Multi-line fields that grow with their text.
 - Density.
-- Updating the value while an IME composes, for a search that follows each keystroke.
 - The browser's validation messages as error text.
 - Labeling the counter "character count" for assistive technology, which needs translated strings.
 

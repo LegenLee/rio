@@ -2,9 +2,9 @@ import { mdiClose, mdiMagnify } from '@mdi/js';
 import type { TextFieldProps } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
-import { page, userEvent } from 'vitest/browser';
+import { cdp, page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, reactive, ref } from 'vue';
+import { defineComponent, h, nextTick, reactive, ref, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { icon } from '../test/vrt';
 import TextField from './TextField.vue';
@@ -268,17 +268,94 @@ describe('RioTextField', () => {
     expect(getComputedStyle(part('container')!).resize).toBe('none');
   });
 
-  test('while an IME composes, the value waits for the composition to end', async () => {
-    const { state, input } = await setup({ label: 'Name' });
-    input.focus();
+  /** An IME composing `steps` in the input, an input event each, without ending */
+  const compose = (input: HTMLInputElement | HTMLTextAreaElement, steps: string[]) => {
     input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
-    input.value = '하';
-    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
-    input.value = '한';
-    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
-    expect(state.value).toBe('');
+    for (const step of steps) {
+      input.value = step;
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+    }
+  };
+  const endComposing = (input: HTMLInputElement | HTMLTextAreaElement) =>
     input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+
+  test('while an IME composes, the value follows the composing text', async () => {
+    const { state, input, part } = await setup({ label: 'Name', maxlength: 10 });
+    input.focus();
+    compose(input, ['ㅎ', '하', '한']);
     expect(state.value).toBe('한');
+    await vi.waitFor(() => expect(part('counter')?.textContent).toBe('1 / 10'));
+    endComposing(input);
+    expect(state.value).toBe('한');
+    // After it, typing goes on as before.
+    await userEvent.type(input, 'a');
+    expect(state.value).toBe('한a');
+  });
+
+  test('with Chromium’s own composition: each syllable as it forms, and the committed text', async () => {
+    const { state, input } = await setup({ label: 'Search' });
+    input.focus();
+    const ime = (text: string) =>
+      cdp().send('Input.imeSetComposition', {
+        text,
+        selectionStart: text.length,
+        selectionEnd: text.length,
+      });
+    await ime('ㅎ');
+    await vi.waitFor(() => expect(state.value).toBe('ㅎ'));
+    await ime('하');
+    await vi.waitFor(() => expect(state.value).toBe('하'));
+    await ime('한');
+    await vi.waitFor(() => expect(state.value).toBe('한'));
+    await cdp().send('Input.insertText', { text: '한' });
+    await ime('ㄱ');
+    await vi.waitFor(() => expect(state.value).toBe('한ㄱ'));
+    await cdp().send('Input.insertText', { text: '글' });
+    await vi.waitFor(() => expect(state.value).toBe('한글'));
+    expect(input.value).toBe('한글');
+  });
+
+  test('past maxlength, the value keeps to what stays as the composition ends', async () => {
+    const { state, input, part } = await setup({ label: 'Tag', maxlength: 2 });
+    input.focus();
+    await cdp().send('Input.insertText', { text: '한글' });
+    await vi.waitFor(() => expect(state.value).toBe('한글'));
+    // Chromium lets the composition run past the limit, and takes it back as it ends.
+    await cdp().send('Input.imeSetComposition', { text: 'ㅎ', selectionStart: 1, selectionEnd: 1 });
+    await vi.waitFor(() => expect(input.value).toBe('한글ㅎ'));
+    expect(state.value).toBe('한글');
+    expect(part('counter')?.textContent).toBe('2 / 2');
+    await cdp().send('Input.insertText', { text: '하' });
+    await vi.waitFor(() => expect(input.value).toBe('한글'));
+    expect(state.value).toBe('한글');
+  });
+
+  test('in a text area too, in any language', async () => {
+    const { state, input } = await setup({ label: 'Notes', multiline: true });
+    input.focus();
+    compose(input, ['かん']);
+    expect(state.value).toBe('かん');
+    compose(input, ['漢']);
+    endComposing(input);
+    expect(state.value).toBe('漢');
+  });
+
+  test('a value the app rewrites while an IME composes waits for the composition to end', async () => {
+    const { state, input } = await setup({ label: 'Code' });
+    // The app keeps the value in capitals.
+    watch(
+      () => state.value,
+      (next) => (state.value = String(next).toUpperCase()),
+    );
+    input.focus();
+    compose(input, ['ab']);
+    await nextTick();
+    expect(state.value).toBe('AB');
+    // The input keeps what is being composed.
+    expect(input.value).toBe('ab');
+    endComposing(input);
+    await vi.waitFor(() => expect(input.value).toBe('AB'));
+    expect(state.value).toBe('AB');
   });
 
   test('with type="number", v-model gives a number, and the counter still counts', async () => {
