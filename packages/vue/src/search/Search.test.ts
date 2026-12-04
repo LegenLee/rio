@@ -351,6 +351,19 @@ describe('RioSearch', () => {
     input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
   });
 
+  test('past a maxlength of the app’s, the query keeps to what stays as an IME composes', async () => {
+    const { state, input, opened } = await setup({
+      value: 'ab',
+      suggestions: 'none',
+      attrs: { maxlength: 2 },
+    });
+    await opened();
+    input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+    input.value = 'abㅅ';
+    input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+    expect(state.value).toBe('ab');
+  });
+
   test('in another language, its own words', async () => {
     const { field, view, opened } = await setup({ locale: 'ko' });
     expect(field.getAttribute('aria-label')).toBe('검색');

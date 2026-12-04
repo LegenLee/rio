@@ -103,6 +103,24 @@ describe('an overflow menu, in a toolbar', () => {
     await vi.waitFor(() => expect(document.querySelector('.rio-menu:popover-open')).toBeNull());
   });
 
+  test('the button opens its menu with Down and Up, as a menu’s trigger', async () => {
+    const { row } = await toolbar(900, { maxItems: 4 });
+    const button = more(row);
+    const menu = document.querySelector<HTMLElement>('.rio-overflow .rio-menu')!;
+    const focusedLabel = () =>
+      document.activeElement?.querySelector('.rio-menu-item__label')?.textContent?.trim();
+    expect(button.getAttribute('aria-controls')).toBe(menu.id);
+    button.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await vi.waitFor(() => expect(menu.matches(':popover-open')).toBe(true));
+    expect(focusedLabel()).toBe(LABELS[3]);
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(document.activeElement).toBe(button));
+    await userEvent.keyboard('{ArrowUp}');
+    await vi.waitFor(() => expect(menu.matches(':popover-open')).toBe(true));
+    expect(focusedLabel()).toBe(LABELS.at(-1));
+  });
+
   test('maxItems: past it, one fewer shows, the button taking the last place', async () => {
     const { row } = await toolbar(900, { maxItems: 4 });
     expect(shownIn(row)).toEqual(LABELS.slice(0, 3));

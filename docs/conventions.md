@@ -311,6 +311,8 @@ packages/
       LinearProgress.vue
       CircularProgress.vue
       Progress.vrt.test.ts  screenshot test (see Visual regression)
+    ime/
+      composing.ts          useComposingInput: the value follows an IME's composing text, for the text field and the search
     overflow/
       overflow.ts           useOverflowHost, for the app bar, toolbar, and button group, and useOverflowItem, which the buttons register with
       OverflowMenu.vue      the "More options" button and the menu of the items that don't fit (internal)
