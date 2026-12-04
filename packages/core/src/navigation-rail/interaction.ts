@@ -8,7 +8,7 @@
 // - A modal rail's `<dialog>` is shown with `showModal()` while the rail is expanded (`sync`): it
 //   sits in the top layer above a scrim, the rest of the page is inert and doesn't scroll, and Tab
 //   goes round the rail's elements. Escape, or a click on the scrim, asks to collapse
-//   (`onExpandedChange`). Built on `attachOverlay` (see "Overlays" in docs/conventions.md).
+//   (`onExpandedChange`). Built on `attachModal` (`primitives/modal`).
 // - `onModalClosed` tells the adapter when the closing motion has ended, so it can move the content
 //   back. The focus then goes back to the element in the content that had it, if the collapsed
 //   rail shows it, and otherwise to the menu button.
@@ -16,10 +16,7 @@
 //   (`motion.ts`): `capture` reads where it is before the render, and `update` moves it after.
 
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
-import { attachOverlay, type OverlayHandle } from '../primitives/overlay/overlay';
-import { attachScrimClick, type ScrimClickHandle } from '../primitives/scrim/scrim';
-import { lockScroll, unlockScroll } from '../primitives/scroll-lock/scroll-lock';
-import { wrapTab } from '../primitives/tab-wrap/tab-wrap';
+import { attachModal, type ModalHandle } from '../primitives/modal/modal';
 import { isVisible } from '../utils/focus';
 import { captureRail, playRail, type RailSnapshot } from './motion';
 
@@ -63,6 +60,10 @@ const MODAL = ':scope > .rio-navigation-rail__modal';
 const MENU_BUTTON = '.rio-navigation-rail__menu button';
 const PANEL = '.rio-navigation-rail__panel';
 
+/** Settles once the animations have ended, or been canceled */
+const ended = (animations: Animation[]) =>
+  Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+
 export function attachNavigationRail(
   root: HTMLElement,
   options: NavigationRailDomOptions,
@@ -72,8 +73,6 @@ export function attachNavigationRail(
   // The arrow keys and Space
 
   const onKeydown = (event: KeyboardEvent) => {
-    const modal = root.querySelector<HTMLDialogElement>(MODAL);
-    if (modal?.open && modal.contains(event.target as Node)) wrapTab(modal, event);
     handleDestinationKeys(event, {
       action: ACTION,
       // The destinations of the content the focus is in, wherever it is
@@ -84,54 +83,26 @@ export function attachNavigationRail(
 
   // The modal. It may come and go with the props, so it is looked up as it opens.
 
+  /** The `<dialog>` that shows now, or `null` once the rail isn't modal */
   let modal: HTMLDialogElement | null = null;
-  let overlay: OverlayHandle | undefined;
-  let scrim: ScrimClickHandle | undefined;
-  const collapse = () => options.onExpandedChange(false);
-
-  const release = () => {
-    if (!modal) return;
-    scrim?.detach();
-    scrim = undefined;
-    overlay?.detach();
-    overlay = undefined;
-    modal = null;
-  };
+  /** The modal behavior of the last `<dialog>`, kept until another one comes, to report its end */
+  let handle: ModalHandle | undefined;
   const take = (element: HTMLDialogElement) => {
     if (element === modal) return;
-    release();
+    handle?.detach();
     modal = element;
-    const opened = attachOverlay(element, { mode: 'modal', onClose: collapse });
-    overlay = opened;
-    // A click on the scrim asks to collapse.
-    scrim = attachScrimClick(element, { covered: () => opened.covered(), onClick: collapse });
+    handle = attachModal(element, {
+      onClose: () => options.onExpandedChange(false),
+      onClosed: () => options.onModalClosed?.(),
+      // After the modal's own closing motion, the content's, which starts once the render is
+      // through: `update`, called by then, has set `started`, even when the modal itself doesn't
+      // move, as under reduced motion.
+      settle: () => started.then(() => ended(motion)),
+    });
   };
 
-  /** Whether this rail holds a lock on the page's scroll: from opening until it closes */
-  let locked = false;
-  /** Counts closings, so only the last one reports its end, and only if the modal stayed closed */
-  let closings = 0;
   /** The element in the content that had the focus as the modal closed, to give it back */
   let returning: HTMLElement | null = null;
-
-  const closed = () => {
-    if (!locked) return;
-    locked = false;
-    unlockScroll(document);
-    const closing = ++closings;
-    const element = modal;
-    const ended = (animations: Animation[]) =>
-      Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
-    // The modal's own closing motion, then the content's, which starts once the render is through:
-    // `update`, called by then, has set `started`, even when the modal itself doesn't move, as
-    // under reduced motion.
-    void ended(element?.getAnimations({ subtree: true }) ?? [])
-      .then(() => started)
-      .then(() => ended(motion))
-      .then(() => {
-        if (closing === closings && !element?.open) options.onModalClosed?.();
-      });
-  };
 
   // The content moved out of the modal and back, which loses the focus, unless it went elsewhere,
   // as back to the app's own button that expanded a rail that hides.
@@ -161,22 +132,16 @@ export function attachNavigationRail(
         if (!modal) return;
         const focused = document.activeElement;
         if (focused instanceof HTMLElement && modal.contains(focused)) returning = focused;
-        // It may have closed on its own already.
-        if (modal.open) overlay?.hide();
-        closed();
-        // The rail isn't modal anymore: its `<dialog>` is gone.
-        if (!element) release();
+        handle?.hide();
+        // The rail isn't modal anymore: its `<dialog>` is gone, and its closing still reports.
+        if (!element) modal = null;
         return;
       }
       if (!element) return;
       take(element);
       if (element.open) return;
       returning = null;
-      overlay!.show();
-      if (!locked) {
-        locked = true;
-        lockScroll(document);
-      }
+      handle!.show();
     },
     capture(expanded) {
       const panel = root.querySelector<HTMLElement>(PANEL);
@@ -207,12 +172,9 @@ export function attachNavigationRail(
       root.removeEventListener('keydown', onKeydown);
       for (const animation of motion) animation.cancel();
       motion = [];
-      release();
-      closings++;
-      if (locked) {
-        locked = false;
-        unlockScroll(document);
-      }
+      handle?.detach();
+      handle = undefined;
+      modal = null;
     },
   };
 }
