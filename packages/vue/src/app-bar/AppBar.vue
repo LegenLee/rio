@@ -1,14 +1,14 @@
 <script setup lang="ts">
 import { attachAppBar, createAppBar, type AppBarHandle, type AppBarProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/app-bar.css';
-import { onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef, watch } from 'vue';
 
 interface Props extends AppBarProps {
   /** The headline's text. The `headline` slot takes its place, as for a logo. */
   headline?: string;
   /** The subtitle's text. The `subtitle` slot takes its place. */
   subtitle?: string;
-  /** The element whose scrolling fills the bar. Defaults to the window. */
+  /** The element whose scrolling fills the bar, and moves it. Defaults to the window. */
   scrollTarget?: HTMLElement | null;
 }
 
@@ -19,6 +19,7 @@ const {
   align,
   headingLevel,
   scrolled = undefined,
+  scrollBehavior,
   headline,
   subtitle,
   scrollTarget,
@@ -38,7 +39,10 @@ const targetScrolled = ref(false);
 const bar = createAppBar({
   // `satisfies` fails the build if a prop added to AppBarProps is missing here.
   props: () =>
-    ({ variant, align, headingLevel, scrolled }) satisfies Record<keyof AppBarProps, unknown>,
+    ({ variant, align, headingLevel, scrolled, scrollBehavior }) satisfies Record<
+      keyof AppBarProps,
+      unknown
+    >,
   content: () => ({
     leading: !!slots.leading,
     headline: !!slots.headline || !!headline,
@@ -54,8 +58,11 @@ onMounted(() => {
   handle = attachAppBar(root.value!, {
     target: () => scrollTarget ?? undefined,
     onScrolledChange: (next) => (targetScrolled.value = next),
+    scrollBehavior: bar.scrollBehavior,
   });
 });
+// The variant or the scroll behavior may have changed, and with them how the bar moves.
+onUpdated(() => handle?.update());
 watch(
   () => scrollTarget,
   () => handle?.update(),
@@ -67,6 +74,9 @@ onBeforeUnmount(() => handle?.detach());
   <header ref="root" v-bind="bar.parts.root()">
     <div v-if="bar.showsLeading()" v-bind="bar.parts.leading()">
       <slot name="leading" />
+    </div>
+    <div v-if="bar.showsCollapsedHeadline()" v-bind="bar.parts.collapsedHeadline()">
+      <slot name="headline">{{ headline }}</slot>
     </div>
     <div v-if="bar.showsText()" v-bind="bar.parts.text()">
       <component :is="bar.headingTag()" v-if="bar.showsHeadline()" v-bind="bar.parts.headline()">

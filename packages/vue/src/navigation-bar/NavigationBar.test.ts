@@ -4,6 +4,7 @@ import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
 import { accentTheme, rgb, scheme } from '../test/accent';
+import { scrollAndRead, scrollBox } from '../test/scroll';
 import { keyboardFocus } from '../test/vrt';
 import NavigationBar from './NavigationBar.vue';
 import NavigationBarItem from './NavigationBarItem.vue';
@@ -443,5 +444,173 @@ describe('RioNavigationBar, keys', () => {
     library.focus();
     await userEvent.keyboard(' ');
     expect(onClick).toHaveBeenCalledOnce();
+  });
+});
+
+describe('hiding on scroll', () => {
+  const fixed = 'position: fixed; inset-inline: 0; bottom: 0';
+
+  test('down off the window as the content scrolls down, back as it scrolls up', async () => {
+    const screen = await render(
+      scrollBox((target) => [
+        h(NavigationBar, { hideOnScroll: true, scrollTarget: target.value, style: fixed }, items),
+      ]),
+    );
+    const box = screen.getByTestId('box').element() as HTMLElement;
+    const bar = document.querySelector<HTMLElement>('.rio-navigation-bar')!;
+    const below = () => window.innerHeight - bar.getBoundingClientRect().bottom;
+    expect(below()).toBe(0);
+    expect(await scrollAndRead(box, 20, below)).toBe(-20);
+    expect(await scrollAndRead(box, 400, below)).toBe(-64);
+    expect(await scrollAndRead(box, 380, below)).toBe(-44);
+    // Part way when the scrolling stops, it goes to the nearer end: hidden.
+    await vi.waitFor(() => expect(below()).toBe(-64), { timeout: 3000 });
+    // The keyboard's focus in it brings it back.
+    await keyboardFocus(bar.querySelector<HTMLElement>('button')!);
+    await vi.waitFor(() => expect(below()).toBe(0), { timeout: 3000 });
+  });
+
+  test("a click's focus doesn't keep it", async () => {
+    const screen = await render(
+      scrollBox((target) => [
+        h(NavigationBar, { hideOnScroll: true, scrollTarget: target.value, style: fixed }, items),
+      ]),
+    );
+    const box = screen.getByTestId('box').element() as HTMLElement;
+    const bar = document.querySelector<HTMLElement>('.rio-navigation-bar')!;
+    await userEvent.click(bar.querySelector<HTMLElement>('button')!);
+    expect(bar.contains(document.activeElement)).toBe(true);
+    expect(await scrollAndRead(box, 400, () => bar.getBoundingClientRect().top)).toBe(
+      window.innerHeight,
+    );
+  });
+
+  test('in the last row of a column, it gives its room to the content above', async () => {
+    const screen = await render(
+      defineComponent(() => {
+        const target = reactive<{ element: HTMLElement | null }>({ element: null });
+        return () =>
+          h(
+            'div',
+            {
+              style: 'display: grid; grid-template-rows: 1fr auto; height: 400px; overflow: hidden',
+            },
+            [
+              h(
+                'div',
+                {
+                  ref: (element: unknown) => (target.element = element as HTMLElement | null),
+                  'data-testid': 'box',
+                  style: 'overflow: auto',
+                },
+                [h('div', { style: { blockSize: '2000px' } })],
+              ),
+              h(NavigationBar, { hideOnScroll: true, scrollTarget: target.element }, items),
+            ],
+          );
+      }),
+    );
+    const box = screen.getByTestId('box').element() as HTMLElement;
+    expect(box.clientHeight).toBe(400 - 64);
+    await scrollAndRead(box, 400, () => box.clientHeight);
+    await vi.waitFor(() => expect(box.clientHeight).toBe(400));
+  });
+
+  describe('at the end of the content, in place too, with nothing pulled back', () => {
+    /** A column 400px high, its content `overflow` px longer than the room the bar leaves it */
+    const column = async (overflow: number) => {
+      const screen = await render(
+        defineComponent(() => {
+          const target = reactive<{ element: HTMLElement | null }>({ element: null });
+          return () =>
+            h('div', { style: 'display: grid; grid-template-rows: 1fr auto; height: 400px' }, [
+              h(
+                'div',
+                {
+                  ref: (element: unknown) => (target.element = element as HTMLElement | null),
+                  'data-testid': 'box',
+                  style: 'overflow: auto',
+                },
+                [h('div', { style: { blockSize: `${336 + overflow}px` } })],
+              ),
+              h(NavigationBar, { hideOnScroll: true, scrollTarget: target.element }, items),
+            ]);
+        }),
+      );
+      const box = screen.getByTestId('box').element() as HTMLElement;
+      const bar = document.querySelector<HTMLElement>('.rio-navigation-bar')!;
+      /** How many times the box scrolls in a moment, once the scrolling should have stopped */
+      const scrollsIn = async (ms: number) => {
+        let count = 0;
+        const count1 = () => count++;
+        box.addEventListener('scroll', count1);
+        await new Promise((resolve) => setTimeout(resolve, ms));
+        box.removeEventListener('scroll', count1);
+        return count;
+      };
+      const offset = () => bar.style.getPropertyValue('--rio-navigation-bar-offset');
+      return { box, scrollsIn, offset };
+    };
+
+    test('content 120px over: it comes back as the end nears, and settles', async () => {
+      const { box, scrollsIn, offset } = await column(120);
+      // 20px left below: it goes half that far, the content keeping room to scroll on.
+      expect(await scrollAndRead(box, 100, offset)).toBe('10px');
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+      expect(await scrollsIn(500)).toBe(0);
+      expect(await scrollAndRead(box, 120, offset)).toBe('');
+      expect(box.scrollTop).toBe(120);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(await scrollsIn(500)).toBe(0);
+    });
+
+    test('content 50px over: the end is still reached, the bar in place there', async () => {
+      const { box, scrollsIn, offset } = await column(50);
+      await scrollAndRead(box, 30, offset);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      expect(await scrollAndRead(box, 50, offset)).toBe('');
+      expect(box.scrollTop).toBe(50);
+      await new Promise((resolve) => setTimeout(resolve, 300));
+      expect(await scrollsIn(500)).toBe(0);
+    });
+
+    test('long content, straight down to its end: the bar is back there', async () => {
+      const { box, scrollsIn, offset } = await column(1600);
+      expect(await scrollAndRead(box, 800, offset)).toBe('64px');
+      // Down as far as it goes each time, as a wheel would, until the end
+      for (let i = 0; i < 20 && box.scrollTop < 1600; i++) {
+        await scrollAndRead(box, box.scrollHeight - box.clientHeight, () => undefined);
+        await new Promise((resolve) => setTimeout(resolve, 100));
+      }
+      await vi.waitFor(() => expect([box.scrollTop, offset()]).toEqual([1600, '']), {
+        timeout: 3000,
+      });
+      expect(await scrollsIn(500)).toBe(0);
+    });
+
+    test('long content: up a little at the end, and down again', async () => {
+      const { box, scrollsIn } = await column(1600);
+      await scrollAndRead(box, 1600, () => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await scrollAndRead(box, 1550, () => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 500));
+      await scrollAndRead(box, 1650, () => undefined);
+      await new Promise((resolve) => setTimeout(resolve, 800));
+      expect(await scrollsIn(500)).toBe(0);
+      expect(box.scrollTop).toBe(box.scrollHeight - box.clientHeight);
+    });
+  });
+
+  test('without hideOnScroll, it stays', async () => {
+    const screen = await render(
+      scrollBox((target) => [
+        h(NavigationBar, { scrollTarget: target.value, style: fixed }, items),
+      ]),
+    );
+    const box = screen.getByTestId('box').element() as HTMLElement;
+    const bar = document.querySelector<HTMLElement>('.rio-navigation-bar')!;
+    await scrollAndRead(box, 400, () => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(window.innerHeight - bar.getBoundingClientRect().bottom).toBe(0);
   });
 });

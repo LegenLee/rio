@@ -38,6 +38,11 @@ export interface FabProps {
    * icon, as when the content scrolls. A FAB without an icon always shows its label.
    */
   extended?: boolean;
+  /**
+   * An extended FAB shrinks to its icon as the content scrolls down, and extends again as it
+   * scrolls up, as the spec has it (`attachFab`). Defaults to false.
+   */
+  shrinkOnScroll?: boolean;
   /** Defaults to `'button'`, so a FAB inside a form doesn't submit it by accident. */
   type?: 'button' | 'submit' | 'reset';
   /** Makes it a link to this address, an `<a>` that looks the same; `type` doesn't apply. */
@@ -48,6 +53,7 @@ export const fabDefaults = {
   size: 'small',
   variant: 'tonal',
   extended: false,
+  shrinkOnScroll: false,
   type: 'button',
 } satisfies Omit<Required<FabProps>, 'label' | 'color' | 'href'>;
 
@@ -64,6 +70,11 @@ export interface FabOptions<E extends CancelableEvent = MouseEvent> {
   content?: () => FabContent;
   /** Called for each click, with the event `handleClick` got. */
   onClick: (event: E) => void;
+  /**
+   * Whether the content has scrolled down, as `attachFab` reports it, which shrinks a FAB with
+   * `shrinkOnScroll`
+   */
+  shrunk?: () => boolean;
 }
 
 /** The FAB's markup, part by part. `fabSkeleton` says how the adapter nests them. */
@@ -96,8 +107,13 @@ export interface FabApi<E extends CancelableEvent = MouseEvent> {
   parts: FabParts;
   /** Whether to render the icon part. */
   showsIcon: () => boolean;
-  /** Whether the label shows: while `extended`, or always without an icon. */
+  /**
+   * Whether the label shows: while `extended`, unless it shrank on scroll, or always without an
+   * icon.
+   */
   showsLabel: () => boolean;
+  /** Whether it shrinks as the content scrolls down (`shrinkOnScroll`) */
+  shrinksOnScroll: () => boolean;
   /** Whether the root is an `<a>` (`fabLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
   /** Attach to the root element's `click`. */
@@ -110,7 +126,9 @@ export function createFab<E extends CancelableEvent = MouseEvent>(
   const props = () => resolveProps(fabDefaults, options.props());
   const isLink = () => options.props().href !== undefined;
   const showsIcon = () => !!options.content?.().icon;
-  const showsLabel = () => props().extended || !showsIcon();
+  const shrinksOnScroll = () => props().shrinkOnScroll;
+  const shrunk = () => shrinksOnScroll() && !!options.shrunk?.();
+  const showsLabel = () => (props().extended && !shrunk()) || !showsIcon();
 
   return {
     parts: {
@@ -137,6 +155,7 @@ export function createFab<E extends CancelableEvent = MouseEvent>(
     },
     showsIcon,
     showsLabel,
+    shrinksOnScroll,
     isLink,
     handleClick(event) {
       options.onClick(event);

@@ -42,4 +42,17 @@ describe('createToolbar', () => {
     props.orientation = 'vertical';
     expect(toolbar.orientation()).toBe('vertical');
   });
+
+  test('hiding on scroll: a docked or horizontal one down, a vertical one toward the end', () => {
+    const props: ToolbarProps = {};
+    const toolbar = createToolbar({ props: () => props });
+    expect(toolbar.hidesToward()).toBeUndefined();
+    props.hideOnScroll = true;
+    expect(toolbar.hidesToward()).toBe('bottom');
+    Object.assign(props, { type: 'floating', orientation: 'vertical' });
+    expect(toolbar.hidesToward()).toBe('end');
+    // A docked toolbar is horizontal whatever its orientation says.
+    props.type = 'docked';
+    expect(toolbar.hidesToward()).toBe('bottom');
+  });
 });

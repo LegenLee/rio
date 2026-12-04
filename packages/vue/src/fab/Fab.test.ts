@@ -11,6 +11,8 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, reactive } from 'vue';
 import RioIcon from '../icon/Icon.vue';
+import { scrollAndRead, scrollBox } from '../test/scroll';
+import { keyboardFocus } from '../test/vrt';
 import Fab from './Fab.vue';
 
 const withTheme = () => {
@@ -225,5 +227,65 @@ describe('RioFab', () => {
     await expect.element(screen.getByRole('link', { name: 'Compose' })).toBeVisible();
     expect(root.getAttribute('href')).toBe('/compose');
     expect(root.hasAttribute('type')).toBe(false);
+  });
+});
+
+describe('shrinking on scroll', () => {
+  test('to its icon as the content scrolls down; extended again as it scrolls up', async () => {
+    const screen = await render(
+      scrollBox((target) => [
+        h(
+          Fab,
+          {
+            label: 'Compose',
+            extended: true,
+            shrinkOnScroll: true,
+            scrollTarget: target.value,
+            style: 'position: fixed; right: 16px; bottom: 16px',
+          },
+          () => h(RioIcon, { icon: { type: 'svg', path: mdiPencilOutline } }),
+        ),
+      ]),
+    );
+    const box = screen.getByTestId('box').element() as HTMLElement;
+    const fab = document.querySelector<HTMLElement>('.rio-fab')!;
+    const extended = () => fab.hasAttribute('data-extended');
+    expect(extended()).toBe(true);
+    await scrollAndRead(box, 200, () => undefined);
+    await vi.waitFor(() => expect(extended()).toBe(false));
+    await scrollAndRead(box, 150, () => undefined);
+    await vi.waitFor(() => expect(extended()).toBe(true));
+    await scrollAndRead(box, 600, () => undefined);
+    await vi.waitFor(() => expect(extended()).toBe(false));
+    // A click doesn't extend it under the pointer.
+    await userEvent.click(fab);
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(extended()).toBe(false);
+    fab.blur();
+    // The keyboard's focus extends it, so its label shows.
+    await keyboardFocus(fab);
+    await vi.waitFor(() => expect(extended()).toBe(true));
+    fab.blur();
+    await scrollAndRead(box, 900, () => undefined);
+    await vi.waitFor(() => expect(extended()).toBe(false));
+    // At the top, extended
+    await scrollAndRead(box, 0, () => undefined);
+    await vi.waitFor(() => expect(extended()).toBe(true));
+    // It stays where it is.
+    expect(fab.getBoundingClientRect().bottom).toBe(window.innerHeight - 16);
+  });
+
+  test('without shrinkOnScroll, it keeps `extended`', async () => {
+    const screen = await render(
+      scrollBox((target) => [
+        h(Fab, { label: 'Compose', extended: true, scrollTarget: target.value }, () =>
+          h(RioIcon, { icon: { type: 'svg', path: mdiPencilOutline } }),
+        ),
+      ]),
+    );
+    const box = screen.getByTestId('box').element() as HTMLElement;
+    await scrollAndRead(box, 400, () => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(document.querySelector('.rio-fab')!.hasAttribute('data-extended')).toBe(true);
   });
 });

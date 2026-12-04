@@ -5,7 +5,8 @@
  * are JavaScript (`attachToolbar`).
  *
  * Values come from the spec's toolbar tokens (`md.comp.toolbar.*`). Type and variant rules sit
- * inside `:where()`, so an app's single class overrides them.
+ * inside `:where()`, so an app's single class overrides them. A vertical floating toolbar hiding on
+ * scroll goes toward the end edge by `--rio-dir-sign` (`base/direction.css`).
  */
 
 .rio-toolbar {
@@ -91,4 +92,22 @@
 
 .rio-toolbar:where([data-flat]) {
   box-shadow: none;
+}
+
+/*
+ * Hiding on scroll, `attachToolbar` sets `--rio-toolbar-offset`, how far the toolbar has gone: a
+ * docked one down, through a negative bottom margin, so in the last row of a column it gives its
+ * room to the content above, and fixed at the bottom it moves down out of the window; a floating
+ * one moves past the window's edge, down or, vertical, toward the end.
+ */
+.rio-toolbar:where([data-type='docked']) {
+  margin-block-end: calc(-1 * var(--rio-toolbar-offset, 0px));
+}
+
+.rio-toolbar:where([data-type='floating']) {
+  translate: 0 var(--rio-toolbar-offset, 0px);
+}
+
+.rio-toolbar:where([data-type='floating'][data-orientation='vertical']) {
+  translate: calc(var(--rio-dir-sign, 1) * var(--rio-toolbar-offset, 0px)) 0;
 }

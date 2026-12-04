@@ -143,6 +143,25 @@ describe('RioSnackbarHost', () => {
       await vi.waitFor(async () => expect(await lifted(host())).toBe(76));
     });
 
+    test('follows a toolbar hiding on scroll, down to the bottom of the window', async () => {
+      const page = h('div', { style: { blockSize: '3000px' } });
+      const hiding = () =>
+        h(
+          Toolbar,
+          { type: 'docked', hideOnScroll: true, ...fixed({ insetInline: '0', bottom: '0' }) },
+          () => h(Button, null, () => 'Reply'),
+        );
+      const { snackbar, host, isOpen } = await setup({}, {}, () => [hiding(), page]);
+      onTestFinished(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      void snackbar.show({ message: 'Archived', action: 'Undo' });
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(76));
+      window.scrollTo({ top: 400, behavior: 'instant' });
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(12));
+      window.scrollTo({ top: 300, behavior: 'instant' });
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(76), { timeout: 3000 });
+    });
+
     test('and above a FAB above it, which reaches into its place in a compact window', async () => {
       await page.viewport(412, 720);
       onTestFinished(() => page.viewport(1280, 720));

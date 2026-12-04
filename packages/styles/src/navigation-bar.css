@@ -21,6 +21,10 @@
  * variant; the state layer on secondary container. A `color` takes the accent in place of
  * secondary, but inside a horizontal item's indicator the active label takes its on-container
  * role, the one made to sit on the indicator's color.
+ *
+ * Hiding on scroll, `attachNavigationBar` sets `--rio-navigation-bar-offset`, how far the bar has
+ * gone down: a negative bottom margin as large, so a bar in the last row of a column gives its room
+ * to the content above it, and a fixed bar at the bottom moves down out of the window.
  */
 
 .rio-navigation-bar {
@@ -249,4 +253,9 @@
     .rio-navigation-bar__label {
     color: var(--rio-on-accent-container, var(--rio-color-secondary));
   }
+}
+
+/* Hiding on scroll: down by the offset, its room going with it */
+.rio-navigation-bar {
+  margin-block-end: calc(-1 * var(--rio-navigation-bar-offset, 0px));
 }

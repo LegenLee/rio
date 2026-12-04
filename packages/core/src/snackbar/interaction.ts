@@ -17,7 +17,8 @@
 //   is fixed or sticky, or when nothing around it scrolls, the document included, as a bar in the
 //   last row of a column as high as the window; one that scrolls with the page would leave the
 //   snackbar clear of an empty place once scrolled away. It is placed as it shows, and again as the
-//   window, the snackbar, or what it keeps clear of changes size, and after each render (`update`).
+//   window, the snackbar, or what it keeps clear of changes size, as what it keeps clear of moves
+//   through its inline style, as a bar hiding on scroll does, and after each render (`update`).
 //   `onClearanceChange` reports how far it is moved, for the root's style.
 // - Escape, with the focus in the snackbar, dismisses it. The app's `shortcut`, such as Alt+G,
 //   moves the focus to the snackbar's first button. When a snackbar leaves with the focus in it,
@@ -336,6 +337,17 @@ export function attachSnackbarHost(
   // Watching sizes. Observing an element reports its size once more, so only a new set is
   // observed anew, or each report would bring another.
   const resizes = new ResizeObserver(() => place());
+  // What it keeps clear of may also move without changing size, as a bar hiding as the page scrolls
+  // (`primitives/scroll-follow`) does, through its inline style: placed again by the next frame.
+  let placing: number | undefined;
+  const placeSoon = () => {
+    if (placing !== undefined) return;
+    placing = requestAnimationFrame(() => {
+      placing = undefined;
+      place();
+    });
+  };
+  const moves = new MutationObserver(placeSoon);
   let watched: Element[] = [];
   const watchSizes = (elements: Element[]) => {
     const next = [root, ...elements];
@@ -343,11 +355,18 @@ export function attachSnackbarHost(
       return;
     }
     resizes.disconnect();
+    moves.disconnect();
     watched = next;
     for (const element of watched) resizes.observe(element);
+    for (const element of elements) {
+      moves.observe(element, { attributes: true, attributeFilter: ['style'] });
+    }
   };
   const unwatchSizes = () => {
     resizes.disconnect();
+    moves.disconnect();
+    if (placing !== undefined) cancelAnimationFrame(placing);
+    placing = undefined;
     watched = [];
   };
   const place = () => {

@@ -11,8 +11,10 @@ describe('createAppBar', () => {
       'data-variant': 'small',
       'data-align': 'start',
       'data-scrolled': undefined,
+      'data-scroll-behavior': undefined,
     });
     expect(bar.headingTag()).toBe('h1');
+    expect(bar.scrollBehavior()).toBe('pinned');
   });
 
   test('scrolled: the prop wins over what the scroll target reports', () => {
@@ -44,8 +46,39 @@ describe('createAppBar', () => {
     const bar = createAppBar({ props: () => ({ headingLevel: 2, variant: 'large-flexible' }) });
     expect(bar.headingTag()).toBe('h2');
     expect(bar.parts.root()['data-variant']).toBe('large-flexible');
-    const headline = appBarSkeleton(2).children![1]!.children![0]!;
+    const text = appBarSkeleton(2).children!.find((node) => node.part === 'text')!;
+    const headline = text.children![0]!;
     expect([headline.part, headline.tag]).toEqual(['headline', 'h2']);
     expect(appBarSkeleton().tag).toBe('header');
+  });
+
+  test('hiding any bar; collapsing a flexible one, its headline copied beside the buttons', () => {
+    const props: AppBarProps = { scrollBehavior: 'hide' };
+    const bar = createAppBar({ props: () => props, content: () => all });
+    expect([bar.scrollBehavior(), bar.parts.root()['data-scroll-behavior']]).toEqual([
+      'hide',
+      'hide',
+    ]);
+    expect(bar.showsCollapsedHeadline()).toBe(false);
+    // A small bar has nothing to collapse.
+    props.scrollBehavior = 'collapse';
+    expect([bar.scrollBehavior(), bar.parts.root()['data-scroll-behavior']]).toEqual([
+      'pinned',
+      undefined,
+    ]);
+    props.variant = 'medium-flexible';
+    expect(bar.scrollBehavior()).toBe('collapse');
+    expect(bar.showsCollapsedHeadline()).toBe(true);
+    // The copy is hidden from assistive technology, which reads the headline itself.
+    expect(bar.parts.collapsedHeadline()).toEqual({
+      class: 'rio-app-bar__collapsed-headline',
+      'aria-hidden': 'true',
+      inert: '',
+    });
+    const withoutHeadline = createAppBar({
+      props: () => props,
+      content: () => ({ ...all, headline: false }),
+    });
+    expect(withoutHeadline.showsCollapsedHeadline()).toBe(false);
   });
 });

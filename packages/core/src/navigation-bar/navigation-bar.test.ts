@@ -19,6 +19,11 @@ const setup = (props: NavigationBarProps = {}) => {
 };
 
 describe('createNavigationBar', () => {
+  test('hides on scroll only when asked', () => {
+    expect(setup().bar.hidesOnScroll()).toBe(false);
+    expect(setup({ hideOnScroll: true }).bar.hidesOnScroll()).toBe(true);
+  });
+
   test('a navigation landmark around a list, laid out by the window by default', () => {
     const { bar } = setup();
     expect(bar.parts.root()).toEqual({

@@ -319,6 +319,11 @@ const sortBy = ref<string | number | undefined>('date');
 const filters = ref<(string | number)[] | string | number | undefined>(['photos']);
 const lastAction = ref('');
 
+// Scroll behaviors: an app shell whose content scrolls
+const shellContent = useTemplateRef<HTMLElement>('shellContent');
+const shellBehavior = ref<'collapse' | 'hide' | 'pinned'>('collapse');
+const shellDestination = ref<string | number>('home');
+
 // Snackbars: the host at the end of the page, reached by its template ref
 const snackbars = useTemplateRef<SnackbarController>('snackbars');
 const snackbarAlign = ref<'center' | 'start'>('center');
@@ -1047,6 +1052,65 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
             <template #active-icon>
               <RioIcon :icon="{ type: 'svg', path: mdiAccountCircle }" />
             </template>
+          </RioNavigationBarItem>
+        </RioNavigationBar>
+      </div>
+    </section>
+
+    <section class="scroll-behaviors">
+      <div class="controls">
+        <RioSelect v-model="shellBehavior" label="App bar on scroll">
+          <RioSelectOption value="collapse">Collapse</RioSelectOption>
+          <RioSelectOption value="hide">Hide</RioSelectOption>
+          <RioSelectOption value="pinned">Pinned</RioSelectOption>
+        </RioSelect>
+      </div>
+      <div class="shell">
+        <div ref="shellContent" class="shell-content">
+          <RioAppBar
+            variant="medium-flexible"
+            headline="Library"
+            :heading-level="2"
+            :scroll-behavior="shellBehavior"
+            :scroll-target="shellContent"
+            class="shell-bar"
+          >
+            <template #leading>
+              <RioIconButton label="Back" variant="standard">
+                <RioIcon :icon="{ type: 'svg', path: mdiArrowLeft }" />
+              </RioIconButton>
+            </template>
+            <template #trailing>
+              <RioIconButton label="Search" variant="standard">
+                <RioIcon :icon="{ type: 'svg', path: mdiMagnify }" />
+              </RioIconButton>
+            </template>
+          </RioAppBar>
+          <p v-for="n in 30" :key="n" class="bar-content">Item {{ n }}</p>
+        </div>
+        <RioFab
+          label="Add"
+          extended
+          shrink-on-scroll
+          :scroll-target="shellContent"
+          class="shell-fab"
+        >
+          <RioIcon :icon="{ type: 'svg', path: mdiPencilOutline }" />
+        </RioFab>
+        <RioNavigationBar
+          v-model="shellDestination"
+          layout="vertical"
+          label="Shell"
+          hide-on-scroll
+          :scroll-target="shellContent"
+        >
+          <RioNavigationBarItem value="home" label="Home">
+            <RioIcon :icon="{ type: 'svg', path: mdiHomeOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiHome }" /></template>
+          </RioNavigationBarItem>
+          <RioNavigationBarItem value="saved" label="Saved">
+            <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiBookmark }" /></template>
           </RioNavigationBarItem>
         </RioNavigationBar>
       </div>
@@ -1958,6 +2022,34 @@ main {
   flex-direction: column;
   block-size: 240px;
   outline: 1px solid var(--rio-color-outline-variant);
+}
+
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, 412px);
+  block-size: 480px;
+  overflow: hidden;
+  outline: 1px solid var(--rio-color-outline-variant);
+}
+
+.shell-content {
+  flex: auto;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.shell-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.shell-fab {
+  position: absolute;
+  inset-block-end: 96px;
+  inset-inline-end: 16px;
 }
 
 .bar-content {
