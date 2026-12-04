@@ -3,9 +3,9 @@ import { resolveProps } from '../utils/object';
 
 /**
  * M3E app bars: small, one row; medium flexible and large flexible, with a larger headline in a
- * row of its own under the buttons.
+ * row of its own under the buttons; and search, one row with a search in place of the text.
  */
-export const APP_BAR_VARIANTS = ['small', 'medium-flexible', 'large-flexible'] as const;
+export const APP_BAR_VARIANTS = ['small', 'medium-flexible', 'large-flexible', 'search'] as const;
 export type AppBarVariant = (typeof APP_BAR_VARIANTS)[number];
 
 /** Where the headline and subtitle sit: at the start, or in the middle. */
@@ -26,7 +26,10 @@ export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 export interface AppBarProps {
   /** Defaults to `'small'`. */
   variant?: AppBarVariant;
-  /** Defaults to `'start'`. */
+  /**
+   * Where the headline and subtitle sit, or a search app bar's text in its search. Defaults to
+   * `'start'`, and to `'center'` for a search app bar.
+   */
   align?: AppBarAlign;
   /** The headline's heading level. Defaults to 1. */
   headingLevel?: HeadingLevel;
@@ -37,7 +40,7 @@ export interface AppBarProps {
   scrolled?: boolean;
   /**
    * What the bar does as the content scrolls: `'pinned'`, `'hide'`, or `'collapse'`, which a small
-   * bar takes as `'pinned'`. Defaults to `'pinned'`.
+   * or a search app bar takes as `'pinned'`. Defaults to `'pinned'`.
    */
   scrollBehavior?: AppBarScrollBehavior;
 }
@@ -57,6 +60,8 @@ export interface AppBarContent {
   subtitle: boolean;
   /** Trailing buttons or an avatar */
   trailing: boolean;
+  /** A search, as `RioSearch`, which a search app bar shows in place of the text */
+  search?: boolean;
 }
 
 export interface AppBarOptions {
@@ -76,6 +81,8 @@ export interface AppBarParts {
   headline: () => PartAttrs;
   subtitle: () => PartAttrs;
   trailing: () => PartAttrs;
+  /** A search app bar's search, between the buttons */
+  search: () => PartAttrs;
   /**
    * A collapsing bar's headline again, beside the buttons, which shows as the bar collapses. A
    * copy, hidden from assistive technology, which reads the headline itself.
@@ -90,6 +97,7 @@ type AppBarWhen =
   | 'showsText'
   | 'showsHeadline'
   | 'showsSubtitle'
+  | 'showsSearch'
   | 'showsTrailing';
 
 /** The app bar's markup, with its headline at a heading level */
@@ -108,6 +116,7 @@ export const appBarSkeleton = (level: HeadingLevel = 1): PartNode<AppBarPart, Ap
         { part: 'subtitle', tag: 'p', when: 'showsSubtitle', content: true },
       ],
     },
+    { part: 'search', tag: 'div', when: 'showsSearch', content: true },
     { part: 'trailing', tag: 'div', when: 'showsTrailing', content: true },
   ],
 });
@@ -135,9 +144,13 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
   const scrolled = () => props().scrolled ?? options.scrolled?.() ?? false;
   const scrollBehavior = (): AppBarScrollBehavior => {
     const p = props();
-    return p.scrollBehavior === 'collapse' && p.variant === 'small' ? 'pinned' : p.scrollBehavior;
+    const flexible = p.variant === 'medium-flexible' || p.variant === 'large-flexible';
+    return p.scrollBehavior === 'collapse' && !flexible ? 'pinned' : p.scrollBehavior;
   };
   const collapses = () => scrollBehavior() === 'collapse';
+  const searches = () => props().variant === 'search';
+  // A search app bar centers its search's text unless told otherwise, as the spec draws it.
+  const align = () => options.props().align ?? (searches() ? 'center' : props().align);
 
   return {
     parts: {
@@ -146,7 +159,7 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
         return {
           class: 'rio-app-bar',
           'data-variant': p.variant,
-          'data-align': p.align,
+          'data-align': align(),
           'data-scrolled': scrolled() ? '' : undefined,
           'data-scroll-behavior': scrollBehavior() === 'pinned' ? undefined : scrollBehavior(),
         };
@@ -156,6 +169,7 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
       headline: () => ({ class: 'rio-app-bar__headline' }),
       subtitle: () => ({ class: 'rio-app-bar__subtitle' }),
       trailing: () => ({ class: 'rio-app-bar__trailing' }),
+      search: () => ({ class: 'rio-app-bar__search' }),
       collapsedHeadline: () => ({
         class: 'rio-app-bar__collapsed-headline',
         'aria-hidden': 'true',
@@ -164,9 +178,11 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
     },
     showsLeading: () => content().leading,
     showsCollapsedHeadline: () => collapses() && content().headline,
-    showsText: () => content().headline || content().subtitle,
+    // A search app bar has its search in place of the text.
+    showsText: () => !searches() && (content().headline || content().subtitle),
     showsHeadline: () => content().headline,
     showsSubtitle: () => content().subtitle,
+    showsSearch: () => searches() && !!content().search,
     showsTrailing: () => content().trailing,
     headingTag: () => `h${props().headingLevel}`,
     scrolled,

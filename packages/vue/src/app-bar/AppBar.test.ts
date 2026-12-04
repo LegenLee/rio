@@ -1,4 +1,4 @@
-import { mdiArrowLeft, mdiCalendar, mdiDotsVertical } from '@mdi/js';
+import { mdiAccount, mdiArrowLeft, mdiCalendar, mdiDotsVertical, mdiMicrophone } from '@mdi/js';
 import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -8,6 +8,7 @@ import Checkbox from '../checkbox/Checkbox.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
 import Radio from '../radio/Radio.vue';
+import Search from '../search/Search.vue';
 import Switch from '../switch/Switch.vue';
 import TextField from '../text-field/TextField.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
@@ -421,5 +422,103 @@ describe('RioAppBar', () => {
         expect(bar.contains(document.elementFromPoint(x, y)), part).toBe(true);
       }
     });
+  });
+});
+
+describe('a search app bar', () => {
+  const account = () =>
+    h(IconButton, { label: 'Account', variant: 'standard' }, () => icon(mdiAccount));
+  const searchBar = async (
+    width: number,
+    props: Record<string, unknown> = {},
+    search: Record<string, () => VNode> = {},
+  ) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { inlineSize: `${width}px`, ...theme } }, [
+            h(
+              AppBar,
+              { variant: 'search', ...props },
+              {
+                leading: back,
+                trailing: account,
+                search: () => h(Search, { placeholder: 'Search mail' }, search),
+              },
+            ),
+          ]),
+      ),
+    );
+    const bar = (screen.container as HTMLElement).querySelector<HTMLElement>('.rio-app-bar')!;
+    const part = (name: string) => bar.querySelector<HTMLElement>(name)!;
+    return { screen, bar, part };
+  };
+
+  test('a search in place of the text, 8px from the buttons, its text in the middle', async () => {
+    const { screen, bar, part } = await searchBar(400);
+    expect(box(bar).height).toBe(64);
+    expect(bar.querySelector('h1, h2, h3, h4, h5, h6')).toBeNull();
+    const search = part('.rio-search');
+    expect(box(search).left - box(part('.rio-app-bar__leading')).right).toBe(8);
+    expect(box(part('.rio-app-bar__trailing')).left - box(search).right).toBe(8);
+    const field = part('.rio-search__bar');
+    expect(box(field).height).toBe(56);
+    expect(getComputedStyle(field).backgroundColor).toBe(rgb(scheme.surfaceContainer));
+    // No search icon of its own; the hinted text in the middle
+    expect(getComputedStyle(part('.rio-search__leading')).display).toBe('none');
+    const text = box(part('.rio-search__text'));
+    expect(text.left + text.width / 2).toBeCloseTo(box(field).left + box(field).width / 2, 0);
+    await expect.element(screen.getByRole('button', { name: 'Search mail' })).toBeVisible();
+  });
+
+  test('all the room up to 312px, then 312px until that is half of it, then half', async () => {
+    // The room: the width less 4px and a 48px button at each end, and 8px each side of the search
+    for (const [width, expected] of [
+      [400, 280],
+      // 350px of room: 312px, not the search bar's 360px least width
+      [470, 312],
+      [700, 312],
+      [1000, 880 / 2],
+      [1600, 720],
+    ]) {
+      const { part, screen } = await searchBar(width!);
+      expect(box(part('.rio-search')).width, `${width}`).toBeCloseTo(expected!, 0);
+      screen.unmount();
+    }
+  });
+
+  test('aligned to the start, its text 24px in', async () => {
+    const { part } = await searchBar(600, { align: 'start' });
+    const bar = box(part('.rio-search__bar'));
+    expect(box(part('.rio-search__text')).left - bar.left).toBe(24);
+  });
+
+  test('scrolled, its search’s bar on surface container highest', async () => {
+    const { part } = await searchBar(600, { scrolled: true });
+    expect(getComputedStyle(part('.rio-search__bar')).backgroundColor).toBe(
+      rgb(scheme.surfaceContainerHighest),
+    );
+  });
+
+  test('elements of the app’s own inside the search stay', async () => {
+    const { part } = await searchBar(
+      600,
+      {},
+      {
+        trailing: () =>
+          h(IconButton, { label: 'Voice', variant: 'standard' }, () => icon(mdiMicrophone)),
+      },
+    );
+    expect(part('.rio-search__bar .rio-search__trailing [aria-label="Voice"]')).not.toBeNull();
+  });
+
+  test('the search opens its view from the bar, over it', async () => {
+    const { part } = await searchBar(900);
+    const field = box(part('.rio-search__bar'));
+    await userEvent.click(part('.rio-search__field'));
+    const view = part('.rio-search__view') as HTMLDialogElement;
+    await vi.waitFor(() => expect(view.open).toBe(true));
+    const header = box(part('.rio-search__header'));
+    expect([header.top, header.left, header.width]).toEqual([field.top, field.left, field.width]);
   });
 });

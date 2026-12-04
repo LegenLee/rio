@@ -33,6 +33,8 @@ const slots = defineSlots<{
   subtitle?: () => unknown;
   /** Trailing buttons, up to two, or an avatar */
   trailing?: () => unknown;
+  /** A search app bar's search, a `RioSearch`, in place of the headline and subtitle */
+  search?: () => unknown;
 }>();
 
 const targetScrolled = ref(false);
@@ -48,6 +50,7 @@ const bar = createAppBar({
     headline: !!slots.headline || !!headline,
     subtitle: !!slots.subtitle || !!subtitle,
     trailing: !!slots.trailing,
+    search: !!slots.search,
   }),
   scrolled: () => targetScrolled.value,
 });
@@ -85,6 +88,9 @@ onBeforeUnmount(() => handle?.detach());
       <p v-if="bar.showsSubtitle()" v-bind="bar.parts.subtitle()">
         <slot name="subtitle">{{ subtitle }}</slot>
       </p>
+    </div>
+    <div v-if="bar.showsSearch()" v-bind="bar.parts.search()">
+      <slot name="search" />
     </div>
     <div v-if="bar.showsTrailing()" v-bind="bar.parts.trailing()">
       <slot name="trailing" />

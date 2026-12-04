@@ -34,6 +34,11 @@ export const searchDefaults = {
 
 /** What the adapter has to put in the search, which only the adapter can see. */
 export interface SearchContent {
+  /**
+   * The app's own leading element, as a menu button. Without it the bar shows a search icon, which
+   * a search app bar leaves out.
+   */
+  leading?: boolean;
   /** Icon buttons or an avatar at the end of the bar, also shown in the view */
   trailing: boolean;
 }
@@ -169,7 +174,11 @@ export function createSearch(options: SearchOptions): SearchApi {
       },
       // The bar rings for its field, which takes the focus.
       bar: () => ({ class: 'rio-search__bar rio-focus-ring-target' }),
-      leading: () => ({ class: 'rio-search__leading' }),
+      leading: () => ({
+        class: 'rio-search__leading',
+        // Holding the search icon of its own, not the app's element
+        'data-default': options.content?.().leading ? undefined : '',
+      }),
       field() {
         const p = props();
         return {

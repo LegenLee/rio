@@ -200,3 +200,55 @@
 .rio-app-bar:where([data-align='center']) .rio-app-bar__collapsed-headline {
   text-align: center;
 }
+
+/*
+ * Search app bar: a search (`RioSearch`, `search.css`) in place of the text, 8px from the buttons
+ * on each side, its columns the same whatever the alignment. Its bar is on surface container, and
+ * on surface container highest while content is scrolled under the app bar; it leaves out its own
+ * search icon, and its text starts 24px in, or, centered (`data-align`), sits in the middle. It is
+ * as wide as all the room between the buttons up to 312px, then 312px until that is half the
+ * room, and then half the room, as the guidelines' video measures it: `min(100%, max(312px,
+ * 50%))`, up to the search bar's 720px, and never held to its 360px least width.
+ */
+.rio-app-bar:where([data-variant='search']) {
+  grid-template-areas: 'leading search trailing';
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+
+.rio-app-bar__search {
+  display: flex;
+  grid-area: search;
+  justify-content: center;
+  min-inline-size: 0;
+  padding-inline: 8px;
+}
+
+.rio-app-bar__search > .rio-search {
+  inline-size: min(100%, max(312px, 50%));
+  min-inline-size: 0;
+}
+
+.rio-app-bar__search .rio-search__bar {
+  background-color: var(--rio-color-surface-container);
+  transition: background-color var(--rio-motion-default-effects);
+}
+
+.rio-app-bar[data-scrolled] .rio-app-bar__search .rio-search__bar {
+  background-color: var(--rio-color-surface-container-highest);
+}
+
+.rio-app-bar__search .rio-search__leading[data-default] {
+  display: none;
+}
+
+.rio-app-bar__search .rio-search__bar:has(> .rio-search__leading[data-default]) {
+  padding-inline-start: 24px;
+}
+
+.rio-app-bar__search .rio-search__bar:not(:has(> .rio-search__trailing)) {
+  padding-inline-end: 24px;
+}
+
+.rio-app-bar:where([data-align='center']) .rio-app-bar__search .rio-search__field {
+  justify-content: center;
+}

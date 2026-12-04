@@ -135,6 +135,7 @@ A menu button before the text and a voice button after it. The view lists recent
 - **Docked**, opening first scrolls the page, as little as it takes, to bring the bar into view with room for 240px of suggestions or results below it (Rio's choice), so a bar scrolled partly away, or low in the window, isn't left without them. The view's bar then lies over the page's, at its place and width, and the suggestions or results open 2px below it, on surface container high with corner-medium corners, at least 240px high where the window has room. The whole view is at most two thirds of the window high, and stops 16px above its bottom edge; past that, the suggestions or results scroll. With none, the bar shows alone: they count as there when the slot shows text, or something drawn or named, as an image with its `alt`, but not an empty list. A scrim at 32% covers the rest (Compose's, as the spec gives none), and a click on it closes the view.
 - **Full-screen**, the view covers the window on surface container low, its bar 12px from the sides, as the tokens' margin for the focused bar, and 4px below the top's safe area, as in Compose. The suggestions or results fill the rest, 8px below the bar, and scroll.
 - A `RioList`'s items in the view show the view's container, as in Compose's samples, rather than the list's surface; a selected item keeps its own.
+- **In a search app bar**, `RioAppBar`'s `variant="search"` with the search in its `search` slot, the app bar sets the bar's color, centers its text, leaves out its search icon, and sets its width ([app-bar.md](app-bar.md#search-app-bar)).
 - The bar stays as wide as it is when the view opens. The spec's bar that "grows wider when focused" isn't in yet.
 
 ### Focus and keyboard
@@ -167,7 +168,6 @@ A menu button before the text and a voice button after it. The view lists recent
 
 ### Not yet
 
-- **The search app bar**: a search bar in an [app bar](app-bar.md), as its fourth variant.
 - **The divided style**, with a divider under the view's bar.
 - **The bar growing wider when focused**, from 24dp margins to 12dp.
 - **Hiding on scroll**, and **predictive back**, an Android gesture.

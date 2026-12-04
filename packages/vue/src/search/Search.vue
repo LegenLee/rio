@@ -79,7 +79,7 @@ const search = createSearch({
       layout,
       disabled,
     }) satisfies Record<keyof SearchProps, unknown>,
-  content: () => ({ trailing: !!slots.trailing }),
+  content: () => ({ leading: !!slots.leading, trailing: !!slots.trailing }),
   messages: () => text.value,
   ids: { view: `${id}-view`, text: `${id}-text` },
   compact: () => compact.value,

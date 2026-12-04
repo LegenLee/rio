@@ -52,6 +52,35 @@ describe('createAppBar', () => {
     expect(appBarSkeleton().tag).toBe('header');
   });
 
+  test('search: its search in place of the text, which it never shows; it doesn’t collapse', () => {
+    const bar = createAppBar({
+      props: () => ({ variant: 'search', scrollBehavior: 'collapse' }),
+      content: () => ({ ...all, search: true }),
+    });
+    expect(bar.parts.root()['data-variant']).toBe('search');
+    // Centered unless told otherwise
+    expect(bar.parts.root()['data-align']).toBe('center');
+    expect(
+      createAppBar({ props: () => ({ variant: 'search', align: 'start' }) }).parts.root()[
+        'data-align'
+      ],
+    ).toBe('start');
+    expect(bar.parts.search()).toEqual({ class: 'rio-app-bar__search' });
+    expect([bar.showsSearch(), bar.showsText(), bar.showsCollapsedHeadline()]).toEqual([
+      true,
+      false,
+      false,
+    ]);
+    expect(bar.scrollBehavior()).toBe('pinned');
+    // Another variant shows no search, and a search app bar none without one.
+    expect(
+      createAppBar({ props: () => ({}), content: () => ({ ...all, search: true }) }).showsSearch(),
+    ).toBe(false);
+    expect(
+      createAppBar({ props: () => ({ variant: 'search' }), content: () => all }).showsSearch(),
+    ).toBe(false);
+  });
+
   test('hiding any bar; collapsing a flexible one, its headline copied beside the buttons', () => {
     const props: AppBarProps = { scrollBehavior: 'hide' };
     const bar = createAppBar({ props: () => props, content: () => all });

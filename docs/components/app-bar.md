@@ -10,6 +10,7 @@
 import Flexible from './demos/app-bar/Flexible.vue';
 import ScrollBehavior from './demos/app-bar/ScrollBehavior.vue';
 import Scrolling from './demos/app-bar/Scrolling.vue';
+import Search from './demos/app-bar/Search.vue';
 import Small from './demos/app-bar/Small.vue';
 </script>
 
@@ -37,6 +38,16 @@ import Small from './demos/app-bar/Small.vue';
 <<< ./demos/app-bar/Scrolling.vue
 :::
 
+### Search app bar
+
+A search in place of the headline. Its bar opens the search view, under it in a wider window and over the whole window in a compact one.
+
+<Demo column><Search /></Demo>
+
+::: details Code
+<<< ./demos/app-bar/Search.vue
+:::
+
 ### Collapsing or hiding on scroll
 
 Collapsing, the medium flexible bar turns small as the content scrolls down, and back at the top. Hiding, it goes up with the content and comes back as the content scrolls up.
@@ -54,6 +65,7 @@ Collapsing, the medium flexible bar turns small as the content scrolls down, and
 - "Four variants: Search app bar, small, medium flexible, large flexible". The baseline medium and large app bars "are no longer recommended in M3 Expressive, and should be replaced with medium flexible and large flexible app bars". The center-aligned app bar is "Merged into small", as its centered-text configuration.
 - Text alignment: "Text labels, including supporting text, can be aligned to the leading edge or centered", the leading edge by default.
 - For the web, the spec lists app bars as unavailable.
+- **Search app bar**: "The new search app bar supports icons inside and outside the search bar, and centered text. It opens the search view component when selected." "Search app bars have a search field instead of heading text." Its configurations: "A leading element and a trailing element outside search"; "A leading element, a trailing element inside search, and a trailing element outside search"; "A leading element and two trailing elements outside search". "The default search component tokens are used in the search app bar." See [search.md](search.md).
 
 ### Anatomy and measurements
 
@@ -70,6 +82,21 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - The container's shape is `corner-none`, at elevation level 0.
 - The measurement drawings: the buttons in 48dp places, 4dp from the ends, an avatar 32dp in one. In a small bar, the headline 4dp after the leading button and 4dp before the trailing ones. In the flexible bars, the buttons in a row 8dp from the top, and the headline 16dp from the start edge and 12dp above the bottom.
 - "The medium flexible and large flexible app bars hug the text contents, so they are taller when a subtitle is visible".
+
+### Search app bar
+
+| Part                         | Value                                                     |
+| ---------------------------- | --------------------------------------------------------- |
+| Container                    | 64dp high                                                 |
+| Leading and trailing buttons | 48dp places, 4dp from the ends, side by side              |
+| Search container             | 56dp high, corner full, 8dp from the buttons on each side |
+| Hinted text                  | body large, on-surface-variant; centered, or 24dp in      |
+| Search container color       | surface container; surface container highest on scroll    |
+| Avatar                       | 32dp                                                      |
+
+- "The search container of the search app bar should fill 100% of the space between leading and trailing app bar elements until it reaches 312dp. Then, it should only grow further to fill 50% of that space." The video beside it measures the search at 292 with 292 of space, at 312 with 476, and at "312 (50%)" with 624: it stays at 312 until that is half of the space.
+- The measurement drawing centers the hinted text in a search with no icon inside, and starts it 24dp in, in one with a microphone inside.
+- Values are from the tokens (`md.comp.app-bar.search.*`, `md.comp.app-bar.small.search.*`) and the measurement drawing.
 
 ### Colors
 
@@ -99,6 +126,8 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - "Up to two icon buttons can be placed after the headline", the most used first. "If changing the icon button color style to filled or tonal, only use one icon button."
 - "App bars should initially be the same color as the background, then fill with a contrasting color on scroll". The bar can stay at all times, or hide and reappear while scrolling. Medium flexible and large flexible app bars can transform into small ones when scrolled, and "should remain small until the page is scrolled back to the top."
 
+- **Search app bar**: "Use on home pages when search is key to the product." "Search bars should always include the word Search", as "Search inbox". It can have up to two trailing icons with an avatar on mobile, and up to four on large screens. "Don't transform app bars into a search app bar."
+
 ## In Rio
 
 ### API
@@ -111,18 +140,18 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 <RioAppBar variant="large-flexible" headline="Photos" subtitle="Last week" align="center" />
 ```
 
-| Prop             | Type                                                                           | Default             |
-| ---------------- | ------------------------------------------------------------------------------ | ------------------- |
-| `variant`        | `'small' \| 'medium-flexible' \| 'large-flexible'`                             | `'small'`           |
-| `align`          | `'start' \| 'center'`                                                          | `'start'`           |
-| `headline`       | `string`                                                                       | —                   |
-| `subtitle`       | `string`                                                                       | —                   |
-| `headingLevel`   | `1` to `6`                                                                     | `1`                 |
-| `scrolled`       | `boolean`                                                                      | the scroll target's |
-| `scrollBehavior` | `'pinned' \| 'hide' \| 'collapse'`: what it does as the content scrolls, below | `'pinned'`          |
-| `scrollTarget`   | `HTMLElement`                                                                  | the window          |
+| Prop             | Type                                                                           | Default                            |
+| ---------------- | ------------------------------------------------------------------------------ | ---------------------------------- |
+| `variant`        | `'small' \| 'medium-flexible' \| 'large-flexible' \| 'search'`                 | `'small'`                          |
+| `align`          | `'start' \| 'center'`                                                          | `'start'`; `'center'` for `search` |
+| `headline`       | `string`                                                                       | —                                  |
+| `subtitle`       | `string`                                                                       | —                                  |
+| `headingLevel`   | `1` to `6`                                                                     | `1`                                |
+| `scrolled`       | `boolean`                                                                      | the scroll target's                |
+| `scrollBehavior` | `'pinned' \| 'hide' \| 'collapse'`: what it does as the content scrolls, below | `'pinned'`                         |
+| `scrollTarget`   | `HTMLElement`                                                                  | the window                         |
 
-- **Slots**: `leading` and `trailing` for the buttons; `headline` and `subtitle` in place of the props, as for a logo.
+- **Slots**: `leading` and `trailing` for the buttons; `headline` and `subtitle` in place of the props, as for a logo; `search` for a search app bar's `RioSearch`.
 - **Markup** (Rio's choice): the root is a `<header>`, and the headline an `<h1>`, or the heading at `headingLevel`, so the page's title is in the document's outline. The subtitle is a `<p>`.
 
 ### Scrolling
@@ -147,9 +176,26 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - **Medium flexible and large flexible**: the buttons in a 64dp row, and the headline and subtitle in a row of their own under it, 16dp from the edges and 12dp above the bottom, wrapping as they need; the bar grows with them, and with one line it has the spec's height.
 - **Centered**: the text in the middle of the whole bar, whatever the buttons beside it, pushed aside if it would run into them.
 
+### Search app bar
+
+```vue
+<RioAppBar variant="search">
+  <template #leading><!-- a menu icon button --></template>
+  <template #search>
+    <RioSearch v-model="query" v-model:open="open" placeholder="Search notes">…</RioSearch>
+  </template>
+  <template #trailing><!-- an avatar or icon buttons --></template>
+</RioAppBar>
+```
+
+- **`variant="search"` shows the `search` slot in place of the headline and subtitle**, and its bar opens the search view, as the spec asks ("Selecting the search bar should open the search view component"), docked under it from 600px up and over the window below that. The slot holds a [`RioSearch`](search.md).
+- **A search app bar has no heading**: `headline` and `subtitle` are left out, so the page doesn't get its title from the bar. Give the page a heading of its own, visually hidden if need be. Without a `search` slot it is an empty 64dp bar.
+- **The app bar dresses the search as the tokens give it**: its bar on surface container, and on surface container highest while content is scrolled under the app bar, as the app bar fills with surface container; its own search icon left out, as none of the spec's configurations has one; and its text centered, or with `align="start"` 24dp in, as the measurement drawing has both. **A search app bar centers by default** (Rio's choice: the video and the drawing without icons inside the search do). A `leading` slot of the app's own inside the search stays, and so does its `trailing` slot, the spec's "trailing element inside search". Compose's `AppBarWithSearch` draws the search bar on surface container high instead; Rio follows the tokens.
+- **The search is 8dp from the buttons, and as wide as the spec's rule, as its video measures it**: all the room between them up to 312dp, then 312dp until that is half of the room, then half of it, `min(100%, max(312px, 50%))`, in the middle. It isn't held to the search bar's 360dp least width, which would override the rule between 312dp and 360dp. It stops at the search bar's 720dp (Rio's choice: the rule names no most, and the search specs give the bar's). Compose's keeps the search bar's 360dp to 720dp instead.
+- `scrollBehavior="hide"` hides it as for a small bar; it doesn't collapse.
+
 ### Not yet
 
-- **The search app bar**, with a [search](search.md) bar in it, which opens the search view.
 - **Overflowing**: moving trailing actions into a menu as the window narrows.
 
 ## Sources
@@ -158,5 +204,6 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - [M3 App bars – Specs](https://m3.material.io/components/app-bars/specs), its measurement drawings for the small, medium flexible, and large flexible app bars, and the token data it loads (`/_dsm/data/dsdb-m3/2026-11-19_06-20-01/TOKEN_TABLE.07341534518f78d0.json` and `TOKEN_TABLE.3ec622835c7987b5.json`, `md.comp.app-bar.*`)
 - [M3 App bars – Guidelines](https://m3.material.io/components/app-bars/guidelines)
 - [M3 App bars – Accessibility](https://m3.material.io/components/app-bars/accessibility)
+- Compose Material3 `SearchBar.kt` @ androidx [079e2e3](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SearchBar.kt#L542-L665): `AppBarWithSearch`, its layout, and its colors
 - Compose Material3 @ androidx `079e2e3`: [`AppBar.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt) (`TopAppBarDefaults`)
 - Compose's scroll behaviors @ androidx `079e2e3`: [`EnterAlwaysScrollBehavior`, `ExitUntilCollapsedScrollBehavior`, and `settleAppBar`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L3400-L3590), the snap spring [`TopAppBarDefaults.snapAnimationSpec`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L1539-L1540) (default effects), and the collapsing two-row bar's titles, [`TwoRowsTopAppBar`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/AppBar.kt#L2782-L2920), with `TopTitleAlphaEasing`

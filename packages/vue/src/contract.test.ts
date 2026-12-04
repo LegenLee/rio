@@ -778,8 +778,10 @@ describe('RioAppBar', () => {
       all,
     ],
     ['a small bar hiding on scroll', { scrollBehavior: 'hide' }, all],
+    ['a search app bar', { variant: 'search' }, { ...all, search: true }],
   ])('%s', async (_, props, content) => {
     const slots: Record<string, () => VNode> = {};
+    if (content.search) slots.search = () => h(Search);
     if (content.leading) slots.leading = () => h(Button, () => 'Back');
     if (content.trailing) slots.trailing = () => h(Button, () => 'Save');
     const screen = await render(AppBar, {
