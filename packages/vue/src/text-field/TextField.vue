@@ -9,7 +9,7 @@ import {
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/text-field.css';
-import { onBeforeUnmount, onMounted, useAttrs, useId, useTemplateRef } from 'vue';
+import { onBeforeUnmount, onMounted, onUpdated, useAttrs, useId, useTemplateRef } from 'vue';
 
 // `class` and `style` dress the whole field; every other attribute, such as `type`, `name`,
 // `placeholder`, or `autocomplete`, and every listener belongs to the input.
@@ -23,6 +23,8 @@ const {
   label,
   multiline,
   rows,
+  grow,
+  maxRows,
   prefix,
   suffix,
   supportingText,
@@ -57,6 +59,8 @@ const field = createTextField({
       value: String(model.value),
       multiline,
       rows,
+      grow,
+      maxRows,
       prefix,
       suffix,
       supportingText,
@@ -106,7 +110,11 @@ const onInput = (event: Event) => {
 const container = useTemplateRef<HTMLElement>('container');
 const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>('input');
 let handle: TextFieldDomHandle | undefined;
-onMounted(() => (handle = attachTextField(container.value!, () => input.value)));
+onMounted(() => {
+  handle = attachTextField(container.value!, () => input.value, { growth: field.growth });
+});
+// A growing field fits its text again: the value, its lines, or the field itself may differ.
+onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
 </script>
 
