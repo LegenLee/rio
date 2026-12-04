@@ -63,6 +63,7 @@ Each page has live examples, the API, and how the component follows the spec.
 
 - [App bar](https://legenlee.github.io/rio/components/app-bar): `RioAppBar`
 - [Badge](https://legenlee.github.io/rio/components/badge): `RioBadge`
+- [Bottom sheet](https://legenlee.github.io/rio/components/bottom-sheet): `RioBottomSheet`
 - [Button](https://legenlee.github.io/rio/components/button): `RioButton`
 - [Button group](https://legenlee.github.io/rio/components/button-group): `RioButtonGroup`
 - [Checkbox](https://legenlee.github.io/rio/components/checkbox): `RioCheckbox`
@@ -83,6 +84,7 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Scroll fields](https://legenlee.github.io/rio/components/scroll-field): `RioScrollField`
 - [Search](https://legenlee.github.io/rio/components/search): `RioSearch`
 - [Select](https://legenlee.github.io/rio/components/select): `RioSelect`, `RioSelectOption`
+- [Side sheet](https://legenlee.github.io/rio/components/side-sheet): `RioSideSheet`
 - [Slider](https://legenlee.github.io/rio/components/slider): `RioSlider`, `RioRangeSlider`
 - [Snackbar](https://legenlee.github.io/rio/components/snackbar): `RioSnackbarHost`, `useSnackbar`, `RioSnackbar`
 - [Split button](https://legenlee.github.io/rio/components/split-button): `RioSplitButton`

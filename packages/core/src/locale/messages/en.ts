@@ -52,6 +52,14 @@ export const en: RioMessages = {
   overflow: {
     more: 'More options',
   },
+  sheet: {
+    bottomSheet: 'Bottom sheet',
+    sideSheet: 'Side sheet',
+    expand: 'Expand bottom sheet',
+    dismiss: 'Dismiss bottom sheet',
+    back: 'Back',
+    close: 'Close',
+  },
   slider: {
     rangeStart: 'Minimum',
     rangeEnd: 'Maximum',

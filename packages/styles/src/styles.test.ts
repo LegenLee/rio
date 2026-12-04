@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 // TODO: Import `@rio-m3e/core` by name, as a devDependency, or move this check to a root test
@@ -55,10 +55,17 @@ test('a media query on the width reads it in every form', () => {
   ]);
 });
 
+/** Widths a stylesheet compares the window's to that aren't breakpoints, by file */
+const OTHER_WIDTHS: Record<string, string[]> = {
+  // The bottom sheet's most width, past which the spec leaves less room above it
+  'sheet.css': ['640px'],
+};
+
 test("a media query on the window's width compares it to a breakpoint's, in px", () => {
   const widths = Object.values(BREAKPOINT_WIDTHS).map((width) => `${width}px`);
   const off = sheets(src)
     .flatMap((file) => mediaWidths(readFileSync(file, 'utf8'), file))
-    .filter(([, width]) => !widths.includes(width));
+    .filter(([, width]) => !widths.includes(width))
+    .filter(([file, width]) => !OTHER_WIDTHS[basename(file)]?.includes(width));
   expect(off).toEqual([]);
 });

@@ -68,7 +68,7 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [x] Navigation drawer + Bottom Navigation bar
 - [x] Navigation Button (rail)
 - [ ] Cards
-- [ ] Sheets
+- [x] Sheets
 - [x] Toolbars
 - [x] Full-screen dialogs (date-picker, default dialog)
 - [x] Tabs

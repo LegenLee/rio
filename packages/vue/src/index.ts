@@ -1,5 +1,6 @@
 export { default as RioAppBar } from './app-bar/AppBar.vue';
 export { default as RioBadge } from './badge/Badge.vue';
+export { default as RioBottomSheet } from './bottom-sheet/BottomSheet.vue';
 export { default as RioButton } from './button/Button.vue';
 export { default as RioButtonGroup } from './button-group/ButtonGroup.vue';
 export { default as RioCheckbox } from './checkbox/Checkbox.vue';
@@ -44,6 +45,7 @@ export { default as RioScrollField } from './scroll-field/ScrollField.vue';
 export { default as RioSearch } from './search/Search.vue';
 export { default as RioSelect } from './select/Select.vue';
 export { default as RioSelectOption } from './select/SelectOption.vue';
+export { default as RioSideSheet } from './side-sheet/SideSheet.vue';
 export { default as RioRangeSlider } from './slider/RangeSlider.vue';
 export { default as RioSlider } from './slider/Slider.vue';
 export { default as RioSnackbar } from './snackbar/Snackbar.vue';

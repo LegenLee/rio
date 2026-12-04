@@ -77,6 +77,7 @@ import {
 import {
   RioAppBar,
   RioButton,
+  RioBottomSheet,
   RioButtonGroup,
   RioAssistChip,
   RioCheckbox,
@@ -109,6 +110,7 @@ import {
   RioRangeSlider,
   RioScrollField,
   RioSelect,
+  RioSideSheet,
   RioSelectOption,
   RioSlider,
   RioSnackbarHost,
@@ -213,6 +215,8 @@ const dialogs = reactive({
   contact: false,
 });
 const lastDialog = ref('');
+const sheets = reactive({ share: false, tall: false, filters: false, modal: false });
+const SHARE_APPS = ['Email', 'Messages', 'Copy link', 'Print'];
 const eventDraft = reactive({ title: '', place: '' });
 const contact = reactive({ name: 'Ann Lee', email: 'ann@example.com' });
 const contactDraft = reactive({ name: '', email: '' });
@@ -1388,6 +1392,63 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       </RioDialog>
     </section>
 
+    <section class="sheets">
+      <div class="controls">
+        <RioButton variant="tonal" @click="sheets.share = true">Share (bottom sheet)</RioButton>
+        <RioButton variant="tonal" @click="sheets.tall = true"
+          >All apps (tall bottom sheet)</RioButton
+        >
+        <RioButton variant="tonal" @click="sheets.filters = !sheets.filters"
+          >Filters (standard side sheet)</RioButton
+        >
+        <RioButton variant="tonal" @click="sheets.modal = true"
+          >Filters (modal side sheet)</RioButton
+        >
+      </div>
+      <div class="sheet-page">
+        <p class="sheet-page-content">
+          The page's content, which makes room for a standard side sheet as it opens.
+        </p>
+        <RioSideSheet v-model:open="sheets.filters" headline="Filters">
+          <p>Price</p>
+          <p>Rating</p>
+          <template #actions>
+            <RioButton @click="sheets.filters = false">Apply</RioButton>
+            <RioButton variant="outlined" @click="sheets.filters = false">Cancel</RioButton>
+          </template>
+        </RioSideSheet>
+      </div>
+      <RioSideSheet
+        v-model:open="sheets.modal"
+        modal
+        back-button
+        headline="Filters"
+        @back="sheets.modal = false"
+      >
+        <p>Price</p>
+        <p>Rating</p>
+        <p>Distance</p>
+        <template #actions>
+          <RioButton @click="sheets.modal = false">Apply</RioButton>
+          <RioButton variant="outlined" @click="sheets.modal = false">Cancel</RioButton>
+        </template>
+      </RioSideSheet>
+      <RioBottomSheet v-model:open="sheets.share" label="Share">
+        <RioList>
+          <RioListItem v-for="app in SHARE_APPS" :key="app" @click="sheets.share = false">
+            {{ app }}
+          </RioListItem>
+        </RioList>
+      </RioBottomSheet>
+      <RioBottomSheet v-model:open="sheets.tall" label="All apps">
+        <RioList>
+          <RioListItem v-for="n in 30" :key="n" @click="sheets.tall = false"
+            >App {{ n }}</RioListItem
+          >
+        </RioList>
+      </RioBottomSheet>
+    </section>
+
     <section class="text-fields">
       <div class="controls">
         <RioTextField v-model="fields.name" label="Name" supporting-text="As on your card" />
@@ -1870,6 +1931,18 @@ main {
 
 .dialog-fields > p {
   margin: 0;
+}
+
+.sheet-page {
+  display: flex;
+  block-size: 240px;
+  border: 1px dashed var(--rio-color-outline-variant);
+}
+
+.sheet-page-content {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 16px;
 }
 
 .dialog-option {

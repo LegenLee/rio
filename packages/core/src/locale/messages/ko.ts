@@ -52,6 +52,14 @@ export const ko: RioMessages = {
   overflow: {
     more: '옵션 더보기',
   },
+  sheet: {
+    bottomSheet: '하단 시트',
+    sideSheet: '측면 시트',
+    expand: '하단 시트 펼치기',
+    dismiss: '하단 시트 닫기',
+    back: '뒤로',
+    close: '닫기',
+  },
   slider: {
     rangeStart: '최솟값',
     rangeEnd: '최댓값',
