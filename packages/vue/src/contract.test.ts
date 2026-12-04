@@ -61,6 +61,15 @@ import {
   createDialog,
   createFab,
   createFabMenu,
+  createTab,
+  createTabGroup,
+  createTabPanel,
+  createTabs,
+  tabPanelSkeleton,
+  tabSkeleton,
+  tabsSkeleton,
+  type TabProps,
+  type TabsProps,
   createFabMenuItem,
   fabMenuItemSkeleton,
   fabMenuSkeleton,
@@ -232,6 +241,10 @@ import TextField from './text-field/TextField.vue';
 import TimeInput from './time-picker/TimeInput.vue';
 import TimePickerDialog from './time-picker/TimePickerDialog.vue';
 import TimeScroll from './time-picker/TimeScroll.vue';
+import Tab from './tabs/Tab.vue';
+import TabGroup from './tabs/TabGroup.vue';
+import TabPanel from './tabs/TabPanel.vue';
+import Tabs from './tabs/Tabs.vue';
 import Toolbar from './toolbar/Toolbar.vue';
 import AppBar from './app-bar/AppBar.vue';
 import Tooltip from './tooltip/Tooltip.vue';
@@ -1751,6 +1764,96 @@ describe('RioNavigationBarItem', () => {
     expect(icon.querySelector(api.showsActiveIcon() ? '.filled' : '.outlined')).not.toBeNull();
     expect(!!icon.querySelector('.rio-badge')).toBe(api.showsBadge());
     expect(findPart(root, skeleton, 'label', api)!.textContent).toBe(props.label);
+  });
+});
+
+describe('RioTabs', () => {
+  test.each<[string, TabsProps]>([
+    ['fixed primary tabs', {}],
+    // Every prop away from its default
+    [
+      'scrollable secondary tabs, icons alone, named',
+      { selected: 'a', variant: 'secondary', scrollable: true, iconOnly: true, label: 'Media' },
+    ],
+    ['centered', { align: 'center' }],
+  ])('%s', async (_, props) => {
+    const screen = await render(Tabs, {
+      props: { ...props, modelValue: props.selected },
+      slots: { default: () => h(Tab, { value: 'a', label: 'A' }) },
+    });
+    const api = createTabs({ props: () => props, onChange: noop, values: () => ['a'] });
+    expectSkeleton(rootOf(screen), tabsSkeleton, api);
+  });
+});
+
+describe('RioTab', () => {
+  const messages = () => messagesFor('en').tabs;
+  test.each<[string, TabProps, TabsProps, boolean]>([
+    ['a label, selected', { value: 'a', label: 'Flights' }, {}, false],
+    ['a label and a badge', { value: 'b', label: 'Trips', badge: 3 }, {}, false],
+    [
+      'an icon over its label, with a badge on it',
+      { value: 'a', label: 'Flights', badge: true },
+      {},
+      true,
+    ],
+    [
+      'an icon beside its label, and a badge',
+      { value: 'a', label: 'Flights', badge: 3 },
+      { variant: 'secondary' },
+      true,
+    ],
+    ['an icon alone', { value: 'b', label: 'Trips' }, { iconOnly: true }, true],
+  ])('%s', async (_, props, tabsProps, icon) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(Tabs, { ...tabsProps, modelValue: 'a' }, () =>
+            h(Tab, { ...props }, icon ? { default: () => h('svg') } : undefined),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('[role="tab"]')!;
+    const tabs = createTabs({
+      props: () => ({ ...tabsProps, selected: 'a' }),
+      onChange: noop,
+      values: () => [props.value],
+    });
+    const api = createTab({
+      props: () => ({ ...props, locale: 'en-US' }),
+      tabs: () => tabs,
+      content: () => ({ icon }),
+      messages,
+    });
+    expectSkeleton(root, tabSkeleton, api);
+    if (api.showsLabel()) {
+      expect(findPart(root, tabSkeleton, 'label', api)!.textContent).toBe(props.label);
+    }
+    if (api.showsIcon()) {
+      const holder = findPart(root, tabSkeleton, 'icon', api)!;
+      expect(!!holder.querySelector('.rio-badge')).toBe(api.badgeOnIcon());
+    }
+  });
+
+  test('in a group, its ids tie it to its panel', async () => {
+    const screen = await render(TabGroup, {
+      props: { modelValue: 'a' },
+      slots: {
+        default: () => [
+          h(Tabs, null, () => h(Tab, { value: 'a', label: 'A' })),
+          h(TabPanel, { value: 'a' }, () => 'Content'),
+          h(TabPanel, { value: 'b' }, () => 'Other'),
+        ],
+      },
+    });
+    const tab = screen.container.querySelector<HTMLElement>('[role="tab"]')!;
+    const group = tab.id.slice(0, tab.id.indexOf('-tab-'));
+    const ids = createTabGroup({ props: () => ({ selected: 'a' }), onChange: noop, id: group });
+    const panels = screen.container.querySelectorAll<HTMLElement>('[role="tabpanel"]');
+    for (const [i, value] of ['a', 'b'].entries()) {
+      const api = createTabPanel({ props: () => ({ value }), group: () => ids });
+      expectSkeleton(panels[i]!, tabPanelSkeleton, api);
+    }
   });
 });
 

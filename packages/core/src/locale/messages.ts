@@ -141,6 +141,12 @@ export interface SearchMessages {
   suggestions: string;
 }
 
+/** What a small badge on a tab says */
+export interface TabsMessages {
+  /** Read after a tab's name when its badge is a small one, a dot */
+  newNotification: string;
+}
+
 /** The range slider's inputs, as assistive technology names them inside the app's group. */
 export interface SliderMessages {
   rangeStart: string;
@@ -157,6 +163,7 @@ export interface RioMessages {
   search: SearchMessages;
   slider: SliderMessages;
   snackbar: SnackbarMessages;
+  tabs: TabsMessages;
   timePicker: TimePickerMessages;
 }
 
