@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import type { OverflowProps } from '../primitives/overflow/overflow';
 import { partStyle } from '../utils/style';
 import type { ButtonShape, ButtonSize } from '../button/button';
 import type { PartAttrs, PartNode } from '../parts';
@@ -23,7 +24,7 @@ export type ButtonGroupValue = string | number;
 /** The selected value for `single` (or `undefined`), or the selected values for `multiple`. */
 export type ButtonGroupSelected = ButtonGroupValue | ButtonGroupValue[] | undefined;
 
-export interface ButtonGroupProps {
+export interface ButtonGroupProps extends OverflowProps {
   /** Defaults to `'standard'`. */
   variant?: ButtonGroupVariant;
   /** The size of every button in the group that doesn't set its own. Defaults to `'small'`. */
@@ -49,7 +50,8 @@ export const buttonGroupDefaults = {
   shape: 'round',
   selection: 'none',
   required: false,
-} satisfies Omit<Required<ButtonGroupProps>, 'color' | 'selected'>;
+  overflow: false,
+} satisfies Omit<Required<ButtonGroupProps>, 'color' | 'selected' | 'maxItems'>;
 
 export interface ButtonGroupOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -80,6 +82,8 @@ export interface ButtonGroupApi {
   shape: () => ButtonShape;
   /** The selection mode, with the default filled in. */
   selection: () => ButtonGroupSelection;
+  /** Whether trailing buttons that don't fit go into a menu, and the most that show */
+  overflow: () => { enabled: boolean; maxItems: number | undefined };
   /** Whether the button with this value is selected. */
   isSelected: (value: ButtonGroupValue) => boolean;
   /**
@@ -107,6 +111,7 @@ export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
           'data-variant': p.variant,
           'data-size': p.size,
           'data-shape': p.shape,
+          'data-overflow': p.overflow ? '' : undefined,
           // The buttons inherit it, unless they set their own.
           style: partStyle(accentVars(p.color, { button: true })),
         };
@@ -115,6 +120,7 @@ export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
     size: () => props().size,
     shape: () => props().shape,
     selection: () => props().selection,
+    overflow: () => ({ enabled: props().overflow, maxItems: props().maxItems }),
     isSelected,
     select(value, selected) {
       const next = nextSelection(props(), value, selected);

@@ -49,6 +49,9 @@ export const ko: RioMessages = {
     navigation: '내비게이션',
     newNotification: '새 알림',
   },
+  overflow: {
+    more: '옵션 더보기',
+  },
   slider: {
     rangeStart: '최솟값',
     rangeEnd: '최댓값',

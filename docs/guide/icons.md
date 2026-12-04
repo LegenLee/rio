@@ -47,6 +47,7 @@ These docs register the [Material Design Icons below](#with-material-design-icon
 | `close`         | A full-screen dialog's close button (`RioDialog`'s `close-icon`), and a snackbar's (`RioSnackbar`'s)    | `close`               | <RioIcon alias="close" /> `mdiClose`                |
 | `expand-rail`   | A navigation rail's menu button while the rail is collapsed (`expand-icon`)                             | `menu`                | <RioIcon alias="expand-rail" /> `mdiMenu`           |
 | `collapse-rail` | A navigation rail's menu button while the rail is expanded (`collapse-icon`)                            | `menu_open`           | <RioIcon alias="collapse-rail" /> `mdiMenuOpen`     |
+| `more`          | The button that opens an overflow menu, in an app bar, a toolbar, or a button group (`more-icon`)       | `more_vert`           | <RioIcon alias="more" /> `mdiDotsVertical`          |
 
 ### With Material Design Icons
 

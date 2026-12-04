@@ -111,3 +111,21 @@
 .rio-toolbar:where([data-type='floating'][data-orientation='vertical']) {
   translate: calc(var(--rio-dir-sign, 1) * var(--rio-toolbar-offset, 0px)) 0;
 }
+
+/*
+ * With an overflow menu (`data-overflow`, `base/overflow.css`): the items keep their size, so what
+ * doesn't fit overflows the toolbar, and a floating toolbar stops 16px short of each edge of what
+ * holds it, "before reaching the 16dp margin", as the guidelines size it.
+ */
+.rio-toolbar[data-overflow] > * {
+  flex-shrink: 0;
+}
+
+.rio-toolbar:where([data-type='floating'][data-overflow]) {
+  max-inline-size: calc(100% - 32px);
+}
+
+.rio-toolbar:where([data-type='floating'][data-orientation='vertical'][data-overflow]) {
+  max-inline-size: none;
+  max-block-size: calc(100% - 32px);
+}

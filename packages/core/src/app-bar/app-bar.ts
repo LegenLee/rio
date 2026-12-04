@@ -1,4 +1,5 @@
 import type { PartAttrs, PartNode } from '../parts';
+import type { OverflowProps } from '../primitives/overflow/overflow';
 import { resolveProps } from '../utils/object';
 
 /**
@@ -23,7 +24,8 @@ export type AppBarScrollBehavior = (typeof APP_BAR_SCROLL_BEHAVIORS)[number];
 /** The level of the headline's heading element, `h1` to `h6` */
 export type HeadingLevel = 1 | 2 | 3 | 4 | 5 | 6;
 
-export interface AppBarProps {
+/** `overflow` and `maxItems` apply to the trailing buttons. */
+export interface AppBarProps extends OverflowProps {
   /** Defaults to `'small'`. */
   variant?: AppBarVariant;
   /** Defaults to `'start'`. */
@@ -47,7 +49,8 @@ export const appBarDefaults = {
   align: 'start',
   headingLevel: 1,
   scrollBehavior: 'pinned',
-} satisfies Omit<Required<AppBarProps>, 'scrolled'>;
+  overflow: false,
+} satisfies Omit<Required<AppBarProps>, 'scrolled' | 'maxItems'>;
 
 /** What the app puts in the bar */
 export interface AppBarContent {
@@ -120,6 +123,8 @@ export interface AppBarApi extends Record<AppBarWhen, () => boolean> {
   scrolled: () => boolean;
   /** What it does as the content scrolls: `'collapse'` only for a flexible bar */
   scrollBehavior: () => AppBarScrollBehavior;
+  /** Whether trailing buttons that don't fit go into a menu, and the most that show */
+  overflow: () => { enabled: boolean; maxItems: number | undefined };
 }
 
 const NO_CONTENT: AppBarContent = {
@@ -149,6 +154,7 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
           'data-align': p.align,
           'data-scrolled': scrolled() ? '' : undefined,
           'data-scroll-behavior': scrollBehavior() === 'pinned' ? undefined : scrollBehavior(),
+          'data-overflow': p.overflow ? '' : undefined,
         };
       },
       leading: () => ({ class: 'rio-app-bar__leading' }),
@@ -171,5 +177,6 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
     headingTag: () => `h${props().headingLevel}`,
     scrolled,
     scrollBehavior,
+    overflow: () => ({ enabled: props().overflow, maxItems: props().maxItems }),
   };
 }

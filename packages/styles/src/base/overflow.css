@@ -1,0 +1,34 @@
+/*
+ * Overflow menus, for an app bar's actions, a toolbar, or a button group. `attachOverflow` from
+ * `@rio-m3e/core` (`primitives/overflow`) marks the items it moves into the menu
+ * (`data-overflowed`), which leave the layout, and the container while any have gone
+ * (`data-overflowing`), which shows the button that opens the menu, held in `.rio-overflow`.
+ */
+
+/*
+ * In a row with an overflow menu, buttons keep their size, so what doesn't fit overflows the row
+ * rather than squeezing them, a tooltip's around them or not.
+ */
+[data-overflow] :is(.rio-button, .rio-overflow-item) {
+  flex-shrink: 0;
+}
+
+/* An item in the menu: out of the row, whatever the component's own `display` */
+[data-overflowed] {
+  display: none !important;
+}
+
+/* The button that opens the menu, and the menu, in the container's layout as the button alone */
+.rio-overflow {
+  display: contents;
+}
+
+:not([data-overflowing]) > .rio-overflow {
+  display: none;
+}
+
+/* An item of the app's own (`RioOverflowItem`), as one item of the row */
+.rio-overflow-item {
+  display: inline-flex;
+  align-items: center;
+}
