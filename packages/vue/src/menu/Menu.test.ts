@@ -14,6 +14,9 @@ import {
   type VNode,
 } from 'vue';
 import Button from '../button/Button.vue';
+import IconButton from '../icon-button/IconButton.vue';
+import SplitButton from '../split-button/SplitButton.vue';
+import Toolbar from '../toolbar/Toolbar.vue';
 import Menu from './Menu.vue';
 import MenuDivider from './MenuDivider.vue';
 import MenuGroup from './MenuGroup.vue';
@@ -292,6 +295,243 @@ describe('RioMenu', () => {
       await userEvent.click(screen.getByRole('menuitemcheckbox', { name: 'name' }));
       expect(state.selected).toEqual(['size']);
       expect(state.open).toBe(true);
+    });
+  });
+
+  describe('the trigger', () => {
+    test('Down on it opens the menu at its first item, and Up at its last', async () => {
+      const { state, isOpen, trigger } = await setup();
+      trigger().focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      expect(focusedText()).toBe('Cut');
+      await userEvent.keyboard('{Escape}');
+      await vi.waitFor(() => expect(document.activeElement).toBe(trigger()));
+      await userEvent.keyboard('{ArrowUp}');
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      expect(focusedText()).toBe('Delete');
+      expect(state.open).toBe(true);
+    });
+
+    test('with a selection, it opens at the selected item either way', async () => {
+      const { isOpen, trigger } = await setup({
+        props: { selection: 'single' },
+        selected: 'date',
+        items: () => ['name', 'date', 'size'].map((by) => h(MenuItem, { value: by }, () => by)),
+      });
+      trigger().focus();
+      await userEvent.keyboard('{ArrowUp}');
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      expect(focusedText()).toBe('date');
+    });
+
+    test('it points at the menu, and its other keys are its own', async () => {
+      const { menu, isOpen, trigger } = await setup();
+      expect(menu().id).not.toBe('');
+      expect(trigger().getAttribute('aria-controls')).toBe(menu().id);
+      trigger().focus();
+      for (const key of ['{Shift>}{ArrowDown}{/Shift}', '{Alt>}{ArrowDown}{/Alt}', '{ArrowLeft}']) {
+        await userEvent.keyboard(key);
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(isOpen()).toBe(false);
+      // Enter clicks it, as before.
+      await userEvent.keyboard('{Enter}');
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      expect(focusedText()).toBe('Cut');
+    });
+
+    test('a soft-disabled trigger opens nothing, by click or by key', async () => {
+      const open = ref(false);
+      const trigger = ref<{ $el: HTMLElement }>();
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: theme }, [
+              h(
+                IconButton,
+                {
+                  ref: trigger,
+                  label: 'More',
+                  softDisabled: true,
+                  'aria-haspopup': 'menu',
+                  onClick: () => (open.value = true),
+                },
+                () => '⋮',
+              ),
+              h(
+                Menu,
+                {
+                  label: 'Actions',
+                  anchor: trigger.value,
+                  open: open.value,
+                  'onUpdate:open': (next: boolean) => (open.value = next),
+                },
+                plainItems,
+              ),
+            ]),
+        ),
+      );
+      const button = screen.getByRole('button', { name: 'More' }).element() as HTMLElement;
+      button.focus();
+      for (const key of ['{ArrowDown}', '{ArrowUp}', '{Enter}']) {
+        await userEvent.keyboard(key);
+        await new Promise((resolve) => setTimeout(resolve, 50));
+        expect(open.value, key).toBe(false);
+        expect(document.activeElement, key).toBe(button);
+      }
+    });
+
+    test('an anchor that isn’t a menu button takes neither', async () => {
+      const open = ref(false);
+      const anchor = ref<HTMLElement>();
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: theme }, [
+              h('button', { ref: anchor }, 'Plain'),
+              h(
+                Menu,
+                {
+                  label: 'Actions',
+                  anchor: anchor.value,
+                  open: open.value,
+                  'onUpdate:open': (next: boolean) => (open.value = next),
+                },
+                plainItems,
+              ),
+            ]),
+        ),
+      );
+      const button = screen.getByRole('button', { name: 'Plain' }).element() as HTMLElement;
+      expect(button.hasAttribute('aria-controls')).toBe(false);
+      button.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(open.value).toBe(false);
+    });
+
+    test('in a vertical toolbar, Up and Down stay the toolbar’s', async () => {
+      const open = ref(false);
+      const trigger = ref<{ $el: HTMLElement }>();
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: theme }, [
+              h(
+                Toolbar,
+                { type: 'floating', orientation: 'vertical', 'aria-label': 'Tools' },
+                () => [
+                  h(
+                    Button,
+                    { ref: trigger, 'aria-haspopup': 'menu', onClick: () => (open.value = true) },
+                    () => 'More',
+                  ),
+                  h(Button, () => 'Next'),
+                ],
+              ),
+              h(
+                Menu,
+                {
+                  label: 'Actions',
+                  anchor: trigger.value,
+                  open: open.value,
+                  'onUpdate:open': (next: boolean) => (open.value = next),
+                },
+                plainItems,
+              ),
+            ]),
+        ),
+      );
+      (screen.getByRole('button', { name: 'More' }).element() as HTMLElement).focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(focusedText()).toBe('Next');
+      expect(open.value).toBe(false);
+    });
+
+    test('a trigger it no longer opens from lets go; the app’s own aria-controls stays', async () => {
+      const shown = ref(true);
+      const anchor = ref<HTMLElement>();
+      const other = ref<HTMLElement>();
+      const open = ref(false);
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: theme }, [
+              h('button', { ref: anchor, 'aria-haspopup': 'menu' }, 'First'),
+              h(
+                'button',
+                { ref: other, 'aria-haspopup': 'menu', 'aria-controls': 'elsewhere' },
+                'Second',
+              ),
+              h(
+                Menu,
+                {
+                  label: 'Actions',
+                  anchor: shown.value ? anchor.value : other.value,
+                  open: open.value,
+                  'onUpdate:open': (next: boolean) => (open.value = next),
+                },
+                plainItems,
+              ),
+            ]),
+        ),
+      );
+      const first = screen.getByRole('button', { name: 'First' }).element() as HTMLElement;
+      const second = screen.getByRole('button', { name: 'Second' }).element() as HTMLElement;
+      await vi.waitFor(() => expect(first.getAttribute('aria-controls')).toBeTruthy());
+      shown.value = false;
+      await vi.waitFor(() => expect(first.hasAttribute('aria-controls')).toBe(false));
+      expect(second.getAttribute('aria-controls')).toBe('elsewhere');
+      // The old trigger's keys are its own again; the new one's open the menu.
+      first.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      expect(open.value).toBe(false);
+      second.focus();
+      await userEvent.keyboard('{ArrowDown}');
+      await vi.waitFor(() => expect(open.value).toBe(true));
+    });
+
+    test('a split button’s trailing button is a trigger', async () => {
+      const open = ref(false);
+      const split = ref<{ trailing: HTMLElement | null }>();
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: { padding: '40px', ...theme } }, [
+              h(
+                SplitButton,
+                {
+                  ref: split,
+                  menuLabel: 'More save options',
+                  open: open.value,
+                  'onUpdate:open': (next: boolean) => (open.value = next),
+                },
+                () => 'Save',
+              ),
+              h(
+                Menu,
+                {
+                  label: 'More save options',
+                  anchor: split.value?.trailing,
+                  open: open.value,
+                  'onUpdate:open': (next: boolean) => (open.value = next),
+                },
+                plainItems,
+              ),
+            ]),
+        ),
+      );
+      const trailing = screen
+        .getByRole('button', { name: 'More save options' })
+        .element() as HTMLElement;
+      const menu = document.querySelector<HTMLElement>('[role="menu"]')!;
+      await vi.waitFor(() => expect(trailing.getAttribute('aria-controls')).toBe(menu.id));
+      trailing.focus();
+      await userEvent.keyboard('{ArrowUp}');
+      await vi.waitFor(() => expect(focusedText()).toBe('Delete'));
+      expect(trailing.getAttribute('aria-expanded')).toBe('true');
     });
   });
 

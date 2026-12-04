@@ -61,7 +61,7 @@ export interface MenuOptions {
   onChange: (selected: MenuSelected) => void;
   /** Called with the requested `open`, such as `false` once an item is chosen. */
   onOpenChange: (open: boolean) => void;
-  /** The menu's id: a submenu's, which its item points at */
+  /** The menu's id, which its trigger points at, or a submenu's item */
   id?: string;
   /**
    * Whether the menu has the inactive shape, with another open menu of its tree active, from
