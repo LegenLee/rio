@@ -75,11 +75,13 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [x] Snackbar
 - [x] Badge
 - [x] Search (Is it really necessary?)
+- [ ] Divider
 
 ### v0.8 (Maybe?)
 
 - [ ] Fix & Refactor something I messed up
 - [ ] Listup unimplemented M3E components I missing
+- [ ] Carousel
 
 ## Usage
 
