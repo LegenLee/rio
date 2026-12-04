@@ -53,6 +53,12 @@ export const en: RioMessages = {
     rangeStart: 'Minimum',
     rangeEnd: 'Maximum',
   },
+  search: {
+    search: 'Search',
+    back: 'Back',
+    clear: 'Clear',
+    suggestions: 'Suggestions below',
+  },
   snackbar: {
     dismiss: 'Dismiss',
   },

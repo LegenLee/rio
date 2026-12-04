@@ -149,7 +149,7 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 
 ### Not yet
 
-- **The search app bar**, with the search bar and the search view.
+- **The search app bar**, with a [search](search.md) bar in it, which opens the search view.
 - **Overflowing**: moving trailing actions into a menu as the window narrows.
 
 ## Sources

@@ -126,6 +126,16 @@ export interface SnackbarMessages {
   dismiss: string;
 }
 
+/** The search's hinted text, its buttons, and what it announces as suggestions or results show */
+export interface SearchMessages {
+  /** The hinted search text, which names the search, when the app gives none */
+  search: string;
+  back: string;
+  clear: string;
+  /** Announced as suggestions or results show below the input */
+  suggestions: string;
+}
+
 /** The range slider's inputs, as assistive technology names them inside the app's group. */
 export interface SliderMessages {
   rangeStart: string;
@@ -138,6 +148,7 @@ export interface RioMessages {
   dialog: DialogMessages;
   navigationBar: NavigationBarMessages;
   navigationRail: NavigationRailMessages;
+  search: SearchMessages;
   slider: SliderMessages;
   snackbar: SnackbarMessages;
   timePicker: TimePickerMessages;

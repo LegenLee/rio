@@ -125,6 +125,8 @@ export * from './select/interaction';
 export * from './select/select';
 export * from './slider/interaction';
 export * from './slider/slider';
+export * from './search/interaction';
+export * from './search/search';
 export * from './snackbar/interaction';
 export * from './snackbar/queue';
 export * from './snackbar/snackbar';

@@ -57,6 +57,7 @@ export default defineConfig({
           { text: 'Progress indicators', link: '/components/progress-indicator' },
           { text: 'Radio button', link: '/components/radio-button' },
           { text: 'Scroll fields', link: '/components/scroll-field' },
+          { text: 'Search', link: '/components/search' },
           { text: 'Select', link: '/components/select' },
           { text: 'Slider', link: '/components/slider' },
           { text: 'Snackbar', link: '/components/snackbar' },

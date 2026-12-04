@@ -14,6 +14,7 @@ import Menu from '../menu/Menu.vue';
 import MenuItem from '../menu/MenuItem.vue';
 import SubMenu from '../menu/SubMenu.vue';
 import { createRio } from '../rio/rio';
+import Search from '../search/Search.vue';
 import Select from '../select/Select.vue';
 import SelectOption from '../select/SelectOption.vue';
 import Snackbar from '../snackbar/Snackbar.vue';
@@ -180,6 +181,18 @@ describe.each([
       h(Snackbar, { message: 'Archived', dismissible: true }),
     );
     expect(drawnValues(container.querySelector('.rio-snackbar__actions')!)).toEqual([
+      valueOf(icons, 'close'),
+    ]);
+  });
+
+  test('a search’s icon, and its view’s back button, mirrored, and clear button', async () => {
+    const container = await mount(icons, () => h(Search, { modelValue: 'kiwi' }));
+    expect(drawn(icons, container.querySelector('.rio-search__leading')!)).toEqual(['search']);
+    const back = container.querySelector('.rio-search__back')!;
+    expect(drawn(icons, back)).toEqual(['back']);
+    expect(back.querySelector('.rio-icon')!.hasAttribute('data-mirrored')).toBe(true);
+    // `close` is the same icon as `remove`, so it is told by its value.
+    expect(drawnValues(container.querySelector('.rio-search__clear')!)).toEqual([
       valueOf(icons, 'close'),
     ]);
   });

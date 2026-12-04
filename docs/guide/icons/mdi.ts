@@ -1,6 +1,7 @@
 // Rio's icons from Material Design Icons: `@mdi/js` holds each icon's SVG path, and a bundler
 // keeps only the ones imported. Give them to Rio once: `app.use(createRio({ icons }))`.
 import {
+  mdiArrowLeft,
   mdiCalendar,
   mdiCheck,
   mdiChevronDown,
@@ -13,6 +14,7 @@ import {
   mdiMenu,
   mdiMenuDown,
   mdiMenuOpen,
+  mdiMagnify,
   mdiMenuRight,
   mdiPencil,
 } from '@mdi/js';
@@ -37,5 +39,7 @@ export const icons: RioIcons = {
     close: svg(mdiClose),
     'expand-rail': svg(mdiMenu),
     'collapse-rail': svg(mdiMenuOpen),
+    search: svg(mdiMagnify),
+    back: svg(mdiArrowLeft),
   },
 };

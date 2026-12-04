@@ -79,6 +79,7 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Progress indicators](https://legenlee.github.io/rio/components/progress-indicator): `RioLinearProgress`, `RioCircularProgress`
 - [Radio button](https://legenlee.github.io/rio/components/radio-button): `RioRadioGroup`, `RioRadio`
 - [Scroll fields](https://legenlee.github.io/rio/components/scroll-field): `RioScrollField`
+- [Search](https://legenlee.github.io/rio/components/search): `RioSearch`
 - [Select](https://legenlee.github.io/rio/components/select): `RioSelect`, `RioSelectOption`
 - [Slider](https://legenlee.github.io/rio/components/slider): `RioSlider`, `RioRangeSlider`
 - [Snackbar](https://legenlee.github.io/rio/components/snackbar): `RioSnackbarHost`, `useSnackbar`, `RioSnackbar`

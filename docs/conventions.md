@@ -161,6 +161,9 @@ packages/
       scroll-field.ts       props, parts, keys, the values it takes, and the text typed for them
       interaction.ts        the native scroll and its snapping, and typing (DOM, tested through the Vue component)
       scroll-field.test.ts
+    search/
+      search.ts             the search bar and its view: props, parts, the layout, and what the status announces
+      interaction.ts        the view as a modal dialog, a docked view's place, the arrow keys, and the announcements (DOM, tested through the Vue component)
     slider/
       slider.ts             the slider and the range slider: props, parts, and the values they take
       interaction.ts        the pointer, the inputs' values, and the inset icon's room (DOM, tested through the Vue components)
@@ -241,6 +244,7 @@ packages/
     progress.css            the linear and circular indicators, flat, and their indeterminate motion
     radio.css               the radio buttons and their group
     scroll-field.css
+    search.css              the contained search bar, and its view, docked or full-screen
     slider.css              the slider and the range slider
     snackbar.css            the snackbar, and its host at the bottom of the window
     split-button.css        layered on top of button.css
@@ -315,6 +319,9 @@ packages/
     scroll-field/
       ScrollField.vue
       ScrollField.vrt.test.ts  screenshot test (see Visual regression)
+    search/
+      Search.vue            the bar and the view; class and style on the root, other attributes on the view's input
+      Search.test.ts
     slider/
       Slider.vue            a native range input; class and style on the root, other attributes on the input
       RangeSlider.vue       two native range inputs in a group, which takes the app's attributes

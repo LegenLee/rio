@@ -67,6 +67,7 @@ import {
   createMenuItem,
   createRadio,
   createRadioGroup,
+  createSearch,
   createSelect,
   createSelectOption,
   createSubMenu,
@@ -123,6 +124,7 @@ import {
   radioGroupSkeleton,
   radioSkeleton,
   selectOptionSkeleton,
+  searchSkeleton,
   selectSkeleton,
   createSnackbar,
   createSnackbarHost,
@@ -155,6 +157,7 @@ import {
   type SelectContent,
   type SelectOptionContent,
   type SelectOptionProps,
+  type SearchProps,
   type SelectProps,
   type SelectSelected,
   type SplitButtonContent,
@@ -202,6 +205,7 @@ import MenuItem from './menu/MenuItem.vue';
 import SubMenu from './menu/SubMenu.vue';
 import Radio from './radio/Radio.vue';
 import RadioGroup from './radio/RadioGroup.vue';
+import Search from './search/Search.vue';
 import Select from './select/Select.vue';
 import SelectOption from './select/SelectOption.vue';
 import SplitButton from './split-button/SplitButton.vue';
@@ -1262,6 +1266,44 @@ describe('RioTextField', () => {
     if (props.label) {
       expect(findPart(root, textFieldSkeleton, 'label', api)?.textContent).toBe(api.labelText());
     }
+  });
+});
+
+describe('RioSearch', () => {
+  test.each<[string, Omit<SearchProps, 'open'>, { trailing: boolean }]>([
+    ['a search', {}, { trailing: false }],
+    // Every prop away from its default, but `open`: the test renderer moves what it renders into
+    // place, which would close the view.
+    [
+      'with a query, a hint, trailing elements, full-screen, and disabled',
+      { value: 'kiwi', placeholder: 'Search fruit', layout: 'full-screen', disabled: true },
+      { trailing: true },
+    ],
+  ])('%s', async (_, { value, ...props }, content) => {
+    const screen = await render(Search, {
+      props: { ...props, modelValue: value },
+      slots: {
+        default: () => h('ul'),
+        ...(content.trailing ? { trailing: () => h('button', null, 'Voice') } : {}),
+      },
+    });
+    const root = rootOf(screen);
+    // The ids come from Vue's `useId`; the API is built with the ones rendered.
+    const view = root.querySelector('.rio-search__view')!.id;
+    const text = root.querySelector('.rio-search__text')!.id;
+    const api = createSearch({
+      props: () => ({ ...props, value }),
+      content: () => content,
+      messages: () => messagesFor('en').search,
+      ids: { view, text },
+      compact: () => false,
+      results: () => false,
+      announcing: () => false,
+      onOpenChange: noop,
+      onChange: noop,
+      onSearch: noop,
+    });
+    expectSkeleton(root, searchSkeleton, api);
   });
 });
 

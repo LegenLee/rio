@@ -22,8 +22,10 @@ import type { PartAttrs, PartNode } from '../parts';
  * calendar; the time picker's switches to the text input (`keyboard`), back to the dial (`clock`),
  * and back to the scroll fields (`swipe`); an input chip's remove button; a split button's menu
  * button (`menu`); a selected filter chip's checkmark (`check`); an item's arrow to its submenu
- * (`submenu`); a full-screen dialog's and a snackbar's close button (`close`); and a navigation
- * rail's menu button, which expands the rail (`expand-rail`) and collapses it (`collapse-rail`).
+ * (`submenu`); a full-screen dialog's and a snackbar's close button (`close`), which also clears a
+ * search's query; a navigation rail's menu button, which expands the rail (`expand-rail`) and
+ * collapses it (`collapse-rail`); and a search's icon (`search`) and its view's back button
+ * (`back`).
  */
 export const ICON_ALIASES = [
   'dropdown',
@@ -41,6 +43,8 @@ export const ICON_ALIASES = [
   'close',
   'expand-rail',
   'collapse-rail',
+  'search',
+  'back',
 ] as const;
 export type IconAlias = (typeof ICON_ALIASES)[number];
 
@@ -50,6 +54,7 @@ export const MIRRORED_ICON_ALIASES: readonly IconAlias[] = [
   'next',
   'submenu',
   'collapse-rail',
+  'back',
 ];
 
 /** An icon to draw */

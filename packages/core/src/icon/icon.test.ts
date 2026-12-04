@@ -57,6 +57,8 @@ describe('the app’s icons', () => {
       'close',
       'expand-rail',
       'collapse-rail',
+      'search',
+      'back',
     ]);
   });
 });
@@ -84,7 +86,7 @@ describe('telling and finding icons', () => {
 
 describe('createIcon', () => {
   test('right to left, the icons of aliases pointing along the line are mirrored', () => {
-    expect(MIRRORED_ICON_ALIASES).toEqual(['previous', 'next', 'submenu', 'collapse-rail']);
+    expect(MIRRORED_ICON_ALIASES).toEqual(['previous', 'next', 'submenu', 'collapse-rail', 'back']);
     const mirrored = (alias?: (typeof ICON_ALIASES)[number]) =>
       createIcon({ source: () => check, alias: () => alias }).parts.root()['data-mirrored'];
     expect([

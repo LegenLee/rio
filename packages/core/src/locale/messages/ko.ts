@@ -53,6 +53,12 @@ export const ko: RioMessages = {
     rangeStart: '최솟값',
     rangeEnd: '최댓값',
   },
+  search: {
+    search: '검색',
+    back: '뒤로',
+    clear: '지우기',
+    suggestions: '아래에 제안이 있습니다',
+  },
   snackbar: {
     dismiss: '닫기',
   },
