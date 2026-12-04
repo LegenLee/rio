@@ -10,8 +10,18 @@ import {
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/search.css';
-import { onBeforeUnmount, onMounted, onUpdated, ref, useId, useTemplateRef, watch } from 'vue';
+import {
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  ref,
+  useAttrs,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { useComposingInput } from '../ime/composing';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
@@ -90,17 +100,15 @@ const search = createSearch({
   onSearch: (value) => emit('search', value),
 });
 
-// The query follows the text as an IME composes it, where `v-model` on an input waits for the
-// composition to end: a search follows each syllable. `v-model` skips the input events from
-// compositionstart to compositionend, and this takes them; it still doesn't write the value into
-// the input while it composes, so what is being composed isn't broken.
-let composing = false;
-const onComposition = (event: CompositionEvent) => {
-  composing = event.type === 'compositionstart';
-};
-const onInput = (event: Event) => {
-  if (composing) model.value = (event.target as HTMLInputElement).value;
-};
+// The query follows the text as an IME composes it, where `v-model` alone would wait.
+// A `maxlength` of the app's, given to the search, is the input's.
+const attrs = useAttrs();
+const { onComposition, onInput } = useComposingInput((next) => (model.value = String(next)), {
+  maxlength: () => {
+    const most = Number(attrs.maxlength);
+    return attrs.maxlength == null || Number.isNaN(most) ? undefined : most;
+  },
+});
 
 const bar = useTemplateRef<HTMLElement>('bar');
 const field = useTemplateRef<HTMLElement>('field');

@@ -10,6 +10,7 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/text-field.css';
 import { onBeforeUnmount, onMounted, onUpdated, useAttrs, useId, useTemplateRef } from 'vue';
+import { useComposingInput } from '../ime/composing';
 
 // `class` and `style` dress the whole field; every other attribute, such as `type`, `name`,
 // `placeholder`, or `autocomplete`, and every listener belongs to the input.
@@ -85,27 +86,10 @@ const field = createTextField({
   },
 });
 
-// The value follows the text as an IME composes it, in every language, where Vue's `v-model` on an
-// input waits for the composition to end: a search follows each syllable, and many Android
-// keyboards, as Gboard, which compose whole words, even in English, don't hold the value back a
-// word. `v-model` skips
-// the input events from compositionstart to compositionend, and this takes them. `v-model` still
-// doesn't write the value into the input while it composes, so an app that rewrites the value
-// doesn't break what is being composed; the input takes it once the composition ends.
-let composing = false;
-const onComposition = (event: CompositionEvent) => {
-  composing = event.type === 'compositionstart';
-};
-const onInput = (event: Event) => {
-  if (!composing) return;
-  const target = event.target as HTMLInputElement | HTMLTextAreaElement;
-  // Past `maxlength`, the browser lets a composition run on and takes it back as it ends, so the
-  // value keeps to what stays.
-  if (maxlength !== undefined && target.value.length > maxlength) return;
-  // A number for `type="number"`, as `v-model` gives it
-  const number = target.type === 'number' ? parseFloat(target.value) : NaN;
-  model.value = Number.isNaN(number) ? target.value : number;
-};
+// The value follows the text as an IME composes it, where `v-model` alone would wait.
+const { onComposition, onInput } = useComposingInput((next) => (model.value = next), {
+  maxlength: () => maxlength,
+});
 
 const container = useTemplateRef<HTMLElement>('container');
 const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>('input');
