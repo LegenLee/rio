@@ -3,8 +3,8 @@ import { RioButton, RioDialog, RioTextField } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const open = ref(false);
-const name = ref('Ann Lee');
-const email = ref('ann@example.com');
+const name = ref('Potato Bakery');
+const email = ref('hello@example.com');
 const draft = ref({ name: '', email: '' });
 const show = () => {
   draft.value = { name: name.value, email: email.value };

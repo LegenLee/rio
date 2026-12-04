@@ -3,7 +3,7 @@ import { RioButton, RioSnackbarHost, type SnackbarController } from '@rio-m3e/vu
 import { ref, useTemplateRef } from 'vue';
 
 const snackbar = useTemplateRef<SnackbarController>('snackbar');
-const inbox = ref(['Trip to Jeju', 'Lunch on Friday', 'Your order shipped']);
+const inbox = ref(['Trip to the mountains', 'Lunch on Friday', 'Your order shipped']);
 const archive = async () => {
   const subject = inbox.value.shift();
   if (subject === undefined) return;

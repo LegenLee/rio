@@ -4,7 +4,7 @@ import { RioIcon, RioIconButton, RioTextField } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const query = ref('');
-const amount = ref('');
+const site = ref('');
 </script>
 
 <template>
@@ -19,5 +19,5 @@ const amount = ref('');
       </RioIconButton>
     </template>
   </RioTextField>
-  <RioTextField v-model="amount" variant="outlined" label="Amount" prefix="$" suffix="USD" />
+  <RioTextField v-model="site" variant="outlined" label="Website" prefix="https://" suffix=".com" />
 </template>

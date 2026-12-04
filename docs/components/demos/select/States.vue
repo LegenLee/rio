@@ -4,7 +4,7 @@ import type { SelectSelected } from '@rio-m3e/core';
 import { RioIcon, RioSelect, RioSelectOption } from '@rio-m3e/vue';
 import { ref, watch } from 'vue';
 
-const region = ref<SelectSelected>();
+const climate = ref<SelectSelected>();
 const open = ref(false);
 // In error once the list has closed without a choice
 const touched = ref(false);
@@ -16,12 +16,12 @@ const plan = ref<SelectSelected>('free');
 
 <template>
   <RioSelect
-    v-model="region"
+    v-model="climate"
     v-model:open="open"
-    label="Region"
+    label="Climate"
     required
-    :error="touched && !region"
-    error-text="Choose where your data is kept"
+    :error="touched && !climate"
+    error-text="Choose a climate"
   >
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
@@ -29,9 +29,9 @@ const plan = ref<SelectSelected>('free');
     <template #leading-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiEarth }" />
     </template>
-    <RioSelectOption value="eu">Europe</RioSelectOption>
-    <RioSelectOption value="us">United States</RioSelectOption>
-    <RioSelectOption value="asia">Asia Pacific</RioSelectOption>
+    <RioSelectOption value="tropical">Tropical</RioSelectOption>
+    <RioSelectOption value="temperate">Temperate</RioSelectOption>
+    <RioSelectOption value="polar">Polar</RioSelectOption>
   </RioSelect>
   <RioSelect v-model="plan" variant="outlined" label="Plan" supporting-text="Change it at any time">
     <template #dropdown-icon>

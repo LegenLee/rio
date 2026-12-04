@@ -14,7 +14,7 @@ const added = ref(false);
       </template>
       {{ added ? 'Added to calendar' : 'Add to calendar' }}
     </RioAssistChip>
-    <RioAssistChip href="https://maps.google.com/?q=Seoul" target="_blank">
+    <RioAssistChip href="https://maps.google.com/?q=park" target="_blank">
       <template #icon>
         <RioIcon :icon="{ type: 'svg', path: mdiMapMarker }" />
       </template>
