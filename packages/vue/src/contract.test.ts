@@ -137,6 +137,7 @@ import {
   switchSkeleton,
   textFieldSkeleton,
   toolbarSkeleton,
+  toolbarWithFabSkeleton,
   tooltipSkeleton,
   tooltipTriggerSkeleton,
   badgeAnchorSkeleton,
@@ -801,7 +802,7 @@ describe('RioAppBar', () => {
 });
 
 describe('RioToolbar', () => {
-  test.each<[string, ToolbarProps]>([
+  test.each<[string, ToolbarProps, boolean?]>([
     ['a docked toolbar', {}],
     ['a vibrant floating toolbar', { type: 'floating', variant: 'vibrant' }],
     [
@@ -809,12 +810,23 @@ describe('RioToolbar', () => {
       { type: 'floating', orientation: 'vertical', flat: true },
     ],
     ['a docked toolbar with an overflow menu', { overflow: true, maxItems: 1 }],
-  ])('%s', async (_, props) => {
+    ['a floating toolbar with a FAB', { type: 'floating' }, true],
+    [
+      'a vertical one collapsed into its FAB',
+      { type: 'floating', orientation: 'vertical', expanded: false },
+      true,
+    ],
+  ])('%s', async (_, props, fab = false) => {
     const screen = await render(Toolbar, {
       props,
-      slots: { default: () => [h(Button, () => 'A'), h(Button, () => 'B')] },
+      slots: {
+        default: () => [h(Button, () => 'A'), h(Button, () => 'B')],
+        ...(fab ? { fab: () => h(Fab, { label: 'Compose' }) } : {}),
+      },
     });
-    expectSkeleton(rootOf(screen), toolbarSkeleton, createToolbar({ props: () => props }));
+    const api = createToolbar({ props: () => props, content: () => ({ fab }) });
+    expect(api.skeleton()).toBe(fab ? toolbarWithFabSkeleton : toolbarSkeleton);
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
   });
 });
 

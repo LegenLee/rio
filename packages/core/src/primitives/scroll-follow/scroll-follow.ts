@@ -25,6 +25,8 @@
 //   doesn't count (`:focus-visible`), or a bar clicked once would stay.
 // - `'none'`: it doesn't follow, and the element is in place, for a component whose behavior is
 //   off for now.
+// - `settles: false` leaves a hiding element where the scrolling stopped, for a follower that reads
+//   only whether the offset has reached an end, as a toolbar collapsing into its FAB.
 // - The scrolling stops at `scrollend`, or 150ms after the last scroll where the browser has no
 //   such event. Under reduced motion, settling is instant.
 
@@ -42,6 +44,11 @@ export interface ScrollFollowOptions {
   range: () => number;
   /** Applies the offset, in px, each time it changes, and again at `update`. */
   apply: (offset: number) => void;
+  /**
+   * Whether a hiding element part way springs to the nearer end as the scrolling stops. Defaults to
+   * true; off, it stays where the scrolling left it.
+   */
+  settles?: boolean;
   /**
    * The motion token whose spring settles a hiding element, read as it settles. Defaults to
    * `'default-effects'`.
@@ -126,6 +133,7 @@ export function attachScrollFollow(
 
   /** Brings a hiding element part way to the nearer end, or the content, for a collapsing one. */
   const settle = () => {
+    if (options.settles === false) return;
     const full = range();
     if (offset <= 0 || offset >= full) return;
     // Where it can't go all the way, near the end of the content, it comes back.

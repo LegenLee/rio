@@ -74,7 +74,7 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [ ] Tabs
 - [x] Snackbar
 - [x] Badge
-- [ ] Search (Is it really necessary?)
+- [x] Search (Is it really necessary?)
 
 ### v0.8 (Maybe?)
 

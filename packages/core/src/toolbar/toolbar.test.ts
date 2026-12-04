@@ -65,4 +65,42 @@ describe('createToolbar', () => {
     props.type = 'docked';
     expect(toolbar.hidesToward()).toBe('bottom');
   });
+  test('a FAB beside a floating toolbar only, taking its size and its color', () => {
+    const toolbar = (props: ToolbarProps, fab = true, collapsedByScroll = false) =>
+      createToolbar({
+        props: () => props,
+        content: () => ({ fab }),
+        collapsedByScroll: () => collapsedByScroll,
+      });
+    expect(toolbar({}).showsFab()).toBe(false);
+    expect(toolbar({ type: 'floating' }, false).showsFab()).toBe(false);
+    const floating = toolbar({ type: 'floating' });
+    expect([floating.showsFab(), floating.collapsed()]).toEqual([true, false]);
+    expect(floating.fab()).toEqual({ size: 'small', variant: 'tonal', color: 'secondary' });
+    expect(floating.parts.group()).toEqual({
+      class: 'rio-toolbar-group',
+      'data-orientation': 'horizontal',
+      'data-collapsed': undefined,
+    });
+    expect(toolbar({ type: 'floating', variant: 'vibrant' }).fab().color).toBe('tertiary');
+  });
+
+  test('collapsed by the app, out of reach; by the scroll, only with collapseOnScroll', () => {
+    const toolbar = (props: ToolbarProps, collapsedByScroll = false) =>
+      createToolbar({
+        props: () => ({ type: 'floating', ...props }),
+        content: () => ({ fab: true }),
+        collapsedByScroll: () => collapsedByScroll,
+      });
+    const closed = toolbar({ expanded: false });
+    expect([closed.collapsed(), closed.fab().size]).toEqual([true, 'medium']);
+    expect(closed.parts.root().inert).toBe('');
+    expect(closed.parts.group()['data-collapsed']).toBe('');
+    expect(toolbar({}, true).collapsed()).toBe(false);
+    const scrolled = toolbar({ collapseOnScroll: true }, true);
+    expect([scrolled.collapsed(), scrolled.parts.root().inert]).toEqual([true, undefined]);
+    // It collapses rather than also hiding.
+    expect(toolbar({ collapseOnScroll: true, hideOnScroll: true }).hidesToward()).toBeUndefined();
+    expect(toolbar({ hideOnScroll: true }).hidesToward()).toBe('bottom');
+  });
 });

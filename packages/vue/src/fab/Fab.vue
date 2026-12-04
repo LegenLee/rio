@@ -5,8 +5,9 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/fab.css';
-import { onBeforeUnmount, onUpdated, ref, useTemplateRef, watch } from 'vue';
+import { inject, onBeforeUnmount, onUpdated, ref, useTemplateRef, watch } from 'vue';
 import { vRipple } from '../ripple/ripple';
+import { toolbarFabKey } from '../toolbar/context';
 
 interface Props extends FabProps {
   /** The element whose scrolling shrinks the FAB, with `shrinkOnScroll`. Defaults to the window. */
@@ -24,13 +25,24 @@ const slots = defineSlots<{
 
 /** Whether the content has scrolled down, as `attachFab` reports it */
 const shrunk = ref(false);
+// Beside a floating toolbar, it takes the toolbar's size, variant, and color, unless it sets
+// its own.
+const paired = inject(toolbarFabKey, null);
 // `satisfies` fails the build if a prop added to FabProps is missing here.
 const fab = createFab({
-  props: () =>
-    ({ label, size, variant, color, extended, shrinkOnScroll, type, href }) satisfies Record<
-      keyof FabProps,
-      unknown
-    >,
+  props: () => {
+    const toolbar = paired?.fab();
+    return {
+      label,
+      size: size ?? toolbar?.size,
+      variant: variant ?? toolbar?.variant,
+      color: color ?? toolbar?.color,
+      extended,
+      shrinkOnScroll,
+      type,
+      href,
+    } satisfies Record<keyof FabProps, unknown>;
+  },
   content: () => ({ icon: !!slots.default }),
   onClick: (event) => emit('click', event),
   shrunk: () => shrunk.value,

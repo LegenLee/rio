@@ -163,6 +163,10 @@ The FAB: container and icon. The extended FAB: container, label text, and icon (
 - The sizes, corners, spacing, type styles, colors, and elevations come from the spec's token tables (`md.comp.fab.*`, `md.comp.extended-fab.*`), read on the spec page with each token set selected; the corners and type styles from each value's details.
 - Compose's tokens at androidx `079e2e3` differ from the spec in places: `FabLargeTokens.IconSize` is 32dp, where the spec gives 36dp, and `ExtendedFabMediumTokens` and `ExtendedFabLargeTokens` give 16dp and 20dp between the icon and the label, where the spec gives 12dp and 16dp. Compose's own `FloatingActionButton.kt` marks all three as incorrect and uses the spec's values, as Rio does.
 
+### Beside a toolbar
+
+- In a floating [toolbar](toolbar.md#with-a-fab)'s `fab` slot, the FAB takes the toolbar's size and colors unless it sets its own: small, tonal, on secondary container beside a standard toolbar and tertiary container beside a vibrant one, and medium once the toolbar collapses into it.
+
 ### Not yet
 
 - **The FAB menu**, which a FAB opens into.
