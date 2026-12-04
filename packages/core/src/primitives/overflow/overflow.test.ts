@@ -1,0 +1,208 @@
+import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
+import { attachOverflow, type OverflowHandle, type OverflowOptions } from './overflow';
+
+// The rules the stylesheet pairs with the primitive (`base/overflow.css`): an item that went into
+// the menu leaves the layout, and the indicator shows only while some have.
+beforeAll(() => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = `
+    [data-overflowed] { display: none !important; }
+    :not([data-overflowing]) > .indicator { display: none; }
+  `;
+});
+
+const ITEM = 50;
+const MARGIN = 2;
+const GAP = 8;
+const PADDING = 10;
+const INDICATOR = 40;
+/** What five items need along a row: their boxes and margins, the gaps, and the padding */
+const FIVE = 5 * (ITEM + 2 * MARGIN) + 4 * GAP + 2 * PADDING;
+
+let handle: OverflowHandle | undefined;
+let container: HTMLElement;
+let items: HTMLElement[];
+let indicator: HTMLElement;
+/** Each count `onCountChange` reported, in order */
+let counts: number[];
+
+interface Setup extends Partial<Omit<OverflowOptions, 'items' | 'indicator' | 'onCountChange'>> {
+  /** The container's length along the axis, or none to take its content's */
+  length?: number;
+  /** Puts the last two items in a `display: contents` wrapper. */
+  wrap?: boolean;
+}
+
+/** A row, or a column, of five items 50px long with 2px margins, and the indicator at the end */
+const setup = ({ length, wrap = false, ...options }: Setup = {}) => {
+  const vertical = options.axis?.() === 'vertical';
+  container = document.createElement('div');
+  container.style.cssText = `
+    display: ${length === undefined ? 'inline-flex' : 'flex'};
+    flex-direction: ${vertical ? 'column' : 'row'};
+    align-items: start;
+    gap: ${GAP}px;
+    padding: ${PADDING}px;
+    box-sizing: border-box;
+    ${length === undefined ? '' : `${vertical ? 'block' : 'inline'}-size: ${length}px;`}
+  `;
+  const lengthwise = vertical ? 'block' : 'inline';
+  const across = vertical ? 'inline' : 'block';
+  items = Array.from({ length: 5 }, () => {
+    const item = document.createElement('div');
+    item.style.cssText = `flex: none; ${lengthwise}-size: ${ITEM}px; ${across}-size: 20px;
+      margin-${lengthwise}: ${MARGIN}px;`;
+    return item;
+  });
+  const wrapper = document.createElement('span');
+  wrapper.style.display = 'contents';
+  wrapper.append(...items.slice(3));
+  container.append(...items.slice(0, 3), ...(wrap ? [wrapper] : items.slice(3)));
+  indicator = container.appendChild(document.createElement('div'));
+  indicator.className = 'indicator';
+  indicator.style.cssText = `flex: none; ${lengthwise}-size: ${INDICATOR}px; ${across}-size: 20px;`;
+  document.body.append(container);
+  counts = [];
+  handle = attachOverflow(container, {
+    items: () => items,
+    indicator: () => indicator,
+    onCountChange: (count) => counts.push(count),
+    ...options,
+  });
+};
+
+const nextFrame = () => new Promise((resolve) => requestAnimationFrame(resolve));
+/** How many items are in the row, from the first */
+const shown = () => items.filter((item) => !item.hasAttribute('data-overflowed')).length;
+const overflowing = () => container.hasAttribute('data-overflowing');
+/** Sets the container's length, and waits for the count to follow. */
+const resize = async (length: number, expected: number) => {
+  container.style.inlineSize = `${length}px`;
+  await vi.waitFor(() => expect(counts.at(-1)).toBe(expected));
+};
+
+afterEach(() => {
+  handle?.detach();
+  handle = undefined;
+  container?.remove();
+});
+
+describe('attachOverflow', () => {
+  test('every item fits: none goes, and it reports them all', async () => {
+    setup({ length: 400 });
+    await nextFrame();
+    expect(counts).toEqual([5]);
+    expect(handle!.count).toBe(5);
+    expect(shown()).toBe(5);
+    expect(overflowing()).toBe(false);
+    expect(getComputedStyle(indicator).display).toBe('none');
+  });
+
+  test('what the items need counts their margins, the gaps, and the padding', async () => {
+    expect(FIVE).toBe(322);
+    setup({ length: FIVE });
+    await nextFrame();
+    expect(counts).toEqual([5]);
+    // A pixel short: the last item goes, and the indicator takes its place.
+    await resize(FIVE - 1, 4);
+    expect(shown()).toBe(4);
+    expect(items[4]!.hasAttribute('data-overflowed')).toBe(true);
+    expect(overflowing()).toBe(true);
+    expect(container.scrollWidth).toBeLessThanOrEqual(container.clientWidth);
+    await resize(FIVE, 5);
+    expect(overflowing()).toBe(false);
+  });
+
+  test('the trailing items go first, as many as make room for the indicator', async () => {
+    setup({ length: 250 });
+    await vi.waitFor(() => expect(counts).toEqual([3]));
+    expect(items.map((item) => item.hasAttribute('data-overflowed'))).toEqual([
+      false,
+      false,
+      false,
+      true,
+      true,
+    ]);
+    // Three items and the indicator fit.
+    expect(container.scrollWidth).toBeLessThanOrEqual(container.clientWidth);
+  });
+
+  test('display: contents counts the boxes inside it; a box out of the flow doesn’t count', async () => {
+    setup({ length: FIVE, wrap: true });
+    const decoration = container.appendChild(document.createElement('div'));
+    decoration.style.cssText = 'position: absolute; inline-size: 500px;';
+    await nextFrame();
+    expect(counts).toEqual([5]);
+    await resize(FIVE - 1, 4);
+    expect(items[4]!.hasAttribute('data-overflowed')).toBe(true);
+  });
+
+  test('maxItems: past it, one fewer shows, and the indicator takes the last place', async () => {
+    let max: number | undefined = 3;
+    setup({ length: 400, maxItems: () => max });
+    await nextFrame();
+    expect(counts).toEqual([2]);
+    expect(overflowing()).toBe(true);
+    max = 4;
+    handle!.update();
+    await nextFrame();
+    expect(counts.at(-1)).toBe(3);
+    // As many as there are: all of them, without the indicator
+    max = 5;
+    handle!.update();
+    await nextFrame();
+    expect(counts.at(-1)).toBe(5);
+    expect(overflowing()).toBe(false);
+  });
+
+  test('room: a container as long as its content overflows past the room it has', async () => {
+    let room: number | undefined;
+    setup({ room: () => room ?? container.clientWidth });
+    await nextFrame();
+    expect(counts).toEqual([5]);
+    room = FIVE - 1;
+    handle!.update();
+    await nextFrame();
+    expect(counts.at(-1)).toBe(4);
+  });
+
+  test('a column: along its block axis', async () => {
+    setup({ length: FIVE, axis: () => 'vertical' });
+    await nextFrame();
+    expect(counts).toEqual([5]);
+    container.style.blockSize = `${FIVE - 1}px`;
+    await vi.waitFor(() => expect(counts.at(-1)).toBe(4));
+    expect(container.scrollHeight).toBeLessThanOrEqual(container.clientHeight);
+  });
+
+  test('it measures in the next frame, once for the changes in a frame', async () => {
+    const frames = vi.spyOn(window, 'requestAnimationFrame');
+    try {
+      setup({ length: 250 });
+      // Not yet
+      expect(counts).toEqual([]);
+      expect(shown()).toBe(5);
+      expect(frames).toHaveBeenCalledTimes(1);
+      handle!.update();
+      handle!.update();
+      expect(frames).toHaveBeenCalledTimes(1);
+      await vi.waitFor(() => expect(counts).toEqual([3]));
+    } finally {
+      frames.mockRestore();
+    }
+  });
+
+  test('detach takes its marks away, and stops measuring', async () => {
+    setup({ length: 250 });
+    await vi.waitFor(() => expect(counts).toEqual([3]));
+    handle!.detach();
+    handle = undefined;
+    expect(shown()).toBe(5);
+    expect(overflowing()).toBe(false);
+    container.style.inlineSize = '200px';
+    await nextFrame();
+    await nextFrame();
+    expect(counts).toEqual([3]);
+    expect(shown()).toBe(5);
+  });
+});
