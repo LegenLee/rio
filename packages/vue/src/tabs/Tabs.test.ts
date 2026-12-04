@@ -229,6 +229,35 @@ describe('RioTabs', () => {
     expect(getComputedStyle(other).color).toBe(rgb(scheme.onSurfaceVariant));
   });
 
+  test('a word too long for the room breaks inside the padding, and two lines end the label', async () => {
+    const { tab, rect, screen } = await setup({
+      width: '300px',
+      tabs: { flights: { label: 'Vegetables', badge: 3 } },
+    });
+    const within = (label: Element, owner: Element) => {
+      expect(rect(label).left).toBeGreaterThanOrEqual(rect(owner).left + 16 - 0.5);
+      expect(rect(label).right).toBeLessThanOrEqual(rect(owner).right - 16 + 0.5);
+    };
+    const vegetables = tab('Vegetables');
+    const label = vegetables.querySelector<HTMLElement>('.rio-tab__label')!;
+    // Beside its badge, the word takes a second line.
+    expect(rect(label).height).toBe(40);
+    within(label, vegetables);
+    within(vegetables.querySelector('.rio-tab__badge')!, vegetables);
+    screen.unmount();
+
+    // A word for more than two lines: two, cut short
+    const narrow = await setup({
+      width: '240px',
+      tabs: { flights: { label: 'Benachrichtigungen' } },
+    });
+    const long = narrow.tab('Benachrichtigungen');
+    const word = long.querySelector<HTMLElement>('.rio-tab__label')!;
+    expect(narrow.rect(word).height).toBe(40);
+    expect(word.scrollHeight).toBeGreaterThan(word.clientHeight);
+    within(word, long);
+  });
+
   test('primary tabs with icons: the icon over the label, 64px high', async () => {
     const { tab, rect } = await setup({ icons: true });
     const icon = tab('Flights').querySelector('.rio-tab__icon')!;

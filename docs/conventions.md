@@ -367,6 +367,7 @@ packages/
       TabPanel.vue
       context.ts            what a group provides to its tab list and panels, and a tab list to its tabs
       Tabs.test.ts
+      Tabs.vrt.test.ts      screenshot test (see Visual regression)
     text-field/
       TextField.vue         class and style on the root, other attributes on the input
     rio/

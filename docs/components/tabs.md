@@ -159,12 +159,12 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 
 - **A tab is a label, an icon over its label (primary), an icon beside it (secondary), or with `iconOnly`, an icon alone**, which its label names. Give every tab an icon, or none, as the guidelines ask.
 - **A badge goes after the label, 4px from it, or on an icon over its label or alone, 6px over it**, drawn by [the badge](badge.md), with its 999+ limit and the language's digits. Its text is read after the tab's name, as on a navigation bar's destination: "Flights, 3", or for a small badge, "Flights, New notification".
-- **Fixed tabs are equal parts of the row with `align="fill"`, the default**, as the spec's figures and Compose have them. With `align="center"` or `"start"`, each is as wide as the widest, together in the middle or at the start, as the guidelines put fixed tabs; the divider still spans the row. A label takes a second line, past which it is cut short.
+- **Fixed tabs are equal parts of the row with `align="fill"`, the default**, as the spec's figures and Compose have them. With `align="center"` or `"start"`, each is as wide as the widest, together in the middle or at the start, as the guidelines put fixed tabs; the divider still spans the row. The tab keeps its 16px padding, and a label takes a second line, between its words, or inside a word too long for the room, past which it ends with an ellipsis (Rio's choice: Compose's and MDC Android's tabs break a word that doesn't fit, and MDC's, as the spec, stop at two lines).
 - **Scrollable tabs are as wide as their labels and 16px on either side, and at least 90px, the first 52px in**, with as much room after the last (Rio's choice: the spec gives the 52dp only; the rest is Compose's). The row scrolls without a scrollbar, as the spec draws it. **Selecting a tab brings it to the middle of the row**, as far as the row scrolls, smoothly, and at once as the row first shows, as Compose's scrollable rows do, or as a row hidden at first, as in a closed dialog, gets its size.
 - **Each tab draws its own indicator**, so a server-rendered page shows the selected one, and it stays in place as the row changes size. Primary: 3px, rounded at the top, as wide as the label, and a badge beside it, less 2px each side, at least 24px. Secondary: 2px across the tab.
 - **The row is on surface, with the divider in outline variant**, 1px inside its bottom edge, under the indicator.
 - A tab's state layer and its content take their colors apart, as the tokens give them: an unselected primary tab's label is on surface while pressed, and its state layer primary.
-- With icons beside the labels, secondary tabs need room: four in a phone's width cut their labels short. Use two or three there, or scrollable tabs.
+- With icons beside the labels, secondary tabs need room: four in a phone's width leave their labels none to spare. Use two or three there, or scrollable tabs.
 
 ### Motion
 

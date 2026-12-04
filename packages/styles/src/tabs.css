@@ -109,14 +109,15 @@
 
 /*
  * The icon, the label, and an inline badge, centered in the tab, as tall as it: the primary
- * indicator sits at its bottom, as wide as it is. The color crossfades on the effects springs.
+ * indicator sits at its bottom, as wide as it is. It keeps within the tab's padding, the label
+ * wrapping. The color crossfades on the effects springs.
  */
 .rio-tab__content {
   position: relative;
   display: flex;
+  min-inline-size: 0;
   align-items: center;
   justify-content: center;
-  min-inline-size: 0;
   color: var(--_content);
   transition: color var(--rio-motion-fast-effects);
 }
@@ -165,7 +166,11 @@
   margin-inline-start: 8px;
 }
 
-/* A label takes a second line in a fixed tab, cut short past it; a scrollable tab is as wide. */
+/*
+ * A label takes a second line in a fixed tab, between its words, or inside a word too long for the
+ * room, as Compose's and MDC Android's tabs break it, and ends with an ellipsis past it. A
+ * scrollable tab is as wide as its label.
+ */
 .rio-tab__label {
   display: -webkit-box;
   min-inline-size: 0;
