@@ -6,11 +6,21 @@ import {
   type SearchDomHandle,
   type SearchMessages,
   type SearchProps,
+  type SearchPlace,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/search.css';
-import { onBeforeUnmount, onMounted, onUpdated, ref, useId, useTemplateRef, watch } from 'vue';
+import {
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  ref,
+  shallowRef,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useComposingInput } from '../ime/composing';
 import RioIcon from '../icon/Icon.vue';
@@ -70,6 +80,8 @@ const id = useId();
 const compact = ref(false);
 const results = ref(false);
 const announcing = ref(false);
+/** Where a docked view goes, as `attachSearch` reports it */
+const place = shallowRef<SearchPlace>();
 const search = createSearch({
   // `satisfies` fails the build if a prop added to SearchProps is missing here.
   props: () =>
@@ -86,6 +98,7 @@ const search = createSearch({
   compact: () => compact.value,
   results: () => results.value,
   announcing: () => announcing.value,
+  place: () => place.value,
   onOpenChange: (next) => (open.value = next),
   onChange: (next) => (model.value = next),
   onSearch: (value) => emit('search', value),
@@ -114,6 +127,7 @@ onMounted(() => {
       onResultsChange: (next) => (results.value = next),
       onAnnounceChange: (next) => (announcing.value = next),
       onCompactChange: (next) => (compact.value = next),
+      onPlaceChange: (next) => (place.value = next),
     },
   );
   handle.sync(open.value);

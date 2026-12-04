@@ -254,6 +254,11 @@ import { useSnackbar, type SnackbarController } from './snackbar/snackbar';
 
 const noop = () => {};
 const rootOf = (screen: { container: Element }) => screen.container.firstElementChild!;
+/** A length a DOM behavior measured, as a part renders it in a custom property, in px */
+const rendered = (element: Element | null, name: string) => {
+  const value = (element as HTMLElement | null)?.style.getPropertyValue(name);
+  return value ? parseFloat(value) : undefined;
+};
 
 describe('RioButton', () => {
   test.each<[string, ButtonProps, boolean]>([
@@ -436,7 +441,9 @@ describe('RioFabMenu', () => {
     });
     // The id comes from Vue's `useId`; the API is built with the one rendered.
     const id = rootOf(screen).querySelector('button')!.getAttribute('aria-controls')!;
-    const api = createFabMenu({ props: () => props, onOpenChange: noop, id });
+    // So does the items' room, from `attachFabMenu`.
+    const room = rendered(rootOf(screen).querySelector('#' + id), '--rio-fab-menu-room');
+    const api = createFabMenu({ props: () => props, onOpenChange: noop, id, room: () => room });
     expectSkeleton(rootOf(screen), fabMenuSkeleton, api);
   });
 
@@ -882,7 +889,16 @@ describe('RioToolbar', () => {
         ...(fab ? { fab: () => h(Fab, { label: 'Compose' }) } : {}),
       },
     });
-    const api = createToolbar({ props: () => props, content: () => ({ fab }) });
+    // The lengths a collapsed toolbar holds come from `attachToolbar`; the API is built with the
+    // ones rendered.
+    const toolbar = rendered(rootOf(screen).querySelector('.rio-toolbar'), '--rio-toolbar-length');
+    const group = rendered(rootOf(screen), '--rio-toolbar-group-length');
+    const api = createToolbar({
+      props: () => props,
+      content: () => ({ fab }),
+      lengths: () =>
+        toolbar === undefined || group === undefined ? undefined : { toolbar, group },
+    });
     expect(api.skeleton()).toBe(fab ? toolbarWithFabSkeleton : toolbarSkeleton);
     expectSkeleton(rootOf(screen), api.skeleton(), api);
   });
@@ -1826,9 +1842,7 @@ describe('RioTab', () => {
       messages,
     });
     expectSkeleton(root, tabSkeleton, api);
-    if (api.showsLabel()) {
-      expect(findPart(root, tabSkeleton, 'label', api)!.textContent).toBe(props.label);
-    }
+    expect(findPart(root, tabSkeleton, 'label', api)!.textContent).toBe(props.label);
     if (api.showsIcon()) {
       const holder = findPart(root, tabSkeleton, 'icon', api)!;
       expect(!!holder.querySelector('.rio-badge')).toBe(api.badgeOnIcon());

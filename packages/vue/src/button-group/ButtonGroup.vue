@@ -47,6 +47,7 @@ const group = createButtonGroup({
       selected: modelValue,
     }) satisfies Record<keyof ButtonGroupProps, unknown>,
   onChange: (selected) => emit('update:modelValue', selected),
+  overflowing: () => more.overflowing(),
 });
 
 provide(buttonGroupKey, {
@@ -69,8 +70,7 @@ onBeforeUnmount(() => handle?.detach());
 <template>
   <div ref="root" v-bind="group.parts.root()">
     <slot />
-    <!-- A filled icon button, as Compose's button group's overflow indicator -->
-    <OverflowMenu v-if="more.enabled()" :host="more" variant="filled">
+    <OverflowMenu v-if="more.enabled()" :host="more">
       <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>
     </OverflowMenu>
   </div>

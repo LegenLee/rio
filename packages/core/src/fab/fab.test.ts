@@ -76,6 +76,26 @@ describe('createFab', () => {
     });
   });
 
+  test('takes the size, variant, and color a component beside it gives, where it sets none', () => {
+    const beside = (props: Partial<FabProps>) =>
+      createFab({
+        props: () => ({ label: 'Compose', ...props }),
+        content: () => ({ icon: true }),
+        onClick: () => {},
+        inherited: () => ({ size: 'medium', variant: 'tonal', color: 'secondary' }),
+      }).parts.root();
+    expect(beside({})).toMatchObject({
+      'data-size': 'medium',
+      'data-variant': 'tonal',
+      style: expect.stringContaining('--rio-accent: var(--rio-color-secondary)'),
+    });
+    expect(beside({ size: 'large', variant: 'filled', color: 'tertiary' })).toMatchObject({
+      'data-size': 'large',
+      'data-variant': 'filled',
+      style: expect.stringContaining('--rio-accent: var(--rio-color-tertiary)'),
+    });
+  });
+
   test('without an icon, it shows its label whatever `extended` says', () => {
     const { fab } = setup({}, { icon: false });
     expect(fab.showsIcon()).toBe(false);

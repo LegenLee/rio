@@ -61,6 +61,7 @@ export const en: RioMessages = {
     back: 'Back',
     clear: 'Clear',
     suggestions: 'Suggestions below',
+    results: 'Search results',
   },
   snackbar: {
     dismiss: 'Dismiss',

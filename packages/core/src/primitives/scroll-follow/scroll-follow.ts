@@ -4,9 +4,9 @@
 // that shrinks. It keeps an offset, from 0, where the element is in place, to `range`, as far as it
 // goes, and the component applies it (`apply`).
 //
-// - `'hide'`: the offset follows each scroll, either way, anywhere on the page, as Compose's
-//   `enterAlwaysScrollBehavior` and `exitAlwaysScrollBehavior` do. At the top of the content the
-//   element is always in place. When the scrolling stops with the element part way, it springs to
+// - `'hide'`: the offset follows each scroll, either way, anywhere on the page. At the top of the
+//   content the element is always in place, and so it is without a scroll to follow while the
+//   keyboard's focus is in it. When the scrolling stops with the element part way, it springs to
 //   the nearer end.
 // - `endsInPlace`: a hiding element is in place at the end of the content too, and comes back as
 //   the content reaches it: it hides only as far as the content can still scroll down with it in
@@ -15,14 +15,14 @@
 //   over the last two of its heights, at half the scroll's pace. Without the cap, such a bar would
 //   end the content's overflow before its end, the browser would pull the scroll position back,
 //   and the bar, taking that for a scroll up, would come back, again and again.
-// - `'collapse'`: the offset is how far the content is scrolled from its top, up to `range`, as
-//   Compose's `exitUntilCollapsedScrollBehavior`: the element collapses as the content scrolls
-//   down, and comes back only at the top. When the scrolling stops part way, the content scrolls on
-//   to the nearer end, unless it can't scroll that far.
+// - `'collapse'`: the offset is how far the content is scrolled from its top, up to `range`: the
+//   element collapses as the content scrolls down, and comes back only at the top. When the
+//   scrolling stops part way, the content scrolls on to the nearer end, unless it can't scroll that
+//   far.
 // - While the keyboard's focus is in a hiding element, it stays in place: a keyboard or a screen
-//   reader that reaches a hidden bar, or a key pressed in it, brings it back. The spec asks not to
-//   hide a navigation bar while a screen reader is on, which a page can't tell. Focus a click gives
-//   doesn't count (`:focus-visible`), or a bar clicked once would stay.
+//   reader that reaches a hidden bar, or a key pressed in it, brings it back. A screen reader that
+//   is on but hasn't reached the bar doesn't keep it: a page can't tell it is on. Focus a click
+//   gives doesn't count (`:focus-visible`), or a bar clicked once would stay.
 // - `'none'`: it doesn't follow, and the element is in place, for a component whose behavior is
 //   off for now.
 // - `settles: false` leaves a hiding element where the scrolling stopped, for a follower that reads
@@ -190,11 +190,19 @@ export function attachScrollFollow(
     if (!element.contains(event.relatedTarget as Node | null)) focused = false;
   };
 
+  /**
+   * Where a hiding element is without a scroll to follow: in place while the keyboard's focus is
+   * in it or at the top of the content, and otherwise no further than it may go now.
+   */
+  const held = () => {
+    const now = position();
+    return focused || now <= 0 ? 0 : Math.min(offset, allowed(now));
+  };
+
   // A change in the element's size changes the range.
   const resizes = new ResizeObserver(() => {
     if (!target) return;
-    if (options.mode() === 'collapse') write(position());
-    else write(Math.min(offset, allowed(position())));
+    write(options.mode() === 'collapse' ? position() : held());
   });
 
   const listen = (on: boolean) => {
@@ -219,9 +227,9 @@ export function attachScrollFollow(
     if (mode === 'none') {
       clearTimeout(settleTimer);
       spring.stop();
-      offset = 0;
-    } else if (mode === 'collapse') write(position());
-    else write(Math.min(offset, allowed(position())));
+    }
+    const now = mode === 'none' ? 0 : mode === 'collapse' ? position() : held();
+    offset = Math.min(Math.max(now, 0), range());
     options.apply(offset);
   };
 

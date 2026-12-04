@@ -11,7 +11,16 @@ import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
-import { onBeforeUnmount, onMounted, provide, ref, useId, useTemplateRef, watch } from 'vue';
+import {
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  provide,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { keepPresses } from '../overlay/presses';
 import { menuContextOf, menuKey } from './context';
 
@@ -99,6 +108,14 @@ const anchorKey = () => {
   return point ? `${point.x},${point.y}` : anchorTarget();
 };
 watch([anchorKey, () => pointOf()?.element], () => handle?.update(), { flush: 'post' });
+// An `id` of the app's may change, and the trigger's `aria-controls` with it.
+let renderedId: string | undefined;
+onUpdated(() => {
+  const id = root.value?.id;
+  if (id === renderedId) return;
+  renderedId = id;
+  handle?.update();
+});
 onBeforeUnmount(() => handle?.detach());
 </script>
 

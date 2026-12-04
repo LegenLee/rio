@@ -157,6 +157,45 @@ describe('RioSearch', () => {
     expect(state.open).toBe(true);
   });
 
+  test('searching keeps the query in the input, the focus going to the results', async () => {
+    const { input, part, opened } = await setup({ suggestions: FRUITS });
+    await opened();
+    await userEvent.keyboard('berry{Enter}');
+    expect(input.value).toBe('berry');
+    expect(document.activeElement).toBe(part('results'));
+    // A region, named, its ring showing for the keyboard
+    expect(part('results').getAttribute('role')).toBe('region');
+    expect(part('results').getAttribute('aria-label')).toBe('Search results');
+    expect(getComputedStyle(part('results')).outlineStyle).toBe('solid');
+    // Down to the first of them, and Up back to the input
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement?.textContent?.trim()).toBe('Apple');
+    await userEvent.keyboard('{Enter}');
+  });
+
+  test('searching with nothing to show, the focus goes to the view', async () => {
+    const { input, view, opened } = await setup({ suggestions: 'none' });
+    await opened();
+    await userEvent.keyboard('kiwi{Enter}');
+    expect(document.activeElement).toBe(view);
+    expect(getComputedStyle(view).outlineStyle).toBe('solid');
+    // Tab goes round from there, inside the view.
+    await userEvent.tab();
+    expect(view.contains(document.activeElement)).toBe(true);
+    await userEvent.click(input);
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(view.open).toBe(false));
+  });
+
+  test('Up on the results, focused after a search, goes back to the input', async () => {
+    const { input, part, opened } = await setup({ suggestions: FRUITS });
+    await opened();
+    await userEvent.keyboard('{Enter}');
+    expect(document.activeElement).toBe(part('results'));
+    await userEvent.keyboard('{ArrowUp}');
+    expect(document.activeElement).toBe(input);
+  });
+
   test('the clear button empties the query and gives the focus back to the input', async () => {
     const { state, input, view, opened } = await setup({ value: 'app' });
     await opened();
@@ -212,6 +251,33 @@ describe('RioSearch', () => {
     await vi.waitFor(() => expect(state.open).toBe(false));
   });
 
+  test('docked: the view follows the bar as it changes size while open', async () => {
+    const { root, part, opened } = await setup({ suggestions: FRUITS });
+    await opened();
+    const around = root.parentElement!;
+    around.style.inlineSize = '500px';
+    around.style.boxSizing = 'border-box';
+    await vi.waitFor(() => {
+      const bar = rect(part('bar'));
+      const header = rect(part('header'));
+      expect([header.left, header.width]).toEqual([bar.left, bar.width]);
+    });
+    expect(rect(part('bar')).width).toBeLessThanOrEqual(420);
+  });
+
+  test('Down goes to the first of the suggestions in their order, as a chip before a list', async () => {
+    const { opened } = await setup({
+      content: () =>
+        h('div', null, [
+          h('button', { type: 'button' }, 'Recent'),
+          h(List, null, () => h(ListItem, { onClick: () => {} }, () => 'Apple')),
+        ]),
+    });
+    await opened();
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement?.textContent?.trim()).toBe('Recent');
+  });
+
   describe('docked, near the window’s edges', () => {
     const scrollBarTo = (bar: HTMLElement, top: number) => {
       window.scrollTo(0, window.scrollY + rect(bar).top - top);
@@ -250,7 +316,7 @@ describe('RioSearch', () => {
     expect(view.hasAttribute('data-results')).toBe(true);
   });
 
-  test('Down on the bar opens the view, as Compose’s does', async () => {
+  test('Down on the bar opens the view', async () => {
     const { field, view, input } = await setup();
     field.focus();
     await userEvent.keyboard('{ArrowDown}');
@@ -337,6 +403,20 @@ describe('RioSearch', () => {
     expect(root.classList.contains('mine')).toBe(true);
     expect(rect(root).width).toBe(400);
     expect([input.name, input.getAttribute('autocomplete')]).toEqual(['q', 'off']);
+  });
+
+  test('while an IME composes, Down is its own', async () => {
+    const { input, opened } = await setup({ suggestions: FRUITS });
+    await opened();
+    const down = new KeyboardEvent('keydown', {
+      key: 'ArrowDown',
+      bubbles: true,
+      cancelable: true,
+      isComposing: true,
+    });
+    input.dispatchEvent(down);
+    expect(down.defaultPrevented).toBe(false);
+    expect(document.activeElement).toBe(input);
   });
 
   test('while an IME composes, the query follows the composing text', async () => {

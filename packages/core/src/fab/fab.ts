@@ -40,7 +40,7 @@ export interface FabProps {
   extended?: boolean;
   /**
    * An extended FAB shrinks to its icon as the content scrolls down, and extends again as it
-   * scrolls up, as the spec has it (`attachFab`). Defaults to false.
+   * scrolls up (`attachFab`). Defaults to false.
    */
   shrinkOnScroll?: boolean;
   /** Defaults to `'button'`, so a FAB inside a form doesn't submit it by accident. */
@@ -75,7 +75,15 @@ export interface FabOptions<E extends CancelableEvent = MouseEvent> {
    * `shrinkOnScroll`
    */
   shrunk?: () => boolean;
+  /**
+   * The size, variant, and color a component beside the FAB gives it, as a floating toolbar does
+   * (`createToolbar`'s `fab`): each where the FAB sets none of its own
+   */
+  inherited?: () => FabInherited | undefined;
 }
+
+/** What a component beside a FAB gives it, where the FAB sets none of its own */
+export type FabInherited = Partial<Pick<FabProps, 'size' | 'variant' | 'color'>>;
 
 /** The FAB's markup, part by part. `fabSkeleton` says how the adapter nests them. */
 export interface FabParts {
@@ -123,7 +131,16 @@ export interface FabApi<E extends CancelableEvent = MouseEvent> {
 export function createFab<E extends CancelableEvent = MouseEvent>(
   options: FabOptions<E>,
 ): FabApi<E> {
-  const props = () => resolveProps(fabDefaults, options.props());
+  const props = () => {
+    const own = options.props();
+    const given = options.inherited?.();
+    return resolveProps(fabDefaults, {
+      ...own,
+      size: own.size ?? given?.size,
+      variant: own.variant ?? given?.variant,
+      color: own.color ?? given?.color,
+    });
+  };
   const isLink = () => options.props().href !== undefined;
   const showsIcon = () => !!options.content?.().icon;
   const shrinksOnScroll = () => props().shrinkOnScroll;

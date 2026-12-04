@@ -15,6 +15,8 @@ import {
 } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
+import List from '../list/List.vue';
+import ListItem from '../list/ListItem.vue';
 import SplitButton from '../split-button/SplitButton.vue';
 import Toolbar from '../toolbar/Toolbar.vue';
 import Menu from './Menu.vue';
@@ -449,6 +451,56 @@ describe('RioMenu', () => {
       expect(open.value).toBe(false);
     });
 
+    test('in a list, Up and Down stay the list’s', async () => {
+      const open = ref(false);
+      const trigger = ref<{ $el: HTMLElement }>();
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: theme }, [
+              h(List, null, () => [
+                h(
+                  ListItem,
+                  { onClick: () => {} },
+                  {
+                    default: () => 'Inbox',
+                    trailing: () =>
+                      h(
+                        IconButton,
+                        {
+                          ref: trigger,
+                          label: 'More',
+                          'aria-haspopup': 'menu',
+                          onClick: () => (open.value = true),
+                        },
+                        () => h('span', 'm'),
+                      ),
+                  },
+                ),
+                h(ListItem, { onClick: () => {} }, () => 'Sent'),
+              ]),
+              h(
+                Menu,
+                {
+                  label: 'Actions',
+                  anchor: trigger.value,
+                  open: open.value,
+                  'onUpdate:open': (next: boolean) => (open.value = next),
+                },
+                plainItems,
+              ),
+            ]),
+        ),
+      );
+      (screen.getByRole('button', { name: 'More' }).element() as HTMLElement).focus();
+      await userEvent.keyboard('{ArrowDown}');
+      expect(focusedText()).toBe('Sent');
+      expect(open.value).toBe(false);
+      await userEvent.keyboard('{ArrowUp}');
+      expect(document.activeElement?.getAttribute('aria-label')).toBe('More');
+      expect(open.value).toBe(false);
+    });
+
     test('a trigger it no longer opens from lets go; the app’s own aria-controls stays', async () => {
       const shown = ref(true);
       const anchor = ref<HTMLElement>();
@@ -491,6 +543,47 @@ describe('RioMenu', () => {
       second.focus();
       await userEvent.keyboard('{ArrowDown}');
       await vi.waitFor(() => expect(open.value).toBe(true));
+    });
+
+    test('the aria-controls it wrote follows the menu’s id; the app’s own stays, even the same', async () => {
+      const id = ref('menu-a');
+      const onFirst = ref(true);
+      const anchor = ref<HTMLElement>();
+      const other = ref<HTMLElement>();
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: theme }, [
+              h('button', { ref: anchor, 'aria-haspopup': 'menu' }, 'First'),
+              h(
+                'button',
+                { ref: other, 'aria-haspopup': 'menu', 'aria-controls': 'menu-b' },
+                'Second',
+              ),
+              h(
+                Menu,
+                {
+                  id: id.value,
+                  label: 'Actions',
+                  anchor: onFirst.value ? anchor.value : other.value,
+                  open: false,
+                },
+                plainItems,
+              ),
+            ]),
+        ),
+      );
+      const first = screen.getByRole('button', { name: 'First' }).element() as HTMLElement;
+      const second = screen.getByRole('button', { name: 'Second' }).element() as HTMLElement;
+      await vi.waitFor(() => expect(first.getAttribute('aria-controls')).toBe('menu-a'));
+      id.value = 'menu-b';
+      await vi.waitFor(() => expect(first.getAttribute('aria-controls')).toBe('menu-b'));
+      onFirst.value = false;
+      await vi.waitFor(() => expect(first.hasAttribute('aria-controls')).toBe(false));
+      onFirst.value = true;
+      await vi.waitFor(() => expect(first.getAttribute('aria-controls')).toBe('menu-b'));
+      // The app's own, the menu's id too, stays as the menu lets go of it.
+      expect(second.getAttribute('aria-controls')).toBe('menu-b');
     });
 
     test('a split button’s trailing button is a trigger', async () => {

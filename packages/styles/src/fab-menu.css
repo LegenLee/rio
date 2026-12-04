@@ -7,10 +7,9 @@
  * it. The FAB takes the accent's container (`tonal`) or the accent (`filled`); the close button,
  * the accent; the items, the accent's container. The state layers take the content color.
  *
- * Values come from the spec's token tables (`md.comp.fab-menu.*`, and `md.comp.fab.*` for the
- * FAB), read on m3.material.io. The motion follows Compose's `FloatingActionButtonMenu`: the FAB
- * shrinks to the close button on the fast spatial spring, and each item grows from its end, on
- * the same spring, as it fades in, the closest first.
+ * Values come from the spec's token tables (`md.comp.fab-menu.*`, and `md.comp.fab.*` for the FAB),
+ * read on m3.material.io. The FAB shrinks to the close button on the fast spatial spring, and each
+ * item grows from its end, on the same spring, as it fades in, the closest first.
  *
  * Size and variant rules sit inside `:where()`, so they add no specificity, and apps can
  * override any of them with a single class.
@@ -173,9 +172,10 @@
   overscroll-behavior: contain;
   /* Presses beside and between the items reach the page. */
   pointer-events: none;
-  /* Closed, it hides once the items have gone. */
+  /* Closed, it hides once the items have gone: shrunk, and faded, which reduced motion keeps. */
   visibility: hidden;
-  transition: visibility 0s linear var(--rio-motion-fast-spatial-duration);
+  transition: visibility 0s linear
+    max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration));
 }
 
 .rio-fab-menu[data-open] > .rio-fab-menu__list {

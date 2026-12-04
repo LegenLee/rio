@@ -1,25 +1,33 @@
 // Moves a row's trailing items into an overflow menu when they don't fit, for app bar actions,
-// toolbars, and button groups, as Compose's `AppBarRow` and `ButtonGroup` do. The button group's
-// spec: "Buttons at the trailing edge of the button group can be customized to collapse into an
-// overflow menu at smaller breakpoints, and become visible again at larger sizes."
+// toolbars, and button groups.
 //
 // - The container lays its items out in a row, or a column (`axis`), and is as large as it may be:
 //   its own size, or a size it shrinks to fit up to a maximum. The items that may go (`items`) are
-//   the app's buttons; anything else in it stays. A container that takes the size of its content,
-//   as an app bar's trailing buttons do, says what room it has instead (`room`).
+//   the app's buttons the container lays out itself, through elements with no box of their own, in
+//   their order there; a button inside another component in it, as a text field's, or inside an
+//   overlay open in it, stays with what holds it, and anything else stays too. A container that
+//   takes the size of its content, as an app bar's trailing buttons do, says what room it has
+//   instead (`room`).
 // - It measures with every item shown, the indicator, the button that opens the menu, left out:
 //   what the content needs past the container's size is the overflow. What the content needs is
 //   the sum of the boxes the container lays out, their margins, its gaps, and its padding, rather
 //   than its scroll size, which leaves out content a centered row pushes past its start. Then it
-//   takes items away from the end, the indicator taking their place, until what is left fits, as
-//   Compose's measure policies do. `maxItems` caps how many show: past it, `maxItems - 1` show, and
-//   the indicator takes the last place.
+//   takes items away from the end, the indicator taking their place, until what is left fits.
+//   `maxItems`, a whole number from 1, caps how many show: past it, `maxItems - 1` show, and the
+//   indicator takes the last place.
 // - The items that go get `data-overflowed`, the primitive's own mark, which the stylesheet takes
-//   out of the layout; the container gets `data-overflowing` while any have gone, which shows the
-//   indicator. `onCountChange` reports how many show, for the adapter to put the rest in the menu.
+//   out of the layout. `onOverflowedChange` reports them, as it first measures and as they change,
+//   for the adapter to put them in the menu, and to render the container's `data-overflowing` while
+//   any have gone, which shows the indicator.
+// - An item that goes with the focus gives it to the indicator; the indicator, going with the focus
+//   as every item fits again, gives it to the last item.
 // - It measures again as the container, its parent, the items, or the window change size, and
 //   after each render (`update`), in the next frame: measuring shows and hides items, which inside
-//   a `ResizeObserver` callback would ask for another round in the same frame.
+//   a `ResizeObserver` callback would ask for another round in the same frame. While the
+//   container's length is held (`held`), as a toolbar's collapsing into its FAB, it doesn't
+//   measure, and the items stay as they are.
+
+import { inDocumentOrder } from '../../utils/document-order';
 
 /** A component's props for its overflow menu: an app bar's actions, a toolbar, a button group */
 export interface OverflowProps {
@@ -35,8 +43,24 @@ export interface OverflowProps {
   maxItems?: number;
 }
 
+/** How a component's overflow menu goes: whether it is on, the most items, and its button's look */
+export interface OverflowSettings {
+  enabled: boolean;
+  maxItems: number | undefined;
+  /** The "More options" icon button's variant */
+  indicatorVariant: 'standard' | 'filled';
+  /**
+   * Whether the container's length is held for now, as a toolbar's while it collapses into its
+   * FAB or expands: the items stay as they are until it is let go. Defaults to false.
+   */
+  held?: boolean;
+}
+
 export interface OverflowOptions {
-  /** The items that may go into the menu, in their order in the row: the trailing ones go first. */
+  /**
+   * The items that may go into the menu, in any order: the ones the container lays out itself, in
+   * their order there, count, and the trailing ones go first.
+   */
   items: () => readonly HTMLElement[];
   /** The button that opens the menu, inside the container, shown while any items have gone */
   indicator: () => HTMLElement | null | undefined;
@@ -49,13 +73,19 @@ export interface OverflowOptions {
    * content: what the content needs past it overflows. Defaults to the container's own size.
    */
   room?: () => number;
-  /** How many items show, from the first, whenever it changes */
-  onCountChange: (count: number) => void;
+  /**
+   * Whether the container's length is held for now, as a toolbar's while it collapses into its
+   * FAB or expands: it doesn't measure then, and measures again at `update` once let go. Defaults
+   * to false.
+   */
+  held?: () => boolean;
+  /** The items in the menu, in their order in the row, whenever they change */
+  onOverflowedChange: (overflowed: readonly HTMLElement[]) => void;
 }
 
 export interface OverflowHandle {
-  /** How many items show */
-  readonly count: number;
+  /** The items in the menu now, in their order in the row */
+  readonly overflowed: readonly HTMLElement[];
   /** Measures again, in the next frame. Call it after each render: the items may have changed. */
   update(): void;
   detach(): void;
@@ -66,7 +96,10 @@ const OVERFLOWING = 'data-overflowing';
 
 export function attachOverflow(container: HTMLElement, options: OverflowOptions): OverflowHandle {
   const view = container.ownerDocument.defaultView!;
-  let count = -1;
+  const document = container.ownerDocument;
+  let overflowed: readonly HTMLElement[] = [];
+  /** Whether it has reported once: the first measurement reports, whatever it finds */
+  let reported = false;
   let frame: number | undefined;
   let detached = false;
 
@@ -97,13 +130,30 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
     return padding + sizes + gap * Math.max(0, boxes.length - 1);
   };
 
+  /** The items the container lays out itself, outside its overlays, in their order there */
+  const itemsIn = () => {
+    const candidates = options.items();
+    for (const item of candidates) item.removeAttribute(OVERFLOWED);
+    const laidOut = new Set(boxesIn(container));
+    const items = candidates.filter((item) => {
+      const overlay = item.closest('[popover], dialog');
+      return laidOut.has(item) && !(overlay && container.contains(overlay));
+    });
+    return inDocumentOrder(items, (item) => item);
+  };
+  /** The most items that show: a whole number from 1, or none */
+  const maxItems = () => {
+    const max = options.maxItems?.();
+    return max === undefined || Number.isNaN(max) ? undefined : Math.max(1, Math.floor(max));
+  };
+
   const measure = () => {
     frame = undefined;
-    if (detached) return;
-    const items = options.items();
+    if (detached || options.held?.()) return;
     const indicator = options.indicator();
+    const wasOverflowing = container.hasAttribute(OVERFLOWING);
     // Everything shown, the indicator too, for its size
-    for (const item of items) item.removeAttribute(OVERFLOWED);
+    const items = itemsIn();
     container.setAttribute(OVERFLOWING, '');
     const style = getComputedStyle(container);
     const gap = parseFloat(vertical() ? style.rowGap : style.columnGap) || 0;
@@ -113,7 +163,7 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
     const room = options.room?.() ?? (vertical() ? container.clientHeight : container.clientWidth);
     const excess = needed(style, gap) - room;
 
-    const max = options.maxItems?.();
+    const max = maxItems();
     let next = items.length;
     if (excess > 0.5 || (max !== undefined && items.length > max)) {
       if (max !== undefined && items.length > max) next = Math.max(0, max - 1);
@@ -124,13 +174,25 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
       }
     }
 
-    items.forEach((item, i) => {
-      if (i >= next) item.setAttribute(OVERFLOWED, '');
-    });
-    if (next < items.length) container.setAttribute(OVERFLOWING, '');
-    if (next === count) return;
-    count = next;
-    options.onCountChange(count);
+    const going = items.slice(next);
+    const focused = document.activeElement;
+    // The focus goes with neither an item into the menu nor the indicator out of the row.
+    if (going.some((item) => item.contains(focused)) && indicator) {
+      container.setAttribute(OVERFLOWING, '');
+      indicator.focus();
+    } else if (!going.length && indicator?.contains(focused) && items.length) {
+      items.at(-1)!.focus();
+    }
+    for (const item of going) item.setAttribute(OVERFLOWED, '');
+    // The adapter renders it from what is reported; it is as it was until then.
+    if (wasOverflowing) container.setAttribute(OVERFLOWING, '');
+    else container.removeAttribute(OVERFLOWING);
+    const same =
+      going.length === overflowed.length && going.every((item, i) => item === overflowed[i]);
+    if (reported && same) return;
+    reported = true;
+    overflowed = going;
+    options.onOverflowedChange(overflowed);
   };
 
   const measureSoon = () => {
@@ -158,8 +220,8 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
   measureSoon();
 
   return {
-    get count() {
-      return Math.max(count, 0);
+    get overflowed() {
+      return overflowed;
     },
     update() {
       watch();
@@ -171,7 +233,6 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
       resizes.disconnect();
       view.removeEventListener('resize', measureSoon);
       for (const item of options.items()) item.removeAttribute(OVERFLOWED);
-      container.removeAttribute(OVERFLOWING);
     },
   };
 }

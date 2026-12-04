@@ -2,11 +2,11 @@
 // actions, a toolbar, a button group (`primitives/overflow` in `@rio-m3e/core`). The component
 // around them is the host: it provides a context, which `RioButton`, `RioIconButton`, and
 // `RioOverflowItem` inside it register with, each saying how it shows in the menu. The host
-// measures the ones in its container, in the order they stand there, and renders the ones that
-// don't fit in its menu (`OverflowMenu.vue`). `RioOverflowItem` and the menu provide no host, so
-// what they hold doesn't register.
+// measures the ones its container lays out, in the order they stand there, and renders the ones
+// that don't fit in its menu (`OverflowMenu.vue`). `RioOverflowItem` and the menu provide no host,
+// so what they hold doesn't register.
 
-import { attachOverflow, type OverflowHandle } from '@rio-m3e/core';
+import { attachOverflow, type OverflowHandle, type OverflowSettings } from '@rio-m3e/core';
 import {
   computed,
   inject,
@@ -62,8 +62,11 @@ export function useOverflowItem(entry: OverflowEntry) {
 }
 
 export interface OverflowHostOptions {
-  /** Whether trailing items that don't fit go into the menu, and the most that show */
-  overflow: () => { enabled: boolean; maxItems: number | undefined };
+  /**
+   * Whether trailing items that don't fit go into the menu, the most that show, and the button's
+   * look
+   */
+  overflow: () => OverflowSettings;
   /** The element the items sit in, a row or a column. Items elsewhere stay where they are. */
   container: Ref<HTMLElement | null>;
   /** Defaults to a row. */
@@ -79,12 +82,17 @@ export interface OverflowHost {
   indicator: Ref<HTMLElement | null>;
   /** Whether the host moves items into a menu */
   enabled: () => boolean;
+  /** Whether any items are in the menu, for the container's part, which shows the button then */
+  overflowing: () => boolean;
+  /** The "More options" button's variant */
+  indicatorVariant: () => OverflowSettings['indicatorVariant'];
 }
 
 /** For a host: provides the context, and measures its items while `overflow` is on. */
 export function useOverflowHost(options: OverflowHostOptions): OverflowHost {
   const records = shallowRef<readonly OverflowRecord[]>([]);
-  const count = ref(Infinity);
+  /** The elements in the menu, as `attachOverflow` reports them */
+  const gone = shallowRef<readonly HTMLElement[]>([]);
   const indicator = ref<HTMLElement | null>(null);
   const enabled = () => options.overflow().enabled;
 
@@ -96,59 +104,61 @@ export function useOverflowHost(options: OverflowHostOptions): OverflowHost {
     },
   });
 
-  /**
-   * The items in the container, in their order there, which may differ from the order they
-   * registered in and change without a new registration, as a `v-for` sorts its items: it is taken
-   * at each measurement. A button outside the container, as an app bar's leading one, stays.
-   */
-  const measured = shallowRef<readonly OverflowRecord[]>([]);
-  const items = () => {
-    const container = options.container.value;
-    const inOrder = records.value
-      .map((record) => ({ record, element: record.element() }))
-      .filter(
-        (each): each is { record: OverflowRecord; element: HTMLElement } =>
-          !!each.element && !!container?.contains(each.element),
-      )
-      .sort((a, b) =>
-        a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-      );
-    const next = inOrder.map((each) => each.record);
-    const same =
-      next.length === measured.value.length &&
-      next.every((record, i) => record === measured.value[i]);
-    if (!same) measured.value = next;
-    return inOrder.map((each) => each.element);
-  };
-  const overflowed = computed(() => (enabled() ? measured.value.slice(count.value) : []));
+  // Every registered element; the primitive keeps the ones the container lays out, in its order.
+  const items = () =>
+    records.value
+      .map((record) => record.element())
+      .filter((element): element is HTMLElement => !!element);
+  const overflowed = computed(() => {
+    if (!enabled()) return [];
+    const byElement = new Map(records.value.map((record) => [record.element(), record]));
+    return gone.value
+      .map((element) => byElement.get(element))
+      .filter((record): record is OverflowRecord => !!record);
+  });
 
   let handle: OverflowHandle | undefined;
+  /** The container the primitive measures, which a host may replace, as a toolbar a FAB comes to */
+  let attached: HTMLElement | null = null;
+  const release = () => {
+    handle?.detach();
+    handle = undefined;
+    attached = null;
+    gone.value = [];
+  };
   const sync = () => {
     const container = options.container.value;
     if (!enabled() || !container) {
-      handle?.detach();
-      handle = undefined;
-      count.value = Infinity;
+      release();
       return;
     }
-    if (handle) {
+    if (handle && attached === container) {
       handle.update();
       return;
     }
+    release();
+    attached = container;
     handle = attachOverflow(container, {
       items,
       indicator: () => indicator.value,
       maxItems: () => options.overflow().maxItems,
       axis: options.axis,
       room: options.room,
-      onCountChange: (next) => (count.value = next),
+      held: () => !!options.overflow().held,
+      onOverflowedChange: (next) => (gone.value = next),
     });
   };
   onMounted(sync);
-  // The items, their content, or `overflow` may have changed.
+  // The items, their content, `overflow`, or the container may have changed.
   onUpdated(sync);
-  watch(records, sync, { flush: 'post' });
-  onBeforeUnmount(() => handle?.detach());
+  watch([records, options.container], sync, { flush: 'post' });
+  onBeforeUnmount(release);
 
-  return { overflowed, indicator, enabled };
+  return {
+    overflowed,
+    indicator,
+    enabled,
+    overflowing: () => enabled() && overflowed.value.length > 0,
+    indicatorVariant: () => options.overflow().indicatorVariant,
+  };
 }

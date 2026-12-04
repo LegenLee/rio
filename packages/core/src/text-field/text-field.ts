@@ -76,6 +76,8 @@ export interface TextFieldOptions {
   content?: () => TextFieldContent;
   /** Ids for the parts the input refers to, unique in the document. The adapter makes them. */
   ids: { input: string; prefix: string; suffix: string; supportingText: string; counter: string };
+  /** A growing field's text area, fitted to its text, as `attachTextField` reports it */
+  fit?: () => TextFieldFit | undefined;
 }
 
 /** The text field's markup, part by part. `textFieldSkeleton` says how the adapter nests them. */
@@ -198,6 +200,14 @@ export interface TextFieldGrowth {
   maxRows: number | undefined;
 }
 
+/** A growing field's text area, fitted to its text, as `attachTextField` measures it */
+export interface TextFieldFit {
+  /** Its height, in px */
+  height: number;
+  /** Whether its text goes past its most lines, and scrolls */
+  scrolls: boolean;
+}
+
 const NO_CONTENT: TextFieldContent = { leadingIcon: false, trailingIcon: false };
 
 export function createTextField(options: TextFieldOptions): TextFieldApi {
@@ -277,7 +287,17 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
       label: () => ({ class: 'rio-text-field__label', for: ids.input }),
       prefix: () => ({ class: 'rio-text-field__prefix', id: ids.prefix }),
       input: control,
-      textarea: () => ({ ...control(), rows: String(rows()) }),
+      textarea: () => {
+        const fit = grows() ? options.fit?.() : undefined;
+        return {
+          ...control(),
+          rows: String(rows()),
+          'data-scrolls': fit?.scrolls ? '' : undefined,
+          style: partStyle({
+            '--rio-text-field-text-height': fit ? `${fit.height}px` : undefined,
+          }),
+        };
+      },
       suffix: () => ({ class: 'rio-text-field__suffix', id: ids.suffix }),
       trailingIcon: () => ({ class: 'rio-text-field__trailing-icon' }),
       supporting: () => ({ class: 'rio-text-field__supporting' }),

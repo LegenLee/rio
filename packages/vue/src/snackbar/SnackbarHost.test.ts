@@ -162,6 +162,40 @@ describe('RioSnackbarHost', () => {
       await vi.waitFor(async () => expect(await lifted(host())).toBe(76), { timeout: 3000 });
     });
 
+    test('follows a floating toolbar with a FAB, which hides with it as one', async () => {
+      const page = h('div', { style: { blockSize: '3000px' } });
+      const grouped = () =>
+        h(
+          Toolbar,
+          {
+            type: 'floating',
+            hideOnScroll: true,
+            style: {
+              position: 'fixed',
+              insetInline: '0',
+              bottom: '16px',
+              inlineSize: 'fit-content',
+              marginInline: 'auto',
+            },
+          },
+          {
+            default: () => h(Button, null, () => 'Reply'),
+            fab: () => h(Fab, { label: 'Compose' }, () => '+'),
+          },
+        );
+      const { snackbar, host, isOpen } = await setup({}, {}, () => [grouped(), page]);
+      onTestFinished(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+      void snackbar.show({ message: 'Archived', action: 'Undo' });
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      // The group is 80px high, 16px up; the 64px toolbar in it reaches 88px up.
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(100));
+      // The group moves, not the toolbar or the FAB in it.
+      window.scrollTo({ top: 400, behavior: 'instant' });
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(12), { timeout: 3000 });
+      window.scrollTo({ top: 300, behavior: 'instant' });
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(100), { timeout: 3000 });
+    });
+
     test('and above a FAB above it, which reaches into its place in a compact window', async () => {
       await page.viewport(412, 720);
       onTestFinished(() => page.viewport(1280, 720));

@@ -189,7 +189,9 @@ describe('RioTabs', () => {
     for (const [i, [, label]] of TRAVEL.entries()) {
       const panel = panels[i]!;
       expect(tab(label).getAttribute('aria-controls')).toBe(panel.id);
-      expect(panel.getAttribute('aria-labelledby')).toBe(tab(label).id);
+      expect(document.getElementById(panel.getAttribute('aria-labelledby')!)!.textContent).toBe(
+        label,
+      );
       expect(panel.hidden).toBe(i !== 0);
     }
     await userEvent.click(tab('Trips'));
@@ -285,9 +287,28 @@ describe('RioTabs', () => {
   test('icons alone: the labels name the tabs, the indicator at least 24px', async () => {
     const { screen, rect, indicator } = await setup({ icons: true, props: { iconOnly: true } });
     const flights = screen.getByRole('tab', { name: 'Flights' }).element();
-    expect(flights.querySelector('.rio-tab__label')).toBeNull();
+    // The label is there, hidden, to name the panel.
+    expect(flights.querySelector('.rio-tab__label')!.checkVisibility()).toBe(false);
     expect(rect(flights).height).toBe(48);
     expect(rect(indicator(flights)).width).toBe(24);
+  });
+
+  test('a panel is named by its tab’s label, without the badge, an icon alone or not', async () => {
+    const { screen } = await setup({ panels: true, tabs: { flights: { badge: 3 } } });
+    await expect.element(screen.getByRole('tabpanel', { name: 'Flights' })).toBeInTheDocument();
+    screen.unmount();
+    const alone = await setup({
+      panels: true,
+      icons: true,
+      props: { iconOnly: true },
+      tabs: { flights: { badge: 3 } },
+    });
+    expect(alone.tab('Flights, 3').querySelector('.rio-tab__label')!.hasAttribute('hidden')).toBe(
+      true,
+    );
+    await expect
+      .element(alone.screen.getByRole('tabpanel', { name: 'Flights' }))
+      .toBeInTheDocument();
   });
 
   test('a badge after the label, or on an icon over it, read after the tab’s name', async () => {

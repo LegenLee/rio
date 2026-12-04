@@ -61,6 +61,7 @@ export const ko: RioMessages = {
     back: '뒤로',
     clear: '지우기',
     suggestions: '아래에 제안이 있습니다',
+    results: '검색 결과',
   },
   snackbar: {
     dismiss: '닫기',

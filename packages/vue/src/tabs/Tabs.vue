@@ -7,6 +7,7 @@ import {
   type TabsMessages,
   type TabsProps,
   type TabValue,
+  inDocumentOrder,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/tabs.css';
@@ -54,17 +55,8 @@ const registered = shallowRef<Registered[]>([]);
  * The tabs' values in the page's order, once each has its element; until then, as they registered,
  * as on a server
  */
-const values = () => {
-  const all = registered.value;
-  const elements = all.map((tab) => tab.element());
-  if (elements.some((element) => !element)) return all.map((tab) => tab.value());
-  return all
-    .map((tab, i) => ({ tab, element: elements[i]! }))
-    .sort((a, b) =>
-      a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-    )
-    .map(({ tab }) => tab.value());
-};
+const values = () =>
+  inDocumentOrder(registered.value, (tab) => tab.element()).map((tab) => tab.value());
 const tabs = createTabs({
   // `satisfies` fails the build if a prop added to TabsProps is missing here.
   props: () =>

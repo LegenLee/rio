@@ -5,12 +5,12 @@
 //   the focus between them, the way the line goes, wrapping around at the ends, and Home and End go
 //   to the first and the last. Space follows a link destination, as Enter does.
 // - With `hideOnScroll`, the bar goes down off the window as the content scrolls down, and comes
-//   back as it scrolls up (`primitives/scroll-follow`), on the fast spatial spring, as Compose's
-//   bottom app bar settles. It moves through `--rio-navigation-bar-offset`, a negative bottom
-//   margin, written on the root's style each frame: a bar in the last row of a column gives its
-//   room to the content above as it goes, and a fixed bar moves down. A sticky bar doesn't hide.
-//   It comes back as the content reaches its end (`endsInPlace`), over the last two of its heights
-//   in a column, whose content its room goes to.
+//   back as it scrolls up (`primitives/scroll-follow`), on the fast spatial spring. It moves
+//   through `--rio-navigation-bar-offset`, a negative bottom margin, written on the root's style
+//   each frame: a bar in the last row of a column gives its room to the content above as it goes,
+//   and a fixed bar moves down. A sticky bar doesn't hide. It comes back as the content reaches its
+//   end (`endsInPlace`), over the last two of its heights in a column, whose content its room goes
+//   to.
 
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';

@@ -1,8 +1,8 @@
 // A navigation destination, as the navigation rail's and the navigation bar's items have it: the
 // active one or not, a link or a button, and a badge whose text is read after its name.
 
-import { createBadge } from '../badge/badge';
 import type { PartAttrs } from '../parts';
+import { createBadgedName } from './badged-name';
 import { linkAttrs } from './link';
 
 /** Identifies a destination: the active one's is its navigation's `active`. */
@@ -47,21 +47,8 @@ export function createDestination(options: DestinationOptions): Destination {
   const props = () => options.props();
   const active = () => options.isActive(props().value);
   const isLink = () => props().href !== undefined;
-  const showsBadge = () => {
-    const { badge } = props();
-    return badge !== undefined && badge !== false && badge !== '';
-  };
-  const badgeValue = () => {
-    const { badge } = props();
-    return typeof badge === 'number' || typeof badge === 'string' ? badge : undefined;
-  };
-  // The badge's text as it shows, a count in the language's digits up to its max
-  const badge = createBadge({ props: () => ({ value: badgeValue(), locale: props().locale }) });
-  /** The destination's name, with the badge's text after it */
-  const name = () => {
-    if (!showsBadge()) return undefined;
-    return `${props().label}, ${badge.label() ?? options.newNotification()}`;
-  };
+  // The destination's name, with the badge's text after it
+  const { showsBadge, badgeValue, name } = createBadgedName(props, options.newNotification);
 
   return {
     active,

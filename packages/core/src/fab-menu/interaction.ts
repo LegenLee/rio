@@ -1,16 +1,15 @@
 // The FAB menu's behavior in the DOM: what closes it, where the focus goes, and the items' room.
 //
 // - Escape with the focus in the menu, a press outside it, and the focus moving to something
-//   outside it ask the adapter to close it (`onClose`). Spec and Compose leave these to the app;
-//   Rio's choice, as the menu has no scrim to close it with.
-// - The focus stays on the close button as the menu opens, as the spec has it. As the menu
-//   closes with the focus on an item, chosen or not, the focus goes back to the button, so it
-//   isn't lost with the item fading out; a press outside or the focus leaving keeps it where it
-//   went.
+//   outside it ask the adapter to close it (`onClose`): the menu has no scrim to close it with.
+// - The focus stays on the close button as the menu opens. As the menu closes with the focus on an
+//   item, chosen or not, the focus goes back to the button, so it isn't lost with the item fading
+//   out; a press outside or the focus leaving keeps it where it went.
 // - The items have the room above the close button up to the window's top, and scroll in it when
-//   they need more, as on a phone held sideways. They scroll behind the close button, as the spec
-//   asks, so the button stays in reach: the list reaches down to the button's bottom, and the
-//   stylesheet keeps the last item above it.
+//   they need more, as on a phone held sideways. They scroll behind the close button, so the
+//   button stays in reach: the list reaches down to the button's bottom, and the stylesheet keeps
+//   the last item above it. `onRoomChange` reports the room as the menu opens and as the window
+//   changes size, for the list's part to render.
 
 export interface FabMenuDomParts {
   root: HTMLElement;
@@ -23,6 +22,12 @@ export interface FabMenuDomParts {
 export interface FabMenuDomOptions {
   /** Escape, a press outside, or the focus leaving asks to close the menu. */
   onClose: () => void;
+  /**
+   * The items' room, in px: how far the close button's bottom is from the window's top, as the
+   * menu opens and as the window changes size; none once detached. The adapter keeps it for
+   * `createFabMenu`'s `room`.
+   */
+  onRoomChange?: (room: number | undefined) => void;
 }
 
 export interface FabMenuDomHandle {
@@ -53,9 +58,15 @@ export function attachFabMenu(
   };
 
   // How far the close button's bottom is from the window's top: the list's room.
+  let room: number | undefined;
+  const report = (next: number | undefined) => {
+    if (next === room) return;
+    room = next;
+    options.onRoomChange?.(next);
+  };
   const measure = () => {
     const bottom = root.getBoundingClientRect().top + CLOSE_BUTTON_SIZE;
-    list.style.setProperty('--rio-fab-menu-room', `${Math.max(0, Math.round(bottom))}px`);
+    report(Math.max(0, Math.round(bottom)));
   };
 
   const onKeydown = (event: KeyboardEvent) => {
@@ -101,6 +112,7 @@ export function attachFabMenu(
       list.removeEventListener('click', onListClick);
       doc.removeEventListener('pointerdown', onPointerDown, true);
       win.removeEventListener('resize', measure);
+      report(undefined);
     },
   };
 }

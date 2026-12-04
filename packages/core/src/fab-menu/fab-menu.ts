@@ -4,9 +4,9 @@
 // - The FAB turns into the menu's close button, 56px and round, in the corner the two share at
 //   the top and the end; the items stack above it, at its end, closest first.
 // - The FAB is a button that shows and hides the items (a disclosure: `aria-expanded`), and each
-//   item is a plain button, as the spec has them on Android. The Tab key goes from the close
+//   item is a plain button. The Tab key goes from the close
 //   button to the top item, and down.
-// - Choosing an item closes the menu, as Compose's samples do. Escape, a press outside, and the
+// - Choosing an item closes the menu. Escape, a press outside, and the
 //   focus leaving close it too (`attachFabMenu`).
 
 import { accentVars, type AccentColor } from '../accent/accent';
@@ -50,6 +50,8 @@ export interface FabMenuOptions {
   onOpenChange: (open: boolean) => void;
   /** The items' id, unique in the page, for the FAB's `aria-controls` */
   id: string;
+  /** The items' room, in px, as `attachFabMenu` reports it */
+  room?: () => number | undefined;
 }
 
 /** The FAB menu's markup, part by part. `fabMenuSkeleton` says how the adapter nests them. */
@@ -96,6 +98,9 @@ export interface FabMenuApi<E extends CancelableEvent = MouseEvent> {
   handleButtonClick: (event: E) => void;
 }
 
+/** A length in px, for a part's style, or nothing */
+const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
+
 export function createFabMenu<E extends CancelableEvent = MouseEvent>(
   options: FabMenuOptions,
 ): FabMenuApi<E> {
@@ -137,6 +142,7 @@ export function createFabMenu<E extends CancelableEvent = MouseEvent>(
           'aria-label': p.label,
           // Closed, the items fade out of reach, the keyboard's and assistive technology's.
           inert: p.open ? undefined : '',
+          style: partStyle({ '--rio-fab-menu-room': px(options.room?.()) }),
         };
       },
     },

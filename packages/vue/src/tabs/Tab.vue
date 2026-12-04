@@ -49,7 +49,7 @@ onBeforeUnmount(() => unregister?.());
         <Badge v-if="tab.badgeOnIcon()" :value="tab.badgeValue()" :locale="locale"><slot /></Badge>
         <slot v-else />
       </span>
-      <span v-if="tab.showsLabel()" v-bind="tab.parts.label()">{{ label }}</span>
+      <span v-bind="tab.parts.label()">{{ label }}</span>
       <span v-if="tab.showsInlineBadge()" v-bind="tab.parts.badge()">
         <Badge :value="tab.badgeValue()" :locale="locale" />
       </span>

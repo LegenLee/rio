@@ -1,7 +1,7 @@
 <script setup lang="ts">
 // An item of the app's own in a row with an overflow menu: its default slot in the row, and its
-// `menu` slot in the menu when it doesn't fit, as Compose's `customItem`. It goes as one: the
-// buttons it holds don't register of their own.
+// `menu` slot in the menu when it doesn't fit. It goes as one: the buttons it holds don't register
+// of their own.
 import '@rio-m3e/styles/base/overflow.css';
 import { provide, useTemplateRef } from 'vue';
 import { overflowKey, useOverflowItem } from './overflow';

@@ -63,6 +63,19 @@ describe('RioAppBar', () => {
     expect(heading.textContent).toBe('');
   });
 
+  test('a collapsing bar renders the headline slot again as its copy, which `copy` tells apart', async () => {
+    const { part } = await show(
+      { variant: 'medium-flexible', scrollBehavior: 'collapse' },
+      {
+        headline: (({ copy }: { copy: boolean }) =>
+          h('span', { id: copy ? undefined : 'logo' }, 'Rio Mail')) as unknown as () => VNode,
+      },
+    );
+    expect(part('headline')!.querySelector('#logo')).not.toBeNull();
+    expect(part('collapsed-headline')!.textContent).toBe('Rio Mail');
+    expect(document.querySelectorAll('#logo')).toHaveLength(1);
+  });
+
   test('renders only the parts it is given', async () => {
     const { part } = await show({});
     expect([part('leading'), part('text'), part('trailing')]).toEqual([null, null, null]);

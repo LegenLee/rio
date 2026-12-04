@@ -1,8 +1,9 @@
 import type { AccentColor } from '../accent/accent';
 import type { FabSize, FabVariant } from '../fab/fab';
 import type { PartAttrs, PartNode } from '../parts';
-import type { OverflowProps } from '../primitives/overflow/overflow';
+import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
 import { resolveProps } from '../utils/object';
+import { partStyle } from '../utils/style';
 
 /**
  * M3E toolbar types. A docked toolbar spans the width of the window, at its bottom; a floating
@@ -32,9 +33,9 @@ export interface ToolbarProps extends OverflowProps {
   /** Takes a floating toolbar's shadow off, as on a background distinct from it. */
   flat?: boolean;
   /**
-   * Moves the toolbar off the window as the content scrolls down, and back as it scrolls up, as
-   * the spec allows (`attachToolbar`): a docked or a horizontal floating toolbar down, a vertical
-   * floating toolbar toward the end edge. Defaults to false.
+   * Moves the toolbar off the window as the content scrolls down, and back as it scrolls up
+   * (`attachToolbar`): a docked or a horizontal floating toolbar down, a vertical floating toolbar
+   * toward the end edge. Defaults to false.
    */
   hideOnScroll?: boolean;
   /**
@@ -44,9 +45,8 @@ export interface ToolbarProps extends OverflowProps {
   expanded?: boolean;
   /**
    * A floating toolbar with a FAB collapses into it as the content scrolls down, and expands as it
-   * scrolls up (`attachToolbar`), as the spec allows ("collapse into a single, high-emphasis
-   * action on scroll"). It takes the place of `hideOnScroll`: the spec asks not to collapse and
-   * move off the window at once. Defaults to false.
+   * scrolls up (`attachToolbar`). It takes the place of `hideOnScroll`: the toolbar doesn't also
+   * move off the window. Defaults to false.
    */
   collapseOnScroll?: boolean;
 }
@@ -64,6 +64,17 @@ export interface ToolbarFab {
   variant: FabVariant;
   /** Secondary beside a standard toolbar, tertiary beside a vibrant one, on their containers */
   color: AccentColor;
+}
+
+/**
+ * The lengths a floating toolbar with a FAB holds along its row, or its column, in px, while it
+ * collapses into the FAB or expands, as `attachToolbar` reports them
+ */
+export interface ToolbarLengths {
+  /** The toolbar's: what it moves to, nothing once collapsed */
+  toolbar: number;
+  /** The group's, kept so the FAB stays where it is */
+  group: number;
 }
 
 export const toolbarDefaults = {
@@ -84,6 +95,15 @@ export interface ToolbarOptions {
   content?: () => ToolbarContent;
   /** Whether the content has scrolled it into its FAB, as `attachToolbar` reports it */
   collapsedByScroll?: () => boolean;
+  /**
+   * Whether any items have gone into the overflow menu, as `attachOverflow` reports them and the
+   * adapter keeps it: the container shows the menu's button then.
+   */
+  overflowing?: () => boolean;
+  /**
+   * The lengths it holds as it collapses into its FAB or expands, as `attachToolbar` reports them
+   */
+  lengths?: () => ToolbarLengths | undefined;
 }
 
 /** The toolbar's markup. `toolbarSkeleton` says how the adapter renders it. */
@@ -126,7 +146,7 @@ export interface ToolbarApi {
    */
   hidesToward: () => 'bottom' | 'end' | undefined;
   /** Whether trailing buttons that don't fit go into a menu, and the most that show */
-  overflow: () => { enabled: boolean; maxItems: number | undefined };
+  overflow: () => OverflowSettings;
   /** Whether it shows a FAB beside it: a floating toolbar, with one */
   showsFab: () => boolean;
   /** `toolbarWithFabSkeleton` or `toolbarSkeleton`, as it shows */
@@ -140,6 +160,9 @@ export interface ToolbarApi {
 }
 
 const NO_CONTENT: ToolbarContent = { fab: false };
+
+/** A length in px, for a part's style, or nothing */
+const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
 
 export function createToolbar(options: ToolbarOptions): ToolbarApi {
   const props = () => resolveProps(toolbarDefaults, options.props());
@@ -167,20 +190,28 @@ export function createToolbar(options: ToolbarOptions): ToolbarApi {
           'data-orientation': orientation(),
           'data-flat': p.type === 'floating' && p.flat ? '' : undefined,
           'data-overflow': p.overflow ? '' : undefined,
+          'data-overflowing': options.overflowing?.() ? '' : undefined,
           // Collapsed by the app, its items are out of reach; scrolled into the FAB, the keyboard
           // reaching them expands it again (`attachToolbar`).
           inert: showsFab() && !p.expanded ? '' : undefined,
+          style: partStyle({ '--rio-toolbar-length': px(options.lengths?.()?.toolbar) }),
         };
       },
       group: () => ({
         class: 'rio-toolbar-group',
         'data-orientation': orientation(),
         'data-collapsed': collapsed() ? '' : undefined,
+        style: partStyle({ '--rio-toolbar-group-length': px(options.lengths?.()?.group) }),
       }),
       fab: () => ({ class: 'rio-toolbar__fab' }),
     },
     orientation,
-    overflow: () => ({ enabled: props().overflow, maxItems: props().maxItems }),
+    overflow: () => ({
+      enabled: props().overflow,
+      maxItems: props().maxItems,
+      indicatorVariant: 'standard',
+      held: !!options.lengths?.(),
+    }),
     hidesToward: () =>
       props().hideOnScroll && !collapsesOnScroll()
         ? orientation() === 'vertical'

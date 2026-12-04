@@ -1,5 +1,5 @@
 import type { PartAttrs, PartNode } from '../parts';
-import type { OverflowProps } from '../primitives/overflow/overflow';
+import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
 import { resolveProps } from '../utils/object';
 
 /**
@@ -74,6 +74,11 @@ export interface AppBarOptions {
   content?: () => AppBarContent;
   /** Whether the scroll target is scrolled, as `attachAppBar` reports it and the adapter keeps it */
   scrolled?: () => boolean;
+  /**
+   * Whether any items have gone into the overflow menu, as `attachOverflow` reports them and the
+   * adapter keeps it: the container shows the menu's button then.
+   */
+  overflowing?: () => boolean;
 }
 
 export interface AppBarParts {
@@ -133,7 +138,7 @@ export interface AppBarApi extends Record<AppBarWhen, () => boolean> {
   /** What it does as the content scrolls: `'collapse'` only for a flexible bar */
   scrollBehavior: () => AppBarScrollBehavior;
   /** Whether trailing buttons that don't fit go into a menu, and the most that show */
-  overflow: () => { enabled: boolean; maxItems: number | undefined };
+  overflow: () => OverflowSettings;
 }
 
 const NO_CONTENT: AppBarContent = {
@@ -154,7 +159,7 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
   };
   const collapses = () => scrollBehavior() === 'collapse';
   const searches = () => props().variant === 'search';
-  // A search app bar centers its search's text unless told otherwise, as the spec draws it.
+  // A search app bar centers its search's text unless told otherwise.
   const align = () => options.props().align ?? (searches() ? 'center' : props().align);
 
   return {
@@ -174,7 +179,10 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
       text: () => ({ class: 'rio-app-bar__text' }),
       headline: () => ({ class: 'rio-app-bar__headline' }),
       subtitle: () => ({ class: 'rio-app-bar__subtitle' }),
-      trailing: () => ({ class: 'rio-app-bar__trailing' }),
+      trailing: () => ({
+        class: 'rio-app-bar__trailing',
+        'data-overflowing': options.overflowing?.() ? '' : undefined,
+      }),
       search: () => ({ class: 'rio-app-bar__search' }),
       collapsedHeadline: () => ({
         class: 'rio-app-bar__collapsed-headline',
@@ -193,6 +201,10 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
     headingTag: () => `h${props().headingLevel}`,
     scrolled,
     scrollBehavior,
-    overflow: () => ({ enabled: props().overflow, maxItems: props().maxItems }),
+    overflow: () => ({
+      enabled: props().overflow,
+      maxItems: props().maxItems,
+      indicatorVariant: 'standard',
+    }),
   };
 }

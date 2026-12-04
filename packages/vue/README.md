@@ -69,6 +69,8 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Chips](https://legenlee.github.io/rio/components/chip): `RioChipSet`, `RioAssistChip`, `RioFilterChip`, `RioInputChip`, `RioSuggestionChip`
 - [Date picker](https://legenlee.github.io/rio/components/date-picker): `RioDatePicker`, `RioDatePickerDialog`, `RioDateRangePickerDialog`
 - [Dialog](https://legenlee.github.io/rio/components/dialog): `RioDialog`
+- [FAB](https://legenlee.github.io/rio/components/fab): `RioFab`
+- [FAB menu](https://legenlee.github.io/rio/components/fab-menu): `RioFabMenu`, `RioFabMenuItem`
 - [Icon](https://legenlee.github.io/rio/components/icon): `RioIcon`
 - [Icon button](https://legenlee.github.io/rio/components/icon-button): `RioIconButton`
 - [Lists](https://legenlee.github.io/rio/components/list): `RioList`, `RioListItem`
@@ -85,10 +87,13 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Snackbar](https://legenlee.github.io/rio/components/snackbar): `RioSnackbarHost`, `useSnackbar`, `RioSnackbar`
 - [Split button](https://legenlee.github.io/rio/components/split-button): `RioSplitButton`
 - [Switch](https://legenlee.github.io/rio/components/switch): `RioSwitch`
+- [Tabs](https://legenlee.github.io/rio/components/tabs): `RioTabGroup`, `RioTabs`, `RioTab`, `RioTabPanel`
 - [Text field](https://legenlee.github.io/rio/components/text-field): `RioTextField`
 - [Time picker](https://legenlee.github.io/rio/components/time-picker): `RioTimePickerDialog`, `RioTimeInput`, `RioTimeScroll`
-- [Toolbar](https://legenlee.github.io/rio/components/toolbar): `RioToolbar`, `RioOverflowItem`
+- [Toolbar](https://legenlee.github.io/rio/components/toolbar): `RioToolbar`
 - [Tooltip](https://legenlee.github.io/rio/components/tooltip): `RioTooltip`
+
+`RioOverflowItem` puts content of your own into an overflow menu: in an app bar's trailing buttons, a toolbar, or a button group ([Overflow menu](https://legenlee.github.io/rio/components/toolbar#overflow-menu)).
 
 `RioLocaleProvider` sets the language for part of a page ([Languages](https://legenlee.github.io/rio/guide/languages)), and the `v-ripple` directive draws the press ripple on an element of your own.
 

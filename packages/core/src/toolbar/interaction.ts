@@ -12,25 +12,26 @@
 // - With `hideOnScroll`, the toolbar goes off the window as the content scrolls down, and comes
 //   back as it scrolls up (`primitives/scroll-follow`): a docked one down, through a negative
 //   bottom margin, so a toolbar in the last row of a column gives its room to the content above, on
-//   the fast spatial spring, as Compose's bottom app bar settles; a floating one all the way past
-//   the window's edge, down or, vertical, toward the end, through a translation, on the default
-//   effects spring, as Compose's floating toolbar settles. `--rio-toolbar-offset` carries it,
-//   written on the root's style each frame. It comes back as the content reaches its end, as a
-//   navigation bar does (`endsInPlace`).
+//   the fast spatial spring; a floating one all the way past the window's edge, down or, vertical,
+//   toward the end, through a translation, on the default effects spring. `--rio-toolbar-offset`
+//   carries it, written each frame on the style of what moves: the toolbar, or the group with a
+//   FAB. It comes back as the content reaches its end, as a navigation bar does (`endsInPlace`).
 // - A floating toolbar with a FAB (`group`) hides with it, as one. Collapsed into the FAB
 //   (`collapsed`), its length along its row, or its column, goes to nothing from what it measured,
 //   and comes back to what it measures, on the fast spatial transition (`toolbar.css`), while the
-//   group keeps the length it had, so the FAB stays where it is. Turned the other way part way, it
-//   goes on from the length it has. With `collapsesOnScroll`, the content scrolling down 40px
-//   collapses it, and scrolling back up 40px expands it, as Compose's
-//   `floatingToolbarVerticalNestedScroll` does, wherever the scrolling stops in between; at the top
-//   of the content it is expanded, and the keyboard's focus in it expands it, so its items stay
-//   within reach (`primitives/scroll-follow`).
+//   group keeps the length it had, so the FAB stays where it is: `onLengthsChange` reports the
+//   two, and the parts render them. Turned the other way part way, it goes on from the length it
+//   has. With `collapsesOnScroll`, the content scrolling down 40px collapses it, and scrolling back
+//   up 40px expands it, wherever the scrolling stops in between; at the top of the content it is
+//   expanded, and the keyboard's focus in the toolbar expands it, so its items stay within reach
+//   (`primitives/scroll-follow`). Collapsing with the focus in the toolbar, it gives the focus to
+//   the FAB.
 
 import { isRtl } from '../primitives/direction/direction';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import { isRadio, tabbablesIn } from '../utils/focus';
 import { hasModifier } from '../utils/keyboard';
+import type { ToolbarLengths } from './toolbar';
 
 export interface ToolbarDomOptions {
   /** Where it goes as it hides on scroll (`createToolbar`'s `hidesToward`), or nowhere */
@@ -48,6 +49,11 @@ export interface ToolbarDomOptions {
   onCollapsedByScrollChange?: (collapsed: boolean) => void;
   /** Whether it is collapsed into its FAB now (`createToolbar`'s `collapsed`), read at `update` */
   collapsed?: () => boolean;
+  /**
+   * The lengths it holds as it collapses into its FAB or expands, or none once expanded. The
+   * adapter keeps them for `createToolbar`'s `lengths`, and calls `update` after the render.
+   */
+  onLengthsChange?: (lengths: ToolbarLengths | undefined) => void;
 }
 
 export interface ToolbarHandle {
@@ -142,10 +148,11 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
   });
 
   // Collapsing into the FAB as the content scrolls: past the distance one way it collapses, and
-  // back the other way it expands; in between it stays as it was.
+  // back the other way it expands; in between it stays as it was. The keyboard's focus in the
+  // toolbar counts, not on the FAB beside it.
   let byScroll = false;
   const collapsing = group
-    ? attachScrollFollow(group, {
+    ? attachScrollFollow(root, {
         target: () => options.target?.(),
         mode: () => (options.collapsesOnScroll?.() ? 'hide' : 'none'),
         range: () => COLLAPSE_DISTANCE,
@@ -161,9 +168,10 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
     : undefined;
 
   // The toolbar's length into the FAB and back. CSS can't move a length to or from `auto`, so it
-  // goes between lengths it measures, and back to `auto` once it has expanded. The toolbar is laid
-  // out horizontally whatever the page's writing mode, so its length is its width, or a vertical
-  // one's height: physical, as browsers name the transitions of logical lengths.
+  // goes between lengths it measures, which the parts render (`onLengthsChange`), and back to
+  // `auto` once it has expanded. The toolbar is laid out horizontally whatever the page's writing
+  // mode, so its length is its width, or a vertical one's height: physical, as browsers name the
+  // transitions of logical lengths.
   const vertical = () => root.getAttribute('aria-orientation') === 'vertical';
   const along = () => (vertical() ? 'height' : 'width');
   const lengthOf = (element: Element) => {
@@ -172,14 +180,41 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
   };
   /** Whether the toolbar is collapsed into its FAB, as it was last laid out */
   let shown: boolean | undefined;
-  const expanded = () => {
-    root.style.removeProperty('height');
-    root.style.removeProperty('width');
-    group?.style.removeProperty('min-height');
-    group?.style.removeProperty('min-width');
+  /** The lengths reported last */
+  let held: ToolbarLengths | undefined;
+  const hold = (next: ToolbarLengths | undefined) => {
+    if (next?.toolbar === held?.toolbar && next?.group === held?.group) return;
+    held = next;
+    options.onLengthsChange?.(next);
+  };
+  /**
+   * The property that holds the length the toolbar moves from, on its style until the render of the
+   * lengths reported: CSS then moves it on from there.
+   */
+  let from: string | undefined;
+  const release = () => {
+    if (from) root.style.removeProperty(from);
+    from = undefined;
+  };
+  /** Whether the toolbar's length is moving */
+  const moving = () =>
+    root
+      .getAnimations()
+      .some(
+        (animation) =>
+          animation instanceof CSSTransition && animation.transitionProperty === along(),
+      );
+  // Once the lengths are rendered, the toolbar moves on from where it was.
+  const go = () => {
+    if (!from || root.style.getPropertyValue('--rio-toolbar-length') !== `${held?.toolbar}px`) {
+      return;
+    }
+    release();
+    // Without a transition, as under reduced motion, there is no end to wait for.
+    if (!shown && !moving()) hold(undefined);
   };
   const onTransitionEnd = (event: TransitionEvent) => {
-    if (event.target === root && event.propertyName === along() && !shown) expanded();
+    if (event.target === root && event.propertyName === along() && !shown) hold(undefined);
   };
   const resize = () => {
     if (!group) return;
@@ -188,37 +223,32 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
     const first = shown === undefined;
     shown = now;
     if (first && !now) return;
-    if (now) {
-      // The group keeps its length, so the FAB stays where it is.
-      group.style.setProperty(`min-${along()}`, `${lengthOf(group)}px`);
-      if (first) {
-        // Collapsed from the start: no motion
-        root.style.setProperty('transition', 'none');
-        root.style.setProperty(along(), '0px');
-        void root.offsetWidth;
-        root.style.removeProperty('transition');
-        return;
-      }
-      root.style.setProperty(along(), `${lengthOf(root)}px`);
-      void root.offsetWidth;
-      root.style.setProperty(along(), '0px');
-    } else {
-      // From the length it has, collapsed or part way there, to the length it measures
-      const from = lengthOf(root);
-      root.style.removeProperty(along());
-      const length = lengthOf(root);
-      root.style.setProperty(along(), `${from}px`);
-      void root.offsetWidth;
-      root.style.setProperty(along(), `${length}px`);
-      // Without a transition, as under reduced motion, there is no end to wait for.
-      const moving = root
-        .getAnimations()
-        .some(
-          (animation) =>
-            animation instanceof CSSTransition && animation.transitionProperty === along(),
-        );
-      if (!moving) expanded();
+    // The group keeps its length, so the FAB stays where it is.
+    const groupLength = held?.group ?? lengthOf(group);
+    // Collapsed from the start, it has no motion: CSS doesn't move a length from `auto`.
+    if (first) {
+      hold({ toolbar: 0, group: groupLength });
+      return;
     }
+    // The focus in the toolbar as it collapses goes to the FAB, rather than out of the page.
+    if (now && root.contains(root.ownerDocument.activeElement)) {
+      const place = group.querySelector<HTMLElement>(':scope > .rio-toolbar__fab');
+      if (place) tabbablesIn(place)[0]?.focus();
+    }
+    // From the length it has, all of it or part way, to nothing or to the length it measures
+    const length = lengthOf(root);
+    release();
+    let to = 0;
+    if (!now) {
+      root.style.setProperty(along(), 'auto');
+      to = lengthOf(root);
+    }
+    from = along();
+    root.style.setProperty(from, `${length}px`);
+    void root.offsetWidth;
+    hold({ toolbar: to, group: groupLength });
+    // The same lengths as rendered already
+    go();
   };
   root.addEventListener('transitionend', onTransitionEnd);
   resize();
@@ -228,6 +258,7 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
     update() {
       follow.update();
       collapsing?.update();
+      go();
       resize();
     },
     detach() {
@@ -235,7 +266,8 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
       root.removeEventListener('transitionend', onTransitionEnd);
       follow.detach();
       collapsing?.detach();
-      expanded();
+      release();
+      hold(undefined);
     },
   };
 }

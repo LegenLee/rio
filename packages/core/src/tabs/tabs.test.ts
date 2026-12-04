@@ -43,11 +43,16 @@ describe('createTabGroup', () => {
     const values: TabValue[] = ['a', 'a b', 'a_b', 'a_20_b', 1, '1', 'é', 'tab-1'];
     const ids = values.map(idsOf);
     expect(new Set(ids.map((id) => id.tab)).size).toBe(values.length);
-    for (const { tab, panel } of ids) {
+    for (const { tab, label, panel } of ids) {
       expect(tab).not.toMatch(/\s/);
+      expect(label).toBe(tab.replace('-tab-', '-label-'));
       expect(panel).toBe(tab.replace('-tab-', '-panel-'));
     }
-    expect(idsOf('videos')).toEqual({ tab: 'g-tab-svideos', panel: 'g-panel-svideos' });
+    expect(idsOf('videos')).toEqual({
+      tab: 'g-tab-svideos',
+      label: 'g-label-svideos',
+      panel: 'g-panel-svideos',
+    });
   });
 });
 
@@ -140,11 +145,8 @@ describe('createTab', () => {
       'data-selected': '',
       'data-focus-ring': 'inner',
     });
-    expect([tab.showsIcon(), tab.showsLabel(), tab.showsInlineBadge()]).toEqual([
-      false,
-      true,
-      false,
-    ]);
+    expect([tab.showsIcon(), tab.showsInlineBadge()]).toEqual([false, false]);
+    expect(tab.parts.label().hidden).toBeUndefined();
   });
 
   test('not selected, out of the Tab key’s order: the arrow keys reach it', () => {
@@ -162,8 +164,9 @@ describe('createTab', () => {
     expect(tabOf({}, { variant: 'secondary' }, icon).tab.layout()).toBe('inline');
     const alone = tabOf({}, { iconOnly: true }, icon).tab;
     expect(alone.layout()).toBe('icon');
-    expect([alone.showsIcon(), alone.showsLabel()]).toEqual([true, false]);
-    // Alone, the icon leaves the label to name the tab.
+    expect(alone.showsIcon()).toBe(true);
+    // Alone, the icon leaves the label to name the tab, and the label, hidden, to name the panel.
+    expect(alone.parts.label().hidden).toBe('');
     expect(alone.parts.root()['aria-label']).toBe('Flights');
     // Without an icon, `iconOnly` leaves the label.
     expect(tabOf({}, { iconOnly: true }).tab.layout()).toBe('text');
@@ -205,19 +208,20 @@ describe('createTab', () => {
       id: 'g-tab-sa',
       'aria-controls': 'g-panel-sa',
     });
+    expect(tab.parts.label().id).toBe('g-label-sa');
   });
 });
 
 describe('createTabPanel', () => {
   const group = createTabGroup({ props: () => ({ selected: 'a' }), onChange: () => {}, id: 'g' });
 
-  test('the selected tab’s panel shows, named by its tab, and takes the Tab key', () => {
+  test('the selected tab’s panel shows, named by its tab’s label, and takes the Tab key', () => {
     const panel = createTabPanel({ props: () => ({ value: 'a' }), group: () => group });
     expect(panel.parts.root()).toEqual({
       class: 'rio-tab-panel rio-focus-ring',
       role: 'tabpanel',
       id: 'g-panel-sa',
-      'aria-labelledby': 'g-tab-sa',
+      'aria-labelledby': 'g-label-sa',
       tabindex: '0',
       hidden: undefined,
       'data-focus-ring': 'inner',

@@ -39,8 +39,8 @@ export interface NavigationBarProps {
    */
   color?: AccentColor;
   /**
-   * Hides the bar as the content scrolls down, and brings it back as the content scrolls up, as
-   * the spec allows (`attachNavigationBar`). Defaults to false.
+   * Hides the bar as the content scrolls down, and brings it back as the content scrolls up
+   * (`attachNavigationBar`). Defaults to false.
    */
   hideOnScroll?: boolean;
 }

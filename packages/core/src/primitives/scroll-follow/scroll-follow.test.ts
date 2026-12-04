@@ -214,16 +214,18 @@ describe('attachScrollFollow', () => {
       target = () => other;
       const calls = applied.length;
       handle!.update();
-      // Again, as after a render that wrote over it
-      expect(applied.slice(calls)).toEqual([RANGE]);
-      // The old box no longer moves it; the new one does.
-      await scrollTo(0).stopped;
-      expect(handle!.offset).toBe(RANGE);
+      // Applied again, once, as after a render that wrote over it: the new box is at its top, so
+      // in place.
+      expect(applied.slice(calls)).toEqual([0]);
+      // The new box moves it; the old one no longer does.
       const scrolled = new Promise((resolve) =>
         other.addEventListener('scroll', resolve, { once: true }),
       );
-      other.scrollTo({ top: 10, behavior: 'instant' });
+      other.scrollTo({ top: 500, behavior: 'instant' });
       await scrolled;
+      expect(handle!.offset).toBe(RANGE);
+      await scrollTo(0).stopped;
+      expect(handle!.offset).toBe(RANGE);
       // Back at the new box's top, it is in place.
       other.scrollTo({ top: 0, behavior: 'instant' });
       await vi.waitFor(() => expect(handle!.offset).toBe(0));

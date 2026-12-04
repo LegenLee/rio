@@ -4,12 +4,21 @@ import {
   createTextField,
   mergePartAttrs,
   type TextFieldDomHandle,
+  type TextFieldFit,
   type TextFieldProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/text-field.css';
-import { onBeforeUnmount, onMounted, onUpdated, useAttrs, useId, useTemplateRef } from 'vue';
+import {
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  shallowRef,
+  useAttrs,
+  useId,
+  useTemplateRef,
+} from 'vue';
 import { useComposingInput } from '../ime/composing';
 
 // `class` and `style` dress the whole field; every other attribute, such as `type`, `name`,
@@ -51,6 +60,8 @@ const slots = defineSlots<{
 
 const id = useId();
 const attrs = useAttrs();
+/** A growing field's text area, fitted to its text, as `attachTextField` reports it */
+const fit = shallowRef<TextFieldFit>();
 const field = createTextField({
   // `satisfies` fails the build if a prop added to TextFieldProps is missing here.
   props: () =>
@@ -84,6 +95,7 @@ const field = createTextField({
     supportingText: `${id}-supporting`,
     counter: `${id}-counter`,
   },
+  fit: () => fit.value,
 });
 
 // The value follows the text as an IME composes it, where `v-model` alone would wait.
@@ -93,7 +105,10 @@ const container = useTemplateRef<HTMLElement>('container');
 const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>('input');
 let handle: TextFieldDomHandle | undefined;
 onMounted(() => {
-  handle = attachTextField(container.value!, () => input.value, { growth: field.growth });
+  handle = attachTextField(container.value!, () => input.value, {
+    growth: field.growth,
+    onFitChange: (next) => (fit.value = next),
+  });
 });
 // A growing field fits its text again: the value, its lines, or the field itself may differ.
 onUpdated(() => handle?.update());

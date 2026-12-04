@@ -45,9 +45,13 @@ describe('createAppBar', () => {
   test('an overflow menu for the trailing buttons, only when asked', () => {
     const props: AppBarProps = {};
     const bar = createAppBar({ props: () => props });
-    expect(bar.overflow()).toEqual({ enabled: false, maxItems: undefined });
+    expect(bar.overflow()).toEqual({
+      enabled: false,
+      maxItems: undefined,
+      indicatorVariant: 'standard',
+    });
     Object.assign(props, { overflow: true, maxItems: 2 });
-    expect(bar.overflow()).toEqual({ enabled: true, maxItems: 2 });
+    expect(bar.overflow()).toMatchObject({ enabled: true, maxItems: 2 });
     expect(bar.parts.root()['data-overflow']).toBe('');
   });
 

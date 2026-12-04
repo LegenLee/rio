@@ -50,6 +50,26 @@ describe('wrapTab', () => {
     expect(document.activeElement).toBe(middle);
   });
 
+  test('from a region Tab passes over, it goes round only where nothing comes after it', () => {
+    const root = container(
+      '<button>first</button><div tabindex="-1"><button>inside</button></div><div tabindex="-1">end</div>',
+    );
+    root.addEventListener('keydown', (event) => wrapTab(root, event));
+    const [first, inside] = root.querySelectorAll('button');
+    const [region, end] = root.querySelectorAll<HTMLElement>('[tabindex="-1"]');
+    // A button inside comes after it, as one before it does for Shift+Tab: left to the browser.
+    region!.focus();
+    expect(tab(region!).defaultPrevented).toBe(false);
+    expect(tab(region!, true).defaultPrevented).toBe(false);
+    // After the last button: round to the first
+    end!.focus();
+    expect(tab(end!).defaultPrevented).toBe(true);
+    expect(document.activeElement).toBe(first);
+    end!.focus();
+    expect(tab(end!, true).defaultPrevented).toBe(false);
+    expect(inside).toBeDefined();
+  });
+
   test('with nothing to move to, the focus stays', () => {
     const root = container('<p tabindex="-1">text</p>');
     root.addEventListener('keydown', (event) => wrapTab(root, event));

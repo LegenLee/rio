@@ -1,5 +1,10 @@
 import { describe, expect, test } from 'vitest';
-import { createTextField, type TextFieldContent, type TextFieldProps } from './text-field';
+import {
+  createTextField,
+  type TextFieldContent,
+  type TextFieldFit,
+  type TextFieldProps,
+} from './text-field';
 
 const ids = { input: 'i', prefix: 'p', suffix: 's', supportingText: 't', counter: 'c' };
 const setup = (props: TextFieldProps = {}, content?: TextFieldContent) =>
@@ -99,6 +104,23 @@ describe('createTextField', () => {
     expect(setup({ grow: true }).parts.root()['data-grow']).toBeUndefined();
     expect(setup({ grow: true }).growth()).toBeUndefined();
     expect(setup({ multiline: true }).growth()).toBeUndefined();
+  });
+
+  test('grow: the text area as high as its text, scrolling past its most lines, as measured', () => {
+    let fit: TextFieldFit | undefined;
+    const fitted = (props: TextFieldProps) =>
+      createTextField({ props: () => props, ids, fit: () => fit }).parts.textarea();
+    expect(fitted({ multiline: true, grow: true }).style).toBeUndefined();
+    fit = { height: 72, scrolls: true };
+    expect(fitted({ multiline: true, grow: true })).toMatchObject({
+      style: '--rio-text-field-text-height: 72px',
+      'data-scrolls': '',
+    });
+    // A text area that doesn't grow keeps its height.
+    expect(fitted({ multiline: true })).toMatchObject({
+      style: undefined,
+      'data-scrolls': undefined,
+    });
   });
 
   test('icons come from the content', () => {

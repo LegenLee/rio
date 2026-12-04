@@ -8,7 +8,9 @@ import ButtonGroup from '../button-group/ButtonGroup.vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import MenuItem from '../menu/MenuItem.vue';
+import Fab from '../fab/Fab.vue';
 import Search from '../search/Search.vue';
+import TextField from '../text-field/TextField.vue';
 import Toolbar from '../toolbar/Toolbar.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
 import OverflowItem from './OverflowItem.vue';
@@ -287,6 +289,52 @@ describe('an overflow menu, in a toolbar', () => {
     expect(more(row).getBoundingClientRect().bottom).toBeLessThanOrEqual(
       row.getBoundingClientRect().bottom,
     );
+  });
+
+  test('a button inside another component in the row stays with it, as a text field’s', async () => {
+    const clicks: string[] = [];
+    await inBox(
+      () =>
+        h(Toolbar, { overflow: true, maxItems: 2, 'aria-label': 'Text' }, () => [
+          action('Alpha', clicks),
+          action('Beta', clicks),
+          action('Gamma', clicks),
+          h(TextField, { label: 'Find' }, { 'trailing-icon': () => action('Clear', clicks) }),
+        ]),
+      600,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    expect(shownIn(row)).toEqual(['Alpha', 'Clear']);
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Beta', 'Gamma']));
+  });
+
+  test('a FAB coming and going: the overflow follows the toolbar the group holds', async () => {
+    const clicks: string[] = [];
+    const fab = ref(false);
+    await inBox(
+      () =>
+        h(
+          Toolbar,
+          { type: 'floating', overflow: true, maxItems: 2, 'aria-label': 'Text' },
+          {
+            default: () => ['Alpha', 'Beta', 'Gamma'].map((label) => action(label, clicks)),
+            ...(fab.value ? { fab: () => h(Fab, { label: 'Compose' }, () => '+') } : {}),
+          },
+        ),
+      600,
+    );
+    const row = () => document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    expect(shownIn(row())).toEqual(['Alpha']);
+    fab.value = true;
+    await nextTick();
+    await settle();
+    expect(row().hasAttribute('data-overflowing')).toBe(true);
+    expect(shownIn(row())).toEqual(['Alpha']);
+    await userEvent.click(more(row()));
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Beta', 'Gamma']));
   });
 
   test('without overflow, nothing goes', async () => {

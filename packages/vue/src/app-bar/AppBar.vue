@@ -37,8 +37,12 @@ const {
 const slots = defineSlots<{
   /** A leading button, such as Back or a menu */
   leading?: () => unknown;
-  /** The headline, in place of `headline`, as an image or a logo */
-  headline?: () => unknown;
+  /**
+   * The headline, in place of `headline`, as an image or a logo. A collapsing bar renders it again
+   * beside the buttons, as a copy hidden from assistive technology and out of reach: `copy` tells
+   * the two apart, so the copy can leave out ids.
+   */
+  headline?: (props: { copy: boolean }) => unknown;
   /** The subtitle, in place of `subtitle` */
   subtitle?: () => unknown;
   /**
@@ -73,6 +77,7 @@ const bar = createAppBar({
     search: !!slots.search,
   }),
   scrolled: () => targetScrolled.value,
+  overflowing: () => more.overflowing(),
 });
 
 const root = useTemplateRef<HTMLElement>('root');
@@ -105,11 +110,11 @@ onBeforeUnmount(() => handle?.detach());
       <slot name="leading" />
     </div>
     <div v-if="bar.showsCollapsedHeadline()" v-bind="bar.parts.collapsedHeadline()">
-      <slot name="headline">{{ headline }}</slot>
+      <slot name="headline" :copy="true">{{ headline }}</slot>
     </div>
     <div v-if="bar.showsText()" v-bind="bar.parts.text()">
       <component :is="bar.headingTag()" v-if="bar.showsHeadline()" v-bind="bar.parts.headline()">
-        <slot name="headline">{{ headline }}</slot>
+        <slot name="headline" :copy="false">{{ headline }}</slot>
       </component>
       <p v-if="bar.showsSubtitle()" v-bind="bar.parts.subtitle()">
         <slot name="subtitle">{{ subtitle }}</slot>

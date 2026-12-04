@@ -60,6 +60,19 @@ describe('createFabMenu', () => {
     expect(menu.open()).toBe(true);
   });
 
+  test('the items’ room, as measured, for the list to scroll in', () => {
+    let room: number | undefined;
+    const menu = createFabMenu({
+      props: () => ({ label: 'Share', open: true }),
+      onOpenChange: () => {},
+      id: 'share-items',
+      room: () => room,
+    });
+    expect(menu.parts.list().style).toBeUndefined();
+    room = 480;
+    expect(menu.parts.list().style).toBe('--rio-fab-menu-room: 480px');
+  });
+
   test('the button opens a closed menu and closes an open one', () => {
     const closed = setup();
     closed.menu.handleButtonClick(click());

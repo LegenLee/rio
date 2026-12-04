@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createToolbar, type ToolbarProps } from './toolbar';
+import { createToolbar, type ToolbarLengths, type ToolbarProps } from './toolbar';
 
 const root = (props: ToolbarProps) => createToolbar({ props: () => props }).parts.root();
 
@@ -46,10 +46,15 @@ describe('createToolbar', () => {
   test('an overflow menu, only when asked, with the most buttons that show', () => {
     const props: ToolbarProps = {};
     const toolbar = createToolbar({ props: () => props });
-    expect(toolbar.overflow()).toEqual({ enabled: false, maxItems: undefined });
+    expect(toolbar.overflow()).toEqual({
+      enabled: false,
+      maxItems: undefined,
+      indicatorVariant: 'standard',
+      held: false,
+    });
     expect(toolbar.parts.root()['data-overflow']).toBeUndefined();
     Object.assign(props, { overflow: true, maxItems: 3 });
-    expect(toolbar.overflow()).toEqual({ enabled: true, maxItems: 3 });
+    expect(toolbar.overflow()).toMatchObject({ enabled: true, maxItems: 3 });
     expect(toolbar.parts.root()['data-overflow']).toBe('');
   });
 
@@ -102,5 +107,25 @@ describe('createToolbar', () => {
     // It collapses rather than also hiding.
     expect(toolbar({ collapseOnScroll: true, hideOnScroll: true }).hidesToward()).toBeUndefined();
     expect(toolbar({ hideOnScroll: true }).hidesToward()).toBe('bottom');
+  });
+
+  test('renders the lengths it holds as it collapses or expands, the overflow menu waiting', () => {
+    let lengths: ToolbarLengths | undefined;
+    const toolbar = createToolbar({
+      props: () => ({ type: 'floating', overflow: true }),
+      content: () => ({ fab: true }),
+      lengths: () => lengths,
+      overflowing: () => true,
+    });
+    expect(toolbar.parts.root()['data-overflowing']).toBe('');
+    expect([toolbar.parts.root().style, toolbar.parts.group().style]).toEqual([
+      undefined,
+      undefined,
+    ]);
+    expect(toolbar.overflow().held).toBe(false);
+    lengths = { toolbar: 0, group: 312.5 };
+    expect(toolbar.parts.root().style).toBe('--rio-toolbar-length: 0px');
+    expect(toolbar.parts.group().style).toBe('--rio-toolbar-group-length: 312.5px');
+    expect(toolbar.overflow().held).toBe(true);
   });
 });

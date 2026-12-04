@@ -9,12 +9,12 @@
 //   any script runs, and keeps it in place as the row changes size. As the selection moves, the
 //   newly selected tab's indicator comes from where the indicator was, its two ends on two springs:
 //   the end leading the way on the theme's default spatial spring, the other on its slow spatial
-//   one, so it stretches on the way and gathers as it lands, as the spec's video shows it. Turned
+//   one, so it stretches on the way and gathers as it lands. Turned
 //   back part way, it goes on from where it is. Under reduced motion, or without the theme's
 //   springs, it moves at once.
 // - A scrollable row brings the selected tab to its middle as far as it can scroll, smoothly unless
-//   motion is reduced, and at once as it first shows, as Compose's scrollable rows do: as it is
-//   attached, or later as it gets its size, for a row hidden at first, as in a closed dialog.
+//   motion is reduced, and at once as it first shows: as it is attached, or later as it gets its
+//   size, for a row hidden at first, as in a closed dialog.
 
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';

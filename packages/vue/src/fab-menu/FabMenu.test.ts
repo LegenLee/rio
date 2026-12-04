@@ -34,6 +34,7 @@ const INSTANT = {
   '--rio-motion-fast-spatial': '0ms',
   '--rio-motion-fast-spatial-duration': '0ms',
   '--rio-motion-fast-effects': '0ms',
+  '--rio-motion-fast-effects-duration': '0ms',
 };
 
 interface Setup {
@@ -299,6 +300,7 @@ describe('RioFabMenu', () => {
       '--rio-motion-fast-spatial': '1000ms linear',
       '--rio-motion-fast-spatial-duration': '1000ms',
       '--rio-motion-fast-effects': '1000ms linear',
+      '--rio-motion-fast-effects-duration': '1000ms',
     };
     const { items, open, rect } = await setup({}, { style: slow });
     const full = items().map((item) => rect(item.firstElementChild!).width);
@@ -322,6 +324,30 @@ describe('RioFabMenu', () => {
     const content = bottom!.firstElementChild!;
     expect(rect(content).right).toBeCloseTo(rect(bottom!).right - 1, 0);
     expect(rect(content).left).toBeLessThan(rect(bottom!).left);
+  });
+
+  test('closing without spatial motion, as reduced motion has it, the items still fade out', async () => {
+    const fading = {
+      '--rio-motion-fast-spatial': '0ms',
+      '--rio-motion-fast-spatial-duration': '0ms',
+      '--rio-motion-fast-effects': '1000ms linear',
+      '--rio-motion-fast-effects-duration': '1000ms',
+    };
+    const { list, items, open } = await setup({ open: true }, { style: fading });
+    await vi.waitFor(() => expect(getComputedStyle(items()[0]!).opacity).toBe('1'), {
+      timeout: 3000,
+    });
+    open.value = false;
+    await nextTick();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 400;
+    }
+    expect(getComputedStyle(list).visibility).toBe('visible');
+    const opacity = Number(getComputedStyle(items()[0]!).opacity);
+    expect(opacity).toBeGreaterThan(0.1);
+    expect(opacity).toBeLessThan(0.9);
   });
 
   test('with less room than the items need, they scroll behind the close button', async () => {

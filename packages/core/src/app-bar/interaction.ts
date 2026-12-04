@@ -8,8 +8,8 @@
 //   `--rio-app-bar-offset` (`primitives/scroll-follow`). A collapsing flexible bar collapses as the
 //   content scrolls from its top: `--rio-app-bar-offset` is how far, and `--rio-app-bar-collapsed`
 //   the share of the way, 0 to 1, and `--rio-app-bar-collapsed-title` the small headline's opacity
-//   for it, on Compose's curve. They change every frame, so they are written on the root's style
-//   directly.
+//   for it, on a curve that keeps it clear until near the end. They change every frame, so they are
+//   written on the root's style directly.
 // - `update` follows a new scroll target and scroll behavior, and writes the offset again.
 // - `appBarTrailingRoom` is the room the trailing buttons have, for their overflow menu.
 
@@ -41,8 +41,8 @@ const SEARCH_FLOOR_CAP = 312;
 const COLLAPSED_HEIGHT = 64;
 
 /**
- * The opacity of a collapsing bar's small headline at a share of the way: Compose's
- * `TopTitleAlphaEasing`, `cubic-bezier(.8, 0, .8, .15)`, which keeps it clear until near the end.
+ * The opacity of a collapsing bar's small headline at a share of the way, on
+ * `cubic-bezier(.8, 0, .8, .15)`, which keeps it clear until near the end
  */
 const titleOpacity = (fraction: number) => {
   // x(t) and y(t) of the curve, from its control points (0.8, 0) and (0.8, 0.15)
@@ -131,12 +131,11 @@ export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppB
 /**
  * The room an app bar's trailing buttons have along their row, for their overflow menu
  * (`primitives/overflow`): the bar's width, less its padding, the leading button, and the padding
- * of the text beside them, which gives way first, ending in an ellipsis, as Compose measures the
- * actions before the title, whatever the alignment. The text beside them is a small bar's, or the
- * headline's copy a collapsing flexible bar shows in the buttons' row; a flexible bar's own text
- * is in a row of its own. A search app bar's search keeps its padding and at least half of what
- * is left, up to 312px, the width past which its own rule stops filling the room: the buttons go
- * into the menu before the search gets narrower.
+ * of the text beside them, which gives way first, ending in an ellipsis, whatever the alignment.
+ * The text beside them is a small bar's, or the headline's copy a collapsing flexible bar shows in
+ * the buttons' row; a flexible bar's own text is in a row of its own. A search app bar's search
+ * keeps its padding and at least half of what is left, up to 312px, the width past which its own
+ * rule stops filling the room: the buttons go into the menu before the search gets narrower.
  */
 export function appBarTrailingRoom(root: HTMLElement): number {
   const inline = (element: Element) => {

@@ -358,8 +358,12 @@ export function attachSnackbarHost(
     moves.disconnect();
     watched = next;
     for (const element of watched) resizes.observe(element);
+    // A toolbar with a FAB hides with it, the group of the two moving.
     for (const element of elements) {
-      moves.observe(element, { attributes: true, attributeFilter: ['style'] });
+      moves.observe(element.closest('.rio-toolbar-group') ?? element, {
+        attributes: true,
+        attributeFilter: ['style'],
+      });
     }
   };
   const unwatchSizes = () => {

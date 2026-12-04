@@ -1,5 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
-import type { OverflowProps } from '../primitives/overflow/overflow';
+import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
 import { partStyle } from '../utils/style';
 import type { ButtonShape, ButtonSize } from '../button/button';
 import type { PartAttrs, PartNode } from '../parts';
@@ -58,6 +58,11 @@ export interface ButtonGroupOptions {
   props: () => ButtonGroupProps;
   /** Called with the requested selection. Adapters wire it to v-model, a callback prop, and so on. */
   onChange: (selected: ButtonGroupSelected) => void;
+  /**
+   * Whether any items have gone into the overflow menu, as `attachOverflow` reports them and the
+   * adapter keeps it: the container shows the menu's button then.
+   */
+  overflowing?: () => boolean;
 }
 
 /**
@@ -83,7 +88,7 @@ export interface ButtonGroupApi {
   /** The selection mode, with the default filled in. */
   selection: () => ButtonGroupSelection;
   /** Whether trailing buttons that don't fit go into a menu, and the most that show */
-  overflow: () => { enabled: boolean; maxItems: number | undefined };
+  overflow: () => OverflowSettings;
   /** Whether the button with this value is selected. */
   isSelected: (value: ButtonGroupValue) => boolean;
   /**
@@ -112,6 +117,7 @@ export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
           'data-size': p.size,
           'data-shape': p.shape,
           'data-overflow': p.overflow ? '' : undefined,
+          'data-overflowing': options.overflowing?.() ? '' : undefined,
           // The buttons inherit it, unless they set their own.
           style: partStyle(accentVars(p.color, { button: true })),
         };
@@ -120,7 +126,11 @@ export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
     size: () => props().size,
     shape: () => props().shape,
     selection: () => props().selection,
-    overflow: () => ({ enabled: props().overflow, maxItems: props().maxItems }),
+    overflow: () => ({
+      enabled: props().overflow,
+      maxItems: props().maxItems,
+      indicatorVariant: 'filled',
+    }),
     isSelected,
     select(value, selected) {
       const next = nextSelection(props(), value, selected);

@@ -7,17 +7,24 @@
 //   the browser.
 // - A growing field (`growth`) fits its text area to its text, from its fewest lines to its most,
 //   past which it scrolls: as the text is typed, after each render (`update`), as the field's
-//   width changes, and as fonts load. The text area is measured at no height while the container
-//   keeps its own, so the page under it doesn't get shorter and scroll. A change of width or font
-//   is measured in the next frame: inside a `ResizeObserver` callback, the height it changes would
-//   ask for another round in the same frame.
+//   width changes, and as fonts load. `onFitChange` reports the height and whether it scrolls, for
+//   the text area's part to render. The text area is measured at no height while the container
+//   keeps its own, so the page under it doesn't get shorter and scroll, and is given back to its
+//   part right after. A change of width or font is measured in the next frame: inside a
+//   `ResizeObserver` callback, the height it changes would ask for another round in the same
+//   frame.
 
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
-import type { TextFieldGrowth } from './text-field';
+import type { TextFieldFit, TextFieldGrowth } from './text-field';
 
 export interface TextFieldDomOptions {
   /** For a growing field, the lines it takes, from `createTextField`'s `growth` */
   growth?: () => TextFieldGrowth | undefined;
+  /**
+   * A growing field's text area, fitted to its text, as it changes; none once it stops growing.
+   * The adapter keeps it for `createTextField`'s `fit`.
+   */
+  onFitChange?: (fit: TextFieldFit | undefined) => void;
 }
 
 export interface TextFieldDomHandle {
@@ -73,25 +80,27 @@ export function attachTextField(
     return control.getBoundingClientRect().height;
   };
 
-  /** The text area a growing field sized, which gives the size back when it stops growing */
-  let fitted: HTMLTextAreaElement | undefined;
-  const unfit = () => {
-    fitted?.style.removeProperty('block-size');
-    fitted?.style.removeProperty('overflow-y');
-    fitted = undefined;
+  /** What it reported last */
+  let reported: TextFieldFit | undefined;
+  const report = (next: TextFieldFit | undefined) => {
+    if (next?.height === reported?.height && next?.scrolls === reported?.scrolls) return;
+    reported = next;
+    options.onFitChange?.(next);
   };
   const fit = () => {
     const control = input();
     const growth = options.growth?.();
     if (!growth || !(control instanceof view.HTMLTextAreaElement)) {
-      unfit();
+      report(undefined);
       watch(false);
       return;
     }
-    if (fitted !== control) unfit();
-    fitted = control;
     watch(true);
-    const kept = container.style.minBlockSize;
+    const kept = {
+      container: container.style.minBlockSize,
+      blockSize: control.style.blockSize,
+      overflowY: control.style.overflowY,
+    };
     container.style.minBlockSize = `${container.offsetHeight}px`;
     try {
       // Without a scrollbar, which would narrow the text while it is measured
@@ -101,10 +110,11 @@ export function attachTextField(
       const most = growth.maxRows === undefined ? Infinity : growth.maxRows * line;
       control.style.blockSize = '0px';
       const text = control.scrollHeight;
-      control.style.blockSize = `${Math.min(Math.max(text, fewest), most)}px`;
-      control.style.overflowY = text > most + 0.5 ? 'auto' : 'hidden';
+      report({ height: Math.min(Math.max(text, fewest), most), scrolls: text > most + 0.5 });
     } finally {
-      container.style.minBlockSize = kept;
+      control.style.blockSize = kept.blockSize;
+      control.style.overflowY = kept.overflowY;
+      container.style.minBlockSize = kept.container;
     }
   };
 
@@ -143,7 +153,7 @@ export function attachTextField(
       container.removeEventListener('pointerdown', onPointerDown);
       if (frame !== undefined) view.cancelAnimationFrame(frame);
       watch(false);
-      unfit();
+      report(undefined);
     },
   };
 }

@@ -6,13 +6,13 @@
 //   alone. Fixed tabs share the row's width; scrollable ones are as wide as their labels.
 // - The tabs are the WAI-ARIA tabs pattern: a `tablist` of `tab`s, each controlling a `tabpanel`.
 //   The Tab key stops at the selected tab alone; the arrow keys move the focus between the tabs,
-//   and Space or Enter selects the focused one, as the spec's keyboard has it (`attachTabs`).
+//   and Space or Enter selects the focused one (`attachTabs`).
 // - A tab group (`createTabGroup`) holds the selection for a tab list and its panels wherever they
 //   sit, and ties each tab to its panel by id. A tab list on its own holds its own.
 
-import { createBadge } from '../badge/badge';
 import type { TabsMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
+import { createBadgedName } from '../utils/badged-name';
 import { resolveProps } from '../utils/object';
 
 /** Identifies a tab, and its panel: the selected one's is the selection. */
@@ -32,6 +32,8 @@ export type TabsAlign = (typeof TABS_ALIGNS)[number];
 /** The ids of a tab and of its panel */
 export interface TabIds {
   tab: string;
+  /** The tab's label, which names the panel without the badge's text */
+  label: string;
   panel: string;
 }
 
@@ -44,7 +46,11 @@ function tabIds(group: string, value: TabValue): TabIds {
     typeof value === 'number'
       ? `n${value}`
       : `s${[...value].map((c) => (/[A-Za-z0-9-]/.test(c) ? c : `_${c.codePointAt(0)!.toString(16)}_`)).join('')}`;
-  return { tab: `${group}-tab-${key}`, panel: `${group}-panel-${key}` };
+  return {
+    tab: `${group}-tab-${key}`,
+    label: `${group}-label-${key}`,
+    panel: `${group}-panel-${key}`,
+  };
 }
 
 // The group
@@ -265,7 +271,7 @@ export interface TabParts {
   indicator: () => PartAttrs;
 }
 
-type TabWhen = 'showsIcon' | 'showsLabel' | 'showsInlineBadge';
+type TabWhen = 'showsIcon' | 'showsInlineBadge';
 
 export const tabSkeleton: PartNode<keyof TabParts, TabWhen> = {
   part: 'root',
@@ -276,7 +282,7 @@ export const tabSkeleton: PartNode<keyof TabParts, TabWhen> = {
       tag: 'span',
       children: [
         { part: 'icon', tag: 'span', when: 'showsIcon', content: true },
-        { part: 'label', tag: 'span', when: 'showsLabel', content: true },
+        { part: 'label', tag: 'span', content: true },
         { part: 'badge', tag: 'span', when: 'showsInlineBadge', content: true },
         { part: 'indicator', tag: 'span' },
       ],
@@ -311,23 +317,11 @@ export function createTab<E extends CancelableEvent = MouseEvent>(options: TabOp
     if (tabs()?.iconOnly()) return 'icon';
     return tabs()?.variant() === 'secondary' ? 'inline' : 'stacked';
   };
-  const showsBadge = () => {
-    const { badge } = props();
-    return badge !== undefined && badge !== false && badge !== '';
-  };
-  const badgeValue = () => {
-    const { badge } = props();
-    return typeof badge === 'number' || typeof badge === 'string' ? badge : undefined;
-  };
+  const badged = createBadgedName(props, () => options.messages().newNotification);
+  const { showsBadge, badgeValue } = badged;
   const badgeOnIcon = () => showsBadge() && (layout() === 'stacked' || layout() === 'icon');
-  // The badge's text as it shows, a count in the language's digits up to its max
-  const badge = createBadge({ props: () => ({ value: badgeValue(), locale: props().locale }) });
   /** The tab's name, where its text doesn't give it: with a badge, or its icon alone */
-  const name = () => {
-    const { label } = props();
-    if (showsBadge()) return `${label}, ${badge.label() ?? options.messages().newNotification}`;
-    return layout() === 'icon' ? label : undefined;
-  };
+  const name = () => badged.name() ?? (layout() === 'icon' ? props().label : undefined);
 
   return {
     parts: {
@@ -353,14 +347,19 @@ export function createTab<E extends CancelableEvent = MouseEvent>(options: TabOp
       content: () => ({ class: 'rio-tab__content' }),
       // The icon only decorates; the label names the tab.
       icon: () => ({ class: 'rio-tab__icon', 'aria-hidden': 'true' }),
-      label: () => ({ class: 'rio-tab__label' }),
+      // Named by its label, without the badge's text, the panel points at it: hidden with the icon
+      // alone, which names the tab itself.
+      label: () => ({
+        class: 'rio-tab__label',
+        id: tabs()?.ids(props().value)?.label,
+        hidden: layout() === 'icon' ? '' : undefined,
+      }),
       badge: () => ({ class: 'rio-tab__badge' }),
       indicator: () => ({ class: 'rio-tab__indicator' }),
     },
     selected,
     layout,
     showsIcon: () => layout() !== 'text',
-    showsLabel: () => layout() !== 'icon',
     showsBadge,
     badgeOnIcon,
     showsInlineBadge: () => showsBadge() && !badgeOnIcon(),
@@ -411,7 +410,7 @@ export function createTabPanel(options: TabPanelOptions): TabPanelApi {
           class: 'rio-tab-panel rio-focus-ring',
           role: 'tabpanel',
           id: ids?.panel,
-          'aria-labelledby': ids?.tab,
+          'aria-labelledby': ids?.label,
           // The Tab key goes from the tab list to the panel, whatever it holds.
           tabindex: '0',
           hidden: selected() ? undefined : '',

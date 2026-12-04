@@ -139,6 +139,8 @@ export interface SearchMessages {
   clear: string;
   /** Announced as suggestions or results show below the input */
   suggestions: string;
+  /** Names the suggestions or results, a region the focus goes to after a search */
+  results: string;
 }
 
 /** What a small badge on a tab says */

@@ -4,15 +4,25 @@ import {
   createToolbar,
   mergePartAttrs,
   type ToolbarHandle,
+  type ToolbarLengths,
   type ToolbarProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/toolbar.css';
-import { mergeProps, onBeforeUnmount, onUpdated, provide, ref, useTemplateRef, watch } from 'vue';
+import {
+  mergeProps,
+  onBeforeUnmount,
+  onUpdated,
+  ref,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
-import { toolbarFabKey } from './context';
+import type { ToolbarFabContext } from './context';
+import FabPlace from './FabPlace.vue';
 
 // `class` and `style` dress the outermost element: the toolbar, or with a FAB, the group of the
 // two. Every other attribute, as `aria-label`, and every listener belong to the toolbar. Without a
@@ -60,6 +70,8 @@ const slots = defineSlots<{
 
 /** Whether the content has scrolled the toolbar into its FAB, as `attachToolbar` reports it */
 const collapsedByScroll = ref(false);
+/** The lengths it holds as it collapses into its FAB or expands, as `attachToolbar` reports them */
+const lengths = shallowRef<ToolbarLengths>();
 
 const toolbar = createToolbar({
   // `satisfies` fails the build if a prop added to ToolbarProps is missing here.
@@ -77,8 +89,13 @@ const toolbar = createToolbar({
     }) satisfies Record<keyof ToolbarProps, unknown>,
   content: () => ({ fab: !!slots.fab }),
   collapsedByScroll: () => collapsedByScroll.value,
+  overflowing: () => more.overflowing(),
+  lengths: () => lengths.value,
 });
-provide(toolbarFabKey, { fab: () => (toolbar.showsFab() ? toolbar.fab() : undefined) });
+/** What the FAB in the `fab` slot takes from the toolbar */
+const fabContext: ToolbarFabContext = {
+  fab: () => (toolbar.showsFab() ? toolbar.fab() : undefined),
+};
 
 const root = useTemplateRef<HTMLElement>('root');
 const more = useOverflowHost({
@@ -101,12 +118,14 @@ watch(
           collapsesOnScroll: toolbar.collapsesOnScroll,
           onCollapsedByScrollChange: (next) => (collapsedByScroll.value = next),
           collapsed: toolbar.collapsed,
+          onLengthsChange: (next) => (lengths.value = next),
         })
       : undefined;
   },
   { flush: 'post' },
 );
-// `hideOnScroll`, the scroll target, the type, or whether it is collapsed may have changed.
+// `hideOnScroll`, the scroll target, the type, whether it is collapsed, or the lengths it holds
+// may have changed.
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
 </script>
@@ -130,7 +149,9 @@ onBeforeUnmount(() => handle?.detach());
         <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>
       </OverflowMenu>
     </div>
-    <div v-bind="toolbar.parts.fab()"><slot name="fab" /></div>
+    <div v-bind="toolbar.parts.fab()">
+      <FabPlace :context="fabContext"><slot name="fab" /></FabPlace>
+    </div>
   </div>
   <div v-else ref="root" v-bind="mergeProps(toolbar.parts.root(), $attrs)">
     <slot />

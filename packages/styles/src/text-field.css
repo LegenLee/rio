@@ -391,6 +391,19 @@ textarea.rio-text-field__input {
   resize: none;
 }
 
+/*
+ * A growing field's text area is as high as its text, which `attachTextField` measures and the
+ * part renders (`--rio-text-field-text-height`), and scrolls past its most lines (`data-scrolls`).
+ */
+.rio-text-field[data-grow] textarea.rio-text-field__input {
+  block-size: var(--rio-text-field-text-height, auto);
+  overflow-y: hidden;
+}
+
+.rio-text-field[data-grow] textarea.rio-text-field__input[data-scrolls] {
+  overflow-y: auto;
+}
+
 .rio-text-field__input::placeholder {
   color: var(--_placeholder);
   opacity: 1;

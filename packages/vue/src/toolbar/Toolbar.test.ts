@@ -439,6 +439,35 @@ describe('with a FAB', () => {
     expect(getComputedStyle(own.fab()).backgroundColor).toBe(rgb(scheme.secondary));
   });
 
+  test('only the FAB in the fab slot takes the toolbar’s look', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: theme }, [
+            h(
+              Toolbar,
+              { type: 'floating', 'aria-label': 'Formatting' },
+              {
+                default: () => [...formatting(), h(Fab, { label: 'Among' }, () => icon(mdiPencil))],
+                fab: () => compose(),
+              },
+            ),
+          ]),
+      ),
+    );
+    const fab = (name: string) => screen.getByRole('button', { name }).element() as HTMLElement;
+    expect(getComputedStyle(fab('Compose')).backgroundColor).toBe(rgb(scheme.secondaryContainer));
+    expect(getComputedStyle(fab('Among')).backgroundColor).toBe(rgb(scheme.primaryContainer));
+  });
+
+  test('collapsed by the app with the focus in it, it gives the focus to the FAB', async () => {
+    const { group, toolbar, fab, expanded } = await show();
+    await keyboardFocus(toolbar().querySelector<HTMLElement>('.rio-icon-button')!);
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    expect(document.activeElement).toBe(fab());
+  });
+
   test('expanded unless the app says otherwise', async () => {
     const screen = await render(Toolbar, {
       props: { type: 'floating', 'aria-label': 'Formatting' },
@@ -546,7 +575,7 @@ describe('with a FAB', () => {
     expect(collapsed()).toBe(false);
     await scrollAndRead(box, 200, () => undefined);
     await vi.waitFor(() => expect(collapsed()).toBe(true));
-    // It collapses rather than also hiding, as the spec asks.
+    // It collapses rather than also hiding.
     expect(group()!.style.getPropertyValue('--rio-toolbar-offset')).toBe('');
     // 25px back up and a stop don't make the distance.
     await scrollAndRead(box, 175, () => undefined);
@@ -564,6 +593,80 @@ describe('with a FAB', () => {
     expect(toolbar().inert).toBe(false);
     await keyboardFocus(toolbar().querySelector<HTMLElement>('.rio-icon-button')!);
     await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(false));
+  });
+
+  test('scrolled into its FAB, the keyboard on the FAB leaves it collapsed', async () => {
+    const { box, group, fab, settled } = await show({ collapseOnScroll: true });
+    await scrollAndRead(box, 200, () => undefined);
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    await keyboardFocus(fab());
+    expect(fab().matches(':focus-visible')).toBe(true);
+    await userEvent.keyboard('{Shift}');
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(group()!.hasAttribute('data-collapsed')).toBe(true);
+  });
+
+  test('the room around the toolbar and the FAB, and a collapsed toolbar, leave the pointer to what is under them', async () => {
+    const { group, toolbar, fab, rect, expanded, settled } = await show();
+    const at = (x: number, y: number) => document.elementFromPoint(x, y);
+    const box = rect(group()!);
+    // Above the 64px toolbar, inside the 80px group
+    const above = at(rect(toolbar()).left + 20, box.top + 4);
+    expect(group()!.contains(above)).toBe(false);
+    expect(toolbar().contains(at(rect(toolbar()).left + 20, rect(toolbar()).top + 32))).toBe(true);
+    expect(fab().contains(at(rect(fab()).left + 28, rect(fab()).top + 28))).toBe(true);
+    const left = rect(toolbar()).left + 4;
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    // On its way under the FAB, the toolbar takes no pointer.
+    expect(getComputedStyle(toolbar()).pointerEvents).toBe('none');
+    await settled();
+    expect(group()!.contains(at(left, box.top + 40))).toBe(false);
+  });
+
+  test('with an overflow menu: its items stay as they were while it collapses and expands', async () => {
+    const { group, toolbar, rect, expanded, settled } = await show({ overflow: true });
+    const gone = () =>
+      [...toolbar().querySelectorAll('[data-overflowed]')].map((each) =>
+        each.getAttribute('aria-label'),
+      );
+    await settled();
+    const full = rect(toolbar()).width;
+    expect(gone()).toEqual([]);
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(gone()).toEqual([]);
+    expanded.value = true;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(false));
+    await settled();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(gone()).toEqual([]);
+    expect(rect(toolbar()).width).toBe(full);
+  });
+
+  test('with an overflow menu, the ones in it stay there while it collapses and expands', async () => {
+    const { group, toolbar, rect, expanded, settled } = await show({ overflow: true, maxItems: 2 });
+    const gone = () =>
+      [...toolbar().querySelectorAll('[data-overflowed]')].map((each) =>
+        each.getAttribute('aria-label'),
+      );
+    await vi.waitFor(() => expect(gone()).toEqual(['Italic', 'Underline']));
+    await settled();
+    const full = rect(toolbar()).width;
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(gone()).toEqual(['Italic', 'Underline']);
+    expanded.value = true;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(false));
+    await settled();
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(gone()).toEqual(['Italic', 'Underline']);
+    expect(rect(toolbar()).width).toBe(full);
   });
 
   test('vertical: the FAB 8px under it, growing upward', async () => {

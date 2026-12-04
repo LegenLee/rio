@@ -8,17 +8,17 @@
 //   it, as when the app opened the view, the bar's field takes it.
 // - Docked, opening first scrolls the page, as little as it takes, to bring the bar into view with
 //   room for 240px of suggestions below it. The view's bar lies over the page's bar, at its place
-//   and width, and the suggestions
-//   or results open 2px below it, at least 240px high where there is room, and at most as high as
-//   leaves the whole view two thirds of the window's height, and 16px above its bottom edge,
-//   scrolling past that. The
-//   place is measured as the view opens and as the window changes size, and handed to the
-//   stylesheet in `--rio-search-top`, `--rio-search-left`, `--rio-search-width`, and
-//   `--rio-search-results-max`. A scrim covers the rest of the page. Full-screen, the view covers
-//   the window.
+//   and width, and the suggestions or results open 2px below it, at least 240px high where there is
+//   room, and at most as high as leaves the whole view two thirds of the window's height, and 16px
+//   above its bottom edge, scrolling past that. The place is measured as the view opens, after each
+//   render, and as the window or the bar changes size; `onPlaceChange` reports it, for the view's
+//   part to render. A scrim covers the rest of the page. Full-screen, the view covers the window.
 // - Down in the input moves the focus to the first of the suggestions or results the arrow keys
 //   reach, an item of a list, and Up there moves it back to the input. Tab and Shift+Tab go round
-//   the view.
+//   the view. While an IME composes, Down is its own.
+// - Submitting leaves the query in the input, but takes the focus out of it: to the suggestions or
+//   results, whose container takes Down to the first of them and Up back to the input, or to the
+//   view while they don't show.
 // - The page behind doesn't scroll while the view is open.
 // - `onResultsChange` reports whether the view holds suggestions or results, as they come and go:
 //   text, or something drawn or named, as an image with its `alt`, but not an empty list. A docked
@@ -33,8 +33,10 @@ import { attachOverlay } from '../primitives/overlay/overlay';
 import { attachScrimClick } from '../primitives/scrim/scrim';
 import { lockScroll, unlockScroll } from '../primitives/scroll-lock/scroll-lock';
 import { wrapTab } from '../primitives/tab-wrap/tab-wrap';
+import { inDocumentOrder } from '../utils/document-order';
 import { tabbablesIn } from '../utils/focus';
 import { hasModifier } from '../utils/keyboard';
+import type { SearchPlace } from './search';
 
 export interface SearchDomElements {
   /** The page's bar, which a docked view lies over */
@@ -58,6 +60,8 @@ export interface SearchDomOptions {
   onAnnounceChange?: (announcing: boolean) => void;
   /** Whether the window is compact, narrower than 600px, as it changes, for `createSearch` */
   onCompactChange?: (compact: boolean) => void;
+  /** Where a docked view goes, as it changes, for `createSearch`; none once detached */
+  onPlaceChange?: (place: SearchPlace | undefined) => void;
 }
 
 export interface SearchDomHandle {
@@ -84,7 +88,7 @@ const DRAWN_OR_NAMED =
   'img, svg, picture, video, canvas, [role="img"], [aria-label], [aria-labelledby]';
 /**
  * How long, in ms, the status waits after the view opens before it announces, so assistive
- * technology hears it change rather than appear: the Angular CDK's live announcer waits as long.
+ * technology hears it change rather than appear
  */
 const ANNOUNCE_DELAY = 100;
 
@@ -120,6 +124,17 @@ export function attachSearch(
     bar.style.scrollMarginBottom = kept;
   };
 
+  let placed: SearchPlace | undefined;
+  const report = (next: SearchPlace | undefined) => {
+    const same =
+      next?.top === placed?.top &&
+      next?.left === placed?.left &&
+      next?.width === placed?.width &&
+      next?.resultsMax === placed?.resultsMax;
+    if (same) return;
+    placed = next;
+    options.onPlaceChange?.(next);
+  };
   const place = () => {
     const rect = bar.getBoundingClientRect();
     const height = window.innerHeight;
@@ -130,10 +145,7 @@ export function attachSearch(
         height - rect.bottom - DOCKED_GAP - DOCKED_MARGIN,
       ),
     );
-    view.style.setProperty('--rio-search-top', `${rect.top}px`);
-    view.style.setProperty('--rio-search-left', `${rect.left}px`);
-    view.style.setProperty('--rio-search-width', `${rect.width}px`);
-    view.style.setProperty('--rio-search-results-max', `${most}px`);
+    report({ top: rect.top, left: rect.left, width: rect.width, resultsMax: most });
   };
 
   // Suggestions and results, and their announcement
@@ -164,11 +176,20 @@ export function attachSearch(
 
   // Keys: Down from the input to the suggestions or results, Up back from the first of them
 
-  /** The first element the arrow keys reach among the suggestions or results */
+  /**
+   * The first element the arrow keys reach among the suggestions or results, in their order: a
+   * list's first item, or what Tab reaches, as a chip before the list
+   */
   const first = () =>
-    results.querySelector<HTMLElement>('[data-list-focus]') ?? tabbablesIn(results)[0] ?? null;
+    inDocumentOrder(
+      [results.querySelector<HTMLElement>('[data-list-focus]'), tabbablesIn(results)[0]].filter(
+        (element): element is HTMLElement => !!element,
+      ),
+      (element) => element,
+    )[0] ?? null;
   const onInputKeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'ArrowDown' || event.defaultPrevented) return;
+    // An IME composing takes the arrows for its own choices.
+    if (event.key !== 'ArrowDown' || event.defaultPrevented || event.isComposing) return;
     if (hasModifier(event) || event.shiftKey) return;
     const target = first();
     if (!target) return;
@@ -176,18 +197,35 @@ export function attachSearch(
     target.focus();
   };
   // Capturing, so this comes before a list's own Up, which would wrap around to its last item.
+  // Focused itself, after a submit, the container takes Down to the first of them too.
   const onResultsKeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'ArrowUp' || hasModifier(event) || event.shiftKey) return;
-    if (document.activeElement !== first()) return;
+    if (hasModifier(event) || event.shiftKey) return;
+    const active = document.activeElement;
+    if (event.key === 'ArrowDown' && active === results) {
+      const target = first();
+      if (!target) return;
+      event.preventDefault();
+      target.focus();
+      return;
+    }
+    if (event.key !== 'ArrowUp' || (active !== first() && active !== results)) return;
     event.preventDefault();
     event.stopPropagation();
     input.focus();
   };
   const onKeydown = (event: KeyboardEvent) => wrapTab(view, event);
+  // A submitted query stays in the input, which gives up the focus: to the suggestions or
+  // results, or the view while they don't show. On a phone, the keyboard closes.
+  const onSubmit = () => {
+    if (!view.open || document.activeElement !== input) return;
+    const target = results.getClientRects().length ? results : view;
+    target.focus({ preventScroll: true });
+  };
 
   input.addEventListener('keydown', onInputKeydown);
   results.addEventListener('keydown', onResultsKeydown, { capture: true });
   view.addEventListener('keydown', onKeydown);
+  view.addEventListener('submit', onSubmit);
 
   const focusInput = () => {
     input.focus();
@@ -200,10 +238,15 @@ export function attachSearch(
 
   /** Whether this search holds a lock on the page's scroll: from opening until it closes */
   let locked = false;
+  // The bar may change size while the view is open, as its parent's layout or its fonts change.
+  const barResizes = new ResizeObserver(() => {
+    if (view.open) place();
+  });
   const settle = () => {
     clearTimeout(wait);
     waiting = false;
     window.removeEventListener('resize', place);
+    barResizes.disconnect();
     if (locked) {
       locked = false;
       unlockScroll(document);
@@ -223,6 +266,7 @@ export function attachSearch(
           lockScroll(document);
         }
         window.addEventListener('resize', place);
+        barResizes.observe(bar);
         results.scrollTop = 0;
         focusInput();
         // The status announces a moment after the view opens, once it is in the page.
@@ -254,9 +298,11 @@ export function attachSearch(
       input.removeEventListener('keydown', onInputKeydown);
       results.removeEventListener('keydown', onResultsKeydown, { capture: true });
       view.removeEventListener('keydown', onKeydown);
+      view.removeEventListener('submit', onSubmit);
       mutations.disconnect();
       scrim.detach();
       overlay.detach();
+      report(undefined);
     },
   };
 }

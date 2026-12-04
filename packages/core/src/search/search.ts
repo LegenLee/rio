@@ -1,6 +1,7 @@
 import type { SearchMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
+import { partStyle } from '../utils/style';
 
 /**
  * Where the search view opens: below the bar in medium windows and wider, and over the whole window
@@ -43,6 +44,18 @@ export interface SearchContent {
   trailing: boolean;
 }
 
+/** Where a docked view goes, in px from the window's top left, as `attachSearch` measures it */
+export interface SearchPlace {
+  /** The top of the page's bar, which the view's lies over */
+  top: number;
+  /** Its left edge */
+  left: number;
+  /** Its width */
+  width: number;
+  /** How high the suggestions or results may be */
+  resultsMax: number;
+}
+
 export interface SearchOptions {
   props: () => SearchProps;
   content?: () => SearchContent;
@@ -55,6 +68,8 @@ export interface SearchOptions {
   results?: () => boolean;
   /** Whether the status announces them now, as `attachSearch` reports it */
   announcing?: () => boolean;
+  /** Where a docked view goes, as `attachSearch` reports it */
+  place?: () => SearchPlace | undefined;
   /** Called with the requested `open`. */
   onOpenChange: (open: boolean) => void;
   /** Called with the requested query, as the clear button empties it. */
@@ -139,7 +154,7 @@ export interface SearchApi extends Record<SearchWhen, () => boolean> {
   statusText: () => string;
   /** Opens the view, for a click on the bar's field. */
   handleFieldClick: () => void;
-  /** Opens the view on Down, as Compose's bar does, for the field's `keydown`. */
+  /** Opens the view on Down, for the field's `keydown`. */
   handleFieldKeydown: (event: KeyboardEvent) => void;
   /** Submits the query, for the search form's `submit`. */
   handleSubmit: (event: CancelableEvent) => void;
@@ -148,6 +163,15 @@ export interface SearchApi extends Record<SearchWhen, () => boolean> {
   /** Empties the query, for the clear button. */
   clear: () => void;
 }
+
+/** A docked view's place, for its part's style */
+const placeStyle = (place: SearchPlace | undefined) =>
+  partStyle({
+    '--rio-search-top': place && `${place.top}px`,
+    '--rio-search-left': place && `${place.left}px`,
+    '--rio-search-width': place && `${place.width}px`,
+    '--rio-search-results-max': place && `${place.resultsMax}px`,
+  });
 
 export function createSearch(options: SearchOptions): SearchApi {
   const props = () => resolveProps(searchDefaults, options.props());
@@ -196,11 +220,15 @@ export function createSearch(options: SearchOptions): SearchApi {
       text: () => ({ class: 'rio-search__text', id: ids.text }),
       trailing: () => ({ class: 'rio-search__trailing' }),
       view: () => ({
-        class: 'rio-search__view',
+        class: 'rio-search__view rio-focus-ring',
         id: ids.view,
         'aria-label': placeholderText(),
         'data-layout': fullScreen() ? 'full-screen' : 'docked',
         'data-results': showsResults() ? '' : undefined,
+        // Focused itself after a search with nothing to show, its ring inside it
+        tabindex: '-1',
+        'data-focus-ring': 'inner',
+        style: placeStyle(options.place?.()),
       }),
       header: () => ({ class: 'rio-search__header' }),
       back: () => ({ class: 'rio-search__back' }),
@@ -214,7 +242,14 @@ export function createSearch(options: SearchOptions): SearchApi {
       }),
       clear: () => ({ class: 'rio-search__clear' }),
       viewTrailing: () => ({ class: 'rio-search__trailing' }),
-      results: () => ({ class: 'rio-search__results' }),
+      // A region the focus goes to after a search (`attachSearch`), named, with its ring inside
+      results: () => ({
+        class: 'rio-search__results rio-focus-ring',
+        role: 'region',
+        'aria-label': options.messages().results,
+        tabindex: '-1',
+        'data-focus-ring': 'inner',
+      }),
       status: () => ({ class: 'rio-search__status', role: 'status' }),
     },
     showsTrailing: () => !!options.content?.().trailing,

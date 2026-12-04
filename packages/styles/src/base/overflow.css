@@ -1,8 +1,9 @@
 /*
  * Overflow menus, for an app bar's actions, a toolbar, or a button group. `attachOverflow` from
  * `@rio-m3e/core` (`primitives/overflow`) marks the items it moves into the menu
- * (`data-overflowed`), which leave the layout, and the container while any have gone
- * (`data-overflowing`), which shows the button that opens the menu, held in `.rio-overflow`.
+ * (`data-overflowed`), which leave the layout; the container's part has `data-overflowing` while
+ * any have gone, as the primitive reports them, which shows the button that opens the menu, held in
+ * `.rio-overflow`.
  */
 
 /*

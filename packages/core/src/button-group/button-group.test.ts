@@ -11,10 +11,14 @@ describe('createButtonGroup', () => {
   test('an overflow menu, only when asked, with the most buttons that show', () => {
     const props: ButtonGroupProps = {};
     const group = createButtonGroup({ props: () => props, onChange: () => {} });
-    expect(group.overflow()).toEqual({ enabled: false, maxItems: undefined });
+    expect(group.overflow()).toEqual({
+      enabled: false,
+      maxItems: undefined,
+      indicatorVariant: 'filled',
+    });
     expect(group.parts.root()['data-overflow']).toBeUndefined();
     Object.assign(props, { overflow: true, maxItems: 2 });
-    expect(group.overflow()).toEqual({ enabled: true, maxItems: 2 });
+    expect(group.overflow()).toMatchObject({ enabled: true, maxItems: 2 });
     expect(group.parts.root()['data-overflow']).toBe('');
   });
   test('is a group, small, round, and standard by default', () => {

@@ -7,6 +7,7 @@ import {
   type SelectProps,
   type SelectSelected,
   type SelectValue,
+  inDocumentOrder,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
@@ -75,17 +76,11 @@ const slots = defineSlots<{
 
 const entries = shallowReactive<SelectOptionEntry[]>([]);
 /** The options, in the order they appear once rendered */
-const options = () => {
-  const sorted = [...entries];
-  if (sorted.every((entry) => entry.element())) {
-    sorted.sort((a, b) =>
-      a.element()!.compareDocumentPosition(b.element()!) & Node.DOCUMENT_POSITION_FOLLOWING
-        ? -1
-        : 1,
-    );
-  }
-  return sorted.map((entry) => ({ value: entry.value(), label: entry.label() }));
-};
+const options = () =>
+  inDocumentOrder(entries, (entry) => entry.element()).map((entry) => ({
+    value: entry.value(),
+    label: entry.label(),
+  }));
 
 const id = useId();
 const attrs = useAttrs();

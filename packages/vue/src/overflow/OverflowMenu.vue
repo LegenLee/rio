@@ -1,10 +1,10 @@
 <script setup lang="ts">
 // The host's "More options" button and its menu, at the end of the row (`overflow.ts`): an icon
-// button with a tooltip, as Compose's overflow indicators have, and a menu of the items that don't
+// button with a tooltip, in the variant the host's core gives, and a menu of the items that don't
 // fit. An item chosen there clicks the button it stands for, hidden in the row, so the app's
 // `@click`, a toggle's change, or a link all go as from the row. A toggle shows as selected, and
 // stays in the open menu, as items of a menu that keeps a selection do.
-import type { IconButtonProps, MenuValue } from '@rio-m3e/core';
+import type { MenuValue } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/overflow.css';
 import { computed, provide, ref, useTemplateRef, watchEffect } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
@@ -15,11 +15,7 @@ import MenuItem from '../menu/MenuItem.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
 import { overflowKey, type OverflowHost, type OverflowRecord } from './overflow';
 
-const { host, variant = 'standard' } = defineProps<{
-  host: OverflowHost;
-  /** The "More options" button's variant: standard in a bar, filled in a button group */
-  variant?: IconButtonProps['variant'];
-}>();
+const { host } = defineProps<{ host: OverflowHost }>();
 defineSlots<{
   /** The button's icon, in place of the one the app registered (`more`) */
   icon?: () => unknown;
@@ -63,7 +59,7 @@ const onSelect = (next: MenuValue | MenuValue[] | undefined) => {
       <IconButton
         ref="indicator"
         :label="text.more"
-        :variant="variant"
+        :variant="host.indicatorVariant()"
         aria-haspopup="menu"
         :aria-expanded="open"
         @click="open = !open"

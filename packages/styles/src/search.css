@@ -131,7 +131,11 @@
 }
 
 .rio-search[data-disabled] .rio-search__field {
-  color: color-mix(in srgb, var(--rio-color-on-surface) 38%, transparent);
+  color: color-mix(
+    in srgb,
+    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+    transparent
+  );
   cursor: default;
 }
 
@@ -140,7 +144,11 @@
 }
 
 .rio-search[data-disabled] .rio-search__leading {
-  color: color-mix(in srgb, var(--rio-color-on-surface) 38%, transparent);
+  color: color-mix(
+    in srgb,
+    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+    transparent
+  );
 }
 
 /* The view's input */
@@ -218,7 +226,7 @@
     translate var(--rio-motion-fast-spatial);
 }
 
-/* A list's items show the view's container, as in Compose's samples; a selected one keeps its. */
+/* A list's items show the view's container; a selected one keeps its own. */
 .rio-search__results .rio-list-item:not([data-selected]) {
   background-color: transparent;
 }

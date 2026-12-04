@@ -28,24 +28,23 @@ const shrunk = ref(false);
 // Beside a floating toolbar, it takes the toolbar's size, variant, and color, unless it sets
 // its own.
 const paired = inject(toolbarFabKey, null);
-// `satisfies` fails the build if a prop added to FabProps is missing here.
 const fab = createFab({
-  props: () => {
-    const toolbar = paired?.fab();
-    return {
+  // `satisfies` fails the build if a prop added to FabProps is missing here.
+  props: () =>
+    ({
       label,
-      size: size ?? toolbar?.size,
-      variant: variant ?? toolbar?.variant,
-      color: color ?? toolbar?.color,
+      size,
+      variant,
+      color,
       extended,
       shrinkOnScroll,
       type,
       href,
-    } satisfies Record<keyof FabProps, unknown>;
-  },
+    }) satisfies Record<keyof FabProps, unknown>,
   content: () => ({ icon: !!slots.default }),
   onClick: (event) => emit('click', event),
   shrunk: () => shrunk.value,
+  inherited: () => paired?.fab(),
 });
 
 const root = useTemplateRef<HTMLElement>('root');

@@ -305,11 +305,17 @@ describe('RioTextField', () => {
         multiline: true,
         grow: true,
         value: 'A sentence long enough to wrap once the field is narrow',
+        attrs: { style: { inlineSize: '100%' } },
       });
+      // The width the page gives it, 320px inside the form's padding, and then less: two lines,
+      // and then more
+      const form = root.parentElement!;
+      form.style.boxSizing = 'border-box';
+      form.style.inlineSize = '400px';
       const container = part('container')!;
-      expect(height(container)).toBe(56 + 24);
-      root.style.inlineSize = '160px';
-      await vi.waitFor(() => expect(height(container)).toBeGreaterThan(56 + 2 * 24));
+      await vi.waitFor(() => expect(height(container)).toBe(56 + 24));
+      form.style.inlineSize = '240px';
+      await vi.waitFor(() => expect(height(container)).toBeGreaterThan(56 + 24));
       expect(state.value).toContain('narrow');
     });
 

@@ -115,7 +115,7 @@
 /*
  * With an overflow menu (`data-overflow`, `base/overflow.css`): the items keep their size, so what
  * doesn't fit overflows the toolbar, and a floating toolbar stops 16px short of each edge of what
- * holds it, "before reaching the 16dp margin", as the guidelines size it.
+ * holds it.
  */
 .rio-toolbar[data-overflow] > * {
   flex-shrink: 0;
@@ -134,25 +134,34 @@
  * A floating toolbar with a FAB (`createToolbar`'s `group` part): the two side by side, 8px apart,
  * the FAB after the toolbar, or under a vertical one, and hiding as one. The FAB takes 56px, and
  * grows to 80px out of that place toward the toolbar as the toolbar collapses into it, its far
- * edge where it was; `attachToolbar` takes the toolbar's length to nothing and keeps the group's.
- * The FAB is a level up from the toolbar's content: level 1, and level 2 once collapsed, as the
- * tokens give it, a level more while hovered. The group is 80px across, the grown FAB's size, as
- * Compose's, so the FAB stays within it either way, and the toolbar sits 8px in.
+ * edge where it was. As it collapses or expands, the parts render the lengths `attachToolbar`
+ * measures: the toolbar's, `--rio-toolbar-length`, which it moves to, and the group's,
+ * `--rio-toolbar-group-length`, which it keeps. The FAB is a level up from the toolbar's content:
+ * level 1, and level 2 once collapsed, as the tokens give it, a level more while hovered. The
+ * group is 80px across, the grown FAB's size, so the FAB stays within it either way, and the
+ * toolbar sits 8px in. Only the two take the pointer: the room around them, and a collapsed
+ * toolbar, leave it to what is under them.
  */
 .rio-toolbar-group {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
   gap: 8px;
+  min-width: var(--rio-toolbar-group-length, auto);
   min-height: 80px;
   translate: 0 var(--rio-toolbar-offset, 0px);
+  pointer-events: none;
 }
 
 .rio-toolbar-group[data-orientation='vertical'] {
   flex-direction: column;
   min-width: 80px;
-  min-height: 0;
+  min-height: var(--rio-toolbar-group-length, 0px);
   translate: calc(var(--rio-dir-sign, 1) * var(--rio-toolbar-offset, 0px)) 0;
+}
+
+.rio-toolbar-group > * {
+  pointer-events: auto;
 }
 
 /* The group hides as one; the toolbar in it doesn't move on its own. */
@@ -166,9 +175,18 @@
     opacity var(--rio-motion-fast-effects);
 }
 
+.rio-toolbar-group[data-orientation='horizontal'] > .rio-toolbar {
+  width: var(--rio-toolbar-length, auto);
+}
+
+.rio-toolbar-group[data-orientation='vertical'] > .rio-toolbar {
+  height: var(--rio-toolbar-length, auto);
+}
+
 /* Collapsing, it fades as it gets to its end, under the growing FAB. */
 .rio-toolbar-group[data-collapsed] > .rio-toolbar {
   opacity: 0;
+  pointer-events: none;
   transition:
     width var(--rio-motion-fast-spatial),
     height var(--rio-motion-fast-spatial),
@@ -203,6 +221,14 @@
 
 .rio-toolbar-group[data-collapsed] > .rio-toolbar__fab > .rio-fab {
   box-shadow: var(--rio-elevation-level2);
+}
+
+/* Its icon grows with it, from 24px to 28px, and back. */
+.rio-toolbar-group > .rio-toolbar__fab > .rio-fab .rio-fab__icon {
+  transition:
+    inline-size var(--rio-motion-fast-spatial),
+    block-size var(--rio-motion-fast-spatial),
+    font-size var(--rio-motion-fast-spatial);
 }
 
 @media (hover: hover) {

@@ -3,12 +3,12 @@
 // `attachAnchoredPosition` (see "Overlays" in docs/conventions.md).
 //
 // - Opening places the menu, then focuses the selected item, or else the first.
-// - An anchor that is a menu button (`aria-haspopup="menu"`) is the menu's trigger, as in the
-//   WAI-ARIA menu button pattern: Down on it asks to open the menu at its first item, and Up at its
-//   last, through `onOpen`; a menu with a selection opens at the selected item either way. A
-//   disabled trigger, as a soft-disabled button, opens nothing. In a column of items, as a vertical
-//   toolbar, Up and Down stay the column's. It points at the menu (`aria-controls`), unless the
-//   app points it elsewhere.
+// - An anchor that is a menu button (`aria-haspopup="menu"`) is the menu's trigger: Down on it asks
+//   to open the menu at its first item, and Up at its last, through `onOpen`; a menu with a
+//   selection opens at the selected item either way. A disabled trigger, as a soft-disabled button,
+//   opens nothing. In a column of items, as a vertical toolbar or a list, Up and Down stay the
+//   column's: what holds the trigger takes the key first. It points at the menu (`aria-controls`),
+//   unless the app points it elsewhere.
 // - Up and Down move between the items, wrapping around, and Home and End go to the ends. Typing
 //   letters moves to the next item whose label starts with them.
 // - Disabled items take the focus too.
@@ -434,9 +434,14 @@ function setup(
   let trigger: HTMLElement | undefined;
   /** Where the trigger's arrow key asked the menu to open, until it opens */
   let openAt: 'first' | 'last' | undefined;
+  /** The `aria-controls` it wrote on the trigger, which it takes off or follows; not the app's */
+  let controls: string | undefined;
   const isTrigger = (anchor: ReturnType<MenuDomOptions['anchor']>): anchor is HTMLElement =>
     isElement(anchor) && ['menu', 'true'].includes(anchor.getAttribute('aria-haspopup') ?? '');
+  // Listening on the document, so what holds the trigger takes the key first: a list, or a vertical
+  // toolbar, whose arrows move between its items.
   const onTriggerKeydown = (event: KeyboardEvent) => {
+    if (!trigger || event.target !== trigger) return;
     openAt = undefined;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
@@ -453,12 +458,13 @@ function setup(
   const forgetOpenAt = () => (openAt = undefined);
   const releaseTrigger = () => {
     if (!trigger) return;
-    trigger.removeEventListener('keydown', onTriggerKeydown);
+    trigger.ownerDocument.removeEventListener('keydown', onTriggerKeydown);
     trigger.removeEventListener('pointerdown', forgetOpenAt);
     trigger.removeEventListener('focusout', forgetOpenAt);
-    if (root.id && trigger.getAttribute('aria-controls') === root.id) {
+    if (controls !== undefined && trigger.getAttribute('aria-controls') === controls) {
       trigger.removeAttribute('aria-controls');
     }
+    controls = undefined;
     trigger = undefined;
     openAt = undefined;
   };
@@ -469,13 +475,21 @@ function setup(
     if (next !== trigger) {
       releaseTrigger();
       trigger = next;
-      trigger?.addEventListener('keydown', onTriggerKeydown);
+      trigger?.ownerDocument.addEventListener('keydown', onTriggerKeydown);
       trigger?.addEventListener('pointerdown', forgetOpenAt);
       trigger?.addEventListener('focusout', forgetOpenAt);
     }
-    // The app's own `aria-controls` stays.
-    if (trigger && root.id && !trigger.hasAttribute('aria-controls')) {
+    // The app's own `aria-controls` stays; the one it wrote follows the menu's id.
+    if (!trigger) return;
+    const current = trigger.getAttribute('aria-controls');
+    const ours = current === null || current === controls;
+    if (!ours) controls = undefined;
+    else if (!root.id) {
+      if (current !== null) trigger.removeAttribute('aria-controls');
+      controls = undefined;
+    } else if (current !== root.id) {
       trigger.setAttribute('aria-controls', root.id);
+      controls = root.id;
     }
   };
 

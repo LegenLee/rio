@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createTabGroup, type TabValue } from '@rio-m3e/core';
+import { createTabGroup, type TabGroupProps, type TabValue } from '@rio-m3e/core';
 import { provide, useId } from 'vue';
 import { tabGroupKey } from './context';
 
@@ -13,7 +13,8 @@ defineSlots<{
 provide(
   tabGroupKey,
   createTabGroup({
-    props: () => ({ selected: model.value }),
+    // `satisfies` fails the build if a prop added to TabGroupProps is missing here.
+    props: () => ({ selected: model.value }) satisfies Record<keyof TabGroupProps, unknown>,
     onChange: (next) => (model.value = next),
     id: useId(),
   }),

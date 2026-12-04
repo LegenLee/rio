@@ -18,7 +18,7 @@ Adapters own state. `core` only reports what should change, and the adapter deci
 
 - **The component APIs keep nothing between calls.** Whatever a component needs to remember, such as whether the date picker opened from the keyboard, is state the adapter holds, which `core` asks to change through `onChange`, `on<State>Change`, or `onStateChange`.
   - One exception: `createSnackbarQueue` keeps the snackbars asked for, each with its promise's resolver and its signal's abort listener, which settle and stop only from the queue. Every adapter would keep the same, so `core` keeps it, and reports each change at the front (`onChange`).
-- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, and ones undone within the same task. Detaching never takes off what a part renders.
+- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. What it measures goes the same way, rendered as attributes or as custom properties in a part's `style`: a growing text field's height, a docked search view's place, a FAB menu's room, the lengths a floating toolbar holds as it collapses into its FAB, whether items have gone into an overflow menu. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple` and the overflow menu's `data-overflowed`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, ones undone within the same task, such as a size set for measuring, and where a motion starts from, held until the render of what it reported, as the length a collapsing toolbar moves from. Detaching reports what it measured as gone, and never takes off what a part renders.
 
 ## Folder layout
 
@@ -45,7 +45,7 @@ packages/
       corner-morph/
         corner-morph.ts     the corner radius, on top of spring-property
       destination-keys/
-        destination-keys.ts  the keys of a navigation's destinations: the arrows, Home, End, and Space on a link, for navigation rail and navigation bar
+        destination-keys.ts  the keys of a navigation's destinations: the arrows, Home, End, and Space on a link, for navigation rail, navigation bar, and tabs
       direction/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
       drag/
@@ -53,7 +53,7 @@ packages/
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
       overflow/
-        overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group
+        overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
       overlay/
         overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
       reduced-motion/
@@ -78,7 +78,7 @@ packages/
       spring-property/
         spring-property.ts  springs a value toward a CSS target per state
       tab-wrap/
-        tab-wrap.ts         Tab going round a modal overlay's elements, for dialog and navigation rail
+        tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for dialog, navigation rail, and search
     accent/
       accent.ts             AccentColor, and accentVars, core's own: a component's `color` as the accent variables (see Core output)
       accent.test.ts
@@ -203,8 +203,8 @@ packages/
       time.test.ts
       time-picker.test.ts
     toolbar/
-      toolbar.ts            docked and floating toolbars: props, the root part
-      interaction.ts        the arrow keys, Home, and End between the items, and hiding on scroll (DOM, tested through the Vue component)
+      toolbar.ts            docked and floating toolbars, and a floating one with a FAB: props, the parts, what the FAB takes from it, and the lengths it holds as it collapses
+      interaction.ts        the arrow keys, Home, and End between the items, hiding on scroll, and collapsing into the FAB, which it measures and reports (DOM, tested through the Vue component)
       toolbar.test.ts
     tooltip/
       tooltip.ts            plain and rich tooltips: props, parts, roles, placement
@@ -213,8 +213,10 @@ packages/
     parts.ts                PartAttrs, CancelableEvent, and mergePartAttrs (see Core output)
     utils/                  level 2 helpers (see Shared helpers)
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
+      badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
       destination.ts        createDestination: a navigation destination's active state, link or button, and badge, for the navigation rail and the navigation bar
       disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both
+      document-order.ts     inDocumentOrder: items in the order of their elements in the page, for overflow, and exported for the adapters, which order the children that register with tabs and selects by it
       focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog, toolbar, and snackbar; isVisible, for navigation rail, navigation bar, and snackbar
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options
       keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too
@@ -375,6 +377,7 @@ packages/
     toolbar/
       Toolbar.vue           the toolbar, or with a FAB, the group of the two
       context.ts            what a toolbar provides to the FAB beside it
+      FabPlace.vue          the FAB's place, which provides it to the `fab` slot alone
     tooltip/
       Tooltip.vue           wraps the element it is for (see tooltip.md)
     test/

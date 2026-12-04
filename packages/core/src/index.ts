@@ -10,6 +10,8 @@ export * from './checkbox/checkbox';
 export * from './chip/chip';
 export * from './chip/interaction';
 export * from './date-picker/date';
+// By name: the adapters order the children that register with a component by it.
+export { inDocumentOrder } from './utils/document-order';
 export * from './date-picker/date-picker';
 export * from './date-picker/date-range-picker';
 export * from './date-picker/interaction';

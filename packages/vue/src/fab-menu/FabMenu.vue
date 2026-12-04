@@ -10,7 +10,7 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/fab-menu.css';
-import { onBeforeUnmount, onMounted, provide, useId, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, provide, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import RioIcon from '../icon/Icon.vue';
 import { vRipple } from '../ripple/ripple';
 import { fabMenuKey } from './context';
@@ -30,6 +30,8 @@ defineSlots<{
   'close-icon'?: () => unknown;
 }>();
 
+/** The items' room, as `attachFabMenu` reports it */
+const room = shallowRef<number>();
 const menu = createFabMenu({
   // `satisfies` fails the build if a prop added to FabMenuProps is missing here.
   props: () =>
@@ -39,6 +41,7 @@ const menu = createFabMenu({
     >,
   onOpenChange: (next) => (open.value = next),
   id: `${useId()}-items`,
+  room: () => room.value,
 });
 
 provide(fabMenuKey, { close: menu.close });
@@ -50,7 +53,7 @@ let handle: FabMenuDomHandle | undefined;
 onMounted(() => {
   handle = attachFabMenu(
     { root: root.value!, button: button.value!, list: list.value! },
-    { onClose: () => (open.value = false) },
+    { onClose: () => (open.value = false), onRoomChange: (next) => (room.value = next) },
   );
   handle.sync(open.value);
 });

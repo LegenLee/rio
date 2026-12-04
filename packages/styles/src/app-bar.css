@@ -10,12 +10,11 @@
  * inside `:where()`, so an app's single class overrides them.
  *
  * Scroll behaviors, which `attachAppBar` drives through `--rio-app-bar-offset` and, collapsing,
- * `--rio-app-bar-collapsed` and `--rio-app-bar-collapsed-title`, as Compose's top app bars move:
+ * `--rio-app-bar-collapsed` and `--rio-app-bar-collapsed-title`:
  * - Hiding (`data-scroll-behavior='hide'`), the bar moves up by the offset.
  * - Collapsing (`data-scroll-behavior='collapse'`), a flexible bar's text row moves up under the
  *   buttons' row and fades out, its bottom edge going up with the content, until the buttons' row
- *   is left, and the headline's copy fades in beside the buttons, as small bar's headline
- *   (Compose's `TwoRowsTopAppBar`).
+ *   is left, and the headline's copy fades in beside the buttons, as small bar's headline.
  */
 
 .rio-app-bar {
@@ -215,9 +214,9 @@
  * on each side, its columns the same whatever the alignment. Its bar is on surface container, and
  * on surface container highest while content is scrolled under the app bar; it leaves out its own
  * search icon, and its text starts 24px in, or, centered (`data-align`), sits in the middle. It is
- * as wide as all the room between the buttons up to 312px, then 312px until that is half the
- * room, and then half the room, as the guidelines' video measures it: `min(100%, max(312px,
- * 50%))`, up to the search bar's 720px, and never held to its 360px least width.
+ * as wide as all the room between the buttons up to 312px, then 312px until that is half the room,
+ * and then half the room: `min(100%, max(312px, 50%))`, up to the search bar's 720px, and never
+ * held to its 360px least width.
  */
 .rio-app-bar:where([data-variant='search']) {
   grid-template-areas: 'leading search trailing';

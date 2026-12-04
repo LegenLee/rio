@@ -23,10 +23,12 @@ let handle: OverflowHandle | undefined;
 let container: HTMLElement;
 let items: HTMLElement[];
 let indicator: HTMLElement;
-/** Each count `onCountChange` reported, in order */
+/** How many items showed, at each report of `onOverflowedChange`, in order */
 let counts: number[];
 
-interface Setup extends Partial<Omit<OverflowOptions, 'items' | 'indicator' | 'onCountChange'>> {
+interface Setup extends Partial<
+  Omit<OverflowOptions, 'items' | 'indicator' | 'onOverflowedChange'>
+> {
   /** The container's length along the axis, or none to take its content's */
   length?: number;
   /** Puts the last two items in a `display: contents` wrapper. */
@@ -66,7 +68,11 @@ const setup = ({ length, wrap = false, ...options }: Setup = {}) => {
   handle = attachOverflow(container, {
     items: () => items,
     indicator: () => indicator,
-    onCountChange: (count) => counts.push(count),
+    onOverflowedChange: (gone) => {
+      counts.push(items.length - gone.length);
+      // As the adapter renders it on the container
+      container.toggleAttribute('data-overflowing', gone.length > 0);
+    },
     ...options,
   });
 };
@@ -92,7 +98,7 @@ describe('attachOverflow', () => {
     setup({ length: 400 });
     await nextFrame();
     expect(counts).toEqual([5]);
-    expect(handle!.count).toBe(5);
+    expect(handle!.overflowed).toEqual([]);
     expect(shown()).toBe(5);
     expect(overflowing()).toBe(false);
     expect(getComputedStyle(indicator).display).toBe('none');
@@ -198,11 +204,60 @@ describe('attachOverflow', () => {
     handle!.detach();
     handle = undefined;
     expect(shown()).toBe(5);
-    expect(overflowing()).toBe(false);
     container.style.inlineSize = '200px';
     await nextFrame();
     await nextFrame();
     expect(counts).toEqual([3]);
     expect(shown()).toBe(5);
+  });
+
+  test('a button inside another box in the row, or in an overlay open in it, stays there', async () => {
+    setup({ length: 250 });
+    await vi.waitFor(() => expect(counts).toEqual([3]));
+    handle!.detach();
+    const field = document.createElement('div');
+    field.style.cssText = 'flex: none; inline-size: 50px; block-size: 20px;';
+    const nested = field.appendChild(document.createElement('button'));
+    container.insertBefore(field, indicator);
+    const popover = container.appendChild(document.createElement('div'));
+    popover.popover = 'manual';
+    const inPopover = popover.appendChild(document.createElement('button'));
+    popover.showPopover();
+    let gone: readonly HTMLElement[] = [];
+    // Given out of their order in the row
+    handle = attachOverflow(container, {
+      items: () => [nested, inPopover, ...[...items].reverse()],
+      indicator: () => indicator,
+      onOverflowedChange: (next) => (gone = next),
+    });
+    await vi.waitFor(() => expect(gone.length).toBeGreaterThan(0));
+    expect(gone).not.toContain(nested);
+    expect(gone).not.toContain(inPopover);
+    expect([nested, inPopover].some((each) => each.hasAttribute('data-overflowed'))).toBe(false);
+    // The trailing items, in their order in the row
+    expect(gone).toEqual(items.slice(items.length - gone.length));
+    popover.hidePopover();
+  });
+
+  test('an item going with the focus gives it to the indicator, and back to the last item', async () => {
+    setup({ length: 400 });
+    await nextFrame();
+    for (const each of [...items, indicator]) each.tabIndex = 0;
+    items[4]!.focus();
+    await resize(250, 3);
+    expect(document.activeElement).toBe(indicator);
+    await resize(400, 5);
+    expect(document.activeElement).toBe(items[4]);
+  });
+
+  test('maxItems: a whole number from 1', async () => {
+    let max = 2.5;
+    setup({ length: 400, maxItems: () => max });
+    // As 2: one item, and the indicator
+    await vi.waitFor(() => expect(counts.at(-1)).toBe(1));
+    max = 0;
+    handle!.update();
+    // As 1: the indicator alone
+    await vi.waitFor(() => expect(counts.at(-1)).toBe(0));
   });
 });
