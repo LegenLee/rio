@@ -87,9 +87,7 @@ const field = createTextField({
 });
 
 // The value follows the text as an IME composes it, where `v-model` alone would wait.
-const { onComposition, onInput } = useComposingInput((next) => (model.value = next), {
-  maxlength: () => maxlength,
-});
+const { onComposition, onInput } = useComposingInput((next) => (model.value = next));
 
 const container = useTemplateRef<HTMLElement>('container');
 const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>('input');

@@ -364,6 +364,23 @@ describe('RioSearch', () => {
     expect(state.value).toBe('ab');
   });
 
+  test('a maxlength the browser ignores, empty or negative, limits nothing as an IME composes', async () => {
+    for (const maxlength of ['', -1]) {
+      const { state, input, opened, screen } = await setup({
+        value: 'ab',
+        suggestions: 'none',
+        attrs: { maxlength },
+      });
+      await opened();
+      input.dispatchEvent(new CompositionEvent('compositionstart', { bubbles: true }));
+      input.value = 'abㅅ';
+      input.dispatchEvent(new InputEvent('input', { bubbles: true, isComposing: true }));
+      expect(state.value, String(maxlength)).toBe('abㅅ');
+      input.dispatchEvent(new CompositionEvent('compositionend', { bubbles: true }));
+      screen.unmount();
+    }
+  });
+
   test('in another language, its own words', async () => {
     const { field, view, opened } = await setup({ locale: 'ko' });
     expect(field.getAttribute('aria-label')).toBe('검색');

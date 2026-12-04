@@ -10,16 +10,7 @@ import {
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/search.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  ref,
-  useAttrs,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { onBeforeUnmount, onMounted, onUpdated, ref, useId, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useComposingInput } from '../ime/composing';
 import RioIcon from '../icon/Icon.vue';
@@ -101,14 +92,7 @@ const search = createSearch({
 });
 
 // The query follows the text as an IME composes it, where `v-model` alone would wait.
-// A `maxlength` of the app's, given to the search, is the input's.
-const attrs = useAttrs();
-const { onComposition, onInput } = useComposingInput((next) => (model.value = String(next)), {
-  maxlength: () => {
-    const most = Number(attrs.maxlength);
-    return attrs.maxlength == null || Number.isNaN(most) ? undefined : most;
-  },
-});
+const { onComposition, onInput } = useComposingInput((next) => (model.value = String(next)));
 
 const bar = useTemplateRef<HTMLElement>('bar');
 const field = useTemplateRef<HTMLElement>('field');
