@@ -3,7 +3,7 @@
 //
 // <link
 //   rel="stylesheet"
-//   href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&icon_names=arrow_back,arrow_drop_down,arrow_right,calendar_today,check,chevron_left,chevron_right,close,edit,keyboard,keyboard_arrow_down,menu,menu_open,schedule,search,swipe_vertical&display=block"
+//   href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined&icon_names=arrow_back,arrow_drop_down,arrow_right,calendar_today,check,chevron_left,chevron_right,close,edit,keyboard,keyboard_arrow_down,menu,menu_open,more_vert,schedule,search,swipe_vertical&display=block"
 // />
 //
 // Then give them to Rio once: `app.use(createRio({ icons }))`. `resolve` takes any of the font's
@@ -27,6 +27,7 @@ export const icons: RioIcons = {
     close: 'close',
     'expand-rail': 'menu',
     'collapse-rail': 'menu_open',
+    more: 'more_vert',
     search: 'search',
     back: 'arrow_back',
   },

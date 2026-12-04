@@ -42,6 +42,15 @@ describe('createAppBar', () => {
     expect(bar.showsText()).toBe(false);
   });
 
+  test('an overflow menu for the trailing buttons, only when asked', () => {
+    const props: AppBarProps = {};
+    const bar = createAppBar({ props: () => props });
+    expect(bar.overflow()).toEqual({ enabled: false, maxItems: undefined });
+    Object.assign(props, { overflow: true, maxItems: 2 });
+    expect(bar.overflow()).toEqual({ enabled: true, maxItems: 2 });
+    expect(bar.parts.root()['data-overflow']).toBe('');
+  });
+
   test('the headline is a heading at its level', () => {
     const bar = createAppBar({ props: () => ({ headingLevel: 2, variant: 'large-flexible' }) });
     expect(bar.headingTag()).toBe('h2');

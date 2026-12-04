@@ -49,6 +49,9 @@ export const en: RioMessages = {
     navigation: 'Navigation',
     newNotification: 'New notification',
   },
+  overflow: {
+    more: 'More options',
+  },
   slider: {
     rangeStart: 'Minimum',
     rangeEnd: 'Maximum',

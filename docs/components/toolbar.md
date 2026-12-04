@@ -40,6 +40,8 @@ import Vertical from './demos/toolbar/Vertical.vue';
 
 ### With an overflow menu
 
+The trailing buttons that don't fit go into a menu. Drag the box's corner to narrow it.
+
 <Demo><Overflow /></Demo>
 
 ::: details Code
@@ -107,18 +109,31 @@ The icon buttons the spec pairs with each: standard, "Filled button (Primary, On
 <RioToolbar aria-label="Tools" type="floating" orientation="vertical" flat>…</RioToolbar>
 ```
 
-| Prop           | Type                                                               | Default        |
-| -------------- | ------------------------------------------------------------------ | -------------- |
-| `type`         | `'docked' \| 'floating'`                                           | `'docked'`     |
-| `variant`      | `'standard' \| 'vibrant'`                                          | `'standard'`   |
-| `orientation`  | `'horizontal' \| 'vertical'`                                       | `'horizontal'` |
-| `flat`         | `boolean`                                                          | `false`        |
-| `hideOnScroll` | `boolean`: moves off the window as the content scrolls down, below | `false`        |
-| `scrollTarget` | `HTMLElement`: what scrolls, for `hideOnScroll`                    | the window     |
+| Prop           | Type                                                                 | Default        |
+| -------------- | -------------------------------------------------------------------- | -------------- |
+| `type`         | `'docked' \| 'floating'`                                             | `'docked'`     |
+| `variant`      | `'standard' \| 'vibrant'`                                            | `'standard'`   |
+| `orientation`  | `'horizontal' \| 'vertical'`                                         | `'horizontal'` |
+| `flat`         | `boolean`                                                            | `false`        |
+| `hideOnScroll` | `boolean`: moves off the window as the content scrolls down, below   | `false`        |
+| `scrollTarget` | `HTMLElement`: what scrolls, for `hideOnScroll`                      | the window     |
+| `overflow`     | `boolean`: the trailing buttons that don't fit go into a menu, below | `false`        |
+| `maxItems`     | `number`: with `overflow`, the most buttons that show                | —              |
 
 - **Name it** with `aria-label` or `aria-labelledby`, which go to the root, a `role="toolbar"`, with `aria-orientation="vertical"` when vertical. The `default` slot holds the items: buttons, icon buttons, text fields, a menu, or anything else.
 - **`type`** is the spec's docked or floating toolbar, and **`variant`** its standard or vibrant colors, named as the menu's are (Rio's choice: `color` is kept for the color a component takes from the theme, as on the buttons).
 - **`orientation`** is the floating toolbar's; a docked toolbar is always horizontal. **`flat`** takes a floating toolbar's shadow off.
+- The `more-icon` slot takes the overflow menu's button's icon, in place of the registered `more`.
+
+### Overflow menu
+
+- **`overflow` moves the trailing buttons that don't fit into a menu**, which a "More options" button at the end opens, and brings them back as the room grows, as the spec has it ("If there's not enough space for all items, put them in an overflow menu in the trailing slot. As the breakpoint expands, more actions can be revealed") and as Compose's `AppBarRow` does in a floating toolbar. The toolbar is measured with every button in it; then buttons go from the end, the "More options" button taking their place, until what is left fits.
+- **The buttons are `RioButton`s and `RioIconButton`s**, wrapped in a [tooltip](tooltip.md) or not: each takes its place in the menu by itself, named by its label, with its icon, as Compose's `clickableItem` and `toggleableItem` do. A choice in the menu clicks the button it stands for, so its `@click`, a toggle's `v-model:selected`, or its link go as from the row; a toggle shows as selected and turns in the open menu, and a disabled button's item can't be chosen. A link opens as a click on it does, in its own `target`: the menu item isn't a link, so it can't be opened in a new tab from there. Other content, as a text field, stays in the row. **`RioOverflowItem`** holds content of the app's own: its default slot in the row, its `menu` slot in the menu, as a `RioMenuItem`, as Compose's `customItem`. It goes as one, the buttons it holds with it.
+- **A button group in the toolbar stays whole**: its buttons are the group's, which keeps its own row. Put it in a `RioOverflowItem`, with a `menu` slot, for it to go into the menu as one.
+- **`maxItems`** caps how many buttons show, as Compose's `maxItemCount`: past it, one fewer shows, and the "More options" button takes the last place. For the spec's "smaller breakpoints", set it from the window's width ([breakpoints](../foundations.md#_8-change-layouts-at-breakpoints)).
+- **A floating toolbar stops 16dp short of each edge of what holds it** with `overflow`, the guidelines' "before reaching the 16dp margin", and a vertical one at the same distance from the top and bottom: past it, buttons go into the menu. A docked one has the width it is given. A `max-inline-size` of the app's own caps a floating toolbar further, as the guidelines allow ("The floating toolbar width can also be capped").
+- **The "More options" button** is a standard icon button with the registered `more` icon (`more_vert`), named "More options" in the page's language (`messages.overflow.more`), with a tooltip, as Compose's `AppBarOverflowIndicator` has; it is a menu button (`aria-haspopup`, `aria-expanded`). Tab and the arrow keys reach it after the buttons that show; the buttons in the menu leave the tab order.
+- The buttons are measured again as the toolbar, what holds it, its buttons, or the window change size, and after each render, in the next frame (`primitives/overflow` in `@rio-m3e/core`).
 
 ### Keyboard
 
@@ -151,7 +166,6 @@ The icon buttons the spec pairs with each: standard, "Filled button (Primary, On
 
 - **A [FAB](fab.md) beside the floating toolbar**, 8dp away, in secondary container (standard) or tertiary container (vibrant), as part of the toolbar. An app can place a `RioFab` beside it.
 - **Collapsing a floating toolbar into a single action** as the page scrolls, which needs the FAB beside it. The spec asks not to collapse it and move it off the window at once.
-- **Overflowing**: moving the trailing items into a menu as the window narrows. An app puts its own menu in the toolbar, as in the example above.
 - **The bottom app bar**, which the spec no longer recommends.
 
 ## Sources

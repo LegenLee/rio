@@ -126,6 +126,11 @@ export interface SnackbarMessages {
   dismiss: string;
 }
 
+/** The button that opens an overflow menu, in an app bar, a toolbar, or a button group */
+export interface OverflowMessages {
+  more: string;
+}
+
 /** The search's hinted text, its buttons, and what it announces as suggestions or results show */
 export interface SearchMessages {
   /** The hinted search text, which names the search, when the app gives none */
@@ -148,6 +153,7 @@ export interface RioMessages {
   dialog: DialogMessages;
   navigationBar: NavigationBarMessages;
   navigationRail: NavigationRailMessages;
+  overflow: OverflowMessages;
   search: SearchMessages;
   slider: SliderMessages;
   snackbar: SnackbarMessages;

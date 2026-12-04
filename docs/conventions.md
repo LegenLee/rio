@@ -52,6 +52,8 @@ packages/
         drag.ts
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
+      overflow/
+        overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group
       overlay/
         overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
       reduced-motion/
@@ -82,7 +84,7 @@ packages/
       accent.test.ts
     app-bar/
       app-bar.ts            small and flexible app bars: props, parts, the headline's heading level
-      interaction.ts        whether content is scrolled under it, and hiding or collapsing on scroll (DOM, tested through the Vue component)
+      interaction.ts        whether content is scrolled under it, hiding or collapsing on scroll, and the trailing buttons' room for their overflow menu (DOM, tested through the Vue component)
       app-bar.test.ts
     badge/
       badge.ts              the badge's text, a count up to its max, and its own color variables
@@ -222,6 +224,7 @@ packages/
       corner-morph.css      pairs with core's primitives/corner-morph
       direction.css         the line's direction from `dir`, as `--rio-dir-sign`, for the stylesheets that lay out or draw differently right to left
       focus-ring.css        the keyboard focus ring: on the focused element, or with `rio-focus-ring-target` on another that rings for it
+      overflow.css          pairs with core's primitives/overflow: hides the items in the menu, and shows the menu's button
       reduced-motion.css    imported by every component that uses motion tokens; pairs with core's primitives/reduced-motion
       ripple.css            pairs with core's primitives/ripple
       state-layer.css
@@ -308,6 +311,11 @@ packages/
       LinearProgress.vue
       CircularProgress.vue
       Progress.vrt.test.ts  screenshot test (see Visual regression)
+    overflow/
+      overflow.ts           useOverflowHost, for the app bar, toolbar, and button group, and useOverflowItem, which the buttons register with
+      OverflowMenu.vue      the "More options" button and the menu of the items that don't fit (internal)
+      OverflowItem.vue      content of the app's own in the row, and in the menu in its place
+      Overflow.test.ts
     overlay/
       presses.ts            keepPresses: stops core's OVERLAY_PRESS_EVENTS on an overlay's root, with v-on
     radio/

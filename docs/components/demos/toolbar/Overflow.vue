@@ -1,40 +1,56 @@
 <script setup lang="ts">
-import { mdiDotsVertical, mdiDownload, mdiShareVariantOutline, mdiStarOutline } from '@mdi/js';
-import { RioIcon, RioIconButton, RioMenu, RioMenuItem, RioToolbar } from '@rio-m3e/vue';
-import { ref, useTemplateRef } from 'vue';
+import {
+  mdiContentCopy,
+  mdiContentCut,
+  mdiContentPaste,
+  mdiDeleteOutline,
+  mdiFormatBold,
+  mdiFormatItalic,
+  mdiLinkVariant,
+} from '@mdi/js';
+import { RioIcon, RioIconButton, RioToolbar } from '@rio-m3e/vue';
+import { ref } from 'vue';
 
-const open = ref(false);
-const more = useTemplateRef('more');
 const last = ref('');
+const bold = ref(false);
+const actions = [
+  { label: 'Cut', icon: mdiContentCut },
+  { label: 'Copy', icon: mdiContentCopy },
+  { label: 'Paste', icon: mdiContentPaste },
+  { label: 'Italic', icon: mdiFormatItalic },
+  { label: 'Link', icon: mdiLinkVariant },
+  { label: 'Delete', icon: mdiDeleteOutline },
+];
 </script>
 
 <template>
-  <RioToolbar aria-label="Photo" type="floating">
-    <RioIconButton label="Share" variant="standard" @click="last = 'Share'">
-      <RioIcon :icon="{ type: 'svg', path: mdiShareVariantOutline }" />
-    </RioIconButton>
-    <RioIconButton label="Favorite" variant="standard" @click="last = 'Favorite'">
-      <RioIcon :icon="{ type: 'svg', path: mdiStarOutline }" />
-    </RioIconButton>
-    <RioIconButton label="Download" variant="standard" @click="last = 'Download'">
-      <RioIcon :icon="{ type: 'svg', path: mdiDownload }" />
-    </RioIconButton>
-    <!-- The actions that don't fit go in a menu -->
-    <RioIconButton
-      ref="more"
-      label="More"
-      variant="standard"
-      aria-haspopup="menu"
-      :aria-expanded="open"
-      @click="open = !open"
-    >
-      <RioIcon :icon="{ type: 'svg', path: mdiDotsVertical }" />
-    </RioIconButton>
-    <RioMenu v-model:open="open" :anchor="more" label="More">
-      <RioMenuItem @click="last = 'Rename'">Rename</RioMenuItem>
-      <RioMenuItem @click="last = 'Move to album'">Move to album</RioMenuItem>
-      <RioMenuItem @click="last = 'Delete'">Delete</RioMenuItem>
-    </RioMenu>
-  </RioToolbar>
-  <output>{{ last || 'Nothing yet' }}</output>
+  <!-- Drag the box's corner: the trailing buttons that don't fit go into the menu. -->
+  <div class="box">
+    <RioToolbar aria-label="Text" type="floating" overflow>
+      <RioIconButton v-model:selected="bold" label="Bold" variant="standard" toggle>
+        <RioIcon :icon="{ type: 'svg', path: mdiFormatBold }" />
+      </RioIconButton>
+      <RioIconButton
+        v-for="action in actions"
+        :key="action.label"
+        :label="action.label"
+        variant="standard"
+        @click="last = action.label"
+      >
+        <RioIcon :icon="{ type: 'svg', path: action.icon }" />
+      </RioIconButton>
+    </RioToolbar>
+  </div>
+  <output>{{ last || 'Nothing yet' }}, bold {{ bold ? 'on' : 'off' }}</output>
 </template>
+
+<style scoped>
+.box {
+  inline-size: 320px;
+  max-inline-size: 100%;
+  padding-block: 8px;
+  overflow: hidden;
+  resize: horizontal;
+  border: 1px dashed var(--rio-color-outline-variant);
+}
+</style>

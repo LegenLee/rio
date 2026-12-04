@@ -57,6 +57,7 @@ describe('the app’s icons', () => {
       'close',
       'expand-rail',
       'collapse-rail',
+      'more',
       'search',
       'back',
     ]);

@@ -8,6 +8,7 @@
 
 <script setup>
 import Flexible from './demos/app-bar/Flexible.vue';
+import Overflow from './demos/app-bar/Overflow.vue';
 import ScrollBehavior from './demos/app-bar/ScrollBehavior.vue';
 import Scrolling from './demos/app-bar/Scrolling.vue';
 import Search from './demos/app-bar/Search.vue';
@@ -56,6 +57,16 @@ Collapsing, the medium flexible bar turns small as the content scrolls down, and
 
 ::: details Code
 <<< ./demos/app-bar/ScrollBehavior.vue
+:::
+
+### Trailing buttons in an overflow menu
+
+Two of the four actions in a compact window, all of them from the medium one up, and fewer still where the bar has no room for them.
+
+<Demo><Overflow /></Demo>
+
+::: details Code
+<<< ./demos/app-bar/Overflow.vue
 :::
 
 ## Spec
@@ -150,8 +161,10 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 | `scrolled`       | `boolean`                                                                      | the scroll target's                |
 | `scrollBehavior` | `'pinned' \| 'hide' \| 'collapse'`: what it does as the content scrolls, below | `'pinned'`                         |
 | `scrollTarget`   | `HTMLElement`                                                                  | the window                         |
+| `overflow`       | `boolean`: the trailing buttons that don't fit go into a menu, below           | `false`                            |
+| `maxItems`       | `number`: with `overflow`, the most trailing buttons that show                 | —                                  |
 
-- **Slots**: `leading` and `trailing` for the buttons; `headline` and `subtitle` in place of the props, as for a logo; `search` for a search app bar's `RioSearch`.
+- **Slots**: `leading` and `trailing` for the buttons; `headline` and `subtitle` in place of the props, as for a logo; `search` for a search app bar's `RioSearch`; `more-icon` for the overflow menu's button's icon.
 - **Markup** (Rio's choice): the root is a `<header>`, and the headline an `<h1>`, or the heading at `headingLevel`, so the page's title is in the document's outline. The subtitle is a `<p>`.
 
 ### Scrolling
@@ -176,6 +189,12 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - **Medium flexible and large flexible**: the buttons in a 64dp row, and the headline and subtitle in a row of their own under it, 16dp from the edges and 12dp above the bottom, wrapping as they need; the bar grows with them, and with one line it has the spec's height.
 - **Centered**: the text in the middle of the whole bar, whatever the buttons beside it, pushed aside if it would run into them.
 
+### Overflow menu
+
+- **`overflow` moves the trailing buttons that don't fit into a menu**, which a "More options" button at the end opens, as the spec allows ("Resizing may cause actions at the trailing edge of the app bar to collapse into an overflow menu at smaller breakpoints. These actions become visible again at larger sizes") and as Compose's `AppBarRow` does. It works as a toolbar's does ([toolbar.md](toolbar.md#overflow-menu)): each button takes its place in the menu by its label and icon, and a choice clicks it.
+- **The buttons come before the headline**, whatever the alignment, as Compose measures the actions before the title: the headline gives way first, ending in an ellipsis, and buttons go into the menu only once it has no room left. The leading button stays. The guidelines' "smaller breakpoints" are the app's, with **`maxItems`** set from the window's width, as in the example and as Compose's sample sets `maxItemCount`. The spec also asks to "Avoid placing an overflow menu in the app bar when possible": a toolbar is the place for many actions.
+- Centered, the text stays in the middle of the bar while it has room there, and is pushed aside, between the buttons, once it hasn't, as without the menu and as Compose's centered title is.
+
 ### Search app bar
 
 ```vue
@@ -193,10 +212,6 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - **The app bar dresses the search as the tokens give it**: its bar on surface container, and on surface container highest while content is scrolled under the app bar, as the app bar fills with surface container; its own search icon left out, as none of the spec's configurations has one; and its text centered, or with `align="start"` 24dp in, as the measurement drawing has both. **A search app bar centers by default** (Rio's choice: the video and the drawing without icons inside the search do). A `leading` slot of the app's own inside the search stays, and so does its `trailing` slot, the spec's "trailing element inside search". Compose's `AppBarWithSearch` draws the search bar on surface container high instead; Rio follows the tokens.
 - **The search is 8dp from the buttons, and as wide as the spec's rule, as its video measures it**: all the room between them up to 312dp, then 312dp until that is half of the room, then half of it, `min(100%, max(312px, 50%))`, in the middle. It isn't held to the search bar's 360dp least width, which would override the rule between 312dp and 360dp. It stops at the search bar's 720dp (Rio's choice: the rule names no most, and the search specs give the bar's). Compose's keeps the search bar's 360dp to 720dp instead.
 - `scrollBehavior="hide"` hides it as for a small bar; it doesn't collapse.
-
-### Not yet
-
-- **Overflowing**: moving trailing actions into a menu as the window narrows.
 
 ## Sources
 

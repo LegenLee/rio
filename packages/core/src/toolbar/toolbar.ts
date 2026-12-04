@@ -1,4 +1,5 @@
 import type { PartAttrs, PartNode } from '../parts';
+import type { OverflowProps } from '../primitives/overflow/overflow';
 import { resolveProps } from '../utils/object';
 
 /**
@@ -19,7 +20,7 @@ export type ToolbarVariant = (typeof TOOLBAR_VARIANTS)[number];
 export const TOOLBAR_ORIENTATIONS = ['horizontal', 'vertical'] as const;
 export type ToolbarOrientation = (typeof TOOLBAR_ORIENTATIONS)[number];
 
-export interface ToolbarProps {
+export interface ToolbarProps extends OverflowProps {
   /** Defaults to `'docked'`. */
   type?: ToolbarType;
   /** Defaults to `'standard'`. */
@@ -42,7 +43,8 @@ export const toolbarDefaults = {
   orientation: 'horizontal',
   flat: false,
   hideOnScroll: false,
-} satisfies Required<ToolbarProps>;
+  overflow: false,
+} satisfies Required<Omit<ToolbarProps, 'maxItems'>>;
 
 export interface ToolbarOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -70,6 +72,8 @@ export interface ToolbarApi {
    * bottom of the window, or off its end edge, for a vertical floating toolbar.
    */
   hidesToward: () => 'bottom' | 'end' | undefined;
+  /** Whether trailing buttons that don't fit go into a menu, and the most that show */
+  overflow: () => { enabled: boolean; maxItems: number | undefined };
 }
 
 export function createToolbar(options: ToolbarOptions): ToolbarApi {
@@ -93,10 +97,12 @@ export function createToolbar(options: ToolbarOptions): ToolbarApi {
           'data-variant': p.variant,
           'data-orientation': orientation(),
           'data-flat': p.type === 'floating' && p.flat ? '' : undefined,
+          'data-overflow': p.overflow ? '' : undefined,
         };
       },
     },
     orientation,
+    overflow: () => ({ enabled: props().overflow, maxItems: props().maxItems }),
     hidesToward: () =>
       props().hideOnScroll ? (orientation() === 'vertical' ? 'end' : 'bottom') : undefined,
   };

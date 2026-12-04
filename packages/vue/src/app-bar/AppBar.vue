@@ -1,6 +1,14 @@
 <script setup lang="ts">
-import { attachAppBar, createAppBar, type AppBarHandle, type AppBarProps } from '@rio-m3e/core';
+import {
+  appBarTrailingRoom,
+  attachAppBar,
+  createAppBar,
+  type AppBarHandle,
+  type AppBarProps,
+} from '@rio-m3e/core';
 import '@rio-m3e/styles/app-bar.css';
+import OverflowMenu from '../overflow/OverflowMenu.vue';
+import { useOverflowHost } from '../overflow/overflow';
 import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef, watch } from 'vue';
 
 interface Props extends AppBarProps {
@@ -20,6 +28,8 @@ const {
   headingLevel,
   scrolled = undefined,
   scrollBehavior,
+  overflow,
+  maxItems,
   headline,
   subtitle,
   scrollTarget,
@@ -31,20 +41,30 @@ const slots = defineSlots<{
   headline?: () => unknown;
   /** The subtitle, in place of `subtitle` */
   subtitle?: () => unknown;
-  /** Trailing buttons, up to two, or an avatar */
+  /**
+   * Trailing buttons, up to two, or an avatar. With `overflow`, the buttons that don't fit go into
+   * a menu, last first.
+   */
   trailing?: () => unknown;
   /** A search app bar's search, a `RioSearch`, in place of the headline and subtitle */
   search?: () => unknown;
+  /** The "More options" button's icon, in place of the one the app registered (`more`) */
+  'more-icon'?: () => unknown;
 }>();
 
 const targetScrolled = ref(false);
 const bar = createAppBar({
   // `satisfies` fails the build if a prop added to AppBarProps is missing here.
   props: () =>
-    ({ variant, align, headingLevel, scrolled, scrollBehavior }) satisfies Record<
-      keyof AppBarProps,
-      unknown
-    >,
+    ({
+      variant,
+      align,
+      headingLevel,
+      scrolled,
+      scrollBehavior,
+      overflow,
+      maxItems,
+    }) satisfies Record<keyof AppBarProps, unknown>,
   content: () => ({
     leading: !!slots.leading,
     headline: !!slots.headline || !!headline,
@@ -70,6 +90,12 @@ watch(
   () => scrollTarget,
   () => handle?.update(),
 );
+// The trailing buttons that don't fit go into a menu, in the room the bar leaves them.
+const more = useOverflowHost({
+  overflow: bar.overflow,
+  container: useTemplateRef('trailing'),
+  room: () => (root.value ? appBarTrailingRoom(root.value) : Infinity),
+});
 onBeforeUnmount(() => handle?.detach());
 </script>
 
@@ -92,8 +118,11 @@ onBeforeUnmount(() => handle?.detach());
     <div v-if="bar.showsSearch()" v-bind="bar.parts.search()">
       <slot name="search" />
     </div>
-    <div v-if="bar.showsTrailing()" v-bind="bar.parts.trailing()">
+    <div v-if="bar.showsTrailing()" ref="trailing" v-bind="bar.parts.trailing()">
       <slot name="trailing" />
+      <OverflowMenu v-if="more.enabled()" :host="more">
+        <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>
+      </OverflowMenu>
     </div>
   </header>
 </template>

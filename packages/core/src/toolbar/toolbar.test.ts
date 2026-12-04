@@ -43,6 +43,16 @@ describe('createToolbar', () => {
     expect(toolbar.orientation()).toBe('vertical');
   });
 
+  test('an overflow menu, only when asked, with the most buttons that show', () => {
+    const props: ToolbarProps = {};
+    const toolbar = createToolbar({ props: () => props });
+    expect(toolbar.overflow()).toEqual({ enabled: false, maxItems: undefined });
+    expect(toolbar.parts.root()['data-overflow']).toBeUndefined();
+    Object.assign(props, { overflow: true, maxItems: 3 });
+    expect(toolbar.overflow()).toEqual({ enabled: true, maxItems: 3 });
+    expect(toolbar.parts.root()['data-overflow']).toBe('');
+  });
+
   test('hiding on scroll: a docked or horizontal one down, a vertical one toward the end', () => {
     const props: ToolbarProps = {};
     const toolbar = createToolbar({ props: () => props });

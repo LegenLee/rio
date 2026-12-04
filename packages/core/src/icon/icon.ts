@@ -24,8 +24,8 @@ import type { PartAttrs, PartNode } from '../parts';
  * button (`menu`); a selected filter chip's checkmark (`check`); an item's arrow to its submenu
  * (`submenu`); a full-screen dialog's and a snackbar's close button (`close`), which also clears a
  * search's query; a navigation rail's menu button, which expands the rail (`expand-rail`) and
- * collapses it (`collapse-rail`); and a search's icon (`search`) and its view's back button
- * (`back`).
+ * collapses it (`collapse-rail`); the button that opens an overflow menu (`more`); and a search's
+ * icon (`search`) and its view's back button (`back`).
  */
 export const ICON_ALIASES = [
   'dropdown',
@@ -43,6 +43,7 @@ export const ICON_ALIASES = [
   'close',
   'expand-rail',
   'collapse-rail',
+  'more',
   'search',
   'back',
 ] as const;

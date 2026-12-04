@@ -202,6 +202,15 @@
 }
 
 /*
+ * With an overflow menu on the trailing buttons (`data-overflow`, `base/overflow.css`), the
+ * columns stay as they are: `attachOverflow` keeps the buttons to the room the bar leaves them
+ * (`appBarTrailingRoom`), and the text has what is left. The menu's button takes a 48px place too.
+ */
+.rio-app-bar__trailing > .rio-overflow > .rio-tooltip-trigger > .rio-icon-button {
+  margin-inline: 4px;
+}
+
+/*
  * Search app bar: a search (`RioSearch`, `search.css`) in place of the text, 8px from the buttons
  * on each side, its columns the same whatever the alignment. Its bar is on surface container, and
  * on surface container highest while content is scrolled under the app bar; it leaves out its own

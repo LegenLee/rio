@@ -17,6 +17,7 @@ export { default as RioIcon } from './icon/Icon.vue';
 export { iconsKey, useIconOfAlias, type RioIconValue, type RioIcons } from './icon/icons';
 export { default as RioIconButton } from './icon-button/IconButton.vue';
 export { localeKey, messagesKey, useLocale, useMessages } from './locale/locale';
+export { default as RioOverflowItem } from './overflow/OverflowItem.vue';
 export { createRio, type RioOptions, type RioPlugin, type RioThemeOptions } from './rio/rio';
 export { default as RioList } from './list/List.vue';
 export { default as RioListItem } from './list/ListItem.vue';
