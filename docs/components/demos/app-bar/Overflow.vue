@@ -4,8 +4,8 @@ import { breakpointQuery } from '@rio-m3e/core';
 import { RioAppBar, RioIcon, RioIconButton } from '@rio-m3e/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
-// Two actions in a compact window, and all four from the medium one up, as the guidelines size
-// them; past the room the bar has, fewer still.
+// In a compact window, two actions and the "More options" button that holds the rest; from the
+// medium one up, as many as the bar has room for.
 const compact = ref(false);
 let query: MediaQueryList | undefined;
 const onChange = () => (compact.value = !!query?.matches);

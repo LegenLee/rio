@@ -35,7 +35,7 @@ const page = useTemplateRef('page');
   padding: 12px 16px;
 }
 
-/* In the lower trailing corner, 16px in, as the guidelines place it */
+/* In the lower trailing corner, 16px in */
 .fab {
   position: absolute;
   inset-block-end: 16px;

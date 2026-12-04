@@ -86,16 +86,16 @@ In a medium window, as a tablet's, each icon beside its label, the destinations 
 - Use a navigation bar for "Three to five main pages in the product", on "Mobile or tablet only". Not for more than five destinations ("consider using tabs ... or hide the navigation behind a menu icon using a modal expanded navigation rail"), nor fewer than three ("use tabs").
 - "Only use navigation bars for compact and medium breakpoints." In expanded windows and up, "Use a navigation rail instead."
 - "Use vertical items in compact windows, like mobile"; "Use horizontal items in medium windows, like tablets".
-- "All navigation items require a label text. It should be 1-2 words." "Don't wrap or truncate text"; "Don't shrink longer text to fit on a single line"; "Don't remove the labels".
-- "Use a filled icon for the active destination and outlined icons for inactive destinations. If an icon doesn't have a filled version, apply semibold weight to the icon instead."
+- "All navigation items require a label text. It should be 1-2 words." "Don’t wrap or truncate text"; "Don’t shrink longer text to fit on a single line"; "Don’t remove the labels".
+- "Use a filled icon for the active destination and outlined icons for inactive destinations. If an icon doesn’t have a filled version, apply semibold weight to the icon instead."
 - "Use the active indicator only for the active destination". Don't use "multiple or low-contrast colors in a navigation bar".
-- "The FAB should be right-aligned above the navigation bar"; "Don't cover the navigation bar with a FAB". "Nav bars are always placed at the bottom of the window."
-- "Navigation bar destinations have fixed positions. Don't scroll them or modify their positions." Swiping across the screen doesn't navigate between destinations.
+- "The FAB should be right-aligned above the navigation bar"; "Don’t cover the navigation bar with a FAB". "Nav bars are always placed at the bottom of the window."
+- "Navigation bar destinations have fixed positions. Don’t scroll them or modify their positions." Swiping across the screen doesn't navigate between destinations.
 - "The active indicator animation should only apply on one axis to better represent a flat, shared plane."
 - "Re-selecting the currently active destination should reset the scroll position to the top of the page."
-- "Don't hide the navigation bar on scroll when a screen reader is active."
+- "Don’t hide the navigation bar on scroll when a screen reader is active."
 - When the visible text is ambiguous, the accessibility label should say more, as "Music library" for Library.
-- "When someone sets their device to show a larger text size, the navigation bar should grow vertically to accommodate larger labels while retaining the default padding. It's okay for scaled text to wrap in navigation items."
+- "When someone sets their device to show a larger text size, the navigation bar should grow vertically to accommodate larger labels while retaining the default padding. It’s okay for scaled text to wrap in navigation items."
 - "Use a filled icon with a bold label for selected destinations. For unselected destinations use an outlined icon with a medium label."
 - "In navigation bars, hide the badge once the destination has been selected", from the badge's guidelines.
 
@@ -141,14 +141,14 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 
 ### Layout
 
-- **The bar is a row of the app's layout, at the bottom of the window**: put it last in a column as high as the window, as in the examples, so it spans the window's width. The bar doesn't fix itself in place (Rio's choice): the layout keeps it on screen as the content scrolls.
+- **The bar is a row of the app's layout, at the bottom of the window**: put it last in a column as high as the window, as in the examples, so it spans the window's width. The bar doesn't fix itself in place (Rio's choice): the layout keeps it on screen as the content scrolls. With `hideOnScroll`, give the column `overflow: clip`: the hiding bar goes down past the column's bottom, and the page would grow taller than the window by as much (784px in a 720px window) and scroll.
 - **In wider windows, a [navigation rail](navigation-rail.md#in-compact-windows) takes its place**, as the guidelines ask. The app switches between the two, with one list of destinations drawing either; the rail's page shows how.
 - **`layout="auto"`, the default, lays the items out by the window's width**: vertical in a compact window, narrower than 600px, the spec's compact breakpoint (section 8 of [foundations.md](../foundations.md)), and horizontal from there up, as the spec puts them (Rio's choice: Compose leaves it to the app). `layout="vertical"` and `layout="horizontal"` keep one of them whatever the width. The width is the window's, as the bar spans it.
 - **Vertical items share the bar's width equally**, 6px from its top, their labels 4px under the indicators, and 4px in from each side of the item (Rio's choice: the figure draws none, and the tokens give no space between items, `item.between-space`; the 4px keeps the labels of neighbors apart). A label that doesn't fit its item wraps between words, and the bar grows with it, as it does under a larger text size.
 - **Horizontal items are each as wide as the widest, with 24px each side of its indicator, and sit together in the middle of the bar** (Rio's choice: the spec gives them a fixed width, but no number, and its figure draws about 24px). They stay as wide however wide the window gets, as the spec has it; only the space at the ends grows. A label stays on one line. Compose spreads them over a share of the bar's width instead, from 60% for three to 90% for six, in code that isn't public.
 - **When horizontal items don't fit the bar, they share it, and a label that doesn't fit its indicator ends with an ellipsis.** Assistive technology still reads the whole name.
 
-  > **Deviation from a recommendation.** The guidelines ask for labels that are neither wrapped nor cut short: "Don't wrap or truncate text". Rio wraps a vertical item's label and cuts a horizontal one's short when it doesn't fit, rather than letting it run over its neighbors or out of the bar. Keep labels to the guidelines' one or two words; with many destinations or long labels in a medium window, use `layout="vertical"`.
+  > **Deviation from a recommendation.** The guidelines ask for labels that are neither wrapped nor cut short: "Don’t wrap or truncate text". Rio wraps a vertical item's label and cuts a horizontal one's short when it doesn't fit, rather than letting it run over its neighbors or out of the bar. Keep labels to the guidelines' one or two words; with many destinations or long labels in a medium window, use `layout="vertical"`.
 
 ### Destinations
 
@@ -183,10 +183,13 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 
 ### Hiding on scroll
 
-- **`hideOnScroll` takes the bar down off the window as the content scrolls down, and brings it back as the content scrolls up**, as the spec allows ("Upon scroll, the navigation bar can appear or disappear"), pixel by pixel, as Compose's bottom app bar does with `exitAlwaysScrollBehavior`. When the scrolling stops with the bar part way, it springs to the nearer end on `fast-spatial`, Compose's spring for it. At the top of the content it is always in place. It follows the scroll target, the window unless `scrollTarget` gives an element.
+- **`hideOnScroll` takes the bar down off the window as the content scrolls down, and brings it back as the content scrolls up**, as the spec allows ("Upon scroll, the navigation bar can appear or disappear"). It follows the scroll pixel by pixel, and when the scrolling stops with the bar part way, it springs to the nearer end on `fast-spatial` (Rio's choice: the spec gives neither; Compose's bottom app bar does both with `exitAlwaysScrollBehavior`, on that spring). Under reduced motion, it settles at once. At the top of the content it is always in place. It follows the scroll target, the window unless `scrollTarget` gives an element.
 - **At the end of the content it is in place too, and comes back as the content reaches it** (Rio's choice): it hides only as far as the content can still scroll down with it in place. In a column, where its room goes to the content, only half that far, so it is back over the last two of its heights, at half the scroll's pace: a bar hidden further would end the content's overflow before its end, and the browser would pull the scroll position back.
 - **It gives its room to the content as it goes**: a negative bottom margin as large as how far it went, so in the last row of a column, as above, the content above grows into its place, and a bar fixed at the bottom of the window moves down out of it. **Put the bar in one of the two**: a sticky bar (`position: sticky; bottom: 0`) doesn't hide, as sticky keeps it in view while the margin only shortens the page.
-- **The keyboard's focus in it brings it back, and so does a key pressed in it.** The spec asks not to hide the bar while a screen reader is on, which a page can't tell: a keyboard or a screen reader that reaches a hidden bar's destinations shows it again (Rio's choice). The focus a click leaves on a destination doesn't keep it in view. An app that knows its people use screen readers leaves `hideOnScroll` off.
+- **The keyboard's focus in it brings it back, and so does a key pressed in it** (Rio's choice): a keyboard that reaches a hidden bar's destinations shows it again. The focus a click leaves on a destination doesn't keep it in view.
+
+  > **Deviation from a recommendation.** The guidelines ask: "Don’t hide the navigation bar on scroll when a screen reader is active." A page can't tell whether a screen reader is on, so with `hideOnScroll` the bar hides either way. It comes back only when the DOM focus moves into it, as with Tab or a key pressed in it; whether a screen reader's virtual cursor, or a phone's swipe navigation, brings it back hasn't been checked. An app that knows its people use screen readers leaves `hideOnScroll` off.
+
 - A [snackbar](snackbar.md) above the bar follows it down.
 
 <Demo><HidingOnScroll /></Demo>

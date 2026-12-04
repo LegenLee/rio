@@ -71,7 +71,7 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [ ] Sheets
 - [x] Toolbars
 - [x] Full-screen dialogs (date-picker, default dialog)
-- [ ] Tabs
+- [x] Tabs
 - [x] Snackbar
 - [x] Badge
 - [x] Search (Is it really necessary?)

@@ -232,7 +232,10 @@ The active item is the one whose submenu is open; its state layer is the hovered
   > **Deviation from a recommendation.** The spec says "When a menu opens, focus should be placed on the first menu item." With a selection, Rio starts from the selected item instead, so a keyboard user starts from the current choice, as a listbox does in the WAI-ARIA practices. Without one, it is the first item.
 
 - **On the trigger, Down opens the menu at its first item, and Up at its last**, as in the WAI-ARIA menu button pattern; a menu with a selection opens at the selected item either way. The menu asks through `update:open`, as it does to close. Enter and Space click the trigger, which opens it as above. Keys with a modifier stay the trigger's. A disabled trigger that takes the focus, as a soft-disabled button (`aria-disabled`), opens nothing.
-- **In a column of items, as a vertical toolbar, Up and Down stay the column's** (Rio's choice): they move between its items, and Enter or Space opens the menu. A menu button's arrow keys would otherwise stop the toolbar's at it.
+- **In a column of items, as a vertical toolbar or a list, Up and Down stay the column's** (Rio's choice): the toolbar or the list takes the key first and moves between its items, and Enter or Space opens the menu. A menu button's arrow keys would otherwise stop the column's at it.
+
+  > **Deviation from the spec.** The spec's keyboard table has Up and Down open a closed menu. On a menu button inside a vertical toolbar or a list, they stay that container's.
+
 - In the menu, Up and Down move between items, wrapping around. Home and End go to the ends. Letters move to the next item whose label starts with them; letters typed within 500ms add up, and repeating one letter cycles through its items.
 - **Tab closes the menu and moves on from the trigger**, as in the WAI-ARIA menu button pattern. The spec's keyboard table and prose disagree about Tab; Rio reads them as Tab reaching the menu's trigger. With a point anchor, or an anchor that can't take the focus, there is nothing to move on from: Tab closes the menu and the focus goes back to the start of the document.
 - Escape and choosing an item give the focus back to the anchor, or, for a point anchor, to whatever had it before. A click outside leaves the focus where the click put it.
