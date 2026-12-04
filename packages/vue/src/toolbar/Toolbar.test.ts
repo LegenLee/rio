@@ -451,6 +451,28 @@ describe('with a FAB', () => {
     ).toBeGreaterThan(100);
   });
 
+  test('without a FAB, the app’s attributes win on the root; with one, the toolbar’s', async () => {
+    const own = { 'aria-label': 'Formatting', role: 'group', class: 'mine' };
+    const alone = await render(Toolbar, {
+      props: { type: 'floating', ...own },
+      slots: { default: formatting },
+    });
+    const root = alone.container.querySelector<HTMLElement>('.rio-toolbar')!;
+    // As Vue's fallthrough has it: the app's value wins, and the classes add up.
+    expect(root.getAttribute('role')).toBe('group');
+    expect(root.classList.contains('mine')).toBe(true);
+    alone.unmount();
+
+    const paired = await render(Toolbar, {
+      props: { type: 'floating', ...own },
+      slots: { default: formatting, fab: () => compose() },
+    });
+    const toolbar = paired.container.querySelector<HTMLElement>('.rio-toolbar')!;
+    expect(toolbar.getAttribute('role')).toBe('toolbar');
+    expect(toolbar.classList.contains('mine')).toBe(false);
+    expect(toolbar.parentElement!.classList.contains('mine')).toBe(true);
+  });
+
   test('a docked toolbar shows no FAB', async () => {
     const { group } = await show({ type: 'docked' });
     expect(group()).toBeNull();
