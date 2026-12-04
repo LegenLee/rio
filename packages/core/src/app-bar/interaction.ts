@@ -11,6 +11,7 @@
 //   for it, on Compose's curve. They change every frame, so they are written on the root's style
 //   directly.
 // - `update` follows a new scroll target and scroll behavior, and writes the offset again.
+// - `appBarTrailingRoom` is the room the trailing buttons have, for their overflow menu.
 
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import type { AppBarScrollBehavior } from './app-bar';
@@ -122,4 +123,29 @@ export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppB
       follow.detach();
     },
   };
+}
+
+/**
+ * The room an app bar's trailing buttons have along their row, for their overflow menu
+ * (`primitives/overflow`): the bar's width, less its padding, the leading button, and the padding
+ * of the text beside them, which gives way first, ending in an ellipsis, as Compose measures the
+ * actions before the title, whatever the alignment. The text beside them is a small bar's, or the
+ * headline's copy a collapsing flexible bar shows in the buttons' row; a flexible bar's own text
+ * is in a row of its own.
+ */
+export function appBarTrailingRoom(root: HTMLElement): number {
+  const inline = (element: Element) => {
+    const style = getComputedStyle(element);
+    return parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
+  };
+  let room = root.clientWidth - inline(root);
+  const leading = root.querySelector(':scope > .rio-app-bar__leading');
+  if (leading) room -= leading.getBoundingClientRect().width;
+  const text = root.querySelector(
+    root.dataset.variant === 'small'
+      ? ':scope > .rio-app-bar__text'
+      : ':scope > .rio-app-bar__collapsed-headline',
+  );
+  if (text) room -= inline(text);
+  return room;
 }

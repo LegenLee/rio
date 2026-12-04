@@ -38,17 +38,28 @@ export function attachButtonGroup(
 ): ButtonGroupHandle {
   const ratio = options.pressedWidthRatio ?? PRESSED_WIDTH_RATIO;
   // A tooltip's wrapper (`.rio-tooltip-trigger`) has no box: the item is the element inside it.
+  // Buttons moved into an overflow menu (`primitives/overflow`) aren't in the row, nor is the menu.
   const items = () =>
     [...root.children]
       .map((el) => (el.classList.contains('rio-tooltip-trigger') ? el.firstElementChild : el))
-      .filter((el) => el instanceof HTMLElement);
+      .filter(
+        (el): el is HTMLElement =>
+          el instanceof HTMLElement &&
+          !el.hasAttribute('data-overflowed') &&
+          !el.classList.contains('rio-overflow'),
+      );
+  /** The buttons the arrow keys go through: the row's, then the overflow menu's button */
+  const keyed = () => {
+    const more = root.querySelector<HTMLElement>(':scope > .rio-overflow .rio-button');
+    return more?.getClientRects().length ? [...items(), more] : items();
+  };
 
   // Keyboard
 
   const onKeydown = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     if (hasModifier(event) || event.shiftKey) return;
-    const focusable = items().filter((el) => !el.matches(':disabled') && el.tabIndex >= 0);
+    const focusable = keyed().filter((el) => !el.matches(':disabled') && el.tabIndex >= 0);
     const index = focusable.findIndex((el) => el.contains(document.activeElement));
     if (index === -1) return;
     // In right-to-left layouts the next button is on the left.

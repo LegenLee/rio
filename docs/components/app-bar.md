@@ -8,6 +8,7 @@
 
 <script setup>
 import Flexible from './demos/app-bar/Flexible.vue';
+import Overflow from './demos/app-bar/Overflow.vue';
 import ScrollBehavior from './demos/app-bar/ScrollBehavior.vue';
 import Scrolling from './demos/app-bar/Scrolling.vue';
 import Small from './demos/app-bar/Small.vue';
@@ -45,6 +46,16 @@ Collapsing, the medium flexible bar turns small as the content scrolls down, and
 
 ::: details Code
 <<< ./demos/app-bar/ScrollBehavior.vue
+:::
+
+### Trailing buttons in an overflow menu
+
+Two of the four actions in a compact window, all of them from the medium one up, and fewer still where the bar has no room for them.
+
+<Demo><Overflow /></Demo>
+
+::: details Code
+<<< ./demos/app-bar/Overflow.vue
 :::
 
 ## Spec
@@ -121,8 +132,10 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 | `scrolled`       | `boolean`                                                                      | the scroll target's |
 | `scrollBehavior` | `'pinned' \| 'hide' \| 'collapse'`: what it does as the content scrolls, below | `'pinned'`          |
 | `scrollTarget`   | `HTMLElement`                                                                  | the window          |
+| `overflow`       | `boolean`: the trailing buttons that don't fit go into a menu, below           | `false`             |
+| `maxItems`       | `number`: with `overflow`, the most trailing buttons that show                 | —                   |
 
-- **Slots**: `leading` and `trailing` for the buttons; `headline` and `subtitle` in place of the props, as for a logo.
+- **Slots**: `leading` and `trailing` for the buttons; `headline` and `subtitle` in place of the props, as for a logo; `more-icon` for the overflow menu's button's icon.
 - **Markup** (Rio's choice): the root is a `<header>`, and the headline an `<h1>`, or the heading at `headingLevel`, so the page's title is in the document's outline. The subtitle is a `<p>`.
 
 ### Scrolling
@@ -147,10 +160,15 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - **Medium flexible and large flexible**: the buttons in a 64dp row, and the headline and subtitle in a row of their own under it, 16dp from the edges and 12dp above the bottom, wrapping as they need; the bar grows with them, and with one line it has the spec's height.
 - **Centered**: the text in the middle of the whole bar, whatever the buttons beside it, pushed aside if it would run into them.
 
+### Overflow menu
+
+- **`overflow` moves the trailing buttons that don't fit into a menu**, which a "More options" button at the end opens, as the spec allows ("Resizing may cause actions at the trailing edge of the app bar to collapse into an overflow menu at smaller breakpoints. These actions become visible again at larger sizes") and as Compose's `AppBarRow` does. It works as a toolbar's does ([toolbar.md](toolbar.md#overflow-menu)): each button takes its place in the menu by its label and icon, and a choice clicks it.
+- **The buttons come before the headline**, whatever the alignment, as Compose measures the actions before the title: the headline gives way first, ending in an ellipsis, and buttons go into the menu only once it has no room left. The leading button stays. The guidelines' "smaller breakpoints" are the app's, with **`maxItems`** set from the window's width, as in the example and as Compose's sample sets `maxItemCount`. The spec also asks to "Avoid placing an overflow menu in the app bar when possible": a toolbar is the place for many actions.
+- Centered, the text stays in the middle of the bar while it has room there, and is pushed aside, between the buttons, once it hasn't, as without the menu and as Compose's centered title is.
+
 ### Not yet
 
 - **The search app bar**, with the search bar and the search view.
-- **Overflowing**: moving trailing actions into a menu as the window narrows.
 
 ## Sources
 

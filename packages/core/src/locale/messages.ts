@@ -126,6 +126,11 @@ export interface SnackbarMessages {
   dismiss: string;
 }
 
+/** The button that opens an overflow menu, in an app bar, a toolbar, or a button group */
+export interface OverflowMessages {
+  more: string;
+}
+
 /** The range slider's inputs, as assistive technology names them inside the app's group. */
 export interface SliderMessages {
   rangeStart: string;
@@ -138,6 +143,7 @@ export interface RioMessages {
   dialog: DialogMessages;
   navigationBar: NavigationBarMessages;
   navigationRail: NavigationRailMessages;
+  overflow: OverflowMessages;
   slider: SliderMessages;
   snackbar: SnackbarMessages;
   timePicker: TimePickerMessages;

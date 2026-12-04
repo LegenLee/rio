@@ -18,6 +18,8 @@ import Select from '../select/Select.vue';
 import SelectOption from '../select/SelectOption.vue';
 import Snackbar from '../snackbar/Snackbar.vue';
 import SplitButton from '../split-button/SplitButton.vue';
+import IconButton from '../icon-button/IconButton.vue';
+import Toolbar from '../toolbar/Toolbar.vue';
 import TimePickerDialog from '../time-picker/TimePickerDialog.vue';
 import TimeScroll from '../time-picker/TimeScroll.vue';
 import type { RioIcons } from './icons';
@@ -182,6 +184,18 @@ describe.each([
     expect(drawnValues(container.querySelector('.rio-snackbar__actions')!)).toEqual([
       valueOf(icons, 'close'),
     ]);
+  });
+
+  test('an overflow menu’s button', async () => {
+    const container = await mount(icons, () =>
+      h(Toolbar, { overflow: true, maxItems: 1, 'aria-label': 'Text' }, () => [
+        h(IconButton, { label: 'Cut' }, () => 'C'),
+        h(IconButton, { label: 'Copy' }, () => 'C'),
+      ]),
+    );
+    const button = () => container.querySelector('.rio-overflow');
+    await vi.waitFor(() => expect(button()).not.toBeNull());
+    expect(drawn(icons, button()!)).toEqual(['more']);
   });
 
   test('an item’s arrow to its submenu', async () => {

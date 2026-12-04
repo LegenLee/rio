@@ -743,6 +743,8 @@ describe('RioButtonGroup', () => {
       { size: 'large', color: 'error', selection: 'multiple' },
       ['A'],
     ],
+    // The menu's button and its menu are content, after the buttons.
+    ['a group with an overflow menu', { overflow: true, maxItems: 1 }, undefined],
   ])('%s', async (_, props, selected) => {
     const screen = await render(ButtonGroup, {
       props: { ...props, modelValue: selected },
@@ -774,6 +776,7 @@ describe('RioAppBar', () => {
       all,
     ],
     ['a small bar hiding on scroll', { scrollBehavior: 'hide' }, all],
+    ['a bar whose trailing buttons overflow into a menu', { overflow: true, maxItems: 1 }, all],
   ])('%s', async (_, props, content) => {
     const slots: Record<string, () => VNode> = {};
     if (content.leading) slots.leading = () => h(Button, () => 'Back');
@@ -799,6 +802,7 @@ describe('RioToolbar', () => {
       'a vertical, flat floating toolbar',
       { type: 'floating', orientation: 'vertical', flat: true },
     ],
+    ['a docked toolbar with an overflow menu', { overflow: true, maxItems: 1 }],
   ])('%s', async (_, props) => {
     const screen = await render(Toolbar, {
       props,

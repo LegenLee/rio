@@ -118,3 +118,34 @@
   > .rio-icon-button:where([data-size='xsmall'], [data-size='small']) {
   min-inline-size: 48px;
 }
+
+/*
+ * With an overflow menu (`data-overflow`, `base/overflow.css`): the group is at most as wide as
+ * what holds it, and its buttons keep their size, so what doesn't fit overflows it. In a connected
+ * group, the last button that shows ends the row, in a tooltip or not: the menu's `.rio-overflow`
+ * is the last child, and the buttons in the menu come after all the ones that show, so it is the
+ * one before either.
+ */
+.rio-button-group[data-overflow] {
+  max-inline-size: 100%;
+}
+
+.rio-button-group:where([data-variant='standard'])[data-overflow] > * {
+  flex-shrink: 0;
+}
+
+.rio-button-group[data-variant='connected'][data-overflow]
+  > .rio-button:is(
+    :has(+ .rio-overflow),
+    :has(+ [data-overflowed]),
+    :has(+ .rio-tooltip-trigger > [data-overflowed])
+  ),
+.rio-button-group[data-variant='connected'][data-overflow]
+  > .rio-tooltip-trigger:is(
+    :has(+ .rio-overflow),
+    :has(+ [data-overflowed]),
+    :has(+ .rio-tooltip-trigger > [data-overflowed])
+  )
+  > .rio-button {
+  --_end: var(--_outer);
+}

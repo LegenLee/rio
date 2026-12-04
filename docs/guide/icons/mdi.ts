@@ -8,6 +8,7 @@ import {
   mdiChevronRight,
   mdiClockOutline,
   mdiClose,
+  mdiDotsVertical,
   mdiGestureSwipeVertical,
   mdiKeyboardOutline,
   mdiMenu,
@@ -37,5 +38,6 @@ export const icons: RioIcons = {
     close: svg(mdiClose),
     'expand-rail': svg(mdiMenu),
     'collapse-rail': svg(mdiMenuOpen),
+    more: svg(mdiDotsVertical),
   },
 };
