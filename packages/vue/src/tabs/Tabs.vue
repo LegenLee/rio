@@ -1,0 +1,123 @@
+<script setup lang="ts">
+import {
+  attachTabs,
+  createTabs,
+  mergePartAttrs,
+  type TabsDomHandle,
+  type TabsMessages,
+  type TabsProps,
+  type TabValue,
+} from '@rio-m3e/core';
+import '@rio-m3e/styles/base/reduced-motion.css';
+import '@rio-m3e/styles/tabs.css';
+import {
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  provide,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue';
+import { useLocale, useMessages } from '../locale/locale';
+import { tabGroupKey, tabsKey } from './context';
+
+// `class` and `style` dress the row; every other attribute, as `aria-labelledby`, and every
+// listener belong to the tab list inside it.
+defineOptions({ inheritAttrs: false });
+
+interface Props extends Omit<TabsProps, 'selected'> {
+  /** A language tag, for badges' counts. Without it, the one provided, or the page's. */
+  locale?: string;
+  /** Replaces what a small badge says. */
+  messages?: Partial<TabsMessages>;
+}
+
+// No defaults here: core fills them in.
+const { variant, scrollable, align, iconOnly, label, locale, messages } = defineProps<Props>();
+/** The selected tab's value, with `v-model`, for a tab list outside a `RioTabGroup` */
+const model = defineModel<TabValue | undefined>();
+defineSlots<{
+  /** The tabs (`RioTab`) */
+  default?: () => unknown;
+}>();
+
+const group = inject(tabGroupKey, undefined);
+interface Registered {
+  value: () => TabValue;
+  element: () => HTMLElement | null;
+}
+/** The tabs, as they register */
+const registered = shallowRef<Registered[]>([]);
+/**
+ * The tabs' values in the page's order, once each has its element; until then, as they registered,
+ * as on a server
+ */
+const values = () => {
+  const all = registered.value;
+  const elements = all.map((tab) => tab.element());
+  if (elements.some((element) => !element)) return all.map((tab) => tab.value());
+  return all
+    .map((tab, i) => ({ tab, element: elements[i]! }))
+    .sort((a, b) =>
+      a.element.compareDocumentPosition(b.element) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    )
+    .map(({ tab }) => tab.value());
+};
+const tabs = createTabs({
+  // `satisfies` fails the build if a prop added to TabsProps is missing here.
+  props: () =>
+    ({
+      selected: model.value,
+      variant,
+      scrollable,
+      align,
+      iconOnly,
+      label,
+    }) satisfies Record<keyof TabsProps, unknown>,
+  onChange: (next) => (model.value = next),
+  group: () => group,
+  values,
+});
+
+const resolvedLocale = useLocale(() => locale);
+const text = useMessages('tabs', resolvedLocale, () => messages);
+provide(tabsKey, {
+  isSelected: tabs.isSelected,
+  choose: tabs.choose,
+  tabStop: tabs.tabStop,
+  ids: tabs.ids,
+  variant: tabs.variant,
+  iconOnly: tabs.iconOnly,
+  locale: resolvedLocale,
+  messages: text,
+  register(value, element) {
+    const tab = { value, element };
+    registered.value = [...registered.value, tab];
+    return () => (registered.value = registered.value.filter((other) => other !== tab));
+  },
+});
+
+const root = useTemplateRef<HTMLElement>('root');
+const list = useTemplateRef<HTMLElement>('list');
+let handle: TabsDomHandle | undefined;
+onMounted(() => {
+  handle = attachTabs(root.value!, list.value!, { scrollable: tabs.scrollable });
+});
+// After the tabs have rendered the selection
+watch(tabs.selected, () => handle?.sync(), { flush: 'post' });
+onUpdated(() => handle?.sync());
+onBeforeUnmount(() => handle?.detach());
+</script>
+
+<template>
+  <div ref="root" v-bind="tabs.parts.root()" :class="$attrs.class" :style="$attrs.style">
+    <div
+      ref="list"
+      v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, tabs.parts.list())"
+    >
+      <slot />
+    </div>
+  </div>
+</template>

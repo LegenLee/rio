@@ -1,0 +1,227 @@
+/*
+ * M3 tabs: primary and secondary, fixed or scrollable. `createTabs` from `@rio-m3e/core` sets
+ * `data-variant`, `data-scrollable`, and a fixed row's `data-align` on the row, and `createTab` a
+ * tab's `data-layout` (`text`, `stacked`, `inline`, or `icon`) and `data-selected`.
+ *
+ * Values come from the spec's token tables (`md.comp.primary-navigation-tab.*`,
+ * `md.comp.secondary-navigation-tab.*`) and its measurements, read on m3.material.io. A tab's color
+ * is its state layer's, which the tokens give apart from its content's: the content takes its own.
+ * The indicator's motion is JavaScript (`attachTabs`).
+ */
+
+/* The row: the container, with its divider inside its bottom edge, under the indicator */
+.rio-tabs {
+  display: block;
+  box-sizing: border-box;
+  background-color: var(--rio-color-surface);
+  /* The spec's figures, and its video, draw the divider in outline variant; its own divider
+     tokens, surface variant, are deprecated for the divider component's. */
+  box-shadow: inset 0 -1px var(--rio-color-outline-variant);
+}
+
+/* Scrollable tabs scroll without a scrollbar, as the spec draws them. */
+.rio-tabs[data-scrollable] {
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scrollbar-width: none;
+}
+
+.rio-tabs[data-scrollable]::-webkit-scrollbar {
+  display: none;
+}
+
+/* Fixed tabs: equal parts of the row, or each as wide as the widest */
+.rio-tabs__list {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+}
+
+.rio-tabs:where([data-align='center'], [data-align='start']) > .rio-tabs__list {
+  inline-size: max-content;
+  max-inline-size: 100%;
+}
+
+.rio-tabs:where([data-align='center']) > .rio-tabs__list {
+  margin-inline: auto;
+}
+
+/* Scrollable tabs: each as wide as its label, the first 52px in, and as much room after the last */
+.rio-tabs[data-scrollable] > .rio-tabs__list {
+  grid-auto-columns: max-content;
+  inline-size: max-content;
+  padding-inline: 52px;
+}
+
+/*
+ * A tab. Primary: the content in primary while selected, on surface variant otherwise, and on
+ * surface while hovered, focused, or pressed; the state layer in primary while selected, on surface
+ * otherwise, and primary again while pressed, as the tokens give it.
+ */
+.rio-tab {
+  --_content: var(--rio-color-on-surface-variant);
+  --_content-active: var(--rio-color-primary);
+  --_content-state: var(--rio-color-on-surface);
+  --_layer: var(--rio-color-on-surface);
+  --_layer-active: var(--rio-color-primary);
+  --_layer-pressed: var(--rio-color-primary);
+
+  display: flex;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 48px;
+  margin: 0;
+  padding: 0 16px;
+  border: 0;
+  background: none;
+  color: var(--_layer);
+  font: var(--rio-typescale-title-small);
+  letter-spacing: var(--rio-typescale-title-small-tracking);
+  text-align: center;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Secondary: the content on surface while selected; the state layer on surface throughout */
+.rio-tabs[data-variant='secondary'] .rio-tab {
+  --_content-active: var(--rio-color-on-surface);
+  --_layer-active: var(--rio-color-on-surface);
+  --_layer-pressed: var(--rio-color-on-surface);
+}
+
+.rio-tab[data-selected] {
+  color: var(--_layer-active);
+}
+
+.rio-tab:is(:active, [data-pressed]) {
+  color: var(--_layer-pressed);
+}
+
+.rio-tab[data-layout='stacked'] {
+  min-block-size: 64px;
+}
+
+.rio-tabs[data-scrollable] .rio-tab {
+  min-inline-size: 90px;
+}
+
+/*
+ * The icon, the label, and an inline badge, centered in the tab, as tall as it: the primary
+ * indicator sits at its bottom, as wide as it is. The color crossfades on the effects springs.
+ */
+.rio-tab__content {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 0;
+  color: var(--_content);
+  transition: color var(--rio-motion-fast-effects);
+}
+
+.rio-tab[data-layout='stacked'] > .rio-tab__content {
+  flex-direction: column;
+}
+
+.rio-tab[data-selected] > .rio-tab__content {
+  color: var(--_content-active);
+  transition: color var(--rio-motion-default-effects);
+}
+
+@media (hover: hover) {
+  .rio-tab:not([data-selected]):hover > .rio-tab__content {
+    color: var(--_content-state);
+  }
+}
+
+.rio-tab:not([data-selected]):is(:focus-visible, :active, [data-pressed]) > .rio-tab__content {
+  color: var(--_content-state);
+}
+
+.rio-tab__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  font-size: 24px;
+}
+
+.rio-tab__icon :is(svg, img, :where(.rio-icon)) {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+/* A large badge on a stacked icon reaches 6px over it, as the measurements give it. */
+.rio-tab__icon .rio-badge-anchor > .rio-badge[data-size='large'] {
+  inset-inline: calc(100% - 6px) auto;
+}
+
+/* Beside the icon, 8px after it */
+.rio-tab[data-layout='inline'] .rio-tab__label {
+  margin-inline-start: 8px;
+}
+
+/* A label takes a second line in a fixed tab, cut short past it; a scrollable tab is as wide. */
+.rio-tab__label {
+  display: -webkit-box;
+  min-inline-size: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.rio-tabs[data-scrollable] .rio-tab__label {
+  display: block;
+  white-space: nowrap;
+}
+
+/* A badge after the label, 4px after it */
+.rio-tab__badge {
+  display: inline-flex;
+  flex: none;
+  margin-inline-start: 4px;
+}
+
+/*
+ * The active indicator, at the bottom of the tab. Primary: 3px high, rounded at the top, as wide as
+ * the content less 2px either side, and at least 24px. Secondary: 2px high, as wide as the tab. It
+ * shows while the tab is selected; `attachTabs` moves it there from the last one.
+ */
+.rio-tab__indicator {
+  position: absolute;
+  inset-block-end: 0;
+  left: 50%;
+  inline-size: max(24px, calc(100% - 4px));
+  block-size: 3px;
+  border-radius: 3px 3px 0 0;
+  background-color: var(--rio-color-primary);
+  opacity: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.rio-tab[data-selected] .rio-tab__indicator {
+  opacity: 1;
+}
+
+/* The secondary indicator spans the tab: the tab, not the content, places it. */
+.rio-tabs[data-variant='secondary'] .rio-tab__content {
+  position: static;
+}
+
+.rio-tabs[data-variant='secondary'] .rio-tab__indicator {
+  inline-size: 100%;
+  block-size: 2px;
+  border-radius: 0;
+}
+
+@media (forced-colors: active) {
+  .rio-tab__indicator {
+    background-color: Highlight;
+  }
+}

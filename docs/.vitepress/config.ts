@@ -64,6 +64,7 @@ export default defineConfig({
           { text: 'Snackbar', link: '/components/snackbar' },
           { text: 'Split button', link: '/components/split-button' },
           { text: 'Switch', link: '/components/switch' },
+          { text: 'Tabs', link: '/components/tabs' },
           { text: 'Text field', link: '/components/text-field' },
           { text: 'Time picker', link: '/components/time-picker' },
           { text: 'Toolbar', link: '/components/toolbar' },

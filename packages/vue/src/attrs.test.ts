@@ -15,6 +15,8 @@ import Select from './select/Select.vue';
 import SelectOption from './select/SelectOption.vue';
 import Slider from './slider/Slider.vue';
 import Switch from './switch/Switch.vue';
+import Tab from './tabs/Tab.vue';
+import Tabs from './tabs/Tabs.vue';
 import TextField from './text-field/TextField.vue';
 
 /** What the app gives every component: an id list, a class, and `false` for the attribute core sets */
@@ -121,6 +123,17 @@ const CASES: [string, Case][] = [
         ),
       target: '[aria-haspopup="menu"]',
       set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
+    'RioTabs',
+    {
+      vnode: ({ on }) =>
+        h(Tabs, { ...app('aria-label'), label: on ? 'Travel' : undefined }, () =>
+          h(Tab, { value: 'a', label: 'Flights' }),
+        ),
+      target: '[role="tablist"]',
+      set: ['aria-label', 'Travel'],
     },
   ],
 ];

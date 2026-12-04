@@ -117,17 +117,13 @@ Press the inbox to read the messages, and its badge goes.
 ### Assistive technology
 
 - **The badge is hidden from assistive technology** (`aria-hidden`), and the element it marks says it in its name, after the destination (Rio's choice): `label="Inbox, 3 unread"` on an icon button, `"Notifications, new notification"` for a small badge. An element's name, as an icon button's `aria-label`, takes the place of its content, so a badge inside wouldn't be read; and inside a navigation item, it would come before the destination's name, not after it, as the spec orders them.
-- **A navigation rail's or a navigation bar's destination takes a badge of its own** (its `badge`), and joins its text to the destination's name: see [Navigation rail](navigation-rail.md#badges) and [Navigation bar](navigation-bar.md#badges).
+- **A navigation rail's or a navigation bar's destination takes a badge of its own** (its `badge`), and joins its text to the destination's name: see [Navigation rail](navigation-rail.md#badges) and [Navigation bar](navigation-bar.md#badges). **So does a tab**, after its label, or on its icon: see [Tabs](tabs.md#behavior).
 
 ### Colors
 
 - **Error and on-error**, the spec's.
 - **`color` takes a color of the theme in place of error** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'primary'`, `'tertiary'`, or the name of a static color the theme adds; the badge takes its main role and its on-color. Keep the guidelines' 3:1 contrast in mind. Only its own `color` reaches it, through its own `--rio-badge-color` and `--rio-badge-on-color`: a badge in a component with a color, as an icon button in a colored button group, stays error. A name the theme doesn't have leaves error.
 - In forced colors mode, the badge is drawn in the text color, so it doesn't disappear (Rio's choice).
-
-### Not yet
-
-- **Badges in tabs**, which take a badge and join its text to the destination's name, as a navigation rail's and a navigation bar's destinations do.
 
 ## Sources
 

@@ -65,6 +65,9 @@ export const en: RioMessages = {
   snackbar: {
     dismiss: 'Dismiss',
   },
+  tabs: {
+    newNotification: 'New notification',
+  },
   timePicker: {
     selectTime: 'Select time',
     enterTime: 'Enter time',

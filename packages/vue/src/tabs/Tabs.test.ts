@@ -1,0 +1,418 @@
+import { mdiAirplane, mdiBagSuitcaseOutline, mdiCompassOutline } from '@mdi/js';
+import type { TabsProps, TabValue } from '@rio-m3e/core';
+import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { page, userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-vue';
+import { createApp, defineComponent, h, nextTick, ref } from 'vue';
+import RioIcon from '../icon/Icon.vue';
+import Tab from './Tab.vue';
+import TabGroup from './TabGroup.vue';
+import TabPanel from './TabPanel.vue';
+import Tabs from './Tabs.vue';
+
+const SOURCE = '#6750a4';
+const theme = createThemeVariables({ sourceColor: SOURCE });
+const scheme = createColorScheme({ sourceColor: SOURCE });
+const rgb = (hex: string) =>
+  `rgb(${[1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16)).join(', ')})`;
+
+const svg = (path: string) => () => h(RioIcon, { icon: { type: 'svg', path } });
+const TRAVEL = [
+  ['flights', 'Flights', mdiAirplane],
+  ['trips', 'Trips', mdiBagSuitcaseOutline],
+  ['explore', 'Explore', mdiCompassOutline],
+] as const;
+
+interface Setup {
+  props?: TabsProps & Record<string, unknown>;
+  /** Each tab's own props, by value */
+  tabs?: Record<string, Record<string, unknown>>;
+  icons?: boolean;
+  selected?: TabValue;
+  dir?: string;
+  style?: Record<string, string>;
+  /** In a group, with a panel for each tab */
+  panels?: boolean;
+  width?: string;
+}
+
+const setup = async (options: Setup = {}) => {
+  const selected = ref<TabValue | undefined>(options.selected ?? 'flights');
+  const tabs = () =>
+    TRAVEL.map(([value, label, path]) =>
+      h(
+        Tab,
+        { value, label, ...options.tabs?.[value] },
+        options.icons ? { default: svg(path) } : undefined,
+      ),
+    );
+  const bind = {
+    modelValue: selected.value,
+    'onUpdate:modelValue': (next: TabValue | undefined) => (selected.value = next),
+  };
+  const screen = await render(
+    defineComponent(
+      () => () =>
+        h(
+          'div',
+          {
+            dir: options.dir ?? 'ltr',
+            style: { width: options.width ?? '412px', ...theme, ...options.style },
+          },
+          [
+            h('button', null, 'Before'),
+            options.panels
+              ? h(
+                  TabGroup,
+                  {
+                    modelValue: selected.value,
+                    'onUpdate:modelValue': (next: TabValue | undefined) => (selected.value = next),
+                  },
+                  () => [
+                    h(Tabs, { label: 'Travel', ...options.props }, tabs),
+                    ...TRAVEL.map(([value, label]) =>
+                      h(TabPanel, { value }, () => h('p', null, `${label} content`)),
+                    ),
+                  ],
+                )
+              : h(
+                  Tabs,
+                  {
+                    label: 'Travel',
+                    ...options.props,
+                    modelValue: selected.value,
+                    'onUpdate:modelValue': bind['onUpdate:modelValue'],
+                  },
+                  tabs,
+                ),
+            h('button', null, 'After'),
+          ],
+        ),
+    ),
+  );
+  const tab = (name: string) =>
+    screen.getByRole('tab', { name, exact: false }).element() as HTMLElement;
+  const list = screen.getByRole('tablist').element() as HTMLElement;
+  const row = list.parentElement!;
+  const rect = (element: Element) => element.getBoundingClientRect();
+  const indicator = (element: Element) =>
+    element.querySelector<HTMLElement>('.rio-tab__indicator')!;
+  return { screen, selected, tab, list, row, rect, indicator };
+};
+
+const focusedLabel = () => document.activeElement?.textContent?.trim();
+
+describe('RioTabs', () => {
+  test('a tab list, named by the app, of tabs, the selected one marked', async () => {
+    const { list, tab } = await setup();
+    expect(list.getAttribute('aria-label')).toBe('Travel');
+    expect(tab('Flights').getAttribute('aria-selected')).toBe('true');
+    expect(tab('Trips').getAttribute('aria-selected')).toBe('false');
+  });
+
+  test('a press selects a tab', async () => {
+    const { tab, selected } = await setup();
+    await userEvent.click(tab('Explore'));
+    expect(selected.value).toBe('explore');
+    await vi.waitFor(() => expect(tab('Explore').getAttribute('aria-selected')).toBe('true'));
+  });
+
+  test('the Tab key stops at the selected tab alone, and goes on to the panel', async () => {
+    const { tab, screen } = await setup({ panels: true, selected: 'trips' });
+    (screen.getByRole('button', { name: 'Before' }).element() as HTMLElement).focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(tab('Trips'));
+    await userEvent.tab();
+    expect(document.activeElement?.getAttribute('role')).toBe('tabpanel');
+    expect(document.activeElement?.textContent).toBe('Trips content');
+  });
+
+  test('with none selected, the Tab key stops at the first tab', async () => {
+    const { tab } = await setup({ selected: 'none' });
+    expect(['Flights', 'Trips', 'Explore'].map((name) => tab(name).tabIndex)).toEqual([0, -1, -1]);
+  });
+
+  test('with none selected, the stop is the first tab in the row, a tab shown before the rest too', async () => {
+    const zero = ref(false);
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(Tabs, { label: 'Count' }, () => [
+            zero.value ? h(Tab, { value: 'zero', label: 'Zero' }) : null,
+            h(Tab, { value: 'one', label: 'One' }),
+            h(Tab, { value: 'two', label: 'Two' }),
+          ]),
+      ),
+    );
+    const stops = (names: string[]) =>
+      names.map((name) => (screen.getByRole('tab', { name }).element() as HTMLElement).tabIndex);
+    expect(stops(['One', 'Two'])).toEqual([0, -1]);
+    zero.value = true;
+    await vi.waitFor(() => expect(stops(['Zero', 'One', 'Two'])).toEqual([0, -1, -1]));
+  });
+
+  test('the arrow keys move the focus, wrapping around, and Space or Enter selects', async () => {
+    const { tab, selected } = await setup();
+    tab('Flights').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(focusedLabel()).toBe('Trips');
+    // The focus moves; the selection stays.
+    expect(selected.value).toBe('flights');
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}');
+    expect(focusedLabel()).toBe('Flights');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(focusedLabel()).toBe('Explore');
+    await userEvent.keyboard('{Home}');
+    expect(focusedLabel()).toBe('Flights');
+    await userEvent.keyboard('{End}');
+    expect(focusedLabel()).toBe('Explore');
+    await userEvent.keyboard('{Enter}');
+    expect(selected.value).toBe('explore');
+    await userEvent.keyboard('{ArrowLeft}{ }');
+    expect(selected.value).toBe('trips');
+  });
+
+  test('right to left, the left arrow goes to the next tab', async () => {
+    const { tab } = await setup({ dir: 'rtl' });
+    tab('Flights').focus();
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(focusedLabel()).toBe('Trips');
+  });
+
+  test('in a group, each tab controls its panel, which only shows while its tab is selected', async () => {
+    const { tab, screen, selected } = await setup({ panels: true });
+    const panels = screen
+      .getByRole('tabpanel', { includeHidden: true })
+      .elements() as HTMLElement[];
+    expect(panels).toHaveLength(3);
+    for (const [i, [, label]] of TRAVEL.entries()) {
+      const panel = panels[i]!;
+      expect(tab(label).getAttribute('aria-controls')).toBe(panel.id);
+      expect(panel.getAttribute('aria-labelledby')).toBe(tab(label).id);
+      expect(panel.hidden).toBe(i !== 0);
+    }
+    await userEvent.click(tab('Trips'));
+    expect(selected.value).toBe('trips');
+    await vi.waitFor(() => expect(panels[1]!.hidden).toBe(false));
+    expect(panels[0]!.hidden).toBe(true);
+  });
+
+  test('on its own, a tab list keeps its own selection without v-model', async () => {
+    const screen = await render(Tabs, {
+      props: { label: 'Travel' },
+      slots: { default: () => TRAVEL.map(([value, label]) => h(Tab, { value, label })) },
+    });
+    const trips = screen.getByRole('tab', { name: 'Trips' });
+    await userEvent.click(trips);
+    await expect.element(trips).toHaveAttribute('aria-selected', 'true');
+  });
+
+  test('fixed tabs share the row: 48px high, the primary indicator 3px under the content', async () => {
+    const { tab, rect, indicator, row } = await setup();
+    const widths = ['Flights', 'Trips', 'Explore'].map((name) => rect(tab(name)).width);
+    expect(widths.every((width) => Math.abs(width - widths[0]!) < 1)).toBe(true);
+    expect(Math.round(widths.reduce((a, b) => a + b))).toBe(Math.round(rect(row).width));
+    expect(rect(tab('Flights')).height).toBe(48);
+    const label = tab('Flights').querySelector('.rio-tab__label')!;
+    const line = indicator(tab('Flights'));
+    expect(rect(line).height).toBe(3);
+    expect(rect(line).bottom).toBe(rect(tab('Flights')).bottom);
+    expect(rect(line).left - rect(label).left).toBeCloseTo(2, 0);
+    expect(rect(label).right - rect(line).right).toBeCloseTo(2, 0);
+    expect(getComputedStyle(line).borderTopLeftRadius).toBe('3px');
+    expect(getComputedStyle(line).borderBottomLeftRadius).toBe('0px');
+    // Only the selected tab's shows.
+    expect(getComputedStyle(indicator(tab('Trips'))).opacity).toBe('0');
+    expect(getComputedStyle(label).color).toBe(rgb(scheme.primary));
+    const other = tab('Trips').querySelector('.rio-tab__label')!;
+    expect(getComputedStyle(other).color).toBe(rgb(scheme.onSurfaceVariant));
+  });
+
+  test('primary tabs with icons: the icon over the label, 64px high', async () => {
+    const { tab, rect } = await setup({ icons: true });
+    const icon = tab('Flights').querySelector('.rio-tab__icon')!;
+    const label = tab('Flights').querySelector('.rio-tab__label')!;
+    expect(rect(tab('Flights')).height).toBe(64);
+    expect(rect(icon).bottom).toBeLessThanOrEqual(rect(label).top + 1);
+    expect(rect(icon).width).toBe(24);
+  });
+
+  test('secondary tabs: the icon beside the label, the indicator 2px across the tab', async () => {
+    const { tab, rect, indicator } = await setup({
+      icons: true,
+      props: { variant: 'secondary' },
+      width: '600px',
+    });
+    const icon = tab('Flights').querySelector('.rio-tab__icon')!;
+    const label = tab('Flights').querySelector('.rio-tab__label')!;
+    expect(rect(tab('Flights')).height).toBe(48);
+    expect(rect(label).left - rect(icon).right).toBeCloseTo(8, 0);
+    const line = indicator(tab('Flights'));
+    expect([rect(line).width, rect(line).height]).toEqual([rect(tab('Flights')).width, 2]);
+    expect(getComputedStyle(label).color).toBe(rgb(scheme.onSurface));
+  });
+
+  test('icons alone: the labels name the tabs, the indicator at least 24px', async () => {
+    const { screen, rect, indicator } = await setup({ icons: true, props: { iconOnly: true } });
+    const flights = screen.getByRole('tab', { name: 'Flights' }).element();
+    expect(flights.querySelector('.rio-tab__label')).toBeNull();
+    expect(rect(flights).height).toBe(48);
+    expect(rect(indicator(flights)).width).toBe(24);
+  });
+
+  test('a badge after the label, or on an icon over it, read after the tab’s name', async () => {
+    const inline = await setup({ tabs: { flights: { badge: 3 }, trips: { badge: true } } });
+    const flights = inline.tab('Flights');
+    expect(flights.getAttribute('aria-label')).toBe('Flights, 3');
+    expect(inline.tab('Trips').getAttribute('aria-label')).toBe('Trips, New notification');
+    const label = flights.querySelector('.rio-tab__label')!;
+    const badge = flights.querySelector('.rio-tab__badge')!;
+    expect(inline.rect(badge).left - inline.rect(label).right).toBeCloseTo(4, 0);
+    // The indicator takes the badge in.
+    expect(inline.rect(inline.indicator(flights)).right).toBeCloseTo(
+      inline.rect(badge).right - 2,
+      0,
+    );
+    inline.screen.unmount();
+
+    const stacked = await setup({ icons: true, tabs: { flights: { badge: 3 } } });
+    const icon = stacked.tab('Flights').querySelector('.rio-tab__icon')!;
+    const onIcon = icon.querySelector('.rio-badge')!;
+    expect(stacked.rect(icon).right - stacked.rect(onIcon).left).toBeCloseTo(6, 0);
+  });
+
+  test('center and start: each tab as wide as the widest, together', async () => {
+    const tabs = { explore: { label: 'Explore the world' } };
+    const centered = await setup({ props: { align: 'center' }, tabs, width: '800px' });
+    const widths = ['Flights', 'Trips', 'Explore'].map(
+      (name) => centered.rect(centered.tab(name)).width,
+    );
+    expect(widths.every((width) => Math.abs(width - widths[0]!) < 1)).toBe(true);
+    const list = centered.rect(centered.list);
+    const row = centered.rect(centered.row);
+    expect(list.width).toBeLessThan(row.width - 100);
+    expect(list.left - row.left).toBeCloseTo(row.right - list.right, 0);
+    centered.screen.unmount();
+
+    const start = await setup({ props: { align: 'start' }, tabs, width: '800px' });
+    expect(start.rect(start.list).left).toBe(start.rect(start.row).left);
+  });
+
+  test('scrollable tabs: as wide as their labels, the first 52px in, the selected one brought in', async () => {
+    const { tab, rect, row, list } = await setup({
+      props: { scrollable: true },
+      width: '240px',
+      selected: 'flights',
+      tabs: { trips: { label: 'All the trips taken so far' } },
+    });
+    expect(rect(tab('Flights')).left - rect(list).left).toBe(52);
+    expect(rect(tab('Flights')).width).toBeGreaterThanOrEqual(90);
+    expect(rect(tab('All the trips')).width).toBeGreaterThan(190);
+    expect(row.scrollWidth).toBeGreaterThan(row.clientWidth);
+    await userEvent.click(tab('Explore'));
+    // Toward its middle, as far as the row scrolls
+    await vi.waitFor(() => expect(row.scrollLeft).toBe(row.scrollWidth - row.clientWidth));
+  });
+
+  const HOURS = ['Dawn', 'Morning', 'Noon', 'Afternoon', 'Dusk', 'Evening', 'Night', 'Midnight'];
+  const hours = () => HOURS.map((hour) => h(Tab, { value: hour, label: hour }));
+
+  test('a scrollable row shows its selected tab in its middle from the start', async () => {
+    // Mounted where it stays: the test renderer moves its container after mounting, which a
+    // page doesn't, and a move puts an element's scroll back at its start.
+    const host = document.body.appendChild(document.createElement('div'));
+    host.style.width = '412px';
+    const app = createApp(() => h(Tabs, { scrollable: true, modelValue: 'Dusk' }, hours));
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    app.mount(host);
+    const row = host.querySelector<HTMLElement>('.rio-tabs')!;
+    const dusk = page.getByRole('tab', { selected: true }).element();
+    const middle = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      return box.left + box.width / 2;
+    };
+    expect(row.scrollLeft).toBeGreaterThan(0);
+    expect(middle(dusk)).toBeCloseTo(middle(row), 0);
+  });
+
+  test('a scrollable row hidden at first brings the selected tab in as it shows', async () => {
+    const shown = ref(false);
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { width: '412px', display: shown.value ? 'block' : 'none' } }, [
+            h(Tabs, { scrollable: true, modelValue: 'Dusk' }, hours),
+          ]),
+      ),
+    );
+    const row = screen.container.querySelector<HTMLElement>('.rio-tabs')!;
+    expect(row.scrollLeft).toBe(0);
+    shown.value = true;
+    await vi.waitFor(() => expect(row.scrollLeft).toBeGreaterThan(0));
+  });
+
+  test('the indicator moves to the selected tab, its leading end first, and lands there', async () => {
+    const slow = {
+      '--rio-motion-default-spatial-damping': '1',
+      '--rio-motion-default-spatial-stiffness': '60',
+      '--rio-motion-slow-spatial-damping': '1',
+      '--rio-motion-slow-spatial-stiffness': '20',
+    };
+    const { tab, rect, indicator, selected } = await setup({ style: slow });
+    const from = rect(indicator(tab('Flights')));
+    selected.value = 'explore';
+    await nextTick();
+    const moving = indicator(tab('Explore'));
+    const to = await vi.waitFor(() => {
+      expect(moving.style.width).not.toBe('');
+      return moving;
+    });
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    const now = rect(to);
+    const end = (() => {
+      const width = to.style.width;
+      const translate = to.style.translate;
+      to.style.removeProperty('width');
+      to.style.removeProperty('translate');
+      const box = rect(to);
+      to.style.width = width;
+      to.style.translate = translate;
+      return box;
+    })();
+    // Part way: the right end, leading, has gone further than the left one, so it stretches.
+    const leading = (now.right - from.right) / (end.right - from.right);
+    const trailing = (now.left - from.left) / (end.left - from.left);
+    expect(leading).toBeGreaterThan(trailing + 0.05);
+    expect(leading).toBeLessThan(1);
+    expect(now.width).toBeGreaterThan(Math.max(from.width, end.width));
+    // Turned back, it goes on from where it is.
+    selected.value = 'trips';
+    await nextTick();
+    const back = indicator(tab('Trips'));
+    await vi.waitFor(() => expect(back.style.width).not.toBe(''));
+    expect(Math.abs(rect(back).left - now.left)).toBeLessThan(40);
+    // It lands: its own place again
+    await vi.waitFor(() => expect(back.style.width).toBe(''), { timeout: 5000 });
+    expect(moving.style.width).toBe('');
+  });
+
+  test('under reduced motion, it moves at once', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const { tab, indicator, selected } = await setup();
+    selected.value = 'explore';
+    await nextTick();
+    await nextTick();
+    expect(indicator(tab('Explore')).style.width).toBe('');
+  });
+});

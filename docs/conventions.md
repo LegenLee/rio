@@ -188,6 +188,10 @@ packages/
       switch.ts             props, parts, and Enter, over a native checkbox
       handle.ts             the handle's springs and drag (DOM, tested through the Vue component)
       switch.test.ts
+    tabs/
+      tabs.ts               the tab list, its tabs, their panels, and the group that ties them: props, parts, the selection, and the ids
+      interaction.ts        the arrow keys, the indicator's two springs, and a scrollable row's scrolling (DOM, tested through the Vue components)
+      tabs.test.ts
     text-field/
       text-field.ts         filled and outlined: props, parts, the label, errors, and the counter
       interaction.ts        a press on the field focuses the input; a text area's least height (DOM, tested through the Vue component)
@@ -257,6 +261,7 @@ packages/
     snackbar.css            the snackbar, and its host at the bottom of the window
     split-button.css        layered on top of button.css
     switch.css
+    tabs.css                primary and secondary, fixed and scrollable, and each tab's own indicator
     text-field.css
     toolbar.css             sets the --rio-button-*-color variables button.css reads
     tooltip.css
@@ -355,6 +360,13 @@ packages/
     switch/
       Switch.vue            a native checkbox; class and style on the root, other attributes on the input
       Switch.vrt.test.ts    screenshot test (see Visual regression)
+    tabs/
+      TabGroup.vue          holds the selection and ties a tab list to its panels; renders nothing of its own
+      Tabs.vue              class and style on the row, other attributes on the tab list
+      Tab.vue
+      TabPanel.vue
+      context.ts            what a group provides to its tab list and panels, and a tab list to its tabs
+      Tabs.test.ts
     text-field/
       TextField.vue         class and style on the root, other attributes on the input
     rio/

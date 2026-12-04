@@ -65,6 +65,9 @@ export const ko: RioMessages = {
   snackbar: {
     dismiss: '닫기',
   },
+  tabs: {
+    newNotification: '새 알림',
+  },
   timePicker: {
     selectTime: '시간 선택',
     enterTime: '시간 입력',
