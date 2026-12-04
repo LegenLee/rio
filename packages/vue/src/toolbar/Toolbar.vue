@@ -9,13 +9,16 @@ import {
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/toolbar.css';
-import { onBeforeUnmount, onUpdated, provide, ref, useTemplateRef, watch } from 'vue';
+import { mergeProps, onBeforeUnmount, onUpdated, provide, ref, useTemplateRef, watch } from 'vue';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
 import { toolbarFabKey } from './context';
 
 // `class` and `style` dress the outermost element: the toolbar, or with a FAB, the group of the
-// two. Every other attribute, as `aria-label`, and every listener belong to the toolbar.
+// two. Every other attribute, as `aria-label`, and every listener belong to the toolbar. Without a
+// FAB, the toolbar is the root, and the app's attributes go on it as Vue's fallthrough would put
+// them, the app's values winning; with one, the toolbar is inside the group, and they meet the
+// toolbar's in `mergePartAttrs`.
 defineOptions({ inheritAttrs: false });
 
 interface Props extends ToolbarProps {
@@ -129,13 +132,7 @@ onBeforeUnmount(() => handle?.detach());
     </div>
     <div v-bind="toolbar.parts.fab()"><slot name="fab" /></div>
   </div>
-  <div
-    v-else
-    ref="root"
-    v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, toolbar.parts.root())"
-    :class="$attrs.class"
-    :style="$attrs.style"
-  >
+  <div v-else ref="root" v-bind="mergeProps(toolbar.parts.root(), $attrs)">
     <slot />
     <OverflowMenu v-if="more.enabled()" :host="more">
       <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>

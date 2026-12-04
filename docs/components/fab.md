@@ -2,7 +2,7 @@
 
 `RioFab` from `@rio-m3e/vue`, built on `createFab` from `@rio-m3e/core` and `@rio-m3e/styles/fab.css`. One component is the FAB and the extended FAB: `extended` shows the label beside the icon. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-12-02.
+> Last verified: 2026-12-04.
 
 ## Examples
 
@@ -163,13 +163,16 @@ The FAB: container and icon. The extended FAB: container, label text, and icon (
 - The sizes, corners, spacing, type styles, colors, and elevations come from the spec's token tables (`md.comp.fab.*`, `md.comp.extended-fab.*`), read on the spec page with each token set selected; the corners and type styles from each value's details.
 - Compose's tokens at androidx `079e2e3` differ from the spec in places: `FabLargeTokens.IconSize` is 32dp, where the spec gives 36dp, and `ExtendedFabMediumTokens` and `ExtendedFabLargeTokens` give 16dp and 20dp between the icon and the label, where the spec gives 12dp and 16dp. Compose's own `FloatingActionButton.kt` marks all three as incorrect and uses the spec's values, as Rio does.
 
+### A FAB menu
+
+- A FAB that opens related actions above it is a [FAB menu](fab-menu.md): `RioFabMenu` takes the FAB's `size`, `variant`, and `color`, and turns into the menu's close button.
+
 ### Beside a toolbar
 
 - In a floating [toolbar](toolbar.md#with-a-fab)'s `fab` slot, the FAB takes the toolbar's size and colors unless it sets its own: small, tonal, on secondary container beside a standard toolbar and tertiary container beside a vibrant one, and medium once the toolbar collapses into it.
 
 ### Not yet
 
-- **The FAB menu**, which a FAB opens into.
 - **Appearing and disappearing**, expanding from the center, and the **container transform** into another surface, such as a full-screen dialog.
 
 ## Sources

@@ -122,6 +122,10 @@ packages/
       fab.ts                the FAB and the extended FAB: props, parts, and the click
       interaction.ts        shrinking on scroll (DOM, tested through the Vue component)
       fab.test.ts
+    fab-menu/
+      fab-menu.ts           the FAB menu and its items: props, parts, the toggle, and closing on a choice
+      interaction.ts        what closes it, where the focus goes, and the items' room (DOM, tested through the Vue components)
+      fab-menu.test.ts
     icon-button/
       icon-button.ts        wraps createButton
       icon-button.test.ts
@@ -238,6 +242,7 @@ packages/
     dialog.css
     icon.css                RioIcon, and an icon font's glyph sized to its box; components size `.rio-icon` in their icon places
     fab.css                 the FAB and the extended FAB, and the label's growing and shrinking
+    fab-menu.css            the FAB turning into the close button, and the items growing from their end above it
     icon-button.css         layered on top of button.css
     list.css                the list and its items, standard and segmented
     loading-indicator.css
@@ -288,6 +293,12 @@ packages/
     fab/
       Fab.vue
       Fab.vrt.test.ts       screenshot test (see Visual regression)
+    fab-menu/
+      FabMenu.vue           the FAB, the close button it turns into, and the items' group
+      FabMenuItem.vue
+      context.ts            what a FAB menu provides to its items
+      FabMenu.test.ts
+      FabMenu.vrt.test.ts   screenshot test (see Visual regression)
     icon-button/
       IconButton.vue
     list/

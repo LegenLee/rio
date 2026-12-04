@@ -17,6 +17,8 @@ export * from './dialog/dialog';
 export * from './dialog/interaction';
 export * from './fab/fab';
 export * from './fab/interaction';
+export * from './fab-menu/fab-menu';
+export * from './fab-menu/interaction';
 export * from './icon/icon';
 export * from './icon-button/icon-button';
 export * from './layout/breakpoints';
@@ -56,7 +58,6 @@ export * from './primitives/form-reset/form-reset';
 export * from './primitives/overflow/overflow';
 export * from './primitives/overlay/overlay';
 export * from './primitives/reduced-motion/reduced-motion';
-export * from './primitives/scroll-follow/scroll-follow';
 export * from './primitives/ripple/ripple';
 export * from './primitives/corner-morph/corner-morph';
 // The shapes port exports by name: its files also hold the original's internals.
