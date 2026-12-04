@@ -940,7 +940,9 @@ describe('RioMenu', () => {
     ['instant', { instant: true }],
   ])('%s', async (_, props) => {
     const screen = await render(Menu, { props, slots: { default: () => h(MenuItem, () => 'A') } });
-    const api = createMenu({ props: () => props, onChange: noop, onOpenChange: noop });
+    // The id comes from Vue's `useId`; the API is built with the one rendered.
+    const id = rootOf(screen).id;
+    const api = createMenu({ props: () => props, onChange: noop, onOpenChange: noop, id });
     expectSkeleton(rootOf(screen), menuSkeleton, api);
   });
 });

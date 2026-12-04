@@ -11,7 +11,7 @@ import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
-import { onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, provide, ref, useId, useTemplateRef, watch } from 'vue';
 import { keepPresses } from '../overlay/presses';
 import { menuContextOf, menuKey } from './context';
 
@@ -58,6 +58,8 @@ const menu = createMenu({
   onChange: (selected) => emit('update:modelValue', selected),
   onOpenChange: (next) => emit('update:open', next),
   inactive: () => inactive.value,
+  // For the trigger's `aria-controls`. An `id` of the app's, given to the menu, takes its place.
+  id: `${useId()}-menu`,
 });
 
 provide(menuKey, menuContextOf(menu));
@@ -73,6 +75,7 @@ onMounted(() => {
     anchor: anchorTarget,
     props: () => ({ side, align, offset }),
     onClose: () => emit('update:open', false),
+    onOpen: () => emit('update:open', true),
     onInactiveChange: (next) => (inactive.value = next),
   });
   handle.sync(!!open);
