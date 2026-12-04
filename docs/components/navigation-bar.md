@@ -198,6 +198,7 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 ### Not yet
 
 - **The baseline navigation bar**, 80dp high, which the spec no longer recommends.
+- **The safe area**: the bar adds no padding for the phone's own navigation bar or gesture area below it (`env(safe-area-inset-bottom)`).
 
 ## Sources
 

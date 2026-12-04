@@ -214,6 +214,10 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 - **The search is 8dp from the buttons, and as wide as the spec's rule, as its video measures it**: all the room between them up to 312dp, then 312dp until that is half of the room, then half of it, `min(100%, max(312px, 50%))`, in the middle. It isn't held to the search bar's 360dp least width, which would override the rule between 312dp and 360dp. It stops at the search bar's 720dp (Rio's choice: the rule names no most, and the search specs give the bar's). Compose's keeps the search bar's 360dp to 720dp instead.
 - `scrollBehavior="hide"` hides it as for a small bar; it doesn't collapse.
 
+### Not yet
+
+- **The safe area**: the bar adds no padding for a phone's status bar above it (`env(safe-area-inset-top)`).
+
 ## Sources
 
 - [M3 App bars – Overview](https://m3.material.io/components/app-bars/overview)
