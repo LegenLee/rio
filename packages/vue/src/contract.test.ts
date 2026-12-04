@@ -60,6 +60,11 @@ import {
   createCheckbox,
   createDialog,
   createFab,
+  createFabMenu,
+  createFabMenuItem,
+  fabMenuItemSkeleton,
+  fabMenuSkeleton,
+  type FabMenuProps,
   createIconButton,
   createMenu,
   createMenuDivider,
@@ -190,6 +195,8 @@ import DateRangePickerDialog from './date-picker/DateRangePickerDialog.vue';
 import Dialog from './dialog/Dialog.vue';
 import Badge from './badge/Badge.vue';
 import Fab from './fab/Fab.vue';
+import FabMenu from './fab-menu/FabMenu.vue';
+import FabMenuItem from './fab-menu/FabMenuItem.vue';
 import IconButton from './icon-button/IconButton.vue';
 import List from './list/List.vue';
 import ListItem from './list/ListItem.vue';
@@ -398,6 +405,44 @@ describe('RioFab', () => {
     expectSkeleton(rootOf(screen), skeleton, api);
     // The text part holds the label.
     expect(findPart(rootOf(screen), skeleton, 'text', api)?.textContent).toBe('Go');
+  });
+});
+
+describe('RioFabMenu', () => {
+  test.each<[string, FabMenuProps]>([
+    ['closed', { label: 'Share' }],
+    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    [
+      'open, large, filled, and tertiary',
+      { label: 'Share', open: true, size: 'large', variant: 'filled', color: 'tertiary' },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(FabMenu, {
+      props,
+      slots: { icon: () => '+', default: () => h(FabMenuItem, { label: 'Email' }) },
+    });
+    // The id comes from Vue's `useId`; the API is built with the one rendered.
+    const id = rootOf(screen).querySelector('button')!.getAttribute('aria-controls')!;
+    const api = createFabMenu({ props: () => props, onOpenChange: noop, id });
+    expectSkeleton(rootOf(screen), fabMenuSkeleton, api);
+  });
+
+  test.each<[string, boolean]>([
+    ['an item', false],
+    ['an item with an icon', true],
+  ])('%s', async (_, icon) => {
+    const screen = await render(FabMenuItem, {
+      props: { label: 'Email' },
+      slots: icon ? { icon: () => '✉' } : {},
+    });
+    const api = createFabMenuItem({
+      props: () => ({ label: 'Email' }),
+      content: () => ({ icon }),
+      onClick: noop,
+    });
+    expectSkeleton(rootOf(screen), fabMenuItemSkeleton, api);
+    // The label part holds the label.
+    expect(findPart(rootOf(screen), fabMenuItemSkeleton, 'label', api)?.textContent).toBe('Email');
   });
 });
 

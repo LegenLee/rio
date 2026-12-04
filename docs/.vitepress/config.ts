@@ -47,6 +47,7 @@ export default defineConfig({
           { text: 'Date picker', link: '/components/date-picker' },
           { text: 'Dialog', link: '/components/dialog' },
           { text: 'FAB', link: '/components/fab' },
+          { text: 'FAB menu', link: '/components/fab-menu' },
           { text: 'Icon', link: '/components/icon' },
           { text: 'Icon button', link: '/components/icon-button' },
           { text: 'Lists', link: '/components/list' },

@@ -17,6 +17,8 @@ export * from './dialog/dialog';
 export * from './dialog/interaction';
 export * from './fab/fab';
 export * from './fab/interaction';
+export * from './fab-menu/fab-menu';
+export * from './fab-menu/interaction';
 export * from './icon/icon';
 export * from './icon-button/icon-button';
 export * from './layout/breakpoints';
