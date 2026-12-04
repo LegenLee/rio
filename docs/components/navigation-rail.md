@@ -7,6 +7,7 @@
 ## Examples
 
 <script setup>
+import Adaptive from './demos/navigation-rail/Adaptive.vue';
 import Centered from './demos/navigation-rail/Centered.vue';
 import Expandable from './demos/navigation-rail/Expandable.vue';
 import Modal from './demos/navigation-rail/Modal.vue';
@@ -38,6 +39,16 @@ Expanded, a modal rail goes over the page, above a scrim. A press on a destinati
 
 ::: details Code
 <<< ./demos/navigation-rail/Centered.vue
+:::
+
+### A navigation bar in compact windows
+
+The same destinations draw a rail in a window 600px wide or wider, and a navigation bar in a narrower one. Narrow the window to see it switch.
+
+<Demo><Adaptive /></Demo>
+
+::: details Code
+<<< ./demos/navigation-rail/Adaptive.vue
 :::
 
 ## Spec
@@ -177,6 +188,57 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
 - **`align="center"` centers the destinations in the room under the menu and the FAB** (Rio's choice), so they never meet.
 - **A section shows only in the expanded rail**, with its header in title-small and on surface variant, in line with the icons (Rio's choice: the spec gives the header's spaces, not its type, and these are the navigation drawer's headline's, `md.comp.navigation-drawer.headline`). The header names the section's list.
 
+### In compact windows
+
+- **A compact window takes a [navigation bar](navigation-bar.md) in place of the rail**, as the guidelines ask ("Compact windows should always use a navigation bar"), and never both at once. **The app switches between the two** (Rio's choice): the switch changes the app's layout, with the content beside the rail or above the bar, and the rail's menu button, FAB, and sections, which the bar doesn't have, go where the app puts them, as the FAB above the bar's end. A medium window can take either: the spec has the bar for compact and medium windows, and the rail from medium up.
+- **One list of destinations draws either**: a rail destination takes a bar destination's props and slots (`value`, `label`, `href`, `badge`, `locale`, `color`, the icon and `active-icon`), and both take the active destination with `v-model`, as in the example.
+- **`breakpointQuery('compact')` from `@rio-m3e/core` is the media query for a compact window**, narrower than 600px, for `matchMedia`. Read it once the page has loaded, as the example does: a server has no window, so a server-rendered page shows the rail until then. **To show the right one from the first paint, render both and let CSS hide one**, each in a wrapper that takes no box of its own:
+
+  ```vue
+  <div class="window">
+    <div class="wide-only">
+      <RioNavigationRail v-model="destination" label="Main">…</RioNavigationRail>
+    </div>
+    <main>…</main>
+    <div class="compact-only">
+      <RioNavigationBar v-model="destination" label="Main">…</RioNavigationBar>
+    </div>
+  </div>
+  ```
+
+  ```css
+  .window {
+    display: flex;
+  }
+
+  .window > main {
+    flex: auto;
+  }
+
+  .wide-only,
+  .compact-only {
+    display: contents;
+  }
+
+  @media (width < 600px) {
+    .window {
+      flex-direction: column;
+    }
+
+    .wide-only {
+      display: none;
+    }
+  }
+
+  @media (width >= 600px) {
+    .compact-only {
+      display: none;
+    }
+  }
+  ```
+
+  The hidden one is out of reach, assistive technology's too, so the page has one navigation at a time.
+
 ### Destinations
 
 - **The active destination is the one whose `value` is the rail's `v-model`.** A press on another asks for its value: `v-model` changes, and the app's own `@click` runs after. The active destination is the current page to assistive technology (`aria-current="page"`).
@@ -240,7 +302,6 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
 
 - **The narrow collapsed rail**, 80dp wide, and the baseline rail, which the spec no longer recommends.
 - **Predictive back**, an Android gesture.
-- **Turning into the [navigation bar](navigation-bar.md)** as the window narrows to a compact one: an app shows one or the other.
 
 ## Sources
 
