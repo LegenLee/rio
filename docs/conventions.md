@@ -52,6 +52,8 @@ packages/
         drag.ts
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
+      modal/
+        modal.ts            a `<dialog>` shown modally: Escape and a click on the scrim, the scroll lock, Tab going round, and the end of its closing, for dialog, sheets, navigation rail, and search
       overflow/
         overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
       overlay/
@@ -62,11 +64,11 @@ packages/
         ripple.ts
         ripple.test.ts
       scrim/
-        scrim.ts            a click on a modal `<dialog>`'s scrim, for dialog and navigation rail
+        scrim.ts            a click on a modal `<dialog>`'s scrim, for modal
       scroll-follow/
         scroll-follow.ts    moves an element with the scrolling under it, hiding or collapsing, for app bar, navigation bar, toolbar, and FAB
       scroll-lock/
-        scroll-lock.ts      the page's scroll, locked while a dialog or a modal navigation rail is open
+        scroll-lock.ts      the page's scroll, locked while a modal is open, for modal
       shapes/               the Material shape library and morphs, ported from androidx (see Ported code)
         morph.ts            Morph.kt, and so on: one file for each of the original's
         material-shapes.ts  Compose Material3's MaterialShapes, by name
@@ -78,7 +80,7 @@ packages/
       spring-property/
         spring-property.ts  springs a value toward a CSS target per state
       tab-wrap/
-        tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for dialog, navigation rail, and search
+        tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal
     accent/
       accent.ts             AccentColor, and accentVars, core's own: a component's `color` as the accent variables (see Core output)
       accent.test.ts
@@ -89,6 +91,10 @@ packages/
     badge/
       badge.ts              the badge's text, a count up to its max, and its own color variables
       badge.test.ts
+    bottom-sheet/
+      bottom-sheet.ts       the modal bottom sheet: props, parts, its two heights, and the drag handle's press
+      interaction.ts        the modal, measuring the heights, and the drags (DOM, tested through the Vue component)
+      bottom-sheet.test.ts
     button/                 component logic
       button.ts
       button.test.ts
@@ -170,6 +176,10 @@ packages/
     search/
       search.ts             the search bar and its view: props, parts, the layout, and what the status announces
       interaction.ts        the view as a modal dialog, a docked view's place, the arrow keys, and the announcements (DOM, tested through the Vue component)
+    side-sheet/
+      side-sheet.ts         the side sheet, standard or modal: props, parts, and the close button's press
+      interaction.ts        a modal side sheet, a standard one's focus as it closes, and the focus as `modal` changes (DOM, tested through the Vue component)
+      side-sheet.test.ts
     slider/
       slider.ts             the slider and the range slider: props, parts, and the values they take
       interaction.ts        the pointer, the inputs' values, and the inset icon's room (DOM, tested through the Vue components)
@@ -259,6 +269,7 @@ packages/
     radio.css               the radio buttons and their group
     scroll-field.css
     search.css              the contained search bar, and its view, docked or full-screen
+    sheet.css               the modal bottom sheet, and the side sheet, standard or modal
     slider.css              the slider and the range slider
     snackbar.css            the snackbar, and its host at the bottom of the window
     split-button.css        layered on top of button.css
@@ -274,6 +285,8 @@ packages/
       AppBar.vue
     badge/
       Badge.vue             the anchor around the default slot, or the badge on its own
+    bottom-sheet/
+      BottomSheet.vue       a <dialog> shown modally at the bottom of the window (see bottom-sheet.md)
     button/
       Button.vue
     button-group/
@@ -350,6 +363,8 @@ packages/
     search/
       Search.vue            the bar and the view; class and style on the root, other attributes on the view's input
       Search.test.ts
+    side-sheet/
+      SideSheet.vue         a <dialog> shown modally, or an element beside the content (see side-sheet.md)
     slider/
       Slider.vue            a native range input; class and style on the root, other attributes on the input
       RangeSlider.vue       two native range inputs in a group, which takes the app's attributes
@@ -471,7 +486,7 @@ How an adapter turns `core`'s API into components.
 
 ## Primitives
 
-A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/`. Those an adapter attaches itself, as the ripple, are public API, exported from `core/src/index.ts` for every adapter to use. Those only `core`'s own DOM behaviors use, as the page's scroll lock or a click on a dialog's scrim, stay inside `core`: they aren't exported, so they can change with the behaviors that use them.
+A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/`. Those an adapter attaches itself, as the ripple, are public API, exported from `core/src/index.ts` for every adapter to use. Those only `core`'s own DOM behaviors use, as the modal, the page's scroll lock, or a click on a dialog's scrim, stay inside `core`: they aren't exported, so they can change with the behaviors that use them.
 
 - **Only behaviors that need JavaScript.** If CSS alone can do it, it belongs in `styles/src/base/` instead. The state layer and the focus ring turned out to be CSS-only; the ripple needs the press position, and the spring needs per-frame math.
 - **Not every primitive attaches to an element.** `spring/` is math plus a value driver (`solveSpring`, `createSpring`), which element primitives such as `corner-morph/` build on. It still lives in `primitives/` because it exists to drive DOM animation. `shapes/` is math too: polygons and the morphs between them, which components draw.
@@ -491,9 +506,9 @@ A primitive is a DOM behavior that several components share, such as the press r
 
 ### Overlays
 
-Menus, tooltips, dialogs, and a modal navigation rail float above the page, and so does a snackbar, apart from them. Two primitives carry them: `attachOverlay` shows them and keeps them in order, and `attachAnchoredPosition` places menus and tooltips next to what opened them. These are Rio's decisions; the spec only asks that "menus temporarily appear in front of all other permanent UI elements".
+Menus, tooltips, dialogs, modal sheets, a modal navigation rail, and a search view float above the page, and so does a snackbar, apart from them. Two primitives carry them: `attachOverlay` shows them and keeps them in order, and `attachAnchoredPosition` places menus and tooltips next to what opened them. The modal ones are built on `attachModal` (`primitives/modal`), which adds to the overlay what every modal `<dialog>` does: Escape and a click on the scrim ask to close, the page doesn't scroll, Tab goes round the dialog's elements, and the end of the closing motion is reported. These are Rio's decisions; the spec only asks that "menus temporarily appear in front of all other permanent UI elements".
 
-- **Overlays live in the top layer, not on a z-index.** Menus and tooltips are popovers, and dialogs and a modal navigation rail are `<dialog>` shown with `showModal()`. The top layer stacks them in the order they open, above the page, so a dialog covers a menu opened before it, and a menu opened from a dialog covers the dialog. No ancestor's `overflow` or `transform` clips them, and the app doesn't manage z-indexes. The cost: nothing outside the top layer can sit above an open Rio overlay. A top layer element the app opens later, such as its own dialog, does.
+- **Overlays live in the top layer, not on a z-index.** Menus and tooltips are popovers, and dialogs, modal sheets, a modal navigation rail, and a search view are `<dialog>` shown with `showModal()`. The top layer stacks them in the order they open, above the page, so a dialog covers a menu opened before it, and a menu opened from a dialog covers the dialog. No ancestor's `overflow` or `transform` clips them, and the app doesn't manage z-indexes. The cost: nothing outside the top layer can sit above an open Rio overlay. A top layer element the app opens later, such as its own dialog, does.
 - **Menus use the browser's popover stack** (`popover="auto"`). A popover inside another one, or shown from an element inside it (`show(source)`), keeps that one open; showing an unrelated one closes the rest; a click outside closes them all; and a modal dialog closes them as it opens. That is how nested menus behave, and it held in Chromium 158, WebKit 27.2, and Firefox 160.
 - **Rio fills in where the browser falls short or differs:**
   - Escape closes only the topmost overlay. Firefox closes at once every popover that opened without a user activation, such as a submenu opened on hover, while Chromium and WebKit close the topmost. `attachOverlay` takes the keydown first (bubbling, so an element that handles Escape itself keeps it), cancels the browser's handling, and asks the topmost overlay to close.

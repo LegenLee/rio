@@ -143,6 +143,20 @@ export interface SearchMessages {
   results: string;
 }
 
+/** The sheets' names and buttons: a bottom sheet's drag handle, a side sheet's back and close */
+export interface SheetMessages {
+  /** Names a bottom sheet the app gives no label */
+  bottomSheet: string;
+  /** Names a side sheet the app gives no headline or label */
+  sideSheet: string;
+  /** Names the drag handle while pressing it expands the sheet */
+  expand: string;
+  /** Names the drag handle while pressing it closes the sheet */
+  dismiss: string;
+  back: string;
+  close: string;
+}
+
 /** What a small badge on a tab says */
 export interface TabsMessages {
   /** Read after a tab's name when its badge is a small one, a dot */
@@ -163,6 +177,7 @@ export interface RioMessages {
   navigationRail: NavigationRailMessages;
   overflow: OverflowMessages;
   search: SearchMessages;
+  sheet: SheetMessages;
   slider: SliderMessages;
   snackbar: SnackbarMessages;
   tabs: TabsMessages;

@@ -40,6 +40,7 @@ export default defineConfig({
         items: [
           { text: 'App bar', link: '/components/app-bar' },
           { text: 'Badge', link: '/components/badge' },
+          { text: 'Bottom sheet', link: '/components/bottom-sheet' },
           { text: 'Button', link: '/components/button' },
           { text: 'Button group', link: '/components/button-group' },
           { text: 'Checkbox', link: '/components/checkbox' },
@@ -60,6 +61,7 @@ export default defineConfig({
           { text: 'Scroll fields', link: '/components/scroll-field' },
           { text: 'Search', link: '/components/search' },
           { text: 'Select', link: '/components/select' },
+          { text: 'Side sheet', link: '/components/side-sheet' },
           { text: 'Slider', link: '/components/slider' },
           { text: 'Snackbar', link: '/components/snackbar' },
           { text: 'Split button', link: '/components/split-button' },

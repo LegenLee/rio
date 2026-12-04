@@ -1,0 +1,70 @@
+import { describe, expect, test, vi } from 'vitest';
+import { en } from '../locale/messages/en';
+import {
+  createSideSheet,
+  modalSideSheetSkeleton,
+  sideSheetSkeleton,
+  type SideSheetContent,
+  type SideSheetProps,
+} from './side-sheet';
+
+const setup = (props: SideSheetProps = {}, content?: SideSheetContent) => {
+  const onOpenChange = vi.fn();
+  const sheet = createSideSheet({
+    props: () => props,
+    content: content && (() => content),
+    messages: () => en.sheet,
+    ids: { headline: 'h' },
+    onOpenChange,
+  });
+  return { sheet, onOpenChange };
+};
+
+describe('createSideSheet', () => {
+  test('standard by default: a landmark beside the content, closed and out of reach', () => {
+    const { sheet } = setup();
+    expect(sheet.modal()).toBe(false);
+    expect(sheet.skeleton()).toBe(sideSheetSkeleton);
+    expect(sheet.parts.root()).toEqual({
+      class: 'rio-side-sheet',
+      role: 'complementary',
+      'aria-label': 'Side sheet',
+      inert: '',
+    });
+    expect(setup({ open: true }).sheet.parts.root()).toMatchObject({
+      'data-open': '',
+      inert: undefined,
+    });
+  });
+
+  test('modal: a <dialog>, which is a dialog already', () => {
+    const { sheet } = setup({ modal: true, open: true });
+    expect(sheet.skeleton()).toBe(modalSideSheetSkeleton);
+    expect(sheet.parts.root()).toMatchObject({
+      role: undefined,
+      'data-modal': '',
+      'data-open': undefined,
+      inert: undefined,
+    });
+  });
+
+  test('named by its headline; a back button and the actions as asked', () => {
+    const { sheet } = setup({ backButton: true }, { headline: true, actions: true });
+    expect(sheet.parts.root()).toMatchObject({ 'aria-labelledby': 'h', 'aria-label': undefined });
+    expect(sheet.parts.headline().id).toBe('h');
+    expect([sheet.showsBack(), sheet.showsHeadline(), sheet.showsActions()]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+  });
+
+  test('the close button asks to close an open sheet', () => {
+    const open = setup({ open: true });
+    open.sheet.handleClose();
+    expect(open.onOpenChange).toHaveBeenCalledWith(false);
+    const closed = setup();
+    closed.sheet.handleClose();
+    expect(closed.onOpenChange).not.toHaveBeenCalled();
+  });
+});

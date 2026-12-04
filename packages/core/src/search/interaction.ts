@@ -1,6 +1,5 @@
 // The search's behavior in the DOM. The view is a `<dialog>` shown with `showModal()`: it sits in
-// the top layer, and the rest of the page is inert. Built on `attachOverlay` (see "Overlays" in
-// docs/conventions.md).
+// the top layer, and the rest of the page is inert. Built on `attachModal` (`primitives/modal`).
 //
 // - Opening moves the focus to the view's input, with the caret at the end, so typing goes on
 //   there. Escape, the back button, or a click on the scrim closes it, and the browser gives the
@@ -29,10 +28,7 @@
 //   for an adaptive search to show the view full-screen there.
 
 import { breakpointQuery } from '../layout/breakpoints';
-import { attachOverlay } from '../primitives/overlay/overlay';
-import { attachScrimClick } from '../primitives/scrim/scrim';
-import { lockScroll, unlockScroll } from '../primitives/scroll-lock/scroll-lock';
-import { wrapTab } from '../primitives/tab-wrap/tab-wrap';
+import { attachModal } from '../primitives/modal/modal';
 import { inDocumentOrder } from '../utils/document-order';
 import { tabbablesIn } from '../utils/focus';
 import { hasModifier } from '../utils/keyboard';
@@ -100,9 +96,7 @@ export function attachSearch(
   const document = view.ownerDocument;
   const window = document.defaultView!;
 
-  const close = () => options.onOpenChange(false);
-  const overlay = attachOverlay(view, { mode: 'modal', onClose: close });
-  const scrim = attachScrimClick(view, { covered: () => overlay.covered(), onClick: close });
+  const modal = attachModal(view, { onClose: () => options.onOpenChange(false) });
 
   // Whether the window is compact or wider
   const compact = window.matchMedia(COMPACT);
@@ -213,7 +207,6 @@ export function attachSearch(
     event.stopPropagation();
     input.focus();
   };
-  const onKeydown = (event: KeyboardEvent) => wrapTab(view, event);
   // A submitted query stays in the input, which gives up the focus: to the suggestions or
   // results, or the view while they don't show. On a phone, the keyboard closes.
   const onSubmit = () => {
@@ -224,7 +217,6 @@ export function attachSearch(
 
   input.addEventListener('keydown', onInputKeydown);
   results.addEventListener('keydown', onResultsKeydown, { capture: true });
-  view.addEventListener('keydown', onKeydown);
   view.addEventListener('submit', onSubmit);
 
   const focusInput = () => {
@@ -236,8 +228,6 @@ export function attachSearch(
   /** Whether nothing had the focus as the view opened, so the bar's field takes it back */
   let fromNowhere = false;
 
-  /** Whether this search holds a lock on the page's scroll: from opening until it closes */
-  let locked = false;
   // The bar may change size while the view is open, as its parent's layout or its fonts change.
   const barResizes = new ResizeObserver(() => {
     if (view.open) place();
@@ -247,10 +237,6 @@ export function attachSearch(
     waiting = false;
     window.removeEventListener('resize', place);
     barResizes.disconnect();
-    if (locked) {
-      locked = false;
-      unlockScroll(document);
-    }
   };
 
   return {
@@ -260,11 +246,7 @@ export function attachSearch(
         fromNowhere = !active || active === document.body;
         reveal();
         place();
-        overlay.show();
-        if (!locked) {
-          locked = true;
-          lockScroll(document);
-        }
+        modal.show();
         window.addEventListener('resize', place);
         barResizes.observe(bar);
         results.scrollTop = 0;
@@ -279,11 +261,10 @@ export function attachSearch(
         }, ANNOUNCE_DELAY);
       } else if (!open) {
         // It may have closed on its own already.
-        if (view.open) {
-          overlay.hide();
-          const active = document.activeElement;
-          if (fromNowhere && (!active || active === document.body)) field.focus();
-        }
+        const wasOpen = view.open;
+        modal.hide();
+        const active = document.activeElement;
+        if (wasOpen && fromNowhere && (!active || active === document.body)) field.focus();
         settle();
         announce(false);
       }
@@ -297,11 +278,9 @@ export function attachSearch(
       compact.removeEventListener('change', onCompactChange);
       input.removeEventListener('keydown', onInputKeydown);
       results.removeEventListener('keydown', onResultsKeydown, { capture: true });
-      view.removeEventListener('keydown', onKeydown);
       view.removeEventListener('submit', onSubmit);
       mutations.disconnect();
-      scrim.detach();
-      overlay.detach();
+      modal.detach();
       report(undefined);
     },
   };

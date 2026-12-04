@@ -6,6 +6,10 @@ import {
   createAppBar,
   type AppBarContent,
   type AppBarProps,
+  bottomSheetSkeleton,
+  createBottomSheet,
+  type BottomSheetDetent,
+  type BottomSheetProps,
   createIcon,
   type IconSource,
   buttonGroupSkeleton,
@@ -139,6 +143,11 @@ import {
   radioSkeleton,
   selectOptionSkeleton,
   searchSkeleton,
+  createSideSheet,
+  modalSideSheetSkeleton,
+  sideSheetSkeleton,
+  type SideSheetContent,
+  type SideSheetProps,
   selectSkeleton,
   createSnackbar,
   createSnackbarHost,
@@ -201,6 +210,7 @@ import DatePickerCalendar from './date-picker/DatePickerCalendar.vue';
 import DatePickerDialog from './date-picker/DatePickerDialog.vue';
 import DateRangeCalendar from './date-picker/DateRangeCalendar.vue';
 import DateRangePickerDialog from './date-picker/DateRangePickerDialog.vue';
+import BottomSheet from './bottom-sheet/BottomSheet.vue';
 import Dialog from './dialog/Dialog.vue';
 import Badge from './badge/Badge.vue';
 import Fab from './fab/Fab.vue';
@@ -223,6 +233,7 @@ import SubMenu from './menu/SubMenu.vue';
 import Radio from './radio/Radio.vue';
 import RadioGroup from './radio/RadioGroup.vue';
 import Search from './search/Search.vue';
+import SideSheet from './side-sheet/SideSheet.vue';
 import Select from './select/Select.vue';
 import SelectOption from './select/SelectOption.vue';
 import SplitButton from './split-button/SplitButton.vue';
@@ -1189,6 +1200,78 @@ describe('RioTooltip', () => {
     expect(trigger.firstElementChild?.textContent).toBe('Target');
     expect(trigger.lastElementChild).toBe(root);
     expectSkeleton(root, tooltipSkeleton, api);
+  });
+});
+
+describe('RioBottomSheet', () => {
+  test.each<[string, BottomSheetProps, number]>([
+    ['short, expanded, with the drag handle', { label: 'Share' }, 100],
+    ['taller than half the window, partly expanded', {}, 1000],
+    ['without the drag handle', { dragHandle: false }, 100],
+  ])('%s', async (_, props, height) => {
+    const screen = await render(BottomSheet, {
+      props,
+      slots: { default: () => h('div', { style: { blockSize: `${height}px` } }) },
+    });
+    const root = rootOf(screen) as HTMLElement;
+    // A closed sheet renders none of its parts; it opens after the render, as a dialog does.
+    expect(root.children).toHaveLength(0);
+    await screen.rerender({ ...props, open: true });
+    await expect.poll(() => root.querySelector('.rio-bottom-sheet__content')).not.toBeNull();
+    // Its height and what it measured come from `attachBottomSheet`; the API is built with the
+    // ones rendered.
+    const detent = root.dataset.detent as BottomSheetDetent;
+    const partialOffset = rendered(root, '--rio-bottom-sheet-partial');
+    const api = createBottomSheet({
+      props: () => ({ ...props, open: true }),
+      messages: () => messagesFor('en').sheet,
+      detent: () => detent,
+      layout: () => ({ partialOffset }),
+      onDetentChange: noop,
+      onOpenChange: noop,
+    });
+    expectSkeleton(root, bottomSheetSkeleton, api);
+  });
+});
+
+describe('RioSideSheet', () => {
+  test.each<[string, SideSheetProps & { headline?: string }, SideSheetContent]>([
+    ['standard, closed, its content only', {}, { headline: false, actions: false }],
+    // Every prop away from its default, with every slot
+    [
+      'standard, open, with a back button, a headline, and actions',
+      { open: true, backButton: true, headline: 'Filters' },
+      { headline: true, actions: true },
+    ],
+    [
+      'modal, open, with a headline',
+      { open: true, modal: true, headline: 'Filters' },
+      { headline: true, actions: false },
+    ],
+  ])('%s', async (_, props, content) => {
+    // Rendered closed, and opened after: the test renderer moves what it renders into place,
+    // which would close a modal sheet.
+    const screen = await render(SideSheet, {
+      props: { ...props, open: false },
+      slots: {
+        default: () => 'Price',
+        ...(content.actions ? { actions: () => h('button', null, 'Save') } : {}),
+      },
+    });
+    await screen.rerender(props);
+    const root = rootOf(screen) as HTMLElement;
+    if (props.modal) await expect.poll(() => root.matches(':modal')).toBe(true);
+    // The id comes from Vue's `useId`; the API is built with the one rendered.
+    const headline = root.querySelector('h2')?.id ?? '';
+    const api = createSideSheet({
+      props: () => props,
+      content: () => content,
+      messages: () => messagesFor('en').sheet,
+      ids: { headline },
+      onOpenChange: noop,
+    });
+    expect(api.skeleton()).toBe(props.modal ? modalSideSheetSkeleton : sideSheetSkeleton);
+    expectSkeleton(root, api.skeleton(), api);
   });
 });
 
