@@ -1,13 +1,15 @@
-import { mdiFormatBold, mdiFormatItalic, mdiFormatUnderline } from '@mdi/js';
+import { mdiFormatBold, mdiFormatItalic, mdiFormatUnderline, mdiPencil } from '@mdi/js';
 import type { ToolbarProps } from '@rio-m3e/core';
 import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, type VNode } from 'vue';
+import { defineComponent, h, ref, type VNode } from 'vue';
+import Fab from '../fab/Fab.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
 import { scrollAndRead, scrollBox } from '../test/scroll';
+import { keyboardFocus } from '../test/vrt';
 import Toolbar from './Toolbar.vue';
 
 const SOURCE = '#6750a4';
@@ -372,5 +374,201 @@ describe('hiding on scroll', () => {
     );
     await scrollAndRead(box, 400, () => undefined);
     await vi.waitFor(() => expect(rect().right).toBe(0));
+  });
+});
+
+describe('with a FAB', () => {
+  const compose = (props: Record<string, unknown> = {}) =>
+    h(Fab, { label: 'Compose', ...props }, () => icon(mdiPencil));
+  /** A toolbar with a FAB over a box whose content scrolls, `expanded` the app's to change */
+  const show = async (
+    props: Record<string, unknown> = {},
+    { style = 'position: fixed; right: 16px; bottom: 16px', dir = 'ltr', fabProps = {} } = {},
+  ) => {
+    const expanded = ref(true);
+    const screen = await render(
+      scrollBox((target) => [
+        h('div', { dir }, [
+          h(
+            Toolbar,
+            {
+              type: 'floating',
+              'aria-label': 'Formatting',
+              class: 'mine',
+              style,
+              scrollTarget: target.value,
+              expanded: expanded.value,
+              ...props,
+            },
+            { default: formatting, fab: () => compose(fabProps) },
+          ),
+        ]),
+      ]),
+    );
+    const box = screen.getByTestId('box').element() as HTMLElement;
+    const group = () => document.querySelector<HTMLElement>('.rio-toolbar-group');
+    const toolbar = () => document.querySelector<HTMLElement>('.rio-toolbar')!;
+    const fab = () => document.querySelector<HTMLElement>('.rio-fab')!;
+    const rect = (element: Element) => element.getBoundingClientRect();
+    /** Waits for the toolbar's and the FAB's motion to end */
+    const settled = () =>
+      vi.waitFor(
+        () => expect([...toolbar().getAnimations(), ...fab().getAnimations()]).toHaveLength(0),
+        { timeout: 3000 },
+      );
+    return { screen, box, group, toolbar, fab, rect, expanded, settled };
+  };
+
+  test('the FAB 8px after the toolbar, outside its role, on secondary container', async () => {
+    const { group, toolbar, fab, rect } = await show();
+    expect(group()!.classList.contains('mine')).toBe(true);
+    expect(toolbar().getAttribute('role')).toBe('toolbar');
+    expect(toolbar().getAttribute('aria-label')).toBe('Formatting');
+    expect(toolbar().contains(fab())).toBe(false);
+    expect(rect(fab()).left - rect(toolbar()).right).toBe(8);
+    expect([rect(fab()).width, rect(fab()).height]).toEqual([56, 56]);
+    expect(rect(fab()).top + 28).toBe(rect(toolbar()).top + 32);
+    expect(getComputedStyle(fab()).backgroundColor).toBe(rgb(scheme.secondaryContainer));
+  });
+
+  test('beside a vibrant toolbar, on tertiary container; a FAB’s own color stays', async () => {
+    const vibrant = await show({ variant: 'vibrant' });
+    expect(getComputedStyle(vibrant.fab()).backgroundColor).toBe(rgb(scheme.tertiaryContainer));
+    vibrant.screen.unmount();
+    const own = await show({}, { fabProps: { variant: 'filled' } });
+    expect(getComputedStyle(own.fab()).backgroundColor).toBe(rgb(scheme.secondary));
+  });
+
+  test('expanded unless the app says otherwise', async () => {
+    const screen = await render(Toolbar, {
+      props: { type: 'floating', 'aria-label': 'Formatting' },
+      slots: { default: formatting, fab: () => compose() },
+    });
+    const group = screen.container.querySelector<HTMLElement>('.rio-toolbar-group')!;
+    expect(group.hasAttribute('data-collapsed')).toBe(false);
+    expect(
+      group.querySelector<HTMLElement>('.rio-toolbar')!.getBoundingClientRect().width,
+    ).toBeGreaterThan(100);
+  });
+
+  test('a docked toolbar shows no FAB', async () => {
+    const { group } = await show({ type: 'docked' });
+    expect(group()).toBeNull();
+    expect(document.querySelector('.rio-fab')).toBeNull();
+  });
+
+  test('collapsed, the toolbar goes into the FAB, which grows to 80px where it was', async () => {
+    const { group, toolbar, fab, rect, expanded, settled } = await show();
+    const before = {
+      group: rect(group()!).width,
+      right: rect(fab()).right,
+      toolbar: rect(toolbar()).width,
+    };
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    expect(rect(group()!).width).toBe(before.group);
+    expect(rect(fab()).right).toBe(before.right);
+    expect([rect(fab()).width, rect(fab()).height]).toEqual([80, 80]);
+    // Within the group, which is 80px high, the grown FAB's size
+    expect([rect(group()!).height, rect(fab()).bottom]).toEqual([80, rect(group()!).bottom]);
+    expect(getComputedStyle(toolbar()).opacity).toBe('0');
+    expect(rect(toolbar()).width).toBeLessThanOrEqual(16);
+    // Collapsed by the app, its items are out of reach.
+    expect(toolbar().inert).toBe(true);
+    expanded.value = true;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(false));
+    await settled();
+    expect(rect(toolbar()).width).toBe(before.toolbar);
+    expect(toolbar().style.width).toBe('');
+    expect([rect(fab()).width, rect(fab()).right]).toEqual([56, before.right]);
+  });
+
+  // A second-long motion, so a loaded machine still sees the toolbar on its way
+  const slow = 'position: fixed; right: 16px; bottom: 16px; --rio-motion-fast-spatial: 1s linear';
+
+  test('expanding grows it on its way, and lets its length go once there', async () => {
+    const { group, toolbar, rect, expanded, settled } = await show({}, { style: slow });
+    const full = rect(toolbar()).width;
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    expanded.value = true;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(false));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    const part = rect(toolbar()).width;
+    expect(part).toBeGreaterThan(16);
+    expect(part).toBeLessThan(full - 1);
+    await settled();
+    expect(toolbar().style.width).toBe('');
+    expect(rect(toolbar()).width).toBe(full);
+  });
+
+  test('turned back part way, it goes on from the length it has', async () => {
+    const { toolbar, rect, expanded } = await show({}, { style: slow });
+    const full = rect(toolbar()).width;
+    expanded.value = false;
+    await vi.waitFor(() => expect(rect(toolbar()).width).toBeLessThan(full - 20));
+    const part = rect(toolbar()).width;
+    expect(part).toBeGreaterThan(30);
+    expanded.value = true;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(rect(toolbar()).width).toBeGreaterThan(part - 10);
+  });
+
+  test('collapseOnScroll: 40px down collapses it, 40px back up expands it', async () => {
+    const { box, group } = await show({ collapseOnScroll: true, hideOnScroll: true });
+    const collapsed = () => group()!.hasAttribute('data-collapsed');
+    await scrollAndRead(box, 30, () => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(collapsed()).toBe(false);
+    await scrollAndRead(box, 200, () => undefined);
+    await vi.waitFor(() => expect(collapsed()).toBe(true));
+    // It collapses rather than also hiding, as the spec asks.
+    expect(group()!.style.getPropertyValue('--rio-toolbar-offset')).toBe('');
+    // 25px back up and a stop don't make the distance.
+    await scrollAndRead(box, 175, () => undefined);
+    await new Promise((resolve) => setTimeout(resolve, 500));
+    expect(collapsed()).toBe(true);
+    await scrollAndRead(box, 120, () => undefined);
+    await vi.waitFor(() => expect(collapsed()).toBe(false));
+  });
+
+  test('scrolled into its FAB, the keyboard reaching its items expands it', async () => {
+    const { box, group, toolbar, settled } = await show({ collapseOnScroll: true });
+    await scrollAndRead(box, 200, () => undefined);
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    expect(toolbar().inert).toBe(false);
+    await keyboardFocus(toolbar().querySelector<HTMLElement>('.rio-icon-button')!);
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(false));
+  });
+
+  test('vertical: the FAB 8px under it, growing upward', async () => {
+    const { group, toolbar, fab, rect, expanded, settled } = await show(
+      { orientation: 'vertical' },
+      { style: 'position: fixed; right: 16px; top: 40px' },
+    );
+    expect(rect(fab()).top - rect(toolbar()).bottom).toBe(8);
+    const bottom = rect(fab()).bottom;
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    expect(rect(toolbar()).height).toBeLessThanOrEqual(16);
+    expect([rect(fab()).height, rect(fab()).bottom]).toEqual([80, bottom]);
+    expect([rect(group()!).width, rect(fab()).right]).toEqual([80, rect(group()!).right]);
+  });
+
+  test('right to left: the FAB on the left, growing to the right', async () => {
+    const { group, toolbar, fab, rect, expanded, settled } = await show(
+      {},
+      { style: 'position: fixed; left: 16px; bottom: 16px', dir: 'rtl' },
+    );
+    expect(rect(toolbar()).left - rect(fab()).right).toBe(8);
+    const left = rect(fab()).left;
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    expect([rect(fab()).width, rect(fab()).left]).toEqual([80, left]);
   });
 });

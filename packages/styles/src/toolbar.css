@@ -129,3 +129,96 @@
   max-inline-size: none;
   max-block-size: calc(100% - 32px);
 }
+
+/*
+ * A floating toolbar with a FAB (`createToolbar`'s `group` part): the two side by side, 8px apart,
+ * the FAB after the toolbar, or under a vertical one, and hiding as one. The FAB takes 56px, and
+ * grows to 80px out of that place toward the toolbar as the toolbar collapses into it, its far
+ * edge where it was; `attachToolbar` takes the toolbar's length to nothing and keeps the group's.
+ * The FAB is a level up from the toolbar's content: level 1, and level 2 once collapsed, as the
+ * tokens give it, a level more while hovered. The group is 80px across, the grown FAB's size, as
+ * Compose's, so the FAB stays within it either way, and the toolbar sits 8px in.
+ */
+.rio-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-height: 80px;
+  translate: 0 var(--rio-toolbar-offset, 0px);
+}
+
+.rio-toolbar-group[data-orientation='vertical'] {
+  flex-direction: column;
+  min-width: 80px;
+  min-height: 0;
+  translate: calc(var(--rio-dir-sign, 1) * var(--rio-toolbar-offset, 0px)) 0;
+}
+
+/* The group hides as one; the toolbar in it doesn't move on its own. */
+.rio-toolbar-group > .rio-toolbar {
+  flex: none;
+  overflow: clip;
+  translate: none;
+  transition:
+    width var(--rio-motion-fast-spatial),
+    height var(--rio-motion-fast-spatial),
+    opacity var(--rio-motion-fast-effects);
+}
+
+/* Collapsing, it fades as it gets to its end, under the growing FAB. */
+.rio-toolbar-group[data-collapsed] > .rio-toolbar {
+  opacity: 0;
+  transition:
+    width var(--rio-motion-fast-spatial),
+    height var(--rio-motion-fast-spatial),
+    opacity var(--rio-motion-fast-effects) calc(var(--rio-motion-fast-spatial-duration) / 2);
+}
+
+.rio-toolbar__fab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  inline-size: 56px;
+  block-size: 56px;
+}
+
+.rio-toolbar-group[data-orientation='vertical'] > .rio-toolbar__fab {
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.rio-toolbar-group > .rio-toolbar__fab > .rio-fab {
+  box-shadow: var(--rio-elevation-level1);
+  transition:
+    background-color var(--rio-motion-fast-effects),
+    color var(--rio-motion-fast-effects),
+    box-shadow var(--rio-motion-fast-effects),
+    padding-inline var(--rio-motion-fast-spatial),
+    min-inline-size var(--rio-motion-fast-spatial),
+    block-size var(--rio-motion-fast-spatial),
+    border-radius var(--rio-motion-fast-spatial);
+}
+
+.rio-toolbar-group[data-collapsed] > .rio-toolbar__fab > .rio-fab {
+  box-shadow: var(--rio-elevation-level2);
+}
+
+@media (hover: hover) {
+  .rio-toolbar-group > .rio-toolbar__fab > .rio-fab:hover {
+    box-shadow: var(--rio-elevation-level2);
+  }
+
+  .rio-toolbar-group[data-collapsed] > .rio-toolbar__fab > .rio-fab:hover {
+    box-shadow: var(--rio-elevation-level3);
+  }
+}
+
+.rio-toolbar-group > .rio-toolbar__fab > .rio-fab[data-pressed] {
+  box-shadow: var(--rio-elevation-level1);
+}
+
+.rio-toolbar-group[data-collapsed] > .rio-toolbar__fab > .rio-fab[data-pressed] {
+  box-shadow: var(--rio-elevation-level2);
+}

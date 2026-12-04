@@ -2,7 +2,7 @@
 
 `RioToolbar` from `@rio-m3e/vue`, built on `createToolbar` and `attachToolbar` from `@rio-m3e/core` and `@rio-m3e/styles/toolbar.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-12-02.
+> Last verified: 2026-12-04.
 
 ## Examples
 
@@ -12,6 +12,7 @@ import Floating from './demos/toolbar/Floating.vue';
 import HidingOnScroll from './demos/toolbar/HidingOnScroll.vue';
 import Overflow from './demos/toolbar/Overflow.vue';
 import Vertical from './demos/toolbar/Vertical.vue';
+import WithFab from './demos/toolbar/WithFab.vue';
 </script>
 
 ### Docked
@@ -38,6 +39,16 @@ import Vertical from './demos/toolbar/Vertical.vue';
 <<< ./demos/toolbar/Vertical.vue
 :::
 
+### With a FAB, collapsing on scroll
+
+Scroll the notes down: the toolbar collapses into its FAB, which grows. Scroll back up a little, or Tab to the toolbar, and it expands again.
+
+<Demo><WithFab /></Demo>
+
+::: details Code
+<<< ./demos/toolbar/WithFab.vue
+:::
+
 ### With an overflow menu
 
 The trailing buttons that don't fit go into a menu. Drag the box's corner to narrow it.
@@ -56,6 +67,8 @@ The trailing buttons that don't fit go into a menu. Drag the box's corner to nar
 - Two colors, **standard** (the default) and **vibrant**, and for the floating toolbar two layouts, **horizontal** (the default) and **vertical**.
 - "The bottom app bar is no longer recommended and should be replaced with the docked toolbar, which functions similarly, but is shorter and has more flexibility."
 - For the web, the spec lists toolbars as unavailable.
+- **With a FAB**: "A FAB can be placed next to a floating toolbar to present one high-priority action alongside a unified set of toolbar actions. Use a FAB for the highest-priority action in the view, or to complement the controls." The specs list "With FAB" for the floating toolbar: "On Jetpack Compose, floating toolbar with FAB is fully supported. On other platforms, each component needs to be added separately." The pictures put the FAB at the end of a horizontal toolbar.
+- **On scroll**: "Floating toolbars can remain on the screen, animate offscreen, or collapse into a single, high-emphasis action on scroll." "On Jetpack Compose, the floating toolbar can collapse to a FAB or key action on scroll." "Don't collapse actions and scroll at the same time": "Toolbars shouldn't both collapse and transition off page".
 
 ### Anatomy and measurements
 
@@ -71,6 +84,7 @@ A container, and the components placed in it: "think of it as a container with s
 | Margin from the window | —             | 16dp; a vertical one 24dp         |
 
 - "By default all toolbars are 64dp high, center-aligned, have equal padding between items, and have a minimum outside padding of 16dp."
+- **A FAB beside a floating toolbar** (`md.comp.toolbar.floating.fab.*`): 8dp from it, 56dp with a 24dp icon, corner-large, at level 1; the token set's collapsed group gives the medium FAB, 80dp with a 28dp icon, corner-large-increased, at level 2. Its container is secondary-container beside a standard toolbar and tertiary-container beside a vibrant one, its icon on them.
 
 ### Colors
 
@@ -93,6 +107,7 @@ The icon buttons the spec pairs with each: standard, "Filled button (Primary, On
 - Standard is "A low-emphasis color scheme best used for focusing attention on the body content"; vibrant "draws attention to the controls. It can also indicate a temporary change in the page behavior, such as entering edit mode."
 - Don't show a toolbar and a navigation bar at the same time: the navigation bar on primary pages, the toolbar on subsequent pages with actions.
 - "When actions don’t fit in a toolbar, add a menu", as an overflow menu in the trailing slot.
+- Pairing the toolbar with a FAB is one way to emphasize one action: "Don't emphasize multiple buttons with bold, primary colors, such as a button and FAB together." A FAB shouldn't repeat an action found elsewhere on the screen.
 - "Avoid emphasizing more than one action at a time", as with a single filled icon button. "Avoid using square icon buttons in floating toolbars"; "To keep vertical toolbars compact, don’t use wide icon buttons."
 - "All elements need a minimum 48x48dp target area to be accessible."
 - Docked: "Only place docked toolbars at the bottom of the window", with straight corners, though "On web and large screens, the docked toolbar can be rounded." "As long as there's a minimum of 16dp padding on the leading and trailing edge, arrange controls inside however you see fit. The 32dp padding between items is just the default." In compact windows, space the items evenly; in larger ones, center them, or center a key action and align the others to the edges.
@@ -109,21 +124,33 @@ The icon buttons the spec pairs with each: standard, "Filled button (Primary, On
 <RioToolbar aria-label="Tools" type="floating" orientation="vertical" flat>…</RioToolbar>
 ```
 
-| Prop           | Type                                                                 | Default        |
-| -------------- | -------------------------------------------------------------------- | -------------- |
-| `type`         | `'docked' \| 'floating'`                                             | `'docked'`     |
-| `variant`      | `'standard' \| 'vibrant'`                                            | `'standard'`   |
-| `orientation`  | `'horizontal' \| 'vertical'`                                         | `'horizontal'` |
-| `flat`         | `boolean`                                                            | `false`        |
-| `hideOnScroll` | `boolean`: moves off the window as the content scrolls down, below   | `false`        |
-| `scrollTarget` | `HTMLElement`: what scrolls, for `hideOnScroll`                      | the window     |
-| `overflow`     | `boolean`: the trailing buttons that don't fit go into a menu, below | `false`        |
-| `maxItems`     | `number`: with `overflow`, the most buttons that show                | —              |
+| Prop               | Type                                                                   | Default        |
+| ------------------ | ---------------------------------------------------------------------- | -------------- |
+| `type`             | `'docked' \| 'floating'`                                               | `'docked'`     |
+| `variant`          | `'standard' \| 'vibrant'`                                              | `'standard'`   |
+| `orientation`      | `'horizontal' \| 'vertical'`                                           | `'horizontal'` |
+| `flat`             | `boolean`                                                              | `false`        |
+| `hideOnScroll`     | `boolean`: moves off the window as the content scrolls down, below     | `false`        |
+| `expanded`         | `boolean`: with a FAB, `false` collapses it into the FAB, below        | `true`         |
+| `collapseOnScroll` | `boolean`: with a FAB, collapses into it as the content scrolls down   | `false`        |
+| `scrollTarget`     | `HTMLElement`: what scrolls, for `hideOnScroll` and `collapseOnScroll` | the window     |
+| `overflow`         | `boolean`: the trailing buttons that don't fit go into a menu, below   | `false`        |
+| `maxItems`         | `number`: with `overflow`, the most buttons that show                  | —              |
 
 - **Name it** with `aria-label` or `aria-labelledby`, which go to the root, a `role="toolbar"`, with `aria-orientation="vertical"` when vertical. The `default` slot holds the items: buttons, icon buttons, text fields, a menu, or anything else.
 - **`type`** is the spec's docked or floating toolbar, and **`variant`** its standard or vibrant colors, named as the menu's are (Rio's choice: `color` is kept for the color a component takes from the theme, as on the buttons).
 - **`orientation`** is the floating toolbar's; a docked toolbar is always horizontal. **`flat`** takes a floating toolbar's shadow off.
-- The `more-icon` slot takes the overflow menu's button's icon, in place of the registered `more`.
+- The `more-icon` slot takes the overflow menu's button's icon, in place of the registered `more`. The `fab` slot takes a `RioFab` beside a floating toolbar, below.
+
+### With a FAB
+
+- **The `fab` slot puts a `RioFab` beside a floating toolbar**, 8dp after it, its middle level with the toolbar's, or 8dp under a vertical one. The group of the two is 80dp across, the size the FAB grows to, as Compose's, so the FAB stays within it and the app's margin holds either way; the toolbar sits 8dp in. A docked toolbar shows none, as the spec gives it an embedded primary action instead. The FAB stays out of the toolbar's role, as the spec adds it "separately" outside Compose: Tab reaches it after the toolbar's items, and the toolbar's arrow keys don't.
+- **The FAB takes the toolbar's colors and size unless it sets its own**: tonal, on secondary container beside a standard toolbar and tertiary container beside a vibrant one, as the tokens give it, and small (56dp). Compose's standard FAB is on primary container instead; Rio follows the tokens. It is at level 1, and level 2 once the toolbar collapses into it, a level more while hovered.
+- **With a FAB, `class` and `style` go to the group of the two**, which the app places, as with `position: fixed`; `aria-label` and the other attributes stay the toolbar's. The two hide on scroll as one.
+- **`expanded="false"` collapses the toolbar into the FAB**: the toolbar's length goes to nothing on the fast spatial spring and it fades, while the FAB grows to the medium size (80dp) out of its place, its far edge where it was; the group keeps its length, so nothing around moves. Turned the other way part way, it goes on from where it is. Collapsed this way, the toolbar is `inert`: its items are out of reach until the app expands it.
+- **`collapseOnScroll` collapses it as the content scrolls down 40px, and expands it as the content scrolls back up 40px**, as Compose's `floatingToolbarVerticalNestedScroll`, wherever the scrolling stops in between; the spec gives no distance (Rio's choice). At the top of the content it is expanded. Its items stay in the tab order, and **the keyboard's focus reaching them expands it**, as the spec asks ("Maintain access to toolbar controls when the content is scrolled or collapsed"); a click's focus doesn't. Compose keeps a toolbar with a FAB expanded while a screen reader is on, which a page can't tell.
+- **`collapseOnScroll` takes the place of `hideOnScroll`**: with both, it only collapses, as the spec asks not to collapse and move off the window at once.
+- Compose's samples collapse a toolbar at the end of the window, and hide one in the middle, as a collapsed one would leave its FAB off the middle. Place a collapsing toolbar at the end.
 
 ### Overflow menu
 
@@ -164,8 +191,9 @@ The icon buttons the spec pairs with each: standard, "Filled button (Primary, On
 
 ### Not yet
 
-- **A [FAB](fab.md) beside the floating toolbar**, 8dp away, in secondary container (standard) or tertiary container (vibrant), as part of the toolbar. An app can place a `RioFab` beside it.
-- **Collapsing a floating toolbar into a single action** as the page scrolls, which needs the FAB beside it. The spec asks not to collapse it and move it off the window at once.
+- **Collapsing into a key action of its own**, without a FAB, as the spec's video shows a toolbar shrinking to the button in its middle.
+- **A FAB at the start of the toolbar, or above a vertical one**, as Compose allows; the spec draws only the end.
+- **An overflow menu in a toolbar with a FAB** keeps the toolbar's own room, not counting the FAB beside it.
 - **The bottom app bar**, which the spec no longer recommends.
 
 ## Sources

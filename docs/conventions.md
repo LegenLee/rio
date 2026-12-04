@@ -349,7 +349,8 @@ packages/
     rio/
       rio.ts                createRio: the theme and the language for the whole app
     toolbar/
-      Toolbar.vue
+      Toolbar.vue           the toolbar, or with a FAB, the group of the two
+      context.ts            what a toolbar provides to the FAB beside it
     tooltip/
       Tooltip.vue           wraps the element it is for (see tooltip.md)
     test/

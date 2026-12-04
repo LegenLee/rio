@@ -1,3 +1,5 @@
+import type { AccentColor } from '../accent/accent';
+import type { FabSize, FabVariant } from '../fab/fab';
 import type { PartAttrs, PartNode } from '../parts';
 import type { OverflowProps } from '../primitives/overflow/overflow';
 import { resolveProps } from '../utils/object';
@@ -35,6 +37,33 @@ export interface ToolbarProps extends OverflowProps {
    * floating toolbar toward the end edge. Defaults to false.
    */
   hideOnScroll?: boolean;
+  /**
+   * A floating toolbar with a FAB beside it shows its items; turned off, it collapses into the
+   * FAB, which grows to the medium size. Defaults to true; a toolbar without a FAB ignores it.
+   */
+  expanded?: boolean;
+  /**
+   * A floating toolbar with a FAB collapses into it as the content scrolls down, and expands as it
+   * scrolls up (`attachToolbar`), as the spec allows ("collapse into a single, high-emphasis
+   * action on scroll"). It takes the place of `hideOnScroll`: the spec asks not to collapse and
+   * move off the window at once. Defaults to false.
+   */
+  collapseOnScroll?: boolean;
+}
+
+/** What the app puts beside the toolbar */
+export interface ToolbarContent {
+  /** A FAB, which a floating toolbar shows beside it, at its end, or under a vertical one */
+  fab: boolean;
+}
+
+/** What a floating toolbar's FAB takes from it, unless the FAB sets its own */
+export interface ToolbarFab {
+  /** Small beside the expanded toolbar, medium once it collapses into the FAB */
+  size: FabSize;
+  variant: FabVariant;
+  /** Secondary beside a standard toolbar, tertiary beside a vibrant one, on their containers */
+  color: AccentColor;
 }
 
 export const toolbarDefaults = {
@@ -44,16 +73,27 @@ export const toolbarDefaults = {
   flat: false,
   hideOnScroll: false,
   overflow: false,
+  expanded: true,
+  collapseOnScroll: false,
 } satisfies Required<Omit<ToolbarProps, 'maxItems'>>;
 
 export interface ToolbarOptions {
   /** Returns the current prop values. The adapter owns the state. */
   props: () => ToolbarProps;
+  /** What the app puts beside it. Defaults to nothing. */
+  content?: () => ToolbarContent;
+  /** Whether the content has scrolled it into its FAB, as `attachToolbar` reports it */
+  collapsedByScroll?: () => boolean;
 }
 
 /** The toolbar's markup. `toolbarSkeleton` says how the adapter renders it. */
 export interface ToolbarParts {
+  /** The toolbar, with its items as its children */
   root: () => PartAttrs;
+  /** A floating toolbar with a FAB: the two side by side, the outermost element */
+  group: () => PartAttrs;
+  /** The FAB's place, after the toolbar */
+  fab: () => PartAttrs;
 }
 
 /** How the adapter renders the toolbar: one root, with its items as its children. */
@@ -61,6 +101,19 @@ export const toolbarSkeleton: PartNode<keyof ToolbarParts> = {
   part: 'root',
   tag: 'div',
   content: true,
+};
+
+/**
+ * How the adapter renders a floating toolbar with a FAB: a group of the toolbar, with its items,
+ * and the FAB's place after it. The FAB stays out of the toolbar's role.
+ */
+export const toolbarWithFabSkeleton: PartNode<keyof ToolbarParts> = {
+  part: 'group',
+  tag: 'div',
+  children: [
+    { part: 'root', tag: 'div', content: true },
+    { part: 'fab', tag: 'div', content: true },
+  ],
 };
 
 export interface ToolbarApi {
@@ -74,7 +127,19 @@ export interface ToolbarApi {
   hidesToward: () => 'bottom' | 'end' | undefined;
   /** Whether trailing buttons that don't fit go into a menu, and the most that show */
   overflow: () => { enabled: boolean; maxItems: number | undefined };
+  /** Whether it shows a FAB beside it: a floating toolbar, with one */
+  showsFab: () => boolean;
+  /** `toolbarWithFabSkeleton` or `toolbarSkeleton`, as it shows */
+  skeleton: () => PartNode<keyof ToolbarParts>;
+  /** Whether it is collapsed into its FAB: not `expanded`, or scrolled into it */
+  collapsed: () => boolean;
+  /** Whether it collapses into its FAB as the content scrolls (`attachToolbar`) */
+  collapsesOnScroll: () => boolean;
+  /** What its FAB takes from it, unless the FAB sets its own */
+  fab: () => ToolbarFab;
 }
+
+const NO_CONTENT: ToolbarContent = { fab: false };
 
 export function createToolbar(options: ToolbarOptions): ToolbarApi {
   const props = () => resolveProps(toolbarDefaults, options.props());
@@ -82,6 +147,10 @@ export function createToolbar(options: ToolbarOptions): ToolbarApi {
     const p = props();
     return p.type === 'floating' ? p.orientation : 'horizontal';
   };
+  const showsFab = () => props().type === 'floating' && (options.content?.() ?? NO_CONTENT).fab;
+  const collapsesOnScroll = () => showsFab() && props().collapseOnScroll;
+  const collapsed = () =>
+    showsFab() && (!props().expanded || (collapsesOnScroll() && !!options.collapsedByScroll?.()));
 
   return {
     parts: {
@@ -98,12 +167,34 @@ export function createToolbar(options: ToolbarOptions): ToolbarApi {
           'data-orientation': orientation(),
           'data-flat': p.type === 'floating' && p.flat ? '' : undefined,
           'data-overflow': p.overflow ? '' : undefined,
+          // Collapsed by the app, its items are out of reach; scrolled into the FAB, the keyboard
+          // reaching them expands it again (`attachToolbar`).
+          inert: showsFab() && !p.expanded ? '' : undefined,
         };
       },
+      group: () => ({
+        class: 'rio-toolbar-group',
+        'data-orientation': orientation(),
+        'data-collapsed': collapsed() ? '' : undefined,
+      }),
+      fab: () => ({ class: 'rio-toolbar__fab' }),
     },
     orientation,
     overflow: () => ({ enabled: props().overflow, maxItems: props().maxItems }),
     hidesToward: () =>
-      props().hideOnScroll ? (orientation() === 'vertical' ? 'end' : 'bottom') : undefined,
+      props().hideOnScroll && !collapsesOnScroll()
+        ? orientation() === 'vertical'
+          ? 'end'
+          : 'bottom'
+        : undefined,
+    showsFab,
+    skeleton: () => (showsFab() ? toolbarWithFabSkeleton : toolbarSkeleton),
+    collapsed,
+    collapsesOnScroll,
+    fab: () => ({
+      size: collapsed() ? 'medium' : 'small',
+      variant: 'tonal',
+      color: props().variant === 'vibrant' ? 'tertiary' : 'secondary',
+    }),
   };
 }
