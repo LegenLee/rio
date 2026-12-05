@@ -10,6 +10,7 @@ import { h } from 'vue';
 import { icons } from '../../guide/icons/mdi';
 import Demo from './components/Demo.vue';
 import HeroActions from './components/HeroActions.vue';
+import ThemeSheet from './components/ThemeSheet.vue';
 import './custom.css';
 import { RioTheme } from './rio-theme';
 
@@ -20,6 +21,8 @@ export default {
       'layout-top': () => h(RioTheme),
       // The home's hero has no `actions`; its links are Rio buttons instead.
       'home-hero-actions-after': () => h(HeroActions),
+      // The Theme button, at the bar's end, and the sheet it opens
+      'nav-bar-content-after': () => h(ThemeSheet),
     }),
   enhanceApp({ app }) {
     app.component('Demo', Demo);

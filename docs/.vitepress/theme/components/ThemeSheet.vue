@@ -1,0 +1,159 @@
+<script setup lang="ts">
+import { mdiPaletteOutline } from '@mdi/js';
+import {
+  RioButton,
+  RioButtonGroup,
+  RioIcon,
+  RioIconButton,
+  RioSelect,
+  RioSelectOption,
+  RioSideSheet,
+  RioSwitch,
+} from '@rio-m3e/vue';
+import { useData } from 'vitepress';
+import { computed, ref, useId, watch } from 'vue';
+import { DEFAULT_THEME, docsTheme } from '../rio-theme';
+
+const { isDark } = useData();
+const open = ref(false);
+const motionLabel = useId();
+
+/** The Dark theme switch's state, which leads `isDark` by two frames (see `setDark`) */
+const dark = ref(isDark.value);
+watch(isDark, (value) => (dark.value = value));
+
+// Changing `isDark` turns every transition off for a moment, and the switch's handle springs only
+// when its target's transition runs. So the switch turns first, and `isDark` follows two frames
+// later, once the spring is moving.
+function setDark(value: boolean) {
+  dark.value = value;
+  requestAnimationFrame(() => requestAnimationFrame(() => (isDark.value = value)));
+}
+
+const isDefault = computed(() =>
+  (Object.keys(DEFAULT_THEME) as (keyof typeof DEFAULT_THEME)[]).every(
+    (key) => docsTheme[key] === DEFAULT_THEME[key],
+  ),
+);
+
+function reset() {
+  Object.assign(docsTheme, DEFAULT_THEME);
+}
+</script>
+
+<template>
+  <RioIconButton
+    label="Theme"
+    variant="standard"
+    size="xsmall"
+    aria-haspopup="dialog"
+    class="theme-button"
+    @click="open = true"
+  >
+    <RioIcon :icon="{ type: 'svg', path: mdiPaletteOutline }" />
+  </RioIconButton>
+  <!-- vp-raw keeps VitePress's reset styles off the sheet, as off the demos. -->
+  <RioSideSheet v-model:open="open" modal headline="Theme" class="vp-raw">
+    <div class="fields">
+      <label class="row">
+        Source color
+        <input v-model="docsTheme.sourceColor" type="color" class="swatch" />
+      </label>
+      <label class="row">
+        Dark theme
+        <RioSwitch :selected="dark" @update:selected="setDark" />
+      </label>
+      <RioSelect v-model="docsTheme.variant" label="Color variant">
+        <RioSelectOption value="tonal-spot">Tonal spot</RioSelectOption>
+        <RioSelectOption value="neutral">Neutral</RioSelectOption>
+        <RioSelectOption value="vibrant">Vibrant</RioSelectOption>
+        <RioSelectOption value="expressive">Expressive</RioSelectOption>
+      </RioSelect>
+      <div class="field">
+        <span :id="motionLabel">Motion</span>
+        <RioButtonGroup
+          v-model="docsTheme.motion"
+          variant="connected"
+          selection="single"
+          required
+          :aria-labelledby="motionLabel"
+        >
+          <RioButton value="expressive">Expressive</RioButton>
+          <RioButton value="standard">Standard</RioButton>
+        </RioButtonGroup>
+      </div>
+    </div>
+    <template #actions>
+      <RioButton variant="outlined" :disabled="isDefault" @click="reset">Reset</RioButton>
+    </template>
+  </RioSideSheet>
+</template>
+
+<style scoped>
+/* Clears the social links' negative end margin (8px) before it */
+.theme-button {
+  margin-inline-start: 8px;
+}
+
+.fields {
+  display: grid;
+  gap: 24px;
+  padding-block: 8px;
+  color: var(--rio-color-on-surface);
+  font: var(--rio-typescale-body-large);
+  letter-spacing: var(--rio-typescale-body-large-tracking);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+}
+
+/* A circle of the chosen color, with a hairline that keeps it apart from a surface of its color */
+.swatch {
+  box-sizing: border-box;
+  inline-size: 40px;
+  block-size: 40px;
+  padding: 0;
+  border: 1px solid var(--rio-color-outline-variant);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  appearance: none;
+}
+
+.swatch::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+
+.swatch::-webkit-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.swatch::-moz-color-swatch {
+  border: none;
+  border-radius: 50%;
+}
+
+.swatch:focus-visible {
+  outline: var(--rio-state-focus-indicator-thickness) solid var(--rio-color-secondary);
+  outline-offset: var(--rio-state-focus-indicator-outer-offset);
+}
+</style>
+
+<style>
+/* After the ⋯ button, clears its negative end margin (12px) instead */
+@media (min-width: 48rem) {
+  .content-body > .VPNavBarExtra + .theme-button {
+    margin-inline-start: 12px;
+  }
+}
+</style>
