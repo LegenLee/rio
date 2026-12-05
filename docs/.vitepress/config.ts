@@ -86,8 +86,8 @@ export default defineConfig({
       pattern: 'https://github.com/LegenLee/rio/edit/dev/docs/:path',
     },
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/LegenLee/rio' },
-      { icon: 'npm', link: 'https://www.npmjs.com/package/@rio-m3e/vue' },
+      { icon: 'github', link: 'https://github.com/LegenLee/rio', ariaLabel: 'GitHub' },
+      { icon: 'npm', link: 'https://www.npmjs.com/package/@rio-m3e/vue', ariaLabel: 'npm' },
     ],
     footer: {
       message:
@@ -98,7 +98,22 @@ export default defineConfig({
 
   vite: {
     plugins: [llmstxt()],
-    resolve: { conditions: [source, ...defaultClientConditions] },
+    resolve: {
+      conditions: [source, ...defaultClientConditions],
+      // Replacements for VitePress's own components. The paths start at the docs' root.
+      alias: [
+        // The light and dark switch is in the Theme sheet, so VitePress's own renders nothing.
+        {
+          find: /^.*\/VPNavAppearance\.vue$/,
+          replacement: '/.vitepress/theme/components/no-appearance-switch.ts',
+        },
+        // The social links are Rio icon buttons.
+        {
+          find: /^.*\/VPSocialLink\.vue$/,
+          replacement: '/.vitepress/theme/components/SocialLink.vue',
+        },
+      ],
+    },
     ssr: {
       resolve: { conditions: [source, ...defaultServerConditions] },
       // MCU breaks under Node ESM (upstream #195), so let Vite process it, as the Vitest unit

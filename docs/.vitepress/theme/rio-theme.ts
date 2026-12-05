@@ -1,21 +1,39 @@
-import { createThemeCss } from '@rio-m3e/tokens';
-import { defineComponent, h } from 'vue';
+import { createThemeCss, type MotionScheme, type SchemeVariant } from '@rio-m3e/tokens';
+import { computed, defineComponent, h, reactive } from 'vue';
 
-/** The source color of the docs' theme, the same as in the README's example. */
-export const SOURCE_COLOR = '#6750a4';
+/** The theme options the Theme sheet changes */
+export interface DocsTheme {
+  sourceColor: string;
+  variant: SchemeVariant;
+  motion: MotionScheme;
+}
 
-// No `color-scheme`: it would override VitePress's light and dark switch. VitePress sets
-// `color-scheme` on the root, and every color variable is a light-dark() pair, so the switch picks
-// the side.
-const css = createThemeCss({ sourceColor: SOURCE_COLOR, colorScheme: false });
+/** The docs' theme as a page opens: the README example's source color, and the defaults. */
+export const DEFAULT_THEME: Readonly<DocsTheme> = {
+  sourceColor: '#6750a4',
+  variant: 'tonal-spot',
+  motion: 'expressive',
+};
 
 /**
- * Writes the theme as a <style> element. It renders during SSR, so the first paint already has
- * Rio's colors, before any JavaScript runs.
+ * The theme the Theme sheet changes. It lasts as long as the page: moving to another page of the
+ * site keeps it, and a reload starts again from `DEFAULT_THEME`.
+ */
+export const docsTheme = reactive<DocsTheme>({ ...DEFAULT_THEME });
+
+/**
+ * Writes the theme as a <style> element, and writes it again as `docsTheme` changes. It renders
+ * during SSR, so the first paint already has Rio's colors, before any JavaScript runs.
  */
 export const RioTheme = defineComponent({
   name: 'RioTheme',
-  // innerHTML, not a text child: SSR would escape quotes in a text child, such as those around a
-  // font family name, and CSS inside <style> doesn't decode entities.
-  setup: () => () => h('style', { innerHTML: css }),
+  setup() {
+    // No `color-scheme`: it would override VitePress's light and dark setting. VitePress sets
+    // `color-scheme` on the root, and every color variable is a light-dark() pair, so that
+    // setting picks the side.
+    const css = computed(() => createThemeCss({ ...docsTheme, colorScheme: false }));
+    // innerHTML, not a text child: SSR would escape quotes in a text child, such as those around a
+    // font family name, and CSS inside <style> doesn't decode entities.
+    return () => h('style', { innerHTML: css.value });
+  },
 });
