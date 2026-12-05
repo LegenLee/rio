@@ -63,6 +63,20 @@ describe('createRangeCalendar', () => {
     expect(calendar.weekdayText(7)).toBe('S');
   });
 
+  test('for one date, the grids take one selection: the date chosen, with no band', () => {
+    const { calendar } = calendarSetup({ selection: 'single', start: '2026-08-17' });
+    expect(calendar.parts.grid('2026-08')['aria-multiselectable']).toBeUndefined();
+    expect(calendar.parts.cell('2026-08-17', '2026-08')).toEqual({
+      class: 'rio-date-picker__cell',
+      'aria-selected': 'true',
+      'data-range-start': undefined,
+      'data-range-end': undefined,
+      'data-in-range': undefined,
+    });
+    expect(calendar.parts.day('2026-08-17')['data-selected']).toBe('');
+    expect(calendar.parts.cell('2026-08-18', '2026-08')['aria-selected']).toBeUndefined();
+  });
+
   test('the ends are selected, and the days between them are in the range', () => {
     const { calendar } = calendarSetup({ start: '2026-08-17', end: '2026-08-23' });
     expect(calendar.parts.cell('2026-08-17', '2026-08')).toMatchObject({

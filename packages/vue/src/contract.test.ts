@@ -1809,6 +1809,53 @@ describe('RioDatePickerDialog', () => {
     });
     expectSkeleton(root, datePickerDialogSkeleton, api);
   });
+
+  test('open, full-screen: the bar, then the rest, with the months one under another', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const app = createApp(() =>
+      h(DatePickerDialog, {
+        locale: 'en-US',
+        open: true,
+        variant: 'full-screen',
+        modelValue: '2026-08-17',
+      }),
+    );
+    app.mount(host);
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    const root = host.querySelector('dialog')!;
+    await vi.waitFor(() => expect(root.open).toBe(true));
+    const title = root.querySelector('.rio-date-picker-dialog__title')!.id;
+    const state = initialDatePickerState('2026-08-17', 'en-US');
+    const api = createDatePickerDialog({
+      props: () => ({ locale: 'en-US', rendered: true, variant: 'full-screen' }),
+      messages: () => messagesFor('en').datePicker,
+      state: () => state,
+      ids: { title, headline: title.replace(/-title$/, '-headline') },
+      onChange: noop,
+      onOpenChange: noop,
+      onStateChange: noop,
+    });
+    expectSkeleton(root, datePickerDialogSkeleton, api);
+    const [close, save] = root.querySelector('.rio-date-picker-dialog__bar')!.children;
+    expect(close!.getAttribute('aria-label')).toBe('Close');
+    expect(save!.textContent?.trim()).toBe('Save');
+    const calendar = createRangeCalendar({
+      props: () => ({ ...state, start: state.draft, selection: 'single', locale: 'en-US' }),
+      onSelect: noop,
+      onFocusChange: noop,
+      onMonthsChange: noop,
+    });
+    const calendarRoot = root.querySelector('.rio-date-picker__calendar')!;
+    expectSkeleton(calendarRoot, rangeCalendarSkeleton, calendar);
+    const grids = calendarRoot.querySelectorAll('table');
+    expect(grids).toHaveLength(calendar.months().length);
+    calendar
+      .months()
+      .forEach((month, i) => expectPart(grids[i], 'table', calendar.parts.grid(month)));
+  });
 });
 
 describe('RioList', () => {

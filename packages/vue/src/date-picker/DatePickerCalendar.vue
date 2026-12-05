@@ -78,11 +78,6 @@ onMounted(() => {
 });
 onUpdated(() => handle?.sync());
 onBeforeUnmount(() => handle?.detach());
-
-defineExpose({
-  /** Focuses the date that takes the focus, or the option shown in a list. */
-  focus: () => handle?.focus(),
-});
 </script>
 
 <template>

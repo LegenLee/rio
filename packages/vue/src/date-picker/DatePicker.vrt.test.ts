@@ -1,5 +1,13 @@
-import { mdiCalendar, mdiChevronLeft, mdiChevronRight, mdiMenuDown, mdiPencil } from '@mdi/js';
-import { describe, expect, test, vi } from 'vitest';
+import {
+  mdiCalendar,
+  mdiChevronLeft,
+  mdiChevronRight,
+  mdiClose,
+  mdiMenuDown,
+  mdiPencil,
+} from '@mdi/js';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { page } from 'vitest/browser';
 import { defineComponent, h, reactive } from 'vue';
 import { icon, renderGallery, SCHEMES } from '../test/vrt';
 import DatePicker from './DatePicker.vue';
@@ -13,6 +21,7 @@ const icons = {
   'next-icon': () => icon(mdiChevronRight),
   'dropdown-icon': () => icon(mdiMenuDown),
   'edit-icon': () => icon(mdiPencil),
+  'close-icon': () => icon(mdiClose),
 };
 
 /** A picker opened in place, with room for its calendar. Today is outside the month shown. */
@@ -60,5 +69,20 @@ describe('RioDatePicker', () => {
     (document.activeElement as HTMLElement | null)?.blur();
     await settled();
     await expect.element(dialog()).toMatchScreenshot(`modal-${scheme}`);
+  });
+
+  // In a compact window, a phone's
+  test.each(SCHEMES)('modal, full-screen, %s', async (scheme) => {
+    await page.viewport(412, 800);
+    onTestFinished(() => page.viewport(1280, 720));
+    const { Picker, state } = opened({ variant: 'modal', dialogVariant: 'adaptive' }, '120px');
+    await renderGallery(scheme, () => [[h(Picker)]]);
+    state.open = true;
+    const dialog = () => document.querySelector<HTMLDialogElement>('dialog')!;
+    await vi.waitFor(() => expect(dialog().open).toBe(true));
+    expect(dialog().hasAttribute('data-full-screen')).toBe(true);
+    (document.activeElement as HTMLElement | null)?.blur();
+    await settled();
+    await expect.element(dialog()).toMatchScreenshot(`modal-full-screen-${scheme}`);
   });
 });

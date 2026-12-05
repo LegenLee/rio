@@ -9,6 +9,7 @@ import {
   type DatePickerProps,
   type DatePickerVariant,
   type DatePickerState,
+  type DialogVariant,
   type TextFieldVariant,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -64,6 +65,11 @@ const props = defineProps<{
   color?: AccentColor;
   /** Modal: what the dialog starts in, the calendar or the text input. */
   initialMode?: 'calendar' | 'input';
+  /**
+   * Modal: the dialog's look, as `RioDatePickerDialog`'s `variant`: `'basic'`, `'full-screen'`, or
+   * `'adaptive'`, full-screen in a compact window. Defaults to `'basic'`.
+   */
+  dialogVariant?: DialogVariant;
 }>();
 /** The date, `YYYY-MM-DD`, with `v-model`. */
 const model = defineModel<string | undefined>();
@@ -88,6 +94,8 @@ defineSlots<{
    * Modal: the switch to the text input. Without one, the `edit` icon registered with `createRio`.
    */
   'edit-icon'?: () => unknown;
+  /** Modal, full-screen: the close icon, in place of the one the app registered (`close`) */
+  'close-icon'?: () => unknown;
 }>();
 
 const locale = useLocale(() => props.locale);
@@ -210,6 +218,7 @@ onBeforeUnmount(() => handle?.detach());
         :first-day-of-week="firstDayOfWeek"
         :messages
         :initial-mode="initialMode"
+        :variant="dialogVariant"
         :clearable
         :color
       >
@@ -218,6 +227,7 @@ onBeforeUnmount(() => handle?.detach());
         <template #dropdown-icon><slot name="dropdown-icon" /></template>
         <template #edit-icon><slot name="edit-icon" /></template>
         <template #calendar-icon><slot name="calendar-icon" /></template>
+        <template #close-icon><slot name="close-icon" /></template>
       </DatePickerDialog>
     </div>
   </div>

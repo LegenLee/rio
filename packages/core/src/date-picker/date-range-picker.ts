@@ -1,6 +1,7 @@
 // The date range picker (M3 modal date range picker): a dialog whose calendar lays the months one
 // under another, where one press chooses the start of a range and the next its end, or whose two
-// text fields take the dates typed.
+// text fields take the dates typed. The full-screen date picker lays its months out with the same
+// calendar, choosing one date.
 //
 // - A press on a day starts a range there. The next press, on that day or a later one, ends it; on
 //   an earlier one, it starts the range there instead. Once the range has both ends, a press starts
@@ -19,14 +20,14 @@ import {
   calendarKeyTarget,
   dayName,
   monthBounds,
+  monthsAround,
   monthYearName,
   outOfRange,
+  shiftMonth,
   weekdayName,
   weekdaysFrom,
 } from './calendar-shared';
 import {
-  addMonths,
-  firstOfMonth,
   formatDate,
   formatNumber,
   isIsoDate,
@@ -42,32 +43,21 @@ import {
   type DateFieldProps,
 } from './date-picker';
 
-/** How many months the calendar renders before the one it opens on, after it, and adds at once */
-const MONTHS_BEFORE = 3;
-const MONTHS_AFTER = 12;
+/** How many months the calendar adds at once */
 const MONTHS_ADDED = 12;
-
-const shiftMonth = (month: string, months: number) =>
-  monthOf(addMonths(firstOfMonth(month), months));
-
-/** The months a calendar renders as it opens on a date */
-const monthsAround = (date: string, min?: string, max?: string) => {
-  const [lowest, highest] = monthBounds(min, max, [date]);
-  const before = shiftMonth(monthOf(date), -MONTHS_BEFORE);
-  const after = shiftMonth(monthOf(date), MONTHS_AFTER);
-  return {
-    firstMonth: before < lowest ? lowest : before,
-    lastMonth: after > highest ? highest : after,
-  };
-};
 
 // The calendar: the months one under another
 
 export interface RangeCalendarProps {
-  /** The range's start, `YYYY-MM-DD` */
+  /** The range's start, `YYYY-MM-DD`, or with `selection: 'single'`, the date chosen */
   start?: string;
   /** The range's end, `YYYY-MM-DD` */
   end?: string;
+  /**
+   * `'range'`, a start and an end; or `'single'`, one date, `start`, for the full-screen date
+   * picker. Defaults to `'range'`.
+   */
+  selection?: 'range' | 'single';
   /** The date the keys move from, which takes the focus, `YYYY-MM-DD` */
   focused: string;
   /** The first month rendered, `YYYY-MM` */
@@ -99,6 +89,7 @@ export interface RangeCalendarOptions {
 }
 
 export interface RangeCalendarParts {
+  /** The calendar, its months one under another (`data-variant="months"`) */
   root: () => PartAttrs;
   /** The weekdays above the months, hidden from assistive technology: each day's name says it */
   weekdays: () => PartAttrs;
@@ -110,7 +101,10 @@ export interface RangeCalendarParts {
   month: (month: string) => PartAttrs;
   /** The month's name, hidden from assistive technology: the grid's name says it */
   subhead: (month: string) => PartAttrs;
-  /** The month's weeks: a `<table role="grid">` of `<tr>`s, named by the month */
+  /**
+   * The month's weeks: a `<table role="grid">` of `<tr>`s, named by the month, that takes more than
+   * one selection for a range
+   */
   grid: (month: string) => PartAttrs;
   /** A day's cell, a `<td>`. The days of the months around leave theirs empty. */
   cell: (date: string, month: string) => PartAttrs;
@@ -177,7 +171,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
 
   return {
     parts: {
-      root: () => ({ class: 'rio-date-picker__calendar', 'data-variant': 'range' }),
+      root: () => ({ class: 'rio-date-picker__calendar', 'data-variant': 'months' }),
       weekdays: () => ({ class: 'rio-date-picker__weekdays', 'aria-hidden': 'true' }),
       weekday: () => ({ class: 'rio-date-picker__weekday' }),
       months: () => ({ class: 'rio-date-picker__months' }),
@@ -187,7 +181,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
         class: 'rio-date-picker__grid',
         role: 'grid',
         'aria-label': monthYearName(month, locale()),
-        'aria-multiselectable': 'true',
+        'aria-multiselectable': props().selection === 'single' ? undefined : 'true',
       }),
       cell: (date, month) => {
         if (monthOf(date) !== month) return { class: 'rio-date-picker__cell' };

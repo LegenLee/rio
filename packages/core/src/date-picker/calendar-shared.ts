@@ -1,5 +1,6 @@
 // What the month calendar and the range calendar share: their limits, their names for days and
-// months, and the keys in their grids. Internal: the calendars' APIs carry what adapters need.
+// months, the months a list of them renders, and the keys in their grids. Internal: the calendars'
+// APIs carry what adapters need.
 
 import { addDays, addMonths, clampDate, firstOfMonth, formatDate, monthOf } from './date';
 
@@ -20,6 +21,28 @@ export function monthBounds(
   const last = [DEFAULT_MONTHS[1], ...months].reduce((a, b) => (b > a ? b : a));
   return [min ? monthOf(min) : first, max ? monthOf(max) : last];
 }
+
+/** How many months a calendar of months one under another renders before and after its date */
+const MONTHS_BEFORE = 3;
+const MONTHS_AFTER = 12;
+
+/** The month `months` away, `YYYY-MM` */
+export const shiftMonth = (month: string, months: number) =>
+  monthOf(addMonths(firstOfMonth(month), months));
+
+/**
+ * The months a calendar of months one under another renders as it opens on a date: three before
+ * and a year after, within `min` and `max`.
+ */
+export const monthsAround = (date: string, min?: string, max?: string) => {
+  const [lowest, highest] = monthBounds(min, max, [date]);
+  const before = shiftMonth(monthOf(date), -MONTHS_BEFORE);
+  const after = shiftMonth(monthOf(date), MONTHS_AFTER);
+  return {
+    firstMonth: before < lowest ? lowest : before,
+    lastMonth: after > highest ? highest : after,
+  };
+};
 
 /** Whether a date is before `min` or after `max` */
 export const outOfRange = (date: string, min?: string, max?: string) =>
