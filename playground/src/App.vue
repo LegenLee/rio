@@ -1589,7 +1589,13 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       <div class="controls">
         <RioDatePicker v-model="dates.docked" label="Departure" clearable min="2026-01-01">
         </RioDatePicker>
-        <RioDatePicker v-model="dates.modal" variant="modal" label="Event date"> </RioDatePicker>
+        <RioDatePicker
+          v-model="dates.modal"
+          variant="modal"
+          dialog-variant="adaptive"
+          label="Event date"
+        >
+        </RioDatePicker>
         <RioDatePicker v-model="dates.korean" label="출발일" locale="ko-KR"> </RioDatePicker>
         <RioButton variant="tonal" @click="dateDialogOpen = true">Due date</RioButton>
         <RioDatePickerDialog v-model="dates.dialog" v-model:open="dateDialogOpen" />

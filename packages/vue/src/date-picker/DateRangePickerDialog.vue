@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import {
   type AccentColor,
-  attachDialog,
+  attachDatePickerDialog,
   createDateRangePickerDialog,
   initialDateRangePickerState,
   type DatePickerMessages,
@@ -17,9 +17,9 @@ import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/date-picker.css';
 import '@rio-m3e/styles/dialog.css';
 import {
-  nextTick,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   reactive,
   ref,
   useId,
@@ -131,34 +131,19 @@ watch(open, (next) => {
 });
 
 const root = useTemplateRef<HTMLDialogElement>('root');
-const calendar = useTemplateRef<InstanceType<typeof DateRangeCalendar>>('calendar');
 let handle: DialogDomHandle | undefined;
 onMounted(() => {
-  handle = attachDialog(root.value!, {
+  handle = attachDatePickerDialog(root.value!, {
     onOpenChange: (next) => (open.value = next),
     onClosed: () => {
       if (!open.value) rendered.value = false;
     },
     onCompactChange: (next) => (compact.value = next),
-    // The date the calendar opens on, or the start field
-    initialFocus: () =>
-      root.value?.querySelector<HTMLElement>(
-        state.mode === 'calendar' ? '[data-date][tabindex="0"]' : 'input',
-      ),
   });
   handle.sync(open.value);
 });
 watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// Switching modes moves the focus into the new one.
-watch(
-  () => state.mode,
-  async (next) => {
-    await nextTick();
-    if (!open.value) return;
-    if (next === 'calendar') calendar.value?.focus();
-    else root.value?.querySelector<HTMLElement>('input')?.focus();
-  },
-);
+onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
 </script>
 
@@ -182,7 +167,6 @@ onBeforeUnmount(() => handle?.detach());
       <div v-bind="dialog.parts.divider()" />
       <DateRangeCalendar
         v-if="dialog.calendarMode()"
-        ref="calendar"
         v-model:focused="state.focused"
         v-model:first-month="state.firstMonth"
         v-model:last-month="state.lastMonth"

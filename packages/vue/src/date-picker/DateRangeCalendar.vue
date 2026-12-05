@@ -1,6 +1,7 @@
 <script setup lang="ts">
-// The calendar `RioDateRangePickerDialog` renders: the months one under another. Not exported: the
-// dialog owns its state and passes it in.
+// The calendar `RioDateRangePickerDialog` renders, and the full-screen `RioDatePickerDialog` for
+// one date: the months one under another. Not exported: the dialog owns its state and passes it
+// in.
 import { attachRangeCalendar, createRangeCalendar, type CalendarDomHandle } from '@rio-m3e/core';
 import { onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
@@ -8,6 +9,7 @@ import { vRipple } from '../ripple/ripple';
 const props = defineProps<{
   start?: string;
   end?: string;
+  selection?: 'range' | 'single';
   min?: string;
   max?: string;
   locale: string;
@@ -18,7 +20,10 @@ const focused = defineModel<string>('focused', { required: true });
 const firstMonth = defineModel<string>('firstMonth', { required: true });
 const lastMonth = defineModel<string>('lastMonth', { required: true });
 const emit = defineEmits<{
-  /** A date was chosen; with `confirm`, by Enter, which also confirms the range it ends. */
+  /**
+   * A date was chosen; with `confirm`, by Enter, which also confirms the date, or the range it
+   * ends.
+   */
   select: [date: string, confirm: boolean];
 }>();
 
@@ -26,6 +31,7 @@ const calendar = createRangeCalendar({
   props: () => ({
     start: props.start,
     end: props.end,
+    selection: props.selection,
     focused: focused.value,
     firstMonth: firstMonth.value,
     lastMonth: lastMonth.value,
@@ -55,11 +61,6 @@ onMounted(() => {
 });
 onUpdated(() => handle?.sync());
 onBeforeUnmount(() => handle?.detach());
-
-defineExpose({
-  /** Focuses the date that takes the focus. */
-  focus: () => handle?.focus(),
-});
 </script>
 
 <template>

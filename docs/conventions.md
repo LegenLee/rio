@@ -114,10 +114,10 @@ packages/
       chip.test.ts
     date-picker/
       date.ts               ISO dates and months, and writing and reading them as a language does
-      calendar-shared.ts    what the month calendar and the range calendar share: limits, names, keys (internal)
+      calendar-shared.ts    what the month calendar and the range calendar share: limits, names, the months a list of them renders, keys (internal)
       date-picker.ts        the calendar, the field's reading, and the docked and modal pickers' parts
       date-range-picker.ts  the range calendar, its window of months, and the range dialog's parts
-      interaction.ts        the calendars' keys and focus; the range calendar's months as they scroll; the docked calendar's popover (DOM, tested through the Vue components)
+      interaction.ts        the calendars' keys and focus; the range calendar's months as they scroll; the dialogs' focus as they open, switch modes, and re-render (`attachDatePickerDialog`); the docked calendar's popover (DOM, tested through the Vue components)
       date.test.ts
       date-picker.test.ts
       date-range-picker.test.ts

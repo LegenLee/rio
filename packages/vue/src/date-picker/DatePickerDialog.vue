@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import {
   type AccentColor,
-  attachDialog,
+  attachDatePickerDialog,
   createDatePickerDialog,
   initialDatePickerState,
   type DatePickerDialogProps,
   type DatePickerMessages,
   type DialogDomHandle,
   type DatePickerState,
+  type DialogVariant,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
@@ -16,10 +17,9 @@ import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/date-picker.css';
 import '@rio-m3e/styles/dialog.css';
 import {
-  computed,
-  nextTick,
   onBeforeUnmount,
   onMounted,
+  onUpdated,
   reactive,
   ref,
   useId,
@@ -32,6 +32,7 @@ import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import TextField from '../text-field/TextField.vue';
 import DatePickerCalendar from './DatePickerCalendar.vue';
+import DateRangeCalendar from './DateRangeCalendar.vue';
 import RioIcon from '../icon/Icon.vue';
 
 const props = defineProps<{
@@ -59,6 +60,12 @@ const props = defineProps<{
    * `'error'`, or a static color of the theme. Its buttons take it too.
    */
   color?: AccentColor;
+  /**
+   * `'basic'`, a basic dialog; `'full-screen'`, covering the window under a bar with a close button
+   * and Save, its months one under another; or `'adaptive'`, full-screen in a compact window,
+   * narrower than 600px, and basic in a wider one. Defaults to `'basic'`.
+   */
+  variant?: DialogVariant;
 }>();
 /** The chosen date, `YYYY-MM-DD`, with `v-model`. It changes on OK. */
 const model = defineModel<string | undefined>();
@@ -81,6 +88,8 @@ defineSlots<{
    * `calendar` icon registered with `createRio`.
    */
   'calendar-icon'?: () => unknown;
+  /** The full-screen picker's close icon, in place of the one the app registered (`close`) */
+  'close-icon'?: () => unknown;
 }>();
 
 const locale = useLocale(() => props.locale);
@@ -88,6 +97,8 @@ const messages = useMessages('datePicker', locale, () => props.messages);
 const state = reactive<DatePickerState>(initialDatePickerState(model.value, locale.value, props));
 // The content renders from opening until the closing motion ends.
 const rendered = ref(open.value);
+// Whether the window is compact, as `attachDialog` reports it
+const compact = ref(false);
 
 const id = useId();
 const dialog = createDatePickerDialog({
@@ -102,11 +113,13 @@ const dialog = createDatePickerDialog({
       clearable: props.clearable,
       color: props.color,
       initialMode: props.initialMode,
+      variant: props.variant,
       rendered: rendered.value,
     }) satisfies Record<keyof DatePickerDialogProps, unknown>,
   isDateDisabled: (date) => !!props.isDateDisabled?.(date),
   messages: () => messages.value,
   state: () => state,
+  compact: () => compact.value,
   ids: { title: `${id}-title`, headline: `${id}-headline` },
   onChange: (next) => (model.value = next),
   onOpenChange: (next) => (open.value = next),
@@ -120,39 +133,39 @@ watch(open, (next) => {
 });
 
 const root = useTemplateRef<HTMLDialogElement>('root');
-const calendar = useTemplateRef<InstanceType<typeof DatePickerCalendar>>('calendar');
 let handle: DialogDomHandle | undefined;
 onMounted(() => {
-  handle = attachDialog(root.value!, {
+  handle = attachDatePickerDialog(root.value!, {
     onOpenChange: (next) => (open.value = next),
     onClosed: () => {
       if (!open.value) rendered.value = false;
     },
-    // The date the calendar opens on, or the text field
-    initialFocus: () =>
-      root.value?.querySelector<HTMLElement>(
-        state.mode === 'calendar' ? '[data-date][tabindex="0"]' : 'input',
-      ),
+    onCompactChange: (next) => (compact.value = next),
   });
   handle.sync(open.value);
 });
 watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// Switching modes moves the focus into the new one.
+// While the dialog renders, the calendar shown in the other's place opens on the date that had the
+// focus. Opening starts afresh anyway.
 watch(
-  () => state.mode,
-  async (next) => {
-    await nextTick();
-    if (!open.value) return;
-    if (next === 'calendar') calendar.value?.focus();
-    else root.value?.querySelector<HTMLElement>('input')?.focus();
+  () => dialog.fullScreen(),
+  () => {
+    if (rendered.value) dialog.fullScreenChanged();
   },
 );
+onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
 </script>
 
 <template>
   <dialog ref="root" v-bind="dialog.parts.root()" v-on="keepPresses">
     <template v-if="rendered">
+      <div v-if="dialog.showsBar()" v-bind="dialog.parts.bar()">
+        <IconButton :label="messages.close" variant="standard" @click="dialog.cancel">
+          <slot name="close-icon"><RioIcon alias="close" /></slot>
+        </IconButton>
+        <Button variant="text" @click="dialog.confirm">{{ messages.save }}</Button>
+      </div>
       <div v-bind="dialog.parts.header()">
         <span v-bind="dialog.parts.title()">{{ messages.title }}</span>
         <span v-bind="dialog.parts.headline()">{{ dialog.headline() }}</span>
@@ -162,9 +175,22 @@ onBeforeUnmount(() => handle?.detach());
         </IconButton>
       </div>
       <div v-bind="dialog.parts.divider()" />
+      <DateRangeCalendar
+        v-if="dialog.calendarMode() && dialog.fullScreen()"
+        v-model:focused="state.focused"
+        v-model:first-month="state.firstMonth"
+        v-model:last-month="state.lastMonth"
+        selection="single"
+        :start="state.draft"
+        :min
+        :max
+        :locale
+        :first-day-of-week="firstDayOfWeek"
+        :is-date-disabled="isDateDisabled"
+        @select="dialog.select"
+      />
       <DatePickerCalendar
-        v-if="dialog.calendarMode()"
-        ref="calendar"
+        v-else-if="dialog.calendarMode()"
         v-model:month="state.month"
         v-model:focused="state.focused"
         v-model:view="state.view"

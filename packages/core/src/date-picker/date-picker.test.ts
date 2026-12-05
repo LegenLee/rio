@@ -338,7 +338,7 @@ describe('createDatePicker', () => {
 });
 
 describe('createDatePickerDialog', () => {
-  const setup = (props: Partial<DatePickerDialogProps> = {}) => {
+  const setup = (props: Partial<DatePickerDialogProps> = {}, compact?: boolean) => {
     let state = initialDatePickerState(props.value, 'en-US');
     const onChange = vi.fn();
     const onOpenChange = vi.fn();
@@ -346,6 +346,7 @@ describe('createDatePickerDialog', () => {
       props: () => ({ locale: 'en-US', rendered: true, ...props }),
       messages: () => en,
       state: () => state,
+      compact: compact === undefined ? undefined : () => compact,
       ids: { title: 't', headline: 'h' },
       onChange,
       onOpenChange,
@@ -388,5 +389,59 @@ describe('createDatePickerDialog', () => {
     expect(dialog.showsClear()).toBe(true);
     dialog.clear();
     expect(onChange).toHaveBeenLastCalledWith(undefined);
+  });
+
+  test('basic by default, whatever the window; adaptive is full-screen only in a compact one', () => {
+    for (const basic of [setup().dialog, setup({}, true).dialog]) {
+      expect([basic.fullScreen(), basic.showsBar()]).toEqual([false, false]);
+      expect(basic.parts.root()['data-full-screen']).toBeUndefined();
+    }
+    const compact = setup({ variant: 'adaptive' }, true).dialog;
+    expect([compact.fullScreen(), compact.showsBar()]).toEqual([true, true]);
+    expect(compact.parts.root()['data-full-screen']).toBe('');
+    expect(compact.parts.bar()).toEqual({ class: 'rio-date-picker-dialog__bar' });
+    expect(setup({ variant: 'adaptive' }, false).dialog.fullScreen()).toBe(false);
+    expect(setup({ variant: 'full-screen' }, false).dialog.fullScreen()).toBe(true);
+    const closed = setup({ variant: 'full-screen', rendered: false }).dialog;
+    expect([closed.fullScreen(), closed.showsBar()]).toEqual([true, false]);
+  });
+
+  test('the months one under another open around the date: three before, a year after', () => {
+    expect(initialDatePickerState('2026-11-27', 'en-US')).toMatchObject({
+      month: '2026-11',
+      firstMonth: '2026-08',
+      lastMonth: '2027-11',
+    });
+    expect(
+      initialDatePickerState('2026-11-27', 'en-US', { min: '2026-10-05', max: '2027-01-31' }),
+    ).toMatchObject({ firstMonth: '2026-10', lastMonth: '2027-01' });
+  });
+
+  test('switching between basic and full-screen opens the other calendar on the focused date', () => {
+    const { dialog, state } = setup({ value: '2026-11-27', variant: 'full-screen' });
+    dialog.opened();
+    // A day chosen far down the months, and the basic calendar left on its years
+    dialog.select('2027-03-04', false);
+    state().focused = '2027-03-04';
+    state().view = 'years';
+    dialog.fullScreenChanged();
+    expect(state()).toMatchObject({
+      draft: '2027-03-04',
+      month: '2027-03',
+      view: 'days',
+      firstMonth: '2026-12',
+      lastMonth: '2028-03',
+    });
+  });
+
+  test('full-screen: Enter on a day, as select with confirm, chooses and closes', () => {
+    const { dialog, onChange, onOpenChange } = setup({
+      value: '2026-11-27',
+      variant: 'full-screen',
+    });
+    dialog.opened();
+    dialog.select('2026-12-02', true);
+    expect(onChange).toHaveBeenCalledWith('2026-12-02');
+    expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 });

@@ -1,6 +1,6 @@
 # Date picker
 
-`RioDatePicker`, `RioDatePickerDialog`, and `RioDateRangePickerDialog` from `@rio-m3e/vue`, built on `createCalendar`, `createDatePicker`, `createDatePickerDialog`, `createRangeCalendar`, `createDateRangePickerDialog`, `attachCalendar`, `attachRangeCalendar`, and `attachDatePickerMenu` from `@rio-m3e/core`, and `@rio-m3e/styles/date-picker.css`, with the text field, the icon button, the button, and the dialog's stylesheet. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
+`RioDatePicker`, `RioDatePickerDialog`, and `RioDateRangePickerDialog` from `@rio-m3e/vue`, built on `createCalendar`, `createDatePicker`, `createDatePickerDialog`, `createRangeCalendar`, `createDateRangePickerDialog`, `attachCalendar`, `attachRangeCalendar`, `attachDatePickerDialog`, and `attachDatePickerMenu` from `@rio-m3e/core`, and `@rio-m3e/styles/date-picker.css`, with the text field, the icon button, the button, and the dialog's stylesheet. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
 > Last verified: 2026-11-30.
 
@@ -9,6 +9,7 @@
 <script setup>
 import Dialog from './demos/date-picker/Dialog.vue';
 import Docked from './demos/date-picker/Docked.vue';
+import FullScreen from './demos/date-picker/FullScreen.vue';
 import Language from './demos/date-picker/Language.vue';
 import Limits from './demos/date-picker/Limits.vue';
 import Modal from './demos/date-picker/Modal.vue';
@@ -39,6 +40,14 @@ Type a date, or press the field or its calendar button.
 
 ::: details Code
 <<< ./demos/date-picker/Dialog.vue
+:::
+
+### Full-screen
+
+<Demo><FullScreen /></Demo>
+
+::: details Code
+<<< ./demos/date-picker/FullScreen.vue
 :::
 
 ### A range of dates
@@ -142,13 +151,14 @@ Type a date, or press the field or its calendar button.
 | `clearable`               | `boolean`: a Clear button at the start of Cancel and OK             | `false`        |
 | `color`                   | `AccentColor`: a color of the theme, below                          | —              |
 | `initialMode`             | `'calendar' \| 'input'`: modal, what the dialog starts in           | `'calendar'`   |
+| `dialogVariant`           | `'basic' \| 'full-screen' \| 'adaptive'`: modal, the dialog's       | `'basic'`      |
 
 - **`color` takes a color of the theme in place of primary and secondary container: today's ring, the selected day, month, and year, a range between its ends, and the buttons inside, Cancel and OK among them** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. A docked calendar takes it too, though it opens in the top layer.
 
-`RioDatePickerDialog` takes `v-model`, `v-model:open`, `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, `messages`, `initialMode`, `clearable`, and `color`.
+`RioDatePickerDialog` takes `v-model`, `v-model:open`, `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, `messages`, `initialMode`, `clearable`, `color`, and `variant`, which `RioDatePicker` calls `dialogVariant`.
 
 - **Values are ISO dates**, `YYYY-MM-DD`, as `<input type="date">` takes them, with no time and no time zone (Rio's choice). `Temporal.PlainDate.from(date)` reads one.
-- **Slots are icons, which the app brings**: Rio ships no icons. `calendar-icon` is the field's button, and the dialog's switch back to the calendar; `edit-icon`, the dialog's switch to the text input; `previous-icon` and `next-icon`, the arrows; and `dropdown-icon`, the month and year buttons' arrow, which turns over while its list shows. A slot left empty takes the icon the app registered for it with `createRio`, by its alias (`calendar`, `edit`, `previous`, `next`, `dropdown`; see [Icons](../guide/icons.md)); without that, its button shows no icon, and its name for assistive technology stays.
+- **Slots are icons, which the app brings**: Rio ships no icons. `calendar-icon` is the field's button, and the dialog's switch back to the calendar; `edit-icon`, the dialog's switch to the text input; `previous-icon` and `next-icon`, the arrows; `dropdown-icon`, the month and year buttons' arrow, which turns over while its list shows; and `close-icon`, the full-screen dialog's close button. A slot left empty takes the icon the app registered for it with `createRio`, by its alias (`calendar`, `edit`, `previous`, `next`, `dropdown`, `close`; see [Icons](../guide/icons.md)); without that, its button shows no icon, and its name for assistive technology stays.
 - `class` and `style` go to the root; every other attribute and listener goes to the field's input.
 
 ### The field
@@ -174,6 +184,14 @@ Type a date, or press the field or its calendar button.
 - The docked calendar shows the days of the months around at 38%, as the spec's anatomy has it; they can be chosen. The modal one leaves their cells empty.
 - The month and year lists replace the days, scrolled to the one shown; the arrow keys move in them. Months and years outside `min` and `max` can't be chosen; without them, the years run from 1900 to 2100, as in Compose, and further to take in the date chosen or shown, such as one typed before 1900 (Rio's choice: the field takes any date without `min` and `max`).
 - The modal headline is the date chosen so far, such as "Fri, Nov 27", announced as it changes, or "Selected date" while there is none.
+
+### Full-screen
+
+- **`variant` (`dialogVariant` on `RioDatePicker`): `'basic'`, the default, as the spec's modal picker; `'full-screen'`; or `'adaptive'`, full-screen in a compact window, narrower than 600px, and basic in a wider one** (Rio's choice). The guidelines recommend full-screen in a compact window ("On compact breakpoints, such as mobile, a full-screen modal date picker is recommended to increase readability and touch target size"), which `'adaptive'` follows. The range picker is adaptive by default, as the spec gives it only full-screen; this one's full-screen is only recommended. It switches as the window does, while open too, as the [dialog](dialog.md)'s adaptive variant.
+- **Laid out as the full-screen range picker, choosing one date** (Rio's choice: the spec's full-screen drawings, and the M3 Design Kit's, show only the range picker): the window covered, under the bar with the close button and Save, the 128px header with the title and the headline, title large, and the months one under another, under the weekdays, as in [Date ranges](#date-ranges) below. Cancel and OK stay under the months; the close button leaves without saving, and Save saves.
+- **A press chooses a day**, as in the month calendar, and the headline says it. Each month is a grid named by the month, as "August 2026", with the chosen day's cell selected.
+- **Keys** work as in the month calendar's, from month to month; Enter chooses the day and confirms it. There are no month and year buttons, so Shift+M and Shift+Y do nothing: for a date far away, the mode button switches to the text input, as the spec suggests for the modal picker ("Don't use a modal date picker to prompt for dates in the distant past or future").
+- **Switching between basic and full-screen while open, the calendar shown in the other's place opens on the date that had the focus.** When the element with the focus goes away, the other calendar or the full-screen bar, the focus goes to that date.
 
 ### Date ranges
 
@@ -222,8 +240,7 @@ Every text, the format, the names of months and days, and the first day of the w
 
 ### Not yet
 
-- **A full-screen date picker for a single date.** The guidelines recommend one in compact windows ("a full-screen modal date picker is recommended"), but the spec's full-screen drawings show only the range picker, so there is no layout of its own to follow.
-- Months the range picker scrolled far from stay rendered: a long scroll keeps hundreds of months of days in the page.
+- Months the range picker, or the full-screen date picker, scrolled far from stay rendered: a long scroll keeps hundreds of months of days in the page.
 - A range picker on the page, as a field or docked: the spec has none.
 - Swiping between months in the modal picker.
 - Tooltips with the keyboard shortcuts on the arrow buttons.
