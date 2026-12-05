@@ -588,6 +588,22 @@ describe('RioTimePickerDialog', () => {
     await vi.waitFor(() => expect(field('Minute').textContent?.trim()).toBe('59'));
   });
 
+  test('a toggle’s state layer and ripple reach its edges, over its 2px border', async () => {
+    const { open, field } = await setupDialog({}, '07:30');
+    await open();
+    const hour = field('Hour');
+    expect(hour.hasAttribute('data-ripple')).toBe(true);
+    for (const pseudo of ['::before', '::after']) {
+      const layer = getComputedStyle(hour, pseudo);
+      expect([layer.top, layer.right, layer.bottom, layer.left]).toEqual([
+        '-2px',
+        '-2px',
+        '-2px',
+        '-2px',
+      ]);
+    }
+  });
+
   test('a pointer click on a toggle leaves the focus on it', async () => {
     const { open, field } = await setupDialog({}, '07:30');
     await open();
