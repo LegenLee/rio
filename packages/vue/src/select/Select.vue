@@ -28,6 +28,7 @@ import {
   watch,
 } from 'vue';
 import { keepPresses } from '../overlay/presses';
+import AfterOptions from './AfterOptions.vue';
 import { selectKey, type SelectOptionEntry } from './context';
 import RioIcon from '../icon/Icon.vue';
 
@@ -58,7 +59,7 @@ const model = defineModel<SelectSelected>();
 /** Whether the list is open, with `v-model:open`. The select keeps it when it isn't bound. */
 const open = defineModel<boolean>('open', { default: false });
 const slots = defineSlots<{
-  /** `RioSelectOption`s */
+  /** `RioSelectOption`s. Give each its `label` for the field to show it in a server render. */
   default?: () => unknown;
   /** An icon before the selection */
   'leading-icon'?: () => unknown;
@@ -171,8 +172,13 @@ onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
 </script>
 
+<!-- The list comes first, so its options register their labels before the field shows them, in a
+     server render as in the page: what shows their labels renders in `AfterOptions`. -->
 <template>
   <div v-bind="select.parts.root()" :class="$attrs.class" :style="$attrs.style">
+    <div ref="listbox" v-bind="select.parts.listbox()" v-on="keepPresses">
+      <slot />
+    </div>
     <div v-bind="select.parts.frame()">
       <span v-if="select.showsOutline()" v-bind="select.parts.outline()">
         <span v-bind="select.parts.outlineStart()" />
@@ -194,16 +200,20 @@ onBeforeUnmount(() => handle?.detach());
               )
             "
           >
-            <span v-bind="select.parts.value()">
-              <slot
-                name="value"
-                :selected="select.selectedValues()"
-                :labels="select.selectedLabels()"
-                >{{ select.valueText() }}</slot
-              >
-            </span>
+            <span v-bind="select.parts.value()"
+              ><AfterOptions
+                ><slot
+                  name="value"
+                  :selected="select.selectedValues()"
+                  :labels="select.selectedLabels()"
+                  >{{ select.valueText() }}</slot
+                ></AfterOptions
+              ></span
+            >
             <span v-bind="select.parts.sizer()">
-              <span v-for="(text, index) in select.sizerTexts()" :key="index">{{ text }}</span>
+              <AfterOptions>
+                <span v-for="(text, index) in select.sizerTexts()" :key="index">{{ text }}</span>
+              </AfterOptions>
             </span>
           </div>
         </div>
@@ -212,13 +222,18 @@ onBeforeUnmount(() => handle?.detach());
         ></span>
         <select ref="native" v-bind="select.parts.native()">
           <option v-if="!select.multiple()" value="" />
-          <option
-            v-for="option in options()"
-            :key="select.nativeValue(option.value)"
-            :value="select.nativeValue(option.value)"
-          >
-            {{ option.label }}
-          </option>
+          <AfterOptions>
+            <!-- `selected`, which a server render writes as the attribute, so it submits the
+                 selection before the page runs -->
+            <option
+              v-for="option in options()"
+              :key="select.nativeValue(option.value)"
+              :value="select.nativeValue(option.value)"
+              :selected="select.isSelected(option.value)"
+            >
+              {{ option.label }}
+            </option>
+          </AfterOptions>
         </select>
       </div>
     </div>
@@ -229,9 +244,6 @@ onBeforeUnmount(() => handle?.detach());
         v-bind="select.parts.supportingText()"
         >{{ select.supportingTextNow() }}</span
       >
-    </div>
-    <div ref="listbox" v-bind="select.parts.listbox()" v-on="keepPresses">
-      <slot />
     </div>
   </div>
 </template>

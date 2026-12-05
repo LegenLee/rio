@@ -29,21 +29,19 @@ const plan = ref<SelectSelected>('free');
     <template #leading-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiEarth }" />
     </template>
-    <RioSelectOption value="tropical">Tropical</RioSelectOption>
-    <RioSelectOption value="temperate">Temperate</RioSelectOption>
-    <RioSelectOption value="polar">Polar</RioSelectOption>
+    <RioSelectOption value="tropical" label="Tropical" />
+    <RioSelectOption value="temperate" label="Temperate" />
+    <RioSelectOption value="polar" label="Polar" />
   </RioSelect>
   <RioSelect v-model="plan" variant="outlined" label="Plan" supporting-text="Change it at any time">
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
     </template>
-    <RioSelectOption value="free">Free</RioSelectOption>
-    <RioSelectOption value="team">
-      Team
+    <RioSelectOption value="free" label="Free" />
+    <RioSelectOption value="team" label="Team">
       <template #supporting-text>Up to 20 people</template>
     </RioSelectOption>
-    <RioSelectOption value="enterprise" disabled>
-      Enterprise
+    <RioSelectOption value="enterprise" label="Enterprise" disabled>
       <template #supporting-text>Contact sales</template>
     </RioSelectOption>
   </RioSelect>
@@ -51,6 +49,6 @@ const plan = ref<SelectSelected>('free');
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
     </template>
-    <RioSelectOption value="a">Fixed</RioSelectOption>
+    <RioSelectOption value="a" label="Fixed" />
   </RioSelect>
 </template>

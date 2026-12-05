@@ -13,9 +13,24 @@
 //   part right after. A change of width or font is measured in the next frame: inside a
 //   `ResizeObserver` callback, the height it changes would ask for another round in the same
 //   frame.
+// - With `onValidationChange`, the browser's validation message shows as the field's error, in
+//   place of the browser's own bubble: once the person has changed the field and left it, as
+//   `:user-invalid` goes, or a check of the form, as a submit or the app's `reportValidity()`,
+//   found it invalid. From then on it follows the text as it is typed, and goes once the text is
+//   valid. A render shows a message only that was showing already, so values the app sets, as it
+//   clears a form, don't bring messages up.
+// - The message is announced as it first shows and as its reason changes (a value missing, a wrong
+//   type, a pattern), not with each key, though its text follows the text typed. While an IME
+//   composes, it waits for the composition to end. A check of the form announces nothing on its
+//   own: a submit the person started focuses the form's first invalid field, which reads its
+//   message as it takes the focus, and a field that has the focus already announces it again.
+// - With `validates()` turned off, the browser shows its own bubble. The app's own `invalid`
+//   listener on the input that cancels the event leaves the field to the app: the browser shows no
+//   bubble, and the field no message. In a form with `novalidate`, changing a field shows nothing;
+//   the app's checks stand. A form's reset hides the messages.
 
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
-import type { TextFieldFit, TextFieldGrowth } from './text-field';
+import type { TextFieldFit, TextFieldGrowth, TextFieldValidation } from './text-field';
 
 export interface TextFieldDomOptions {
   /** For a growing field, the lines it takes, from `createTextField`'s `growth` */
@@ -25,10 +40,21 @@ export interface TextFieldDomOptions {
    * The adapter keeps it for `createTextField`'s `fit`.
    */
   onFitChange?: (fit: TextFieldFit | undefined) => void;
+  /** Whether the browser's validation messages show, from `createTextField`'s `validates` */
+  validates?: () => boolean;
+  /**
+   * The browser's validation message to show, and its announcement, as they change; none while the
+   * field is valid or hasn't been checked. The adapter keeps it for `createTextField`'s
+   * `validation`. Without it, the browser shows its own.
+   */
+  onValidationChange?: (validation: TextFieldValidation | undefined) => void;
 }
 
 export interface TextFieldDomHandle {
-  /** Fits a growing field to its text again. Call it after each render: the text may differ. */
+  /**
+   * Fits a growing field to its text again, and reads its validity again. Call it after each
+   * render: the text, or what it is checked against, may differ.
+   */
   update(): void;
   detach(): void;
 }
@@ -147,13 +173,181 @@ export function attachTextField(
   };
   fit();
 
+  // Validation
+
+  /** The reasons a control's value is invalid, as the validity flags that are set */
+  const REASONS = [
+    'valueMissing',
+    'typeMismatch',
+    'patternMismatch',
+    'tooLong',
+    'tooShort',
+    'rangeUnderflow',
+    'rangeOverflow',
+    'stepMismatch',
+    'badInput',
+    'customError',
+  ] as const;
+  const reasonOf = (control: HTMLInputElement | HTMLTextAreaElement) =>
+    REASONS.filter((reason) => control.validity[reason]).join(' ');
+  const validates = () => !!options.onValidationChange && (options.validates?.() ?? true);
+  /** Whether the field's validity shows: it was changed and left, or a check found it invalid */
+  let checked = false;
+  let shown: TextFieldValidation | undefined;
+  /** The reason of the message shown */
+  let reason = '';
+  let announcements = 0;
+  /** The form a submit the person started is in, until the task ends */
+  let submitting: HTMLFormElement | null = null;
+  const show = (next: TextFieldValidation | undefined) => {
+    const same =
+      next?.message === shown?.message && next?.announcement?.count === shown?.announcement?.count;
+    shown = next;
+    if (!same) options.onValidationChange?.(next);
+  };
+  /**
+   * Shows the validity now. `fresh`, it may show a message not showing yet; `announce`, it
+   * announces it: always, or only as its reason changes.
+   */
+  const validate = (fresh: boolean, announce: 'changed' | 'always' | 'never') => {
+    const control = input();
+    if (!validates() || !checked || !control?.willValidate || control.validity.valid) {
+      reason = '';
+      show(undefined);
+      return;
+    }
+    if (!fresh && !shown) return;
+    const next = reasonOf(control);
+    const announced =
+      announce === 'always' || (announce === 'changed' && (next !== reason || !shown));
+    reason = next;
+    const message = control.validationMessage;
+    show({
+      message,
+      announcement: announced ? { text: message, count: ++announcements } : shown?.announcement,
+    });
+  };
+  const firstInvalidOf = (form: HTMLFormElement) =>
+    [...form.elements].find(
+      (element) =>
+        (element as HTMLInputElement).willValidate && !(element as HTMLInputElement).validity.valid,
+    );
+  // The input's own listeners, the app's, come first: this one, added as the event passes the
+  // container, runs after them, and sees whether one of them canceled it.
+  const onInvalid = (event: Event) => {
+    const control = input();
+    if (!control || event.target !== control || event.defaultPrevented || !validates()) return;
+    // The field shows the message; the browser's bubble would say it again.
+    event.preventDefault();
+    checked = true;
+    const focused = control.ownerDocument.activeElement === control;
+    const form = control.form;
+    if (!focused && form && submitting === form && firstInvalidOf(form) === control) {
+      validate(true, 'never');
+      control.focus();
+      return;
+    }
+    validate(true, focused ? 'always' : 'never');
+  };
+  const onInvalidPassing = (event: Event) => {
+    const control = input();
+    if (control && event.target === control) {
+      control.addEventListener('invalid', onInvalid, { once: true });
+    }
+  };
+  const onChange = (event: Event) => {
+    if (event.target !== input() || input()?.form?.noValidate) return;
+    checked = true;
+    validate(true, 'changed');
+  };
+  const onInput = (event: Event) => {
+    if (event.target !== input()) return;
+    // While an IME composes, the text is unfinished: a valid one hides the message, and nothing
+    // else changes until the composition ends.
+    if ((event as InputEvent).isComposing) {
+      if (input()?.validity.valid) validate(false, 'never');
+      return;
+    }
+    validate(true, 'changed');
+  };
+  const onCompositionEnd = (event: Event) => {
+    if (event.target === input()) validate(true, 'changed');
+  };
+  const onReset = (event: Event) => {
+    if (event.defaultPrevented || event.target !== input()?.form) return;
+    checked = false;
+    reason = '';
+    show(undefined);
+  };
+  /** Marks a submit the person starts: a click on a submit button, or Enter in an input. */
+  const onSubmitIntent = (event: Event) => {
+    const form = input()?.form;
+    if (!form) return;
+    const target = event.target as Element | null;
+    if (event.type === 'keydown') {
+      // Enter that ends an IME composition submits nothing.
+      if (
+        (event as KeyboardEvent).key !== 'Enter' ||
+        (event as KeyboardEvent).isComposing ||
+        !(target instanceof view.HTMLInputElement) ||
+        target.form !== form
+      ) {
+        return;
+      }
+    } else {
+      const button = target?.closest?.('button, input') as
+        | HTMLButtonElement
+        | HTMLInputElement
+        | null;
+      if (
+        !button ||
+        button.form !== form ||
+        (button.type !== 'submit' && button.type !== 'image')
+      ) {
+        return;
+      }
+    }
+    submitting = form;
+    // A submit checks the form within the task of the click or the key; a microtask would end
+    // before it.
+    view.setTimeout(() => {
+      if (submitting === form) submitting = null;
+    }, 0);
+  };
+  const document = container.ownerDocument;
+  if (options.onValidationChange) {
+    // `invalid` doesn't bubble; it reaches the container while capturing.
+    container.addEventListener('invalid', onInvalidPassing, true);
+    container.addEventListener('change', onChange);
+    container.addEventListener('input', onInput);
+    container.addEventListener('compositionend', onCompositionEnd);
+    document.addEventListener('reset', onReset);
+    document.addEventListener('click', onSubmitIntent, true);
+    document.addEventListener('keydown', onSubmitIntent, true);
+  }
+
   return {
-    update: fit,
+    update() {
+      fit();
+      // A render may hide or change a message showing, but shows none anew.
+      validate(false, 'never');
+    },
     detach() {
       container.removeEventListener('pointerdown', onPointerDown);
       if (frame !== undefined) view.cancelAnimationFrame(frame);
       watch(false);
       report(undefined);
+      if (options.onValidationChange) {
+        container.removeEventListener('invalid', onInvalidPassing, true);
+        input()?.removeEventListener('invalid', onInvalid);
+        container.removeEventListener('change', onChange);
+        container.removeEventListener('input', onInput);
+        container.removeEventListener('compositionend', onCompositionEnd);
+        document.removeEventListener('reset', onReset);
+        document.removeEventListener('click', onSubmitIntent, true);
+        document.removeEventListener('keydown', onSubmitIntent, true);
+        show(undefined);
+      }
     },
   };
 }

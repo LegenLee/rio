@@ -77,6 +77,9 @@ export const en: RioMessages = {
   tabs: {
     newNotification: 'New notification',
   },
+  textField: {
+    counter: 'Character count: {count} of {max}',
+  },
   timePicker: {
     selectTime: 'Select time',
     enterTime: 'Enter time',

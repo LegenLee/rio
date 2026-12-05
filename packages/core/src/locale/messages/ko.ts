@@ -77,6 +77,9 @@ export const ko: RioMessages = {
   tabs: {
     newNotification: '새 알림',
   },
+  textField: {
+    counter: '글자 수: {max}자 중 {count}자',
+  },
   timePicker: {
     selectTime: '시간 선택',
     enterTime: '시간 입력',

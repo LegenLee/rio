@@ -163,6 +163,15 @@ export interface TabsMessages {
   newNotification: string;
 }
 
+/** What a text field says to assistive technology */
+export interface TextFieldMessages {
+  /**
+   * The counter, as its input's description, which the spec calls "character count": `{count}`
+   * characters used of `{max}`
+   */
+  counter: string;
+}
+
 /** The range slider's inputs, as assistive technology names them inside the app's group. */
 export interface SliderMessages {
   rangeStart: string;
@@ -181,6 +190,7 @@ export interface RioMessages {
   slider: SliderMessages;
   snackbar: SnackbarMessages;
   tabs: TabsMessages;
+  textField: TextFieldMessages;
   timePicker: TimePickerMessages;
 }
 

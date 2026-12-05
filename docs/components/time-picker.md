@@ -108,18 +108,22 @@ import ScrollDialog from './demos/time-picker/ScrollDialog.vue';
 <RioTimeInput v-model="time" />
 
 <RioTimeScroll v-model="time">
-  <template #keyboard-icon><KeyboardIcon /></template>
-  <template #swipe-icon><SwipeIcon /></template>
+  <template #keyboard-icon><RioIcon :icon="{ type: 'svg', path: mdiKeyboardOutline }" /></template>
+  <template #swipe-icon>
+    <RioIcon :icon="{ type: 'svg', path: mdiGestureSwipeVertical }" />
+  </template>
 </RioTimeScroll>
 
 <RioTimePickerDialog v-model="time" v-model:open="open">
-  <template #keyboard-icon><KeyboardIcon /></template>
-  <template #clock-icon><ClockIcon /></template>
+  <template #keyboard-icon><RioIcon :icon="{ type: 'svg', path: mdiKeyboardOutline }" /></template>
+  <template #clock-icon><RioIcon :icon="{ type: 'svg', path: mdiClockOutline }" /></template>
 </RioTimePickerDialog>
 
 <RioTimePickerDialog v-model="time" v-model:open="open" picker="scroll">
-  <template #keyboard-icon><KeyboardIcon /></template>
-  <template #swipe-icon><SwipeIcon /></template>
+  <template #keyboard-icon><RioIcon :icon="{ type: 'svg', path: mdiKeyboardOutline }" /></template>
+  <template #swipe-icon>
+    <RioIcon :icon="{ type: 'svg', path: mdiGestureSwipeVertical }" />
+  </template>
 </RioTimePickerDialog>
 ```
 

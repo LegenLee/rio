@@ -145,12 +145,12 @@ The container is as tall as the button of the same size. Its width is the icon s
 
 ```vue
 <RioIconButton label="Search" @click="openSearch">
-  <SearchIcon />
+  <RioIcon :icon="{ type: 'svg', path: mdiMagnify }" />
 </RioIconButton>
 
 <RioIconButton v-model:selected="favorite" label="Add to favorites" variant="standard" toggle>
-  <HeartOutlineIcon />
-  <template #selected-icon><HeartIcon /></template>
+  <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
+  <template #selected-icon><RioIcon :icon="{ type: 'svg', path: mdiHeart }" /></template>
 </RioIconButton>
 ```
 

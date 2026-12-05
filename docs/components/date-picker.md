@@ -122,10 +122,10 @@ Type a date, or press the field or its calendar button.
 
 ```vue
 <RioDatePicker v-model="date" label="Departure" min="2026-01-01">
-  <template #calendar-icon><CalendarIcon /></template>
-  <template #previous-icon><ChevronLeftIcon /></template>
-  <template #next-icon><ChevronRightIcon /></template>
-  <template #dropdown-icon><ArrowDropDownIcon /></template>
+  <template #calendar-icon><RioIcon :icon="{ type: 'svg', path: mdiCalendar }" /></template>
+  <template #previous-icon><RioIcon :icon="{ type: 'svg', path: mdiChevronLeft }" /></template>
+  <template #next-icon><RioIcon :icon="{ type: 'svg', path: mdiChevronRight }" /></template>
+  <template #dropdown-icon><RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" /></template>
 </RioDatePicker>
 
 <RioDatePickerDialog v-model="date" v-model:open="open" />
@@ -189,7 +189,7 @@ Type a date, or press the field or its calendar button.
 
 - **`variant` (`dialogVariant` on `RioDatePicker`): `'basic'`, the default, as the spec's modal picker; `'full-screen'`; or `'adaptive'`, full-screen in a compact window, narrower than 600px, and basic in a wider one** (Rio's choice). The guidelines recommend full-screen in a compact window ("On compact breakpoints, such as mobile, a full-screen modal date picker is recommended to increase readability and touch target size"), which `'adaptive'` follows. The range picker is adaptive by default, as the spec gives it only full-screen; this one's full-screen is only recommended. It switches as the window does, while open too, as the [dialog](dialog.md)'s adaptive variant.
 - **Laid out as the full-screen range picker, choosing one date** (Rio's choice: the spec's full-screen drawings, and the M3 Design Kit's, show only the range picker): the window covered, under the bar with the close button and Save, the 128px header with the title and the headline, title large, and the months one under another, under the weekdays, as in [Date ranges](#date-ranges) below. Cancel and OK stay under the months; the close button leaves without saving, and Save saves.
-- **A press chooses a day**, as in the month calendar, and the headline says it. Each month is a grid named by the month, as "August 2026", with the chosen day's cell selected.
+- **A press chooses a day**, as in the month calendar, and the headline says it. Each month that renders its days is a grid named by the month, as "August 2026", with the chosen day's cell selected; the months far from those in view are no grids until the months scroll near them, as in the range picker.
 - **Keys** work as in the month calendar's, from month to month; Enter chooses the day and confirms it. There are no month and year buttons, so Shift+M and Shift+Y do nothing: for a date far away, the mode button switches to the text input, as the spec suggests for the modal picker ("Don't use a modal date picker to prompt for dates in the distant past or future").
 - **Switching between basic and full-screen while open, the calendar shown in the other's place opens on the date that had the focus.** When the element with the focus goes away, the other calendar or the full-screen bar, the focus goes to that date.
 
@@ -197,9 +197,9 @@ Type a date, or press the field or its calendar button.
 
 ```vue
 <RioDateRangePickerDialog v-model:start="depart" v-model:end="back" v-model:open="open">
-  <template #edit-icon><EditIcon /></template>
-  <template #calendar-icon><CalendarIcon /></template>
-  <template #close-icon><CloseIcon /></template>
+  <template #edit-icon><RioIcon :icon="{ type: 'svg', path: mdiPencil }" /></template>
+  <template #calendar-icon><RioIcon :icon="{ type: 'svg', path: mdiCalendar }" /></template>
+  <template #close-icon><RioIcon :icon="{ type: 'svg', path: mdiClose }" /></template>
 </RioDateRangePickerDialog>
 ```
 
@@ -221,9 +221,9 @@ It takes `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, and `messag
 - **Full-screen in a compact window, narrower than 600px, and a basic dialog, 360 × 568px, in a wider one** (`variant="adaptive"`, the default; Rio's choice: the spec gives the range picker only as full-screen, its container `corner-none` at elevation level 0, and nothing for a wider window; the 568px is Compose's height for the modal date picker). `'full-screen'` and `'basic'` keep one whatever the window. It switches as the window does, while open too, as the [dialog](dialog.md)'s adaptive variant.
 - **Full-screen**, as the spec's drawing has it: the window covered, on `surface-container-high`, under a bar with the close button in a 48dp place at the start, 12dp from the top, and Save, 12dp from the end. The title and the headline sit 16dp after the close button's place, 8dp apart and 12dp above the divider, which makes the 128dp header; the mode button sits in a 48dp place, 12dp from the end. Cancel and OK stay under the months, as in the drawing, which has both: "Mobile full-screen pickers also have an additional close affordance (x) icon button and Save confirmation." The close button, named "Close" in the picker's language (`messages.close`), leaves without saving, as Cancel does; Save (`messages.save`) saves, as OK does. It opens and closes with the full-screen dialog's motion.
 - **Basic**: the header is the date picker dialog's, with the title, the headline, and the mode button; Cancel and OK sit below the months.
-- **The months lie one under another**, each under its name, and scroll; the weekdays stay above them. The dialog opens with the start's month at the top, or today's. It renders the three months before and the year after, and a year more as the months scroll near either end, as far as `min` and `max`, or 1900 to 2100 and further to take in the range (Rio's choice). Months added above leave those in view where they were.
+- **The months lie one under another**, each under its name, and scroll; the weekdays stay above them. The dialog opens with the start's month at the top, or today's. It renders the three months before and the year after, and a year more as the months scroll near either end, as far as `min` and `max`, or 1900 to 2100 and further to take in the range (Rio's choice). Months added above leave those in view where they were. **Only the months within two of those in view render their days**, and the month with the date that takes the focus; the others keep their name and an empty place as tall as their weeks, so a long scroll leaves no days behind and nothing moves as the days come and go (Rio's choice).
 - **Keys** work as in the date picker's calendar, from month to month: Page Up and Page Down go to the same date a month away, rendering more months on the way. **Enter chooses the day, and confirms the range when the day ends it** (Rio's choice: the spec's table has Enter close the calendar and save the date).
-- Each month is a grid named by the month, as "August 2026", that takes more than one selection; the range's ends and the days between them are its selected cells (`aria-selected`; Rio's choice). The weekdays above are hidden from assistive technology, as each day's name says its weekday. The headline, announced as it changes, says the range so far, as "Aug 17 – Aug 23", with "Start date" or "End date" for an end not chosen yet, as Compose's headline does; the message table writes the range as each language does, such as 8월 17일 ~ 8월 23일.
+- Each month that renders its days is a grid named by the month, as "August 2026", that takes more than one selection; the others, far from those in view, aren't exposed to assistive technology until the months scroll near them, and the keys reach any of them, rendering it on the way. In a grid, the range's ends and the days between them are its selected cells (`aria-selected`; Rio's choice). The weekdays above are hidden from assistive technology, as each day's name says its weekday. The headline, announced as it changes, says the range so far, as "Aug 17 – Aug 23", with "Start date" or "End date" for an end not chosen yet, as Compose's headline does; the message table writes the range as each language does, such as 8월 17일 ~ 8월 23일.
 - **The text input** has two text fields side by side, Start date and End date, each with the format under it. OK and Enter read both: each shows its own error, as in the date picker's dialog, and an end date before the start date, or without one, is an error too. Switching back, what doesn't read as a range is left behind.
 - The range's ends are selected days, and the days between them sit on a band of `secondary-container` with `on-secondary-container` numbers, from the middle of the start to the middle of the end, and out to the container's edges where a row ends, as the spec's drawing has it.
 
@@ -240,7 +240,6 @@ Every text, the format, the names of months and days, and the first day of the w
 
 ### Not yet
 
-- Months the range picker, or the full-screen date picker, scrolled far from stay rendered: a long scroll keeps hundreds of months of days in the page.
 - A range picker on the page, as a field or docked: the spec has none.
 - Swiping between months in the modal picker.
 - Tooltips with the keyboard shortcuts on the arrow buttons.

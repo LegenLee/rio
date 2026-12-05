@@ -105,7 +105,9 @@ A menu button before the text and a voice button after it. The view lists recent
 ```vue
 <RioSearch v-model="query" v-model:open="open" placeholder="Search mail" @search="search">
   <template #trailing>
-    <RioIconButton label="Search by voice" variant="standard"><MicIcon /></RioIconButton>
+    <RioIconButton label="Search by voice" variant="standard">
+      <RioIcon :icon="{ type: 'svg', path: mdiMicrophone }" />
+    </RioIconButton>
   </template>
   <RioList>
     <RioListItem v-for="item in suggestions" :key="item" @click="choose(item)">{{ item }}</RioListItem>

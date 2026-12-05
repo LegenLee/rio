@@ -77,7 +77,10 @@ useOverflowItem({
   element: () => root.value,
   label: () => label,
   icon: () => (button.showsSelectedIcon() ? slots['selected-icon']?.() : slots.default?.()),
-  disabled: () => !!(disabled || softDisabled),
+  disabled: () => {
+    const p = item.props();
+    return !!(p.disabled || p.softDisabled);
+  },
   selected: () => {
     const p = item.props();
     return p.toggle ? !!p.selected : undefined;

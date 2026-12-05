@@ -183,6 +183,10 @@ packages/
     search/
       search.ts             the search bar and its view: props, parts, the layout, and what the status announces
       interaction.ts        the view as a modal dialog, a docked view's place, the arrow keys, and the announcements (DOM, tested through the Vue component)
+    select/
+      select.ts             the select and its options: props, parts, the selection, and the native <select>'s values
+      interaction.ts        the list as a popover below the field, the keys, typing to find, and the native <select> (DOM, tested through the Vue components)
+      select.test.ts
     side-sheet/
       side-sheet.ts         the side sheet, standard or modal: props, parts, and the close button's press
       interaction.ts        a modal side sheet, a standard one's focus as it closes, and the focus as `modal` changes (DOM, tested through the Vue component)
@@ -210,8 +214,8 @@ packages/
       interaction.ts        the arrow keys, the indicator's two springs, and a scrollable row's scrolling (DOM, tested through the Vue components)
       tabs.test.ts
     text-field/
-      text-field.ts         filled and outlined: props, parts, the label, errors, and the counter
-      interaction.ts        a press on the field focuses the input; a text area's least height (DOM, tested through the Vue component)
+      text-field.ts         filled and outlined: props, parts, the label, errors, the browser's validation message, and the counter
+      interaction.ts        a press on the field focuses the input; a growing field's fit to its text; the browser's validation messages and their announcements (DOM, tested through the Vue component)
       text-field.test.ts
     time-picker/
       time.ts               HH:MM times, and a language's clock and its AM and PM
@@ -278,6 +282,7 @@ packages/
     radio.css               the radio buttons and their group
     scroll-field.css
     search.css              the contained search bar, and its view, docked or full-screen
+    select.css              the select, on text-field.css and menu.css: the field's value, the arrow, and the list
     sheet.css               the modal bottom sheet, and the side sheet, standard or modal
     slider.css              the slider and the range slider
     snackbar.css            the snackbar, and its host at the bottom of the window
@@ -380,6 +385,13 @@ packages/
     search/
       Search.vue            the bar and the view; class and style on the root, other attributes on the view's input
       Search.test.ts
+    select/
+      Select.vue            the field, the list, and a hidden native <select>; class and style on the root, other attributes on the field
+      SelectOption.vue      an option, which registers its value and its label with the select
+      AfterOptions.vue      renders what shows the options' labels after the options are set up (internal)
+      context.ts            what the select provides to its options
+      Select.test.ts        the select, and its server render and hydration
+      Select.vrt.test.ts    screenshot test (see Visual regression)
     side-sheet/
       SideSheet.vue         a <dialog> shown modally, or an element beside the content (see side-sheet.md)
     slider/

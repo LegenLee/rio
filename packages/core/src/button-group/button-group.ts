@@ -42,6 +42,8 @@ export interface ButtonGroupProps extends OverflowProps {
   required?: boolean;
   /** The selected value (`single`) or values (`multiple`). */
   selected?: ButtonGroupSelected;
+  /** Disables every button in the group, whatever its own `disabled`. Defaults to false. */
+  disabled?: boolean;
 }
 
 export const buttonGroupDefaults = {
@@ -51,6 +53,7 @@ export const buttonGroupDefaults = {
   selection: 'none',
   required: false,
   overflow: false,
+  disabled: false,
 } satisfies Omit<Required<ButtonGroupProps>, 'color' | 'selected' | 'maxItems'>;
 
 export interface ButtonGroupOptions {
@@ -87,6 +90,8 @@ export interface ButtonGroupApi {
   shape: () => ButtonShape;
   /** The selection mode, with the default filled in. */
   selection: () => ButtonGroupSelection;
+  /** Whether the group disables every button in it */
+  disabled: () => boolean;
   /** Whether trailing buttons that don't fit go into a menu, and the most that show */
   overflow: () => OverflowSettings;
   /** Whether the button with this value is selected. */
@@ -126,6 +131,7 @@ export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
     size: () => props().size,
     shape: () => props().shape,
     selection: () => props().selection,
+    disabled: () => props().disabled,
     overflow: () => ({
       enabled: props().overflow,
       maxItems: props().maxItems,

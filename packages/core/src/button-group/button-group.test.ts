@@ -43,6 +43,8 @@ describe('createButtonGroup', () => {
     expect([group.size(), group.shape(), group.selection()]).toEqual(['small', 'round', 'none']);
     const set = setup({ size: 'large', shape: 'square', selection: 'single' }).group;
     expect([set.size(), set.shape(), set.selection()]).toEqual(['large', 'square', 'single']);
+    expect([group.disabled(), setup({ disabled: true }).group.disabled()]).toEqual([false, true]);
+    expect(setup({ disabled: undefined }).group.disabled()).toBe(false);
   });
 
   test('keeps no selection unless asked to', () => {

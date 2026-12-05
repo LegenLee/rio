@@ -85,6 +85,11 @@
   pointer-events: none;
 }
 
+/* Until the page runs and makes it a popover, as in a server render, the list takes no room. */
+.rio-menu.rio-select__listbox:not([popover]) {
+  display: none;
+}
+
 /* The list: at least as wide as the field, and as the baseline menu allows past that */
 .rio-menu.rio-select__listbox {
   min-inline-size: var(--rio-anchored-anchor-width, 112px);

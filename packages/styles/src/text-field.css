@@ -472,6 +472,18 @@ textarea.rio-text-field__input {
   unicode-bidi: isolate;
 }
 
+/* The count in words, as the input's description, and the announcement of the browser's
+   validation message are for assistive technology only. */
+.rio-text-field__counter-label,
+.rio-text-field__announcer {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 @media (forced-colors: active) {
   .rio-text-field {
     --_line: CanvasText;

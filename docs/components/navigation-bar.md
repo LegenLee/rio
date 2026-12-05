@@ -106,12 +106,12 @@ In a medium window, as a tablet's, each icon beside its label, the destinations 
 ```vue
 <RioNavigationBar v-model="destination" label="Main">
   <RioNavigationBarItem value="home" label="Home">
-    <HomeOutlineIcon />
-    <template #active-icon><HomeIcon /></template>
+    <RioIcon :icon="{ type: 'svg', path: mdiHomeOutline }" />
+    <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiHome }" /></template>
   </RioNavigationBarItem>
   <RioNavigationBarItem value="saved" label="Saved" :badge="3">
-    <BookmarkOutlineIcon />
-    <template #active-icon><BookmarkIcon /></template>
+    <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
+    <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiBookmark }" /></template>
   </RioNavigationBarItem>
 </RioNavigationBar>
 ```

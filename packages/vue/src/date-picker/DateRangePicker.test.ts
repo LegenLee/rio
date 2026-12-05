@@ -131,6 +131,95 @@ describe('RioDateRangePickerDialog', () => {
     expect(june().getBoundingClientRect().top).toBe(top);
   });
 
+  test('months far from those in view keep their name and their height, without their days', async () => {
+    const { open, months, dialog } = await setup({}, '2025-08-17');
+    await open();
+    const month = (name: string) => dialog.querySelector<HTMLElement>(`[data-month="${name}"]`)!;
+    const hasDays = (name: string) => !!month(name).querySelector('table');
+    await vi.waitFor(() => expect(hasDays('2025-08')).toBe(true));
+    expect(hasDays('2026-06')).toBe(false);
+    expect(month('2026-06').querySelector('.rio-date-picker__subhead')!.textContent).toBe(
+      'June 2026',
+    );
+    // A month's place is as tall as its weeks: June 2026 has five, as its grid will.
+    const before = { top: month('2026-06').offsetTop, height: month('2026-06').offsetHeight };
+    const below = { top: month('2026-07').offsetTop };
+    months().scrollTop = before.top;
+    const scrolled = months().scrollTop;
+    await vi.waitFor(() => expect(hasDays('2026-06')).toBe(true));
+    expect([month('2026-06').offsetTop, month('2026-06').offsetHeight]).toEqual([
+      before.top,
+      before.height,
+    ]);
+    expect(month('2026-07').offsetTop).toBe(below.top);
+    expect(months().scrollTop).toBe(scrolled);
+    // August 2025, out of view now, keeps the date that takes the focus, and its days.
+    expect(hasDays('2025-08')).toBe(true);
+    expect(hasDays('2025-11')).toBe(false);
+  });
+
+  test('with a large font, a month’s place is as tall as its grid still', async () => {
+    document.documentElement.style.fontSize = '40px';
+    onTestFinished(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    const { open, months, dialog } = await setup({}, '2025-08-17');
+    await open();
+    const month = (name: string) => dialog.querySelector<HTMLElement>(`[data-month="${name}"]`)!;
+    await vi.waitFor(() => expect(month('2025-08').querySelector('table')).not.toBeNull());
+    const before = { top: month('2026-06').offsetTop, height: month('2026-06').offsetHeight };
+    const below = month('2026-07').offsetTop;
+    months().scrollTop = before.top;
+    await vi.waitFor(() => expect(month('2026-06').querySelector('table')).not.toBeNull());
+    expect([month('2026-06').offsetTop, month('2026-06').offsetHeight]).toEqual([
+      before.top,
+      before.height,
+    ]);
+    expect(month('2026-07').offsetTop).toBe(below);
+  });
+
+  test('a press on an unavailable day keeps its month: scrolling far away stays there', async () => {
+    const { open, months, day } = await setup(
+      { isDateDisabled: (date: string) => date === '2025-09-10' },
+      '2025-08-17',
+    );
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2025-08-17'));
+    // An unavailable day is `aria-disabled`, which the test driver waits on unless forced.
+    await userEvent.click(day('2025-09-10'), { force: true });
+    expect(focusedDate()).toBe('2025-09-10');
+    months().scrollTop = months().scrollHeight;
+    const far = months().scrollTop;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    expect(months().scrollTop).toBeGreaterThanOrEqual(far);
+    expect(focusedDate()).toBe('2025-09-10');
+  });
+
+  test('Shift+Page Down moves the focus to a month far away, which renders its days', async () => {
+    const { open, dialog } = await setup({}, '2025-08-17');
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2025-08-17'));
+    expect(dialog.querySelector('[data-month="2026-08"] table')).toBeNull();
+    await userEvent.keyboard('{Shift>}{PageDown}{/Shift}');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-08-17'));
+    expect(dialog.querySelector('[data-month="2026-08"] table')).not.toBeNull();
+  });
+
+  test('a long scroll leaves no days behind', async () => {
+    const { open, months, dialog } = await setup({}, '2025-08-17');
+    await open();
+    const all = () => months().querySelectorAll('[data-month]').length;
+    for (let i = 0; i < 4; i++) {
+      const count = all();
+      months().scrollTop = months().scrollHeight;
+      await vi.waitFor(() => expect(all()).toBeGreaterThan(count));
+    }
+    // Five years of months, and the days of a few
+    expect(all()).toBeGreaterThan(60);
+    await vi.waitFor(() => expect(dialog.querySelectorAll('table').length).toBeLessThan(10));
+    expect(dialog.querySelectorAll('[data-date]').length).toBeLessThan(10 * 31);
+  });
+
   test('min and max keep the months within them', async () => {
     const { open, months } = await setup({ min: '2025-07-10', max: '2025-09-05' }, '2025-08-17');
     await open();

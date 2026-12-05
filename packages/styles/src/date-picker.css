@@ -452,6 +452,17 @@
   inline-size: 100%;
 }
 
+/* A month far from those in view keeps its place: as tall as its weeks, without its days. The days
+   are blocks, so no line of text makes a row taller than a cell, as a large font would. */
+.rio-date-picker__placeholder {
+  block-size: calc(var(--rio-date-picker-weeks) * var(--_cell));
+}
+
+.rio-date-picker__calendar[data-variant='months'] .rio-date-picker__day {
+  display: block;
+  margin-inline: auto;
+}
+
 .rio-date-picker__calendar[data-variant='months'] .rio-date-picker__cell {
   position: relative;
   inline-size: auto;

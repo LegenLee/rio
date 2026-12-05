@@ -115,8 +115,12 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 ```vue
 <RioTabGroup v-model="shelf">
   <RioTabs label="Pantry">
-    <RioTab value="vegetables" label="Vegetables" :badge="3"><CarrotIcon /></RioTab>
-    <RioTab value="fruits" label="Fruits"><CherryIcon /></RioTab>
+    <RioTab value="vegetables" label="Vegetables" :badge="3">
+      <RioIcon :icon="{ type: 'svg', path: mdiCarrot }" />
+    </RioTab>
+    <RioTab value="fruits" label="Fruits">
+      <RioIcon :icon="{ type: 'svg', path: mdiFruitCherries }" />
+    </RioTab>
   </RioTabs>
   …
   <RioTabPanel value="vegetables">…</RioTabPanel>

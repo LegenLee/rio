@@ -107,7 +107,7 @@ import Selection from './demos/list/Selection.vue';
 ```vue
 <RioList>
   <RioListItem>
-    <template #leading><FolderIcon /></template>
+    <template #leading><RioIcon :icon="{ type: 'svg', path: mdiFolderOutline }" /></template>
     Documents
     <template #supporting>12 files</template>
   </RioListItem>

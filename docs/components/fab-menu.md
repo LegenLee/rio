@@ -97,12 +97,12 @@ The close button, and the items: a container, an icon, and label text.
 
 ```vue
 <RioFabMenu v-model:open="open" label="Share">
-  <template #icon><ShareIcon /></template>
+  <template #icon><RioIcon :icon="{ type: 'svg', path: mdiShareVariant }" /></template>
   <RioFabMenuItem label="Copy link" @click="copyLink">
-    <template #icon><LinkIcon /></template>
+    <template #icon><RioIcon :icon="{ type: 'svg', path: mdiLink }" /></template>
   </RioFabMenuItem>
   <RioFabMenuItem label="Email" @click="email">
-    <template #icon><EmailIcon /></template>
+    <template #icon><RioIcon :icon="{ type: 'svg', path: mdiEmailOutline }" /></template>
   </RioFabMenuItem>
 </RioFabMenu>
 ```

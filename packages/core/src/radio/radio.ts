@@ -15,7 +15,13 @@ export interface RadioGroupProps {
    * `'error'`, or a static color of the theme. A radio button's own `color` comes before it.
    */
   color?: AccentColor;
+  /** Disables every radio button in the group, whatever its own `disabled`. Defaults to false. */
+  disabled?: boolean;
 }
+
+export const radioGroupDefaults = {
+  disabled: false,
+} satisfies Omit<Required<RadioGroupProps>, 'label' | 'color'>;
 
 export interface RadioGroupOptions {
   props: () => RadioGroupProps;
@@ -34,10 +40,13 @@ export const radioGroupSkeleton: PartNode<keyof RadioGroupParts> = {
 
 export interface RadioGroupApi {
   parts: RadioGroupParts;
+  /** Whether the group disables every radio button in it */
+  disabled: () => boolean;
 }
 
 export function createRadioGroup(options: RadioGroupOptions): RadioGroupApi {
   return {
+    disabled: () => resolveProps(radioGroupDefaults, options.props()).disabled,
     parts: {
       root: () => ({
         class: 'rio-radio-group',

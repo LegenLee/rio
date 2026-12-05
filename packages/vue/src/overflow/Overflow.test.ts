@@ -445,6 +445,21 @@ describe('an overflow menu, in a button group and an app bar', () => {
     expect(document.querySelector('.rio-menu-item .glyph')).not.toBeNull();
   });
 
+  test('a disabled button group: its menu button is disabled too', async () => {
+    const clicks: string[] = [];
+    await inBox(
+      () =>
+        h(ButtonGroup, { overflow: true, maxItems: 2, disabled: true, 'aria-label': 'Edit' }, () =>
+          ['Cut', 'Copy', 'Paste'].map((label) => action(label, clicks)),
+        ),
+      600,
+    );
+    const group = document.querySelector<HTMLElement>('.rio-button-group')!;
+    await settle();
+    expect(group.hasAttribute('data-overflowing')).toBe(true);
+    expect(more(group).hasAttribute('disabled')).toBe(true);
+  });
+
   test('a button group: the arrow keys skip the buttons in the menu, and reach its button', async () => {
     await inBox(
       () =>

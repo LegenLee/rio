@@ -8,6 +8,9 @@
 //   a new one.
 // - The calendar renders a window of months, which grows as the months scroll near either end of it
 //   (`extend`), and as the keys move the focus past it (`focusDate`).
+// - Only the months near those in view, and the one with the focus, render their days. The others
+//   render their name and an empty place as tall as their weeks, so a long scroll leaves no days
+//   behind and the months keep where they are.
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { DialogVariant } from '../dialog/dialog';
@@ -45,6 +48,8 @@ import {
 
 /** How many months the calendar adds at once */
 const MONTHS_ADDED = 12;
+/** How many months on each side of those in view render their days */
+const MONTHS_NEAR = 2;
 
 // The calendar: the months one under another
 
@@ -64,6 +69,11 @@ export interface RangeCalendarProps {
   firstMonth: string;
   /** The last month rendered, `YYYY-MM` */
   lastMonth: string;
+  /**
+   * The first and the last month in view, `YYYY-MM`, as `attachRangeCalendar` reports them: the
+   * months near them render their days. Until a report, the month of the date that takes the focus.
+   */
+  inView?: { first: string; last: string };
   /** The earliest date that can be chosen */
   min?: string;
   /** The latest date that can be chosen */
@@ -110,12 +120,15 @@ export interface RangeCalendarParts {
   cell: (date: string, month: string) => PartAttrs;
   /** The `<button>` in a day's cell, holding `dayText(date)` */
   day: (date: string) => PartAttrs;
+  /** In place of the grid of a month that doesn't render its days: an empty place as tall */
+  placeholder: (month: string) => PartAttrs;
 }
 
 /**
  * The calendar's markup. The weekdays hold a `weekday` for each day of `weekdays()`; the months
- * hold a `month` for each of `months()`, with its `subhead` and its `grid`, whose rows of `cell`s
- * hold a `day` button where `showsDay`.
+ * hold a `month` for each of `months()`, with its `subhead`, then its `grid` where `rendersDays`
+ * and its `placeholder`, a `<div>`, where not. The grid's rows of `cell`s hold a `day` button where
+ * `showsDay`.
  */
 export const rangeCalendarSkeleton: PartNode<'root' | 'weekdays' | 'months', never> = {
   part: 'root',
@@ -135,6 +148,11 @@ export interface RangeCalendarApi {
   months: () => string[];
   /** The weeks that hold a day of the month */
   weeks: (month: string) => string[][];
+  /**
+   * Whether the month renders its days, or its `placeholder`: those near the months in view do,
+   * and the one with the date that takes the focus.
+   */
+  rendersDays: (month: string) => boolean;
   /** Whether a cell of the month's grid shows its date: the months around leave theirs empty. */
   showsDay: (date: string, month: string) => boolean;
   /** The day's number, as the language writes numbers */
@@ -168,6 +186,8 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
     return start && end && end > start ? [start, end] : undefined;
   };
   const isEnd = (date: string) => date === props().start || date === props().end;
+  const weeksOf = (month: string) =>
+    monthGrid(month, firstDay()).filter((week) => week.some((date) => monthOf(date) === month));
 
   return {
     parts: {
@@ -206,6 +226,10 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
         'data-date': date,
         'data-selected': isEnd(date) ? '' : undefined,
       }),
+      placeholder: (month) => ({
+        class: 'rio-date-picker__placeholder',
+        style: partStyle({ '--rio-date-picker-weeks': weeksOf(month).length }),
+      }),
     },
     weekdays: () => weekdaysFrom(firstDay()),
     weekdayText: (day) => weekdayName(day, 'narrow', locale()),
@@ -217,8 +241,15 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
       }
       return months;
     },
-    weeks: (month) =>
-      monthGrid(month, firstDay()).filter((week) => week.some((date) => monthOf(date) === month)),
+    weeks: weeksOf,
+    rendersDays(month) {
+      const { focused, inView } = props();
+      const focusedMonth = monthOf(focused);
+      if (month === focusedMonth) return true;
+      const first = shiftMonth(inView?.first ?? focusedMonth, -MONTHS_NEAR);
+      const last = shiftMonth(inView?.last ?? focusedMonth, MONTHS_NEAR);
+      return month >= first && month <= last;
+    },
     showsDay: (date, month) => monthOf(date) === month,
     dayText: (date) => formatNumber(Number(date.slice(8)), locale()),
     monthText: (month) => monthYearName(month, locale()),

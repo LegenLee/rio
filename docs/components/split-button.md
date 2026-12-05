@@ -123,9 +123,9 @@ The soft-disabled buttons stay focusable. Press Tab to reach them.
 
 ```vue
 <RioSplitButton v-model:open="open" menu-label="More watch options" @click="watchLater">
-  <template #icon><ClockIcon /></template>
+  <template #icon><RioIcon :icon="{ type: 'svg', path: mdiClockOutline }" /></template>
   Watch later
-  <template #menu-icon><ExpandMoreIcon /></template>
+  <template #menu-icon><RioIcon :icon="{ type: 'svg', path: mdiChevronDown }" /></template>
 </RioSplitButton>
 ```
 

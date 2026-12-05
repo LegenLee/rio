@@ -19,8 +19,18 @@ interface Props extends Omit<ButtonGroupProps, 'selected'> {
 }
 
 // No defaults here: core fills them in.
-const { variant, size, shape, color, selection, required, overflow, maxItems, modelValue } =
-  defineProps<Props>();
+const {
+  variant,
+  size,
+  shape,
+  color,
+  selection,
+  required,
+  overflow,
+  maxItems,
+  disabled,
+  modelValue,
+} = defineProps<Props>();
 const emit = defineEmits<{ 'update:modelValue': [selected: ButtonGroupSelected] }>();
 defineSlots<{
   /**
@@ -44,6 +54,7 @@ const group = createButtonGroup({
       required,
       overflow,
       maxItems,
+      disabled,
       selected: modelValue,
     }) satisfies Record<keyof ButtonGroupProps, unknown>,
   onChange: (selected) => emit('update:modelValue', selected),
@@ -54,6 +65,7 @@ provide(buttonGroupKey, {
   size: group.size,
   shape: group.shape,
   selection: group.selection,
+  disabled: group.disabled,
   isSelected: group.isSelected,
   select: group.select,
 });

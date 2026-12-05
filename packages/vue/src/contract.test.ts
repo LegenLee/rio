@@ -1522,6 +1522,7 @@ describe('RioTextField', () => {
         supportingText: `${id}-supporting`,
         counter: `${id}-counter`,
       },
+      messages: () => messagesFor('en').textField,
     });
     expectSkeleton(root, textFieldSkeleton, api);
     if (props.label) {
@@ -1850,11 +1851,18 @@ describe('RioDatePickerDialog', () => {
     });
     const calendarRoot = root.querySelector('.rio-date-picker__calendar')!;
     expectSkeleton(calendarRoot, rangeCalendarSkeleton, calendar);
-    const grids = calendarRoot.querySelectorAll('table');
-    expect(grids).toHaveLength(calendar.months().length);
-    calendar
-      .months()
-      .forEach((month, i) => expectPart(grids[i], 'table', calendar.parts.grid(month)));
+    const months = calendarRoot.querySelectorAll('[data-month]');
+    expect(months).toHaveLength(calendar.months().length);
+    // Each month's grid, or its placeholder far from those in view
+    calendar.months().forEach((month, i) => {
+      const body = months[i]!.children[1];
+      if (body?.tagName === 'TABLE') expectPart(body, 'table', calendar.parts.grid(month));
+      else expectPart(body, 'div', calendar.parts.placeholder(month));
+    });
+    // The month with the focus renders its days; a year on, far from those in view, doesn't.
+    expect(calendarRoot.querySelector('[data-month="2026-08"] > table')).not.toBeNull();
+    expect(calendarRoot.querySelector('[data-month="2027-08"] > div + div')).not.toBeNull();
+    expect(calendarRoot.querySelector('[data-month="2027-08"] > table')).toBeNull();
   });
 });
 

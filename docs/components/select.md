@@ -89,9 +89,9 @@ The menu's keyboard table, for web:
 
 ```vue
 <RioSelect v-model="size" label="Size">
-  <RioSelectOption value="s">Small</RioSelectOption>
-  <RioSelectOption value="m">Medium</RioSelectOption>
-  <RioSelectOption value="l" disabled>Large</RioSelectOption>
+  <RioSelectOption value="s" label="Small" />
+  <RioSelectOption value="m" label="Medium" />
+  <RioSelectOption value="l" label="Large" disabled />
 </RioSelect>
 
 <RioSelect v-model="toppings" variant="outlined" label="Toppings" multiple name="toppings">
@@ -122,15 +122,18 @@ The menu's keyboard table, for web:
 
 `RioSelectOption`:
 
-| Prop       | Type                                      | Default |
-| ---------- | ----------------------------------------- | ------- |
-| `value`    | `string \| number`, required              | —       |
-| `disabled` | `boolean`: focusable, but can't be chosen | `false` |
+| Prop       | Type                                                           | Default |
+| ---------- | -------------------------------------------------------------- | ------- |
+| `value`    | `string \| number`, required                                   | —       |
+| `label`    | `string`: the option's text, for the field and a server render | —       |
+| `disabled` | `boolean`: focusable, but can't be chosen                      | `false` |
 
 - Values are strings or numbers. `v-model` takes the option's own `value`, a number stays a number. The hidden native `<select>` holds them as text, so they must differ as text too (`1` and `'1'` don't), and without `multiple`, `''` stands for no selection there.
-- **Without `label`**, name the select with `aria-label` or `aria-labelledby`. It goes to the field, and the list takes the same name.
+- **Without the select's `label`**, name the select with `aria-label` or `aria-labelledby`. It goes to the field, and the list takes the same name.
 - `RioSelect` slots: the default slot holds the `RioSelectOption`s, `leading-icon` goes before the selection, `dropdown-icon` is the arrow at the end, and `value` shows the selection the app's way (see Multiple selection).
-- `RioSelectOption` slots, as a menu item's: the default slot is the label, which the field shows while the option is selected. `icon` gets `{ selected }`, for a check mark next to the color and shape. Then `supporting-text`, `trailing-text`, and `trailing-icon`.
+- `RioSelectOption` slots, as a menu item's: the default slot is the label as the option shows it, which names the option and which the letters typed find it by. `icon` gets `{ selected }`, for a check mark next to the color and shape. Then `supporting-text`, `trailing-text`, and `trailing-icon`.
+- **The option's `label` is its text as the field, the native `<select>`, and the browser's autofill take it**, and the option shows it while the default slot is empty. Without it, the select reads the text from the default slot once it renders. With both, keep the `label` the slot's text, or a short form of it: the option's name and the letters typed go by the slot, the field by the `label`.
+- **A server render shows the selection**, as in VitePress, when the options have their `label`: the field, the native `<select>` with its `selected` option, so a form submits it, and the select's label at the top are in the HTML before the page runs, and the page takes them over as they are. Without the options' `label`, the field is empty until the page runs; the `value` slot can show the selection the app's way meanwhile. Until the page runs, the list takes no room, and a selected value moves the select's label to the top, `''` aside: a value no option has keeps it there until the page runs, then it rests.
 - Events: `update:modelValue` and `update:open`. **The app owns the selection**: the select asks for a change and waits.
 - `class` and `style` go to the root. Every other attribute, such as `id` or `aria-label`, and every listener goes to the field. An `id` given to the select stays the field's.
 - The width is the app's, as with the text field: style the root. Without that, it fits the widest option (see Width).
@@ -143,6 +146,9 @@ M3 leaves the select as a pattern, a text field and a menu, rather than a compon
 - **The list is a menu's surface and items** (M3E vertical menu), with the `listbox` and `option` roles. `menuVariant="vibrant"` and `instant` work as on a menu. A selected option gets the menu's selected color and shape, and `aria-selected`. Compose's official select sample uses the same M3E menu.
 - **The dropdown arrow is the app's**, in the `dropdown-icon` slot, as arrow_drop_down, or registered once for the app as `dropdown` (see [Icons](../guide/icons.md)): Rio ships no icons. Rio turns it over while the list is open, as Compose turns its `TrailingIcon`, and gives it the primary color while focused, as Material Web's select tokens do.
 - **Markup**: the field is a `<div role="combobox">` named by the label (`aria-labelledby`), with `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls`, `aria-required`, and `aria-invalid`. The list is a `<div role="listbox">`, named by the label too, or without one, by the name the app gave the field, with `aria-multiselectable` for `multiple`. Each option is a `<button role="option">` with `aria-selected`.
+- **The list comes first in the select's markup, before the field** (Rio's choice): a server render renders in order, so the options are set up before the field shows their labels. It is a popover, so its place changes neither the look nor the tab order; the options take the focus only with the arrow keys, and Tab and Shift+Tab move on from the field.
+
+> **Deviation from a recommendation.** The HTML Standard asks: "Whenever possible ensure the popover element is placed immediately after its triggering element in the DOM." Rio's list comes before the field, so while it is open, assistive technology that reads the page in order meets the options before the select's label and the field. The field points at the list (`aria-controls`), and the focus is in the list while it is open.
 
 > **Not the native customizable select** (Rio's choice). `appearance: base-select` lets a page style a native `<select>` and its picker. It ships in Chrome and Edge 135 and Safari 27, but Firefox has it only behind a flag, with no date to turn it on; it isn't Baseline or part of Interop 2026. Firefox would show the browser's plain select there. Rio builds the select on its own overlay and placement instead, as it builds the menu, and keeps a native `<select>` hidden inside for forms (see Forms).
 
@@ -192,7 +198,7 @@ A native `<select>` sits hidden over the field's container (`aria-hidden`, out o
 - **`required` stops a form with nothing selected**, as a native `<select>` does, and the focus goes on to the field. An empty first option stands for no selection, as the HTML spec asks of a required `<select>`.
 - **A change the browser makes to the hidden select**, as autofill would with `autocomplete`, comes back through `v-model`. Only the change is checked, with a script; a real autofill of a select the person can't see wasn't.
 - **A form's reset** puts the hidden select back in line with `v-model`. Resetting the selection is the app's, as with Rio's checkbox.
-- As with the text field, Rio doesn't show the browser's messages as error text; set `error` and `errorText` from the app's own checks.
+- Unlike the text field, the select doesn't show the browser's messages as error text; set `error` and `errorText` from the app's own checks.
 
 ### Values and their sources
 
@@ -205,7 +211,6 @@ A native `<select>` sits hidden over the field's container (`aria-hidden`, out o
 - Groups and dividers in the list.
 - Filtering the options as the person types, and fields the person can type a value into (editable comboboxes).
 - `softDisabled`, as on the button.
-- The field shows the option labels only once the options have rendered, so server-rendered HTML shows an empty field until the page runs.
 
 ## Sources
 
@@ -216,4 +221,5 @@ A native `<select>` sits hidden over the field's container (`aria-hidden`, out o
 - [Material Web component tokens @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass) (`_md-comp-filled-select.scss`, `_md-comp-outlined-select.scss`)
 - Implementation references, not spec: [Material Web `select/internal/select.ts` @ 37aa14b](https://github.com/material-components/material-web/blob/37aa14b843dcaeb3a46f898679fa6fcd109b1905/select/internal/select.ts) (combobox and listbox, focus on the options, the menu as wide as the field, a native `<select>` for validation); [Compose Material3 `ExposedDropdownMenu.kt` @ 807cd48](https://github.com/androidx/androidx/blob/807cd489d33d48421b3cb1f8469d93e72ab0ea81/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ExposedDropdownMenu.kt) (`ExposedDropdownMenuBox`, `ExposedDropdownMenuAnchorType`, `matchAnchorWidth`, `ExposedDropdownMenuDefaults.TrailingIcon`; public interface only)
 - [WAI-ARIA Authoring Practices: Select-Only Combobox](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/examples/combobox-select-only/)
+- [HTML Standard, 6.12.1 The popover target attributes](https://html.spec.whatwg.org/multipage/popover.html#the-popover-target-attributes): a popover's place in the DOM
 - Customizable select: [MDN, Customizable select elements](https://developer.mozilla.org/en-US/docs/Learn_web_development/Extensions/Forms/Customizable_select), [webstatus.dev](https://webstatus.dev/features/customizable-select), [Interop 2026](https://github.com/web-platform-tests/interop/blob/main/2026/README.md)

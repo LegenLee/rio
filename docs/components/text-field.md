@@ -112,6 +112,7 @@ It starts as high as a single line, and grows as lines are added. The second sto
 - Trailing icons that act as buttons are labeled for what they do ("Show password", "Hide password"); an error icon's label is "Error".
 - Keyboard: Tab moves to the (non-disabled) text field.
 - Outlines need a contrast of at least 3:1 with the background.
+- "The accessibility label for the character counter clarifies the number of characters that can be entered into the text field." A caption: "The remaining character counter should be called “character count” within the label".
 
 ## Recommendations
 
@@ -145,6 +146,9 @@ It starts as high as a single line, and grows as lines are added. The second sto
 | `errorText`                        | `string`: replaces the supporting text while `error` is set  | —                    |
 | `maxlength`                        | `number`: limits the input and shows a counter               | —                    |
 | `required`, `disabled`, `readonly` | `boolean`                                                    | `false`              |
+| `locale`                           | `string`: the language of the counter's words                | the provided one     |
+| `messages`                         | `Partial<TextFieldMessages>`: replaces the counter's words   | —                    |
+| `validationMessages`               | `boolean`: the browser's validation messages as the error    | `true`               |
 
 - **`color` takes a color of the theme in place of primary: the caret, and the label and the active indicator while focused** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The error state keeps error's colors.
 
@@ -162,11 +166,17 @@ It starts as high as a single line, and grows as lines are added. The second sto
 
 ### Supporting text, errors, and the counter
 
-- **`errorText` takes the supporting text's place while `error` is set**, as the spec asks. It comes as a new element with `role="alert"`, so it is announced as it appears. With `error` and no `errorText`, the supporting text stays and only the colors change. The input gets `aria-invalid`.
+- **`errorText` takes the supporting text's place while `error` is set**, as the spec asks. It comes as a new element with `role="alert"`, so it is announced as it appears. With `error` and no `errorText`, the supporting text stays and only the colors change, unless the browser's validation message shows (below). The input gets `aria-invalid`.
 - **The error icon is the app's**, in the `trailing-icon` slot: Rio ships no icons. In error, the trailing icon takes the error color. The validation example shows one.
-- `maxlength` limits the input and shows a counter, such as `3 / 6`, at the end of the supporting line, as Material Web does. The count reads left to right in every writing direction.
+- `maxlength` limits the input and shows a counter, such as `3 / 6`, at the end of the supporting line, as Material Web does. The count reads left to right in every writing direction. **Assistive technology reads it as the "character count"**, as the spec asks, in the language's words: "Character count: 3 of 6", or "글자 수: 6자 중 3자", from `messages.textField.counter`, with `{count}` and `{max}` (Rio's choice of words), and not the numbers that show.
 - The input is described (`aria-describedby`) by the prefix, the suffix, the supporting or error text, and the counter.
-- Rio doesn't show the browser's own validation messages; set `error` and `errorText` from the app's checks.
+- **The browser's validation message is the error text**, for the input's own rules, as `required`, `type="email"`, `pattern`, or `minlength`, in place of the browser's bubble (Rio's choice; the spec asks for error text in place of supporting text). `validationMessages="false"` keeps the browser's bubble on a field. The app's own `invalid` listener on the input that cancels the event, as `@invalid.prevent`, leaves the field to the app, with neither the bubble nor the message, as canceling `invalid` does in the HTML Standard; it reaches the field of a `RioDatePicker` too. It applies to fields outside a form too.
+- **When it shows**: once the person has changed the field and left it, as the CSS `:user-invalid` state goes, or once a check of the form found it invalid: a submit, or the app's `reportValidity()`, `requestSubmit()`, or `checkValidity()`, which fire the same `invalid` event. Never while the person types into a field not yet checked, and never from a value the app sets: clearing a form's values after a submit brings up no messages. From then on it follows the text, and goes once the text is valid. A form's reset hides it again. Where `:user-invalid` waits for the person, a check the app makes shows the messages too; to check quietly, read `form.matches(':valid')` or an input's `validity.valid`.
+- **The focus**: a submit the person starts, with a submit button or Enter in a field, focuses the form's first invalid field, as the browser does, and it reads its message as it takes the focus. A check the app makes moves no focus. In a form that mixes Rio's fields and other controls, the browser goes on to focus the first other control it finds invalid.
+- **Announcements**: the message is announced as it first shows and as its reason changes (a value missing, a wrong type, a pattern), not with each key, though its words follow the text, as a count of characters does. A field that has the focus announces it again at each submit. A check of the form announces nothing else: the field it focuses reads its message. While an IME composes, the message waits for the composition to end. A message set with `setCustomValidity()` outside of the person's typing shows at the next key, change, or render; for checks that take time, as against a server, use `error` and `errorText`.
+- **The app's `errorText` comes first** (Rio's choice): while `error` is set with an `errorText`, that shows; with `error` alone, the browser's message shows if there is one. **In a form with `novalidate`**, the app's checks stand: changing a field shows nothing, and the form submits as it would; the app's own `reportValidity()` shows the messages.
+
+> **Deviation from the spec.** The spec gives an error the `alert` role ("When there is an error, 'alert' is applied to the role"). The browser's validation message, unlike the app's `errorText`, is announced by an alert of its own, as it shows and as its reason changes, and not by the error text, whose words follow each key; a submit announces it by focusing the field.
 
 ### Motion
 
@@ -180,8 +190,6 @@ It starts as high as a single line, and grows as lines are added. The second sto
 ### Not yet
 
 - Density.
-- The browser's validation messages as error text.
-- Labeling the counter "character count" for assistive technology, which needs translated strings.
 
 ## Sources
 

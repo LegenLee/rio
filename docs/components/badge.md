@@ -86,10 +86,10 @@ Press the inbox to read the messages, and its badge goes.
 
 ```vue
 <RioIconButton label="Inbox, 3 unread" variant="standard">
-  <RioBadge :value="3"><MailIcon /></RioBadge>
+  <RioBadge :value="3"><RioIcon :icon="{ type: 'svg', path: mdiEmailOutline }" /></RioBadge>
 </RioIconButton>
 
-<RioBadge><BellIcon /></RioBadge>
+<RioBadge><RioIcon :icon="{ type: 'svg', path: mdiBellOutline }" /></RioBadge>
 ```
 
 | Prop     | Type                                                            | Default                         |

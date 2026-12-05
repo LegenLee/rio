@@ -137,14 +137,18 @@ The measurements come from the tokens (`md.comp.nav-rail.*`): the containers' wi
 ```vue
 <RioNavigationRail v-model="destination" v-model:expanded="expanded" menu label="Mail">
   <template #fab="{ expanded }">
-    <RioFab label="Compose" :extended="expanded"><EditIcon /></RioFab>
+    <RioFab label="Compose" :extended="expanded">
+      <RioIcon :icon="{ type: 'svg', path: mdiPencil }" />
+    </RioFab>
   </template>
   <RioNavigationRailItem value="inbox" label="Inbox" :badge="3">
-    <InboxOutlineIcon />
-    <template #active-icon><InboxIcon /></template>
+    <RioIcon :icon="{ type: 'svg', path: mdiInboxOutline }" />
+    <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiInbox }" /></template>
   </RioNavigationRailItem>
   <RioNavigationRailSection label="Labels">
-    <RioNavigationRailItem value="work" label="Work"><LabelIcon /></RioNavigationRailItem>
+    <RioNavigationRailItem value="work" label="Work">
+      <RioIcon :icon="{ type: 'svg', path: mdiLabelOutline }" />
+    </RioNavigationRailItem>
   </RioNavigationRailSection>
 </RioNavigationRail>
 ```
@@ -248,7 +252,7 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
   <RioNavigationRail :model-value="route.name">
     <RouterLink v-slot="{ href, navigate }" :to="{ name: 'inbox' }" custom>
       <RioNavigationRailItem value="inbox" label="Inbox" :href="href" @click="navigate">
-        <InboxIcon />
+        <RioIcon :icon="{ type: 'svg', path: mdiInbox }" />
       </RioNavigationRailItem>
     </RouterLink>
   </RioNavigationRail>

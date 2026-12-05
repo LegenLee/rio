@@ -173,7 +173,7 @@ The soft-disabled chip stays focusable.
 ```vue
 <RioChipSet v-model="sizes" selection="multiple" aria-label="Size">
   <RioFilterChip value="s">
-    <template #selected-icon><CheckIcon /></template>
+    <template #selected-icon><RioIcon :icon="{ type: 'svg', path: mdiCheck }" /></template>
     Small
   </RioFilterChip>
 </RioChipSet>

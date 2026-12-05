@@ -83,6 +83,7 @@ A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
 | `label`              | `string`: names the group, typically its title      | —            |
 | `color`              | `AccentColor`: a color of the theme, below          | —            |
 | `name`               | `string`: the name a form submits the value under   | a unique one |
+| `disabled`           | `boolean`: disables every radio button in the group | `false`      |
 
 | `RioRadio` prop | Type                                        | Default |
 | --------------- | ------------------------------------------- | ------- |
@@ -104,6 +105,7 @@ A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
   - Shift+Tab into a group with nothing selected focuses the last radio button. Chromium and Firefox 160 focus the first, WebKit the last; when keyboard focus from after the group lands on the first, the group moves it on to the last.
   - At either end, the arrow keys wrap around to the other end and select it. Chromium does; WebKit stops at the ends. When the focus stays put, the group moves it.
 - A soft-disabled radio button takes the focus, even from the arrow keys, but isn't selected; the selection stays where it was.
+- **`disabled` on `RioRadioGroup` disables every radio button in it**, whatever its own `disabled`, as a disabled `<fieldset>` does: Tab passes over the group, and a form leaves its value out.
 
 ### Motion
 
@@ -115,7 +117,7 @@ A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
 
 ### Not yet
 
-- Density, and a `disabled` prop for the whole group. Disable the radio buttons one by one for now.
+- Density.
 
 ## Sources
 

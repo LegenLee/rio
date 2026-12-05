@@ -158,7 +158,7 @@ Toggle buttons replace those colors:
 
 ```vue
 <RioButton variant="tonal" size="medium" shape="square" @click="save">
-  <template #icon><SaveIcon /></template>
+  <template #icon><RioIcon :icon="{ type: 'svg', path: mdiContentSave }" /></template>
   Save
 </RioButton>
 

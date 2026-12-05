@@ -16,6 +16,10 @@
 // - As the months first get their size, they scroll to the month of the date that takes the focus.
 // - As the months scroll near the first or the last month rendered, it reports that end, for more
 //   months. Months added above leave the ones in view where they were.
+// - As the months scroll, and as the calendar changes size, it reports the first and the last month
+//   in view (`onInViewChange`), for those near them to render their days.
+// - A day that takes the focus some other way than by the keys, as a press on an unavailable day
+//   does, becomes the date that takes the focus, so its month stays rendered.
 // - After the adapter renders, the focus goes to the date the keys moved it to, or comes back to
 //   the date that takes it when the element with it went away.
 //
@@ -157,6 +161,11 @@ export interface RangeCalendarDomOptions {
   onConfirm: (date: string) => void;
   /** The months scrolled near the first or the last month rendered (`RangeCalendarApi.extend`). */
   onEdge: (edge: 'start' | 'end') => void;
+  /**
+   * The first and the last month in view, `YYYY-MM`, as they change, for `RangeCalendarProps`'
+   * `inView`; none once detached.
+   */
+  onInViewChange: (inView: { first: string; last: string } | undefined) => void;
 }
 
 export function attachRangeCalendar(
@@ -175,6 +184,8 @@ export function attachRangeCalendar(
   let anchor: { element: HTMLElement; top: number } | undefined;
   /** The last end asked for, with the months rendered then, so each is asked for once */
   let asked = '';
+  /** The months in view it reported last */
+  let inView = '';
 
   const target = () => root.querySelector<HTMLElement>(`[data-date="${options.focused()}"]`);
   const focus = () => target()?.focus();
@@ -186,10 +197,35 @@ export function attachRangeCalendar(
     const month = target()?.closest<HTMLElement>('[data-month]');
     if (month) months.scrollTop = month.offsetTop;
   };
+  /** Reports the first and the last month in view, found by halves, as the months are in order. */
+  const reportInView = (months: HTMLElement, all: ArrayLike<HTMLElement>) => {
+    // Without a layout, as while hidden, nothing is in view.
+    if (!all.length || !months.clientHeight) return;
+    const top = months.scrollTop;
+    const bottom = top + months.clientHeight;
+    /** The first month that ends below `y` */
+    const at = (y: number) => {
+      let low = 0;
+      let high = all.length - 1;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        const month = all[middle]!;
+        if (month.offsetTop + month.offsetHeight > y) high = middle;
+        else low = middle + 1;
+      }
+      return all[low]!;
+    };
+    const first = at(top).dataset.month!;
+    const last = at(Math.max(top, bottom - 1)).dataset.month!;
+    if (`${first} ${last}` === inView) return;
+    inView = `${first} ${last}`;
+    options.onInViewChange({ first, last });
+  };
   const check = () => {
     const months = viewport();
     if (!placed || !months) return;
     const all = months.querySelectorAll<HTMLElement>('[data-month]');
+    reportInView(months, all);
     const first = all[0];
     const rendered = `${first?.dataset.month} ${all[all.length - 1]?.dataset.month}`;
     const near = months.clientHeight;
@@ -220,7 +256,11 @@ export function attachRangeCalendar(
     moving = true;
     options.calendar().focusDate(next);
   };
-  const onFocusIn = () => (inside = true);
+  const onFocusIn = (event: FocusEvent) => {
+    inside = true;
+    const date = (event.target as HTMLElement).dataset?.date;
+    if (date && date !== options.focused()) options.calendar().focusDate(date);
+  };
   const onFocusOut = (event: FocusEvent) => {
     if (!root.contains(event.relatedTarget as Node | null)) inside = false;
   };
@@ -258,6 +298,7 @@ export function attachRangeCalendar(
       root.removeEventListener('focusout', onFocusOut);
       root.removeEventListener('scroll', onScroll, { capture: true });
       resize.disconnect();
+      if (inView) options.onInViewChange(undefined);
     },
   };
 }

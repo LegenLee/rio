@@ -149,7 +149,7 @@ The active item is the one whose submenu is open; its state layer is the hovered
 </RioButton>
 <RioMenu v-model:open="open" :anchor="button" label="Edit">
   <RioMenuItem @click="cut">
-    <template #icon><CutIcon /></template>
+    <template #icon><RioIcon :icon="{ type: 'svg', path: mdiContentCut }" /></template>
     Cut
     <template #trailing-text>Ctrl+X</template>
   </RioMenuItem>
@@ -193,7 +193,7 @@ The active item is the one whose submenu is open; its state layer is the hovered
 
 ```vue
 <RioSubMenu v-model="sort" label="Sort by" selection="single">
-  <template #trailing-icon><ArrowRightIcon /></template>
+  <template #trailing-icon><RioIcon :icon="{ type: 'svg', path: mdiMenuRight }" /></template>
   <RioMenuItem value="name">Name</RioMenuItem>
   <RioMenuItem value="date">Date</RioMenuItem>
 </RioSubMenu>

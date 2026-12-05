@@ -96,7 +96,7 @@ The soft-disabled switch stays focusable. Press Tab to reach it.
 ```vue
 <label>
   <RioSwitch v-model:selected="wifi">
-    <template #selected-icon><CheckIcon /></template>
+    <template #selected-icon><RioIcon :icon="{ type: 'svg', path: mdiCheck }" /></template>
   </RioSwitch>
   Wi-Fi
 </label>

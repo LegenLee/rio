@@ -3,7 +3,8 @@ import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { createApp, defineComponent, h, reactive, type VNode } from 'vue';
+import { createApp, createSSRApp, defineComponent, h, reactive, type VNode } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import Select from './Select.vue';
 import SelectOption from './SelectOption.vue';
 import { eventsLeaving } from '../test/events';
@@ -234,8 +235,8 @@ describe('RioSelect', () => {
     await new Promise((resolve) => setTimeout(resolve, 100));
     expect(state.open).toBe(false);
     expect(isOpen()).toBe(false);
-    // The list isn't next to the field in the tab order there, so Shift+Tab moves back from the
-    // field only because the field takes the focus first.
+    // The list comes before the field in the page, so Shift+Tab from it lands before the select
+    // there too.
     await opened();
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     await vi.waitFor(() => expect(isOpen()).toBe(false));
@@ -299,8 +300,9 @@ describe('RioSelect', () => {
     expect(focusedText()).toBe('Small');
   });
 
-  // Where the browser ignores what a popover was shown from, the list follows the field in the tab
-  // order as it does in the page, so Shift+Tab from it would land on the field.
+  // Where the browser ignores what a popover was shown from, the list's place in the tab order is
+  // its place in the page, before the field: Shift+Tab from it lands before the select either way.
+  // Where it doesn't, the list follows the field, which takes the focus first.
   test.each([
     ['', false],
     [', where the browser ignores what a popover was shown from', true],
@@ -504,5 +506,91 @@ describe('RioSelect', () => {
       native.dispatchEvent(new Event('change', { bubbles: true }));
       expect(state.selected).toBe('large');
     });
+  });
+});
+
+describe('RioSelect, rendered on a server', () => {
+  const fruit =
+    (props: Record<string, unknown>, slotted = false) =>
+    () =>
+      h(Select, { label: 'Fruit', ...props }, () =>
+        ['Apple', 'Banana', 'Cherry'].map((name) =>
+          h(
+            SelectOption,
+            { value: name.toLowerCase(), label: name },
+            slotted ? () => h('b', name) : undefined,
+          ),
+        ),
+      );
+  const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html');
+
+  test('the field shows the selection from the options’ labels, and the native select has them', async () => {
+    const doc = parse(await renderToString(createSSRApp(fruit({ modelValue: 'banana' }))));
+    const root = doc.querySelector('.rio-select')!;
+    expect(root.querySelector('.rio-select__value')!.textContent).toBe('Banana');
+    expect(root.hasAttribute('data-populated')).toBe(true);
+    const native = [...root.querySelectorAll('.rio-select__native option')];
+    expect(native.map((option) => option.textContent!.trim())).toEqual([
+      '',
+      'Apple',
+      'Banana',
+      'Cherry',
+    ]);
+    // Each option shows its label without content of its own.
+    const listed = [...root.querySelectorAll('[role="option"] .rio-menu-item__label')];
+    expect(listed.map((label) => label.textContent)).toEqual(['Apple', 'Banana', 'Cherry']);
+    // The list comes before the field.
+    expect(root.firstElementChild!.getAttribute('role')).toBe('listbox');
+  });
+
+  test('without a selection, or with an empty one, the label rests', async () => {
+    for (const modelValue of [undefined, '', null]) {
+      const doc = parse(await renderToString(createSSRApp(fruit({ modelValue }))));
+      expect(doc.querySelector('.rio-select')!.hasAttribute('data-populated')).toBe(false);
+      expect(doc.querySelector('.rio-select__value')!.textContent).toBe('');
+    }
+  });
+
+  test('the field shows the label; the option, its own content', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(Select, { label: 'Country', modelValue: 'us' }, () => [
+            h(SelectOption, { value: 'us', label: 'US' }, () => 'United States'),
+          ]),
+      ),
+    );
+    const container = screen.container as HTMLElement;
+    await vi.waitFor(() =>
+      expect(container.querySelector('.rio-select__value')!.textContent).toBe('US'),
+    );
+    expect(container.querySelector('[role="option"]')!.textContent).toContain('United States');
+    expect(
+      container.querySelector('.rio-select__native option[value="us"]')!.textContent!.trim(),
+    ).toBe('US');
+  });
+
+  test('the page takes over the server’s HTML as it is, and the select works', async () => {
+    for (const slotted of [false, true]) {
+      const app = fruit({ modelValue: 'cherry', multiple: false }, slotted);
+      const host = document.body.appendChild(document.createElement('div'));
+      host.innerHTML = await renderToString(createSSRApp(app));
+      // Before the page runs: the list takes no room above the field, and a form gets the value.
+      const root = host.querySelector<HTMLElement>('.rio-select')!;
+      expect(getComputedStyle(host.querySelector('[role="listbox"]')!).display).toBe('none');
+      expect(root.querySelector('.rio-text-field__frame')!.getBoundingClientRect().top).toBe(
+        root.getBoundingClientRect().top,
+      );
+      expect(host.querySelector<HTMLSelectElement>('.rio-select__native')!.value).toBe('cherry');
+      // A mismatch would warn, which fails the test.
+      const client = createSSRApp(app);
+      client.mount(host);
+      onTestFinished(() => {
+        client.unmount();
+        host.remove();
+      });
+      expect(host.querySelector('.rio-select__value')!.textContent).toBe('Cherry');
+      expect(host.querySelector<HTMLSelectElement>('.rio-select__native')!.value).toBe('cherry');
+    }
   });
 });

@@ -35,10 +35,12 @@ const isSelected = () => (group ? group.isSelected(value!) : !!selected);
 const radio = createRadio({
   // `satisfies` fails the build if a prop added to RadioProps is missing here.
   props: () =>
-    ({ selected: isSelected(), color, disabled, softDisabled }) satisfies Record<
-      keyof RadioProps,
-      unknown
-    >,
+    ({
+      selected: isSelected(),
+      color,
+      disabled: disabled || group?.disabled() || undefined,
+      softDisabled,
+    }) satisfies Record<keyof RadioProps, unknown>,
   name: () => group?.name() ?? '',
   value: () => String(value ?? ''),
 });

@@ -17,12 +17,14 @@ interface Setup {
   /** Props for a radio button, by its value */
   radios?: Record<string, Record<string, unknown>>;
   name?: string;
+  /** The group's own props */
+  props?: Record<string, unknown>;
 }
 
 const TONES = ['Callisto', 'Ganymede', 'Luna'];
 
 /** A group of radio buttons, each in its label, inside a form, as an app would write it. */
-const setup = async ({ selected, keep = false, radios = {}, name }: Setup = {}) => {
+const setup = async ({ selected, keep = false, radios = {}, name, props = {} }: Setup = {}) => {
   const state = reactive({ selected, changes: [] as (RadioValue | undefined)[] });
   const screen = await render(
     defineComponent(
@@ -34,6 +36,7 @@ const setup = async ({ selected, keep = false, radios = {}, name }: Setup = {}) 
             {
               label: 'Ringtone',
               name,
+              ...props,
               modelValue: state.selected,
               'onUpdate:modelValue': (next: RadioValue | undefined) => {
                 state.changes.push(next);
@@ -190,6 +193,22 @@ describe('RioRadioGroup and RioRadio', () => {
     input('Callisto').focus();
     await userEvent.keyboard('{ArrowDown}');
     expect(document.activeElement).toBe(input('Luna'));
+  });
+
+  test('a disabled group disables every radio button, whatever its own disabled', async () => {
+    const { state, inputs, input, button, form } = await setup({
+      selected: 'Ganymede',
+      props: { disabled: true },
+      radios: { Luna: { disabled: false } },
+    });
+    expect(inputs.map((each) => each.disabled)).toEqual([true, true, true]);
+    await userEvent.click(input('Luna'), { force: true });
+    expect(state.selected).toBe('Ganymede');
+    // Tab passes over the group, and a form leaves its value out, as with any disabled control.
+    button('Before').focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(button('After'));
+    expect(new FormData(form).has(inputs[0]!.name)).toBe(false);
   });
 
   test('a soft-disabled one takes the focus but not the selection', async () => {

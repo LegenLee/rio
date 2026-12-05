@@ -1,5 +1,5 @@
 import { mdiClose, mdiMagnify } from '@mdi/js';
-import type { TextFieldProps } from '@rio-m3e/core';
+import type { TextFieldMessages, TextFieldProps } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { cdp, page, userEvent } from 'vitest/browser';
@@ -13,6 +13,8 @@ const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
 interface Setup extends Omit<TextFieldProps, 'value'> {
   value?: string | number;
+  locale?: string;
+  messages?: Partial<TextFieldMessages>;
   attrs?: Record<string, unknown>;
   leading?: boolean;
   trailing?: boolean;
@@ -154,12 +156,33 @@ describe('RioTextField', () => {
   test('maxlength limits the input and counts the characters', async () => {
     const { input, part } = await setup({ label: 'Code', maxlength: 6 });
     const counter = part('counter')!;
-    expect(counter.textContent).toBe('0 / 6');
+    expect(part('counter-text')!.textContent).toBe('0 / 6');
     expect(input.maxLength).toBe(6);
     await userEvent.type(input, 'abcdefgh');
     expect(input.value).toBe('abcdef');
-    expect(counter.textContent).toBe('6 / 6');
+    expect(part('counter-text')!.textContent).toBe('6 / 6');
     expect(input.getAttribute('aria-describedby')).toBe(counter.id);
+    // Assistive technology reads the count in words, in the field's language.
+    expect(part('counter-text')!.getAttribute('aria-hidden')).toBe('true');
+    await expect.element(input).toHaveAccessibleDescription('Character count: 6 of 6');
+    // The words are out of sight: the counter is as wide as its numbers.
+    expect(part('counter')!.getBoundingClientRect().width).toBe(
+      part('counter-text')!.getBoundingClientRect().width,
+    );
+  });
+
+  test('the counter’s words follow the language', async () => {
+    const { input } = await setup({ label: '코드', maxlength: 6, locale: 'ko' });
+    await expect.element(input).toHaveAccessibleDescription('글자 수: 6자 중 0자');
+  });
+
+  test('the app’s messages replace the counter’s words', async () => {
+    const { input } = await setup({
+      label: 'Code',
+      maxlength: 6,
+      messages: { counter: '{count} used, {max} at most' },
+    });
+    await expect.element(input).toHaveAccessibleDescription('0 used, 6 at most');
   });
 
   test('prefix and suffix show once the label moves up, and describe the input', async () => {
@@ -392,7 +415,7 @@ describe('RioTextField', () => {
     input.focus();
     compose(input, ['ㅎ', '하', '한']);
     expect(state.value).toBe('한');
-    await vi.waitFor(() => expect(part('counter')?.textContent).toBe('1 / 10'));
+    await vi.waitFor(() => expect(part('counter-text')?.textContent).toBe('1 / 10'));
     endComposing(input);
     expect(state.value).toBe('한');
     // After it, typing goes on as before.
@@ -432,7 +455,7 @@ describe('RioTextField', () => {
     await cdp().send('Input.imeSetComposition', { text: 'ㅎ', selectionStart: 1, selectionEnd: 1 });
     await vi.waitFor(() => expect(input.value).toBe('한글ㅎ'));
     expect(state.value).toBe('한글');
-    expect(part('counter')?.textContent).toBe('2 / 2');
+    expect(part('counter-text')?.textContent).toBe('2 / 2');
     await cdp().send('Input.insertText', { text: '하' });
     await vi.waitFor(() => expect(input.value).toBe('한글'));
     expect(state.value).toBe('한글');
@@ -474,7 +497,7 @@ describe('RioTextField', () => {
     });
     await userEvent.type(input, '42');
     expect(state.value).toBe(42);
-    expect(part('counter')!.textContent).toBe('2 / 3');
+    expect(part('counter-text')!.textContent).toBe('2 / 3');
   });
 
   test('the app’s own id stays the input’s, and the label points at it', async () => {
@@ -609,5 +632,223 @@ describe('RioTextField', () => {
     expect(getComputedStyle(part('container')!).borderTopLeftRadius).toBe('4px');
     expect(getComputedStyle(part('container')!).borderBottomLeftRadius).toBe('0px');
     expect(getComputedStyle(root.querySelector('.rio-text-field__input')!).fontSize).toBe('16px');
+  });
+});
+
+describe('the browser’s validation messages', () => {
+  /** A form of text fields, each with its props, and a submit button, recording submits */
+  const form = async (
+    fields: Record<string, unknown>[],
+    formProps: Record<string, unknown> = {},
+  ) => {
+    const submits = ref(0);
+    const values = reactive(fields.map(() => ''));
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(
+            'form',
+            {
+              ...formProps,
+              style: { ...theme, padding: '40px', display: 'grid', gap: '16px' },
+              onSubmit: (event: SubmitEvent) => {
+                event.preventDefault();
+                submits.value++;
+              },
+            },
+            [
+              ...fields.map((props, i) =>
+                h(TextField, {
+                  ...props,
+                  modelValue: values[i],
+                  'onUpdate:modelValue': (next: string | number) => (values[i] = String(next)),
+                }),
+              ),
+              h('button', { type: 'submit' }, 'Send'),
+              h('button', { type: 'reset' }, 'Clear'),
+            ],
+          ),
+      ),
+    );
+    const container = screen.container as HTMLElement;
+    const formElement = container.querySelector('form')!;
+    const roots = [...container.querySelectorAll<HTMLElement>('.rio-text-field')];
+    const inputs = roots.map((root) => root.querySelector<HTMLInputElement>('input')!);
+    /** The error the field shows, if any */
+    const errorOf = (i: number) =>
+      roots[i]!.hasAttribute('data-error')
+        ? (roots[i]!.querySelector('.rio-text-field__supporting-text')?.textContent ?? undefined)
+        : undefined;
+    /** What the field announced last, if anything */
+    const announcedOf = (i: number) =>
+      roots[i]!.querySelector('.rio-text-field__announcer[role="alert"]')?.textContent ?? undefined;
+    const send = () => userEvent.click(screen.getByRole('button', { name: 'Send' }));
+    return { screen, submits, values, roots, inputs, errorOf, announcedOf, send, formElement };
+  };
+
+  test('a submit that finds a field invalid shows its message as the error, and focuses it', async () => {
+    const { submits, roots, inputs, errorOf, announcedOf, send } = await form([
+      { label: 'Nickname' },
+      { label: 'Name', required: true, supportingText: 'As on your passport' },
+    ]);
+    await send();
+    expect(submits.value).toBe(0);
+    await vi.waitFor(() => expect(errorOf(1)).toBe(inputs[1]!.validationMessage));
+    expect(errorOf(1)).not.toBe('');
+    expect(roots[1]!.hasAttribute('data-error')).toBe(true);
+    expect(inputs[1]!.getAttribute('aria-invalid')).toBe('true');
+    expect(document.activeElement).toBe(inputs[1]);
+    expect(errorOf(0)).toBeUndefined();
+    // The field reads its message as it takes the focus; nothing is announced over it.
+    expect(announcedOf(1)).toBeUndefined();
+    await expect.element(inputs[1]!).toHaveAccessibleDescription(inputs[1]!.validationMessage);
+  });
+
+  test('a second invalid field shows its message without an announcement or the focus', async () => {
+    const { inputs, errorOf, announcedOf, send } = await form([
+      { label: 'Name', required: true },
+      { label: 'City', required: true },
+    ]);
+    await send();
+    await vi.waitFor(() => expect(errorOf(1)).toBe(inputs[1]!.validationMessage));
+    expect(document.activeElement).toBe(inputs[0]);
+    expect([announcedOf(0), announcedOf(1)]).toEqual([undefined, undefined]);
+  });
+
+  test('submitting again from the field with the focus announces its message again', async () => {
+    const { inputs, errorOf, announcedOf, roots } = await form([{ label: 'Name', required: true }]);
+    inputs[0]!.focus();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(errorOf(0)).toBeDefined());
+    const announcer = () => roots[0]!.querySelector('.rio-text-field__announcer');
+    await vi.waitFor(() => expect(announcedOf(0)).toBe(inputs[0]!.validationMessage));
+    const first = announcer();
+    await userEvent.keyboard('{Enter}');
+    // A new element, so the same words are announced again
+    await vi.waitFor(() => expect(announcer()).not.toBe(first));
+    expect(announcedOf(0)).toBe(inputs[0]!.validationMessage);
+  });
+
+  test('a check the app makes, as on each input, shows the messages but moves no focus', async () => {
+    const { inputs, errorOf, formElement } = await form([
+      { label: 'Nickname' },
+      { label: 'Name', required: true },
+    ]);
+    formElement.addEventListener('input', () => formElement.checkValidity());
+    await userEvent.type(inputs[0]!, 'ab');
+    expect(document.activeElement).toBe(inputs[0]);
+    expect(inputs[0]!.value).toBe('ab');
+    expect(inputs[1]!.value).toBe('');
+    await vi.waitFor(() => expect(errorOf(1)).toBe(inputs[1]!.validationMessage));
+  });
+
+  test('typing it valid takes the error away; emptied again, it comes back at once', async () => {
+    const { inputs, errorOf, announcedOf, send, submits } = await form([
+      { label: 'Name', required: true },
+    ]);
+    await send();
+    await vi.waitFor(() => expect(errorOf(0)).toBeDefined());
+    await userEvent.type(inputs[0]!, 'Ada');
+    await vi.waitFor(() => expect(errorOf(0)).toBeUndefined());
+    expect(inputs[0]!.hasAttribute('aria-invalid')).toBe(false);
+    await userEvent.clear(inputs[0]!);
+    await vi.waitFor(() => expect(errorOf(0)).toBe(inputs[0]!.validationMessage));
+    // Typed away from valid, it is announced.
+    expect(announcedOf(0)).toBe(inputs[0]!.validationMessage);
+    await userEvent.type(inputs[0]!, 'Ada');
+    await send();
+    expect(submits.value).toBe(1);
+  });
+
+  test('the app clearing the values after a submit brings up no messages', async () => {
+    const { inputs, errorOf, send, submits, values } = await form([
+      { label: 'Name', required: true },
+      { label: 'City', required: true },
+    ]);
+    await userEvent.type(inputs[0]!, 'Ada');
+    await userEvent.type(inputs[1]!, 'Seoul');
+    await send();
+    expect(submits.value).toBe(1);
+    values[0] = '';
+    values[1] = '';
+    await nextTick();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect([errorOf(0), errorOf(1)]).toEqual([undefined, undefined]);
+  });
+
+  test('before a check, typing shows nothing; changed and left, it shows; its words follow the text, its announcement the reason', async () => {
+    const { inputs, errorOf, announcedOf } = await form([
+      { label: 'Code', minlength: 8 },
+      { label: 'Next' },
+    ]);
+    await userEvent.type(inputs[0]!, 'abc');
+    expect(errorOf(0)).toBeUndefined();
+    await userEvent.tab();
+    await vi.waitFor(() => expect(errorOf(0)).toBe(inputs[0]!.validationMessage));
+    const announced = announcedOf(0);
+    expect(announced).toBe(inputs[0]!.validationMessage);
+    // The browser's message counts the characters: the field's follows; the announcement stays.
+    await userEvent.type(inputs[0]!, 'd');
+    await vi.waitFor(() => expect(errorOf(0)).toBe(inputs[0]!.validationMessage));
+    expect(errorOf(0)).not.toBe(announced);
+    expect(announcedOf(0)).toBe(announced);
+    await userEvent.type(inputs[0]!, 'efgh');
+    await vi.waitFor(() => expect(errorOf(0)).toBeUndefined());
+  });
+
+  test('the app’s error text comes first', async () => {
+    const { inputs, errorOf, send } = await form([
+      { label: 'Name', required: true, error: true, errorText: 'Tell us your name' },
+    ]);
+    expect(errorOf(0)).toBe('Tell us your name');
+    await send();
+    await vi.waitFor(() => expect(document.activeElement).toBe(inputs[0]));
+    expect(errorOf(0)).toBe('Tell us your name');
+  });
+
+  test('turned off on a field, the browser’s bubble stands; canceled by the app, the field is the app’s', async () => {
+    const seen: boolean[] = [];
+    const { inputs, errorOf, send } = await form([
+      { label: 'Name', required: true, validationMessages: false },
+      {
+        label: 'City',
+        required: true,
+        onInvalid: (event: Event) => {
+          event.preventDefault();
+          seen.push(true);
+        },
+      },
+    ]);
+    const prevented: boolean[] = [];
+    inputs[0]!.addEventListener('invalid', (event) =>
+      setTimeout(() => prevented.push(event.defaultPrevented)),
+    );
+    await send();
+    await vi.waitFor(() => expect(prevented).toEqual([false]));
+    expect(seen).toEqual([true]);
+    expect([errorOf(0), errorOf(1)]).toEqual([undefined, undefined]);
+  });
+
+  test('a form’s reset hides it again', async () => {
+    const { screen, errorOf, send } = await form([{ label: 'Name', required: true }]);
+    await send();
+    await vi.waitFor(() => expect(errorOf(0)).toBeDefined());
+    await userEvent.click(screen.getByRole('button', { name: 'Clear' }));
+    await vi.waitFor(() => expect(errorOf(0)).toBeUndefined());
+  });
+
+  test('in a novalidate form, changing a field shows nothing, and the form submits; the app’s reportValidity() shows the messages', async () => {
+    const { inputs, errorOf, send, submits, formElement } = await form(
+      [{ label: 'Name', required: true }, { label: 'Next' }],
+      { novalidate: true },
+    );
+    await userEvent.type(inputs[0]!, 'a');
+    await userEvent.clear(inputs[0]!);
+    await userEvent.tab();
+    await send();
+    expect(submits.value).toBe(1);
+    expect(errorOf(0)).toBeUndefined();
+    formElement.reportValidity();
+    await vi.waitFor(() => expect(errorOf(0)).toBe(inputs[0]!.validationMessage));
   });
 });

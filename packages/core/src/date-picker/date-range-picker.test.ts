@@ -63,6 +63,40 @@ describe('createRangeCalendar', () => {
     expect(calendar.weekdayText(7)).toBe('S');
   });
 
+  test('the months near those in view render their days, and the one with the focus; the rest, a place as tall', () => {
+    const { calendar } = calendarSetup({
+      focused: '2026-08-17',
+      firstMonth: '2026-01',
+      lastMonth: '2027-12',
+      inView: { first: '2027-03', last: '2027-04' },
+    });
+    const rendering = calendar.months().filter(calendar.rendersDays);
+    expect(rendering).toEqual([
+      '2026-08',
+      '2027-01',
+      '2027-02',
+      '2027-03',
+      '2027-04',
+      '2027-05',
+      '2027-06',
+    ]);
+    // September 2026 takes five weeks, and February 2026, from a Sunday to a Saturday, four.
+    expect(calendar.parts.placeholder('2026-09')).toEqual({
+      class: 'rio-date-picker__placeholder',
+      style: '--rio-date-picker-weeks: 5',
+    });
+    expect(calendar.parts.placeholder('2026-02').style).toBe('--rio-date-picker-weeks: 4');
+    // Until a report, the month with the focus is in view.
+    const opening = calendarSetup({ firstMonth: '2026-01', lastMonth: '2026-12' }).calendar;
+    expect(opening.months().filter(opening.rendersDays)).toEqual([
+      '2026-06',
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+    ]);
+  });
+
   test('for one date, the grids take one selection: the date chosen, with no band', () => {
     const { calendar } = calendarSetup({ selection: 'single', start: '2026-08-17' });
     expect(calendar.parts.grid('2026-08')['aria-multiselectable']).toBeUndefined();

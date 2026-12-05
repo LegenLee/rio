@@ -76,6 +76,26 @@ describe('RioButtonGroup', () => {
     expect([b!.dataset.size, b!.dataset.shape]).toEqual(['xsmall', 'square']);
   });
 
+  test('a disabled group disables every button in it, whatever its own disabled', async () => {
+    const changes: unknown[] = [];
+    const screen = await renderGroup(
+      {
+        selection: 'single',
+        modelValue: 'Day',
+        disabled: true,
+        'onUpdate:modelValue': (next: unknown) => changes.push(next),
+      },
+      () => [
+        ...buttons(['Day', 'Week'], (label) => (label === 'Week' ? { disabled: false } : {})),
+        h(IconButton, { label: 'Settings' }, () => 'S'),
+      ],
+    );
+    const all = [...(screen.container as HTMLElement).querySelectorAll('button')];
+    expect(all.map((each) => each.disabled)).toEqual([true, true, true]);
+    await userEvent.click(all[1]!, { force: true });
+    expect(changes).toEqual([]);
+  });
+
   test("icon buttons take the group's size and shape too", async () => {
     const screen = await render(ButtonGroup, {
       props: { size: 'large', shape: 'square' },

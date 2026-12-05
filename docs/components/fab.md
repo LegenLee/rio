@@ -122,11 +122,11 @@ The FAB: container and icon. The extended FAB: container, label text, and icon (
 
 ```vue
 <RioFab label="Compose" @click="compose">
-  <PencilIcon />
+  <RioIcon :icon="{ type: 'svg', path: mdiPencil }" />
 </RioFab>
 
 <RioFab label="Compose" size="medium" :extended="atTop">
-  <PencilIcon />
+  <RioIcon :icon="{ type: 'svg', path: mdiPencil }" />
 </RioFab>
 ```
 

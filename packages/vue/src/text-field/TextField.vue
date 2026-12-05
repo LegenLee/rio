@@ -5,7 +5,9 @@ import {
   mergePartAttrs,
   type TextFieldDomHandle,
   type TextFieldFit,
+  type TextFieldMessages,
   type TextFieldProps,
+  type TextFieldValidation,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
@@ -20,12 +22,18 @@ import {
   useTemplateRef,
 } from 'vue';
 import { useComposingInput } from '../ime/composing';
+import { useLocale, useMessages } from '../locale/locale';
 
 // `class` and `style` dress the whole field; every other attribute, such as `type`, `name`,
 // `placeholder`, or `autocomplete`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-type Props = Omit<TextFieldProps, 'value'>;
+interface Props extends Omit<TextFieldProps, 'value'> {
+  /** A language tag for what the field says to assistive technology, as the counter's label */
+  locale?: string;
+  /** Replaces any of what the field says to assistive technology. */
+  messages?: Partial<TextFieldMessages>;
+}
 
 // No defaults here: core fills them in.
 const {
@@ -45,6 +53,10 @@ const {
   required,
   disabled,
   readonly,
+  // Absent, Vue would make it false; core's default is true.
+  validationMessages = undefined,
+  locale,
+  messages,
 } = defineProps<Props>();
 /**
  * The text in the field, with `v-model`. With `type="number"` it is a number, as Vue's `v-model`
@@ -60,8 +72,15 @@ const slots = defineSlots<{
 
 const id = useId();
 const attrs = useAttrs();
+const text = useMessages(
+  'textField',
+  useLocale(() => locale),
+  () => messages,
+);
 /** A growing field's text area, fitted to its text, as `attachTextField` reports it */
 const fit = shallowRef<TextFieldFit>();
+/** The browser's validation message, as `attachTextField` reports it */
+const validation = shallowRef<TextFieldValidation>();
 const field = createTextField({
   // `satisfies` fails the build if a prop added to TextFieldProps is missing here.
   props: () =>
@@ -83,6 +102,7 @@ const field = createTextField({
       required,
       disabled,
       readonly,
+      validationMessages,
     }) satisfies Record<keyof TextFieldProps, unknown>,
   content: () => ({ leadingIcon: !!slots['leading-icon'], trailingIcon: !!slots['trailing-icon'] }),
   ids: {
@@ -96,6 +116,8 @@ const field = createTextField({
     counter: `${id}-counter`,
   },
   fit: () => fit.value,
+  validation: () => validation.value,
+  messages: () => text.value,
 });
 
 // The value follows the text as an IME composes it, where `v-model` alone would wait.
@@ -108,9 +130,12 @@ onMounted(() => {
   handle = attachTextField(container.value!, () => input.value, {
     growth: field.growth,
     onFitChange: (next) => (fit.value = next),
+    validates: field.validates,
+    onValidationChange: (next) => (validation.value = next),
   });
 });
-// A growing field fits its text again: the value, its lines, or the field itself may differ.
+// A growing field fits its text again, and the validity is read again: the value, its lines, its
+// rules, or the field itself may differ.
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
 </script>
@@ -171,9 +196,17 @@ onBeforeUnmount(() => handle?.detach());
         v-bind="field.parts.supportingText()"
         >{{ field.supportingTextNow() }}</span
       >
-      <span v-if="field.showsCounter()" v-bind="field.parts.counter()">{{
-        field.counterText()
-      }}</span>
+      <span v-if="field.showsCounter()" v-bind="field.parts.counter()"
+        ><span v-bind="field.parts.counterText()">{{ field.counterText() }}</span
+        ><span v-bind="field.parts.counterLabel()">{{ field.counterLabel() }}</span></span
+      >
     </div>
+    <!-- A new element for each announcement, so it arrives as an alert. -->
+    <span
+      v-if="field.announces()"
+      :key="field.announcementKey()"
+      v-bind="field.parts.announcer()"
+      >{{ field.announcementText() }}</span
+    >
   </div>
 </template>

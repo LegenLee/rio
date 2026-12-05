@@ -17,7 +17,7 @@ interface Props extends RadioGroupProps {
   name?: string;
 }
 
-const { label, color, name } = defineProps<Props>();
+const { label, color, disabled, name } = defineProps<Props>();
 /** The selected radio button's value, with `v-model`. */
 const model = defineModel<RadioValue | undefined>();
 defineSlots<{
@@ -27,7 +27,7 @@ defineSlots<{
 
 const group = createRadioGroup({
   // `satisfies` fails the build if a prop added to RadioGroupProps is missing here.
-  props: () => ({ label, color }) satisfies Record<keyof RadioGroupProps, unknown>,
+  props: () => ({ label, color, disabled }) satisfies Record<keyof RadioGroupProps, unknown>,
 });
 
 const id = useId();
@@ -40,6 +40,7 @@ watch(model, resync);
 
 provide(radioGroupKey, {
   name: () => name ?? `${id}-radio`,
+  disabled: group.disabled,
   isSelected: (value) => model.value === value,
   select: (value) => (model.value = value),
   register(input) {

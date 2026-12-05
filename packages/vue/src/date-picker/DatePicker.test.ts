@@ -538,6 +538,18 @@ describe('RioDatePickerDialog, full-screen', () => {
     await expect.element(screen.getByRole('button', { name: 'OK' })).toBeVisible();
   });
 
+  test('only the months near those in view render their days', async () => {
+    const { dialog, open } = await dialogSetup({ variant: 'full-screen' }, '2026-11-27');
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    const months = dialog.querySelectorAll('[data-month]').length;
+    await vi.waitFor(() =>
+      expect(dialog.querySelectorAll('[data-month] table').length).toBeLessThan(months),
+    );
+    expect(dialog.querySelector('[data-month="2026-11"] table')).not.toBeNull();
+    expect(dialog.querySelector('[data-month="2027-11"] table')).toBeNull();
+  });
+
   test('a press chooses one day; the close button leaves it, and Save saves it', async () => {
     const leave = await dialogSetup({ variant: 'full-screen' }, '2026-11-27');
     await leave.open();
