@@ -93,6 +93,15 @@
   cursor: pointer;
 }
 
+/*
+ * The state layer (::before) and the ripple (::after) of the dial's toggles cover the border too,
+ * in any load order. With `inset: 0` they would stop at the padding box, 2px inside the edge.
+ */
+.rio-time-picker__field[data-field]::before,
+.rio-time-picker__field[data-field]::after {
+  inset: -2px;
+}
+
 .rio-time-picker__field[data-selected] {
   color: var(--rio-accent, var(--rio-color-primary));
 }
