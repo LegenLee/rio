@@ -337,6 +337,70 @@ describe('an overflow menu, in a toolbar', () => {
     await vi.waitFor(() => expect(menuItems()).toEqual(['Beta', 'Gamma']));
   });
 
+  test('with a FAB, the toolbar and the FAB together are 32px short of what holds them', async () => {
+    const clicks: string[] = [];
+    await inBox(
+      () =>
+        h(
+          Toolbar,
+          { type: 'floating', overflow: true, 'aria-label': 'Text' },
+          {
+            default: () => LABELS.map((label) => action(label, clicks)),
+            fab: () => h(Fab, { label: 'Compose' }, () => '+'),
+          },
+        ),
+      360,
+    );
+    const group = document.querySelector<HTMLElement>('.rio-toolbar-group')!;
+    const box = group.parentElement!;
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    const fab = document.querySelector<HTMLElement>('.rio-toolbar__fab')!;
+    await settle();
+    expect(row.hasAttribute('data-overflowing')).toBe(true);
+    const rect = (element: Element) => element.getBoundingClientRect();
+    expect(rect(box).width - rect(group).width).toBeGreaterThanOrEqual(32);
+    expect(rect(row).left).toBeGreaterThanOrEqual(rect(group).left);
+    expect(rect(fab).left - rect(row).right).toBe(8);
+    expect(rect(fab).right).toBeLessThanOrEqual(rect(group).right);
+    expect(rect(more(row)).right).toBeLessThanOrEqual(rect(row).right);
+    // The buttons that show and the button for the menu fill the toolbar's room.
+    const shown = shownIn(row).length;
+    expect(shown).toBeGreaterThan(0);
+    expect(rect(box).width - 32 - 64 - rect(row).width).toBeLessThan(48);
+  });
+
+  test('vertical, with a FAB: the two together are 32px shorter than what holds them', async () => {
+    const clicks: string[] = [];
+    await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, blockSize: '400px', display: 'flex' } }, [
+            h(
+              Toolbar,
+              { type: 'floating', orientation: 'vertical', overflow: true, 'aria-label': 'Text' },
+              {
+                default: () => LABELS.map((label) => action(label, clicks)),
+                fab: () => h(Fab, { label: 'Compose' }, () => '+'),
+              },
+            ),
+          ]),
+      ),
+    );
+    const group = document.querySelector<HTMLElement>('.rio-toolbar-group')!;
+    const box = group.parentElement!;
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    const fab = document.querySelector<HTMLElement>('.rio-toolbar__fab')!;
+    await settle();
+    expect(row.hasAttribute('data-overflowing')).toBe(true);
+    const rect = (element: Element) => element.getBoundingClientRect();
+    expect(rect(box).height - rect(group).height).toBeGreaterThanOrEqual(32);
+    expect(rect(row).top).toBeGreaterThanOrEqual(rect(group).top);
+    expect(rect(fab).top - rect(row).bottom).toBe(8);
+    expect(rect(fab).bottom).toBeLessThanOrEqual(rect(group).bottom);
+    expect(rect(more(row)).bottom).toBeLessThanOrEqual(rect(row).bottom);
+    expect(rect(box).height - 32 - 64 - rect(row).height).toBeLessThan(48);
+  });
+
   test('without overflow, nothing goes', async () => {
     await inBox(
       () => h(Toolbar, { 'aria-label': 'Text' }, () => LABELS.map((label) => action(label, []))),

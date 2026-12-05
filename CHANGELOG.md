@@ -75,6 +75,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - `RioIcon` drawing a Vue component took the component's own `viewBox` off, so at any size but 24px its paths drew at their own scale, not the icon's. `createIcon`'s root part in `@rio-m3e/core` now leaves out the attributes that don't apply, rather than setting them to `undefined`, which an adapter passing them on to a component's root would write over the component's own.
 - `@rio-m3e/styles` no longer ships its test file, `src/styles.test.ts`, which 0.6.3's package carried.
 - The dial time picker's hour and minute toggles drew their state layer and ripple 2px short of their edges, inside their transparent border: both now cover it, as a button's do.
+- A floating `RioToolbar` with `overflow` and a FAB put none of its buttons into the menu: it kept its whole length beside the FAB, past the edges of what held it. The toolbar and the FAB now stop 16px short of each edge together, and the buttons that don't fit in the toolbar's room, past the FAB and the 8px between, go into the menu. In `@rio-m3e/core`: the toolbar's `group` part renders `data-overflow`; in `@rio-m3e/styles`: `toolbar.css`.
 
 ## [0.6.3] - 2026-11-23
 

@@ -200,6 +200,7 @@ export function createToolbar(options: ToolbarOptions): ToolbarApi {
       group: () => ({
         class: 'rio-toolbar-group',
         'data-orientation': orientation(),
+        'data-overflow': props().overflow ? '' : undefined,
         'data-collapsed': collapsed() ? '' : undefined,
         style: partStyle({ '--rio-toolbar-group-length': px(options.lengths?.()?.group) }),
       }),

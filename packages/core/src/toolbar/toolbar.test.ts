@@ -85,8 +85,11 @@ describe('createToolbar', () => {
     expect(floating.parts.group()).toEqual({
       class: 'rio-toolbar-group',
       'data-orientation': 'horizontal',
+      'data-overflow': undefined,
       'data-collapsed': undefined,
     });
+    // With an overflow menu, the group as a whole keeps within what holds it.
+    expect(toolbar({ type: 'floating', overflow: true }).parts.group()['data-overflow']).toBe('');
     expect(toolbar({ type: 'floating', variant: 'vibrant' }).fab().color).toBe('tertiary');
   });
 
