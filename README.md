@@ -67,7 +67,7 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [x] FABs
 - [x] Navigation drawer + Bottom Navigation bar
 - [x] Navigation Button (rail)
-- [ ] Cards
+- [x] Cards
 - [x] Sheets
 - [x] Toolbars
 - [x] Full-screen dialogs (date-picker, default dialog)
@@ -75,7 +75,7 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [x] Snackbar
 - [x] Badge
 - [x] Search (Is it really necessary?)
-- [ ] Divider
+- [x] Divider
 
 ### v0.8 (Maybe?)
 

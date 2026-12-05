@@ -101,6 +101,10 @@ packages/
     button-group/
       button-group.ts       props and selection rules
       interaction.ts        arrow keys and pressed widths (DOM, tested through the Vue component)
+    card/
+      card.ts               the card, a container, a link, or a button: props and parts; the blocks of its content
+      interaction.ts        a button card's Enter and Space, and a link card's Space (DOM, tested through the Vue component)
+      card.test.ts
     checkbox/
       checkbox.ts           props, parts, and what a change asks for
       checkbox.test.ts
@@ -121,6 +125,9 @@ packages/
       dialog.ts             props, parts, and the role
       interaction.ts        opening, closing requests, focus, and scrolling (DOM, tested through the Vue component)
       dialog.test.ts
+    divider/
+      divider.ts            the divider: horizontal or vertical, full width or inset
+      divider.test.ts
     icon/
       icon.ts               the app's icons by alias and by name, and an icon's parts: SVG paths or a font's glyph (see docs/guide/icons.md, docs/components/icon.md)
       icon.test.ts
@@ -253,9 +260,11 @@ packages/
     badge.css               the small and large badge, and its place at the corner of what it marks
     button.css
     button-group.css
+    card.css                the three variants, actionable and disabled, and the blocks of a card's content
     checkbox.css
     chip.css                the four chips and the chip set
     dialog.css
+    divider.css
     icon.css                RioIcon, and an icon font's glyph sized to its box; components size `.rio-icon` in their icon places
     fab.css                 the FAB and the extended FAB, and the label's growing and shrinking
     fab-menu.css            the FAB turning into the close button, and the items growing from their end above it
@@ -292,6 +301,12 @@ packages/
     button-group/
       ButtonGroup.vue
       context.ts            what the group provides; buttons read it with useButtonGroupItem
+    card/
+      Card.vue              a <div>, an <a> with href, or a role="button" <div> with a click listener (see card.md)
+      CardMedia.vue         media to the card's edges
+      CardHeader.vue        a thumbnail, the headline and the subhead, and a trailing element
+      CardContent.vue       supporting text
+      CardActions.vue       buttons at the card's end
     checkbox/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/
@@ -306,6 +321,8 @@ packages/
       corner-morph.ts       v-corner-morph, used inside components (not exported yet)
     dialog/
       Dialog.vue            a <dialog> shown modally (see dialog.md)
+    divider/
+      Divider.vue
     icon/
       Icon.vue              RioIcon: an icon by its value, its name, or its alias
       icons.ts              the icons createRio provides, and useIconOfAlias for the components' icon slots

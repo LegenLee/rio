@@ -13,6 +13,18 @@ import {
   createIcon,
   type IconSource,
   buttonGroupSkeleton,
+  cardActionsSkeleton,
+  cardContentSkeleton,
+  cardHeaderSkeleton,
+  cardMediaSkeleton,
+  createCard,
+  createCardActions,
+  createCardContent,
+  createCardHeader,
+  createCardMedia,
+  type CardHeaderContent,
+  type HeadingLevel,
+  type CardProps,
   buttonLinkSkeleton,
   buttonSkeleton,
   calendarSkeleton,
@@ -49,6 +61,7 @@ import {
   timePickerDialogSkeleton,
   timePickerSkeleton,
   type PartAttrs,
+  type PartNode,
   type TimePickerApi,
   type TimePickerProps,
   type TimePickerState,
@@ -58,6 +71,9 @@ import {
   initialDatePickerState,
   messagesFor,
   dialogSkeleton,
+  createDivider,
+  dividerSkeleton,
+  type DividerProps,
   fullScreenDialogSkeleton,
   createButton,
   createButtonGroup,
@@ -199,8 +215,13 @@ import { expectSkeleton, findPart } from '@rio-m3e/testing';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { page, userEvent } from 'vitest/browser';
-import { createApp, defineComponent, h, type VNode } from 'vue';
+import { createApp, defineComponent, h, type Component, type VNode } from 'vue';
 import ButtonGroup from './button-group/ButtonGroup.vue';
+import Card from './card/Card.vue';
+import CardActions from './card/CardActions.vue';
+import CardContent from './card/CardContent.vue';
+import CardHeader from './card/CardHeader.vue';
+import CardMedia from './card/CardMedia.vue';
 import Button from './button/Button.vue';
 import Icon from './icon/Icon.vue';
 import { createRio } from './rio/rio';
@@ -212,6 +233,7 @@ import DateRangeCalendar from './date-picker/DateRangeCalendar.vue';
 import DateRangePickerDialog from './date-picker/DateRangePickerDialog.vue';
 import BottomSheet from './bottom-sheet/BottomSheet.vue';
 import Dialog from './dialog/Dialog.vue';
+import Divider from './divider/Divider.vue';
 import Badge from './badge/Badge.vue';
 import Fab from './fab/Fab.vue';
 import FabMenu from './fab-menu/FabMenu.vue';
@@ -808,6 +830,68 @@ describe('RioScrollField', () => {
       }
       expect(items[index]!.textContent?.trim()).toBe(api.itemText(index));
     }
+  });
+});
+
+describe('RioCard', () => {
+  test.each<[string, CardProps, boolean]>([
+    ['a filled container', {}, false],
+    ['an elevated button', { variant: 'elevated' }, true],
+    // Every prop away from its default
+    ['an outlined link, disabled', { variant: 'outlined', href: '#trip', disabled: true }, false],
+  ])('%s', async (_, props, action) => {
+    const screen = await render(Card, {
+      props: { ...props, ...(action ? { onClick: noop } : {}) },
+      slots: { default: () => 'Paris' },
+    });
+    const api = createCard({ props: () => props, listeners: () => ({ action }) });
+    expect(rootOf(screen).localName).toBe(api.tag());
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
+  });
+
+  test.each<[string, CardHeaderContent, HeadingLevel | undefined]>([
+    [
+      'a header with its headline only',
+      { leading: false, subhead: false, trailing: false },
+      undefined,
+    ],
+    [
+      'a header with every part, its headline a heading',
+      { leading: true, subhead: true, trailing: true },
+      3,
+    ],
+  ])('%s', async (_, content, headingLevel) => {
+    const screen = await render(CardHeader, {
+      props: { headline: 'Paris', subhead: content.subhead ? 'France' : undefined, headingLevel },
+      slots: {
+        ...(content.leading ? { leading: () => 'P' } : {}),
+        ...(content.trailing ? { trailing: () => h('button', null, 'More') } : {}),
+      },
+    });
+    const api = createCardHeader({ props: () => ({ headingLevel }), content: () => content });
+    expectSkeleton(rootOf(screen), cardHeaderSkeleton(headingLevel), api);
+    const headline = findPart(rootOf(screen), cardHeaderSkeleton(headingLevel), 'headline', api)!;
+    expect(headline.localName).toBe(api.headlineTag());
+    expect(headline.textContent).toBe('Paris');
+  });
+
+  test.each<[string, Component, PartNode<'root'>, () => { parts: { root: () => PartAttrs } }]>([
+    ['media', CardMedia, cardMediaSkeleton, createCardMedia],
+    ['content', CardContent, cardContentSkeleton, createCardContent],
+    ['actions', CardActions, cardActionsSkeleton, createCardActions],
+  ])('its %s', async (_, component, skeleton, create) => {
+    const screen = await render(component, { slots: { default: () => 'Block' } });
+    expectSkeleton(rootOf(screen), skeleton, create());
+  });
+});
+
+describe('RioDivider', () => {
+  test.each<[string, DividerProps]>([
+    ['horizontal and full width', {}],
+    ['vertical and inset at both ends', { orientation: 'vertical', inset: 'middle' }],
+  ])('%s', async (_, props) => {
+    const screen = await render(Divider, { props });
+    expectSkeleton(rootOf(screen), dividerSkeleton, createDivider({ props: () => props }));
   });
 });
 

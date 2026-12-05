@@ -1,0 +1,198 @@
+/*
+ * M3 cards: a container for content and actions about one subject, elevated, filled, or outlined
+ * (`data-variant`, which `createCard` from `@rio-m3e/core` sets). An actionable card, a link or a
+ * button (`data-actionable`), has the state layer (`base/state-layer.css`) and the focus ring
+ * (`base/focus-ring.css`), and rises on hover; a container card has neither.
+ *
+ * The containers' values come from the spec's card tokens (`md.comp.elevated-card.*`,
+ * `md.comp.filled-card.*`, `md.comp.outlined-card.*`): corners medium (12px); elevated on surface
+ * container low at level 1, level 2 hovered; filled on surface container highest at level 0, level
+ * 1 hovered; outlined on surface with a 1px outline on outline variant, on on-surface focused, at
+ * level 0, level 1 hovered. Pressed, a card is back at its resting level. The content's on-surface,
+ * the disabled colors, and the blocks' type and spacing are Rio's own (card.md). The blocks reach
+ * the card's edges, inside an outlined card's outline.
+ *
+ * Variant rules sit inside `:where()`, so an app's single class overrides them.
+ */
+
+.rio-card {
+  --_container: var(--rio-color-surface-container-highest);
+  --_elevation: var(--rio-elevation-level0);
+  --_hover-elevation: var(--rio-elevation-level1);
+  --_outline: transparent;
+
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  border: 0;
+  border-radius: var(--rio-shape-corner-medium);
+  overflow: hidden;
+  background-color: var(--_container);
+  box-shadow: var(--_elevation);
+  color: var(--rio-color-on-surface);
+  text-align: start;
+  text-decoration: none;
+  transition:
+    box-shadow var(--rio-motion-fast-effects),
+    border-color var(--rio-motion-fast-effects);
+}
+
+.rio-card:where([data-variant='elevated']) {
+  --_container: var(--rio-color-surface-container-low);
+  --_elevation: var(--rio-elevation-level1);
+  --_hover-elevation: var(--rio-elevation-level2);
+}
+
+.rio-card:where([data-variant='outlined']) {
+  --_container: var(--rio-color-surface);
+  --_outline: var(--rio-color-outline-variant);
+
+  border: 1px solid var(--_outline);
+}
+
+/* An actionable card: the pointer, and a level up while hovered */
+.rio-card[data-actionable] {
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+@media (hover: hover) {
+  .rio-card[data-actionable]:not([data-disabled]):hover {
+    box-shadow: var(--_hover-elevation);
+  }
+}
+
+.rio-card[data-actionable][data-pressed]:not([data-disabled]) {
+  box-shadow: var(--_elevation);
+}
+
+.rio-card:where([data-variant='outlined'])[data-actionable]:focus-visible {
+  --_outline: var(--rio-color-on-surface);
+}
+
+/*
+ * Disabled: the content at 38%; a filled card's container at 38%, the page showing through; an
+ * elevated card's container surface; an outlined card's outline the outline color at 12% over
+ * surface container low.
+ */
+.rio-card[data-disabled] {
+  --_disabled: calc(var(--rio-state-disabled-state-layer-opacity) * 100%);
+
+  cursor: default;
+  color: color-mix(in srgb, var(--rio-color-on-surface) var(--_disabled), transparent);
+}
+
+.rio-card:where([data-variant='filled'])[data-disabled] {
+  --_container: color-mix(
+    in srgb,
+    var(--rio-color-surface-container-highest) var(--_disabled),
+    transparent
+  );
+}
+
+.rio-card:where([data-variant='elevated'])[data-disabled] {
+  --_container: var(--rio-color-surface);
+}
+
+.rio-card:where([data-variant='outlined'])[data-disabled] {
+  --_outline: color-mix(
+    in srgb,
+    var(--rio-color-outline) 12%,
+    var(--rio-color-surface-container-low)
+  );
+}
+
+.rio-card[data-disabled]::before {
+  display: none;
+}
+
+/* The blocks: media to the edges; the header, the content, and the actions 16px in */
+
+.rio-card__media {
+  display: block;
+  flex: none;
+  overflow: hidden;
+}
+
+/* Inside `:where()`, so a height of the app's own wins. */
+:where(.rio-card__media > :is(img, video, picture, svg), .rio-card__media > picture > img) {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  object-fit: cover;
+}
+
+.rio-card__header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 16px;
+}
+
+.rio-card__leading,
+.rio-card__trailing {
+  display: flex;
+  flex: none;
+}
+
+/* An icon button at the end lines its icon up with the text's 16px. */
+.rio-card__trailing:has(.rio-icon-button) {
+  margin-block: -4px;
+  margin-inline-end: -8px;
+}
+
+.rio-card__text {
+  flex: 1;
+  min-inline-size: 0;
+}
+
+.rio-card__headline {
+  margin: 0;
+  font: var(--rio-typescale-title-medium);
+  letter-spacing: var(--rio-typescale-title-medium-tracking);
+  overflow-wrap: break-word;
+}
+
+.rio-card__subhead {
+  margin: 0;
+  color: var(--rio-color-on-surface-variant);
+  font: var(--rio-typescale-body-medium);
+  letter-spacing: var(--rio-typescale-body-medium-tracking);
+}
+
+.rio-card__content {
+  padding: 16px;
+  color: var(--rio-color-on-surface-variant);
+  font: var(--rio-typescale-body-medium);
+  letter-spacing: var(--rio-typescale-body-medium-tracking);
+}
+
+.rio-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 16px;
+}
+
+/* One block after another leaves 16px between them, not 32px. */
+:is(.rio-card__header, .rio-card__content) + :is(.rio-card__content, .rio-card__actions) {
+  padding-block-start: 0;
+}
+
+/* Disabled, the blocks' own colors dim with the rest. */
+.rio-card[data-disabled] :is(.rio-card__subhead, .rio-card__content) {
+  color: inherit;
+}
+
+@media (forced-colors: active) {
+  .rio-card {
+    border: 1px solid CanvasText;
+  }
+
+  .rio-card[data-disabled] {
+    border-color: GrayText;
+    color: GrayText;
+  }
+}

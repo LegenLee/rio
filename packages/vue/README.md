@@ -66,10 +66,12 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Bottom sheet](https://legenlee.github.io/rio/components/bottom-sheet): `RioBottomSheet`
 - [Button](https://legenlee.github.io/rio/components/button): `RioButton`
 - [Button group](https://legenlee.github.io/rio/components/button-group): `RioButtonGroup`
+- [Card](https://legenlee.github.io/rio/components/card): `RioCard`, `RioCardMedia`, `RioCardHeader`, `RioCardContent`, `RioCardActions`
 - [Checkbox](https://legenlee.github.io/rio/components/checkbox): `RioCheckbox`
 - [Chips](https://legenlee.github.io/rio/components/chip): `RioChipSet`, `RioAssistChip`, `RioFilterChip`, `RioInputChip`, `RioSuggestionChip`
 - [Date picker](https://legenlee.github.io/rio/components/date-picker): `RioDatePicker`, `RioDatePickerDialog`, `RioDateRangePickerDialog`
 - [Dialog](https://legenlee.github.io/rio/components/dialog): `RioDialog`
+- [Divider](https://legenlee.github.io/rio/components/divider): `RioDivider`
 - [FAB](https://legenlee.github.io/rio/components/fab): `RioFab`
 - [FAB menu](https://legenlee.github.io/rio/components/fab-menu): `RioFabMenu`, `RioFabMenuItem`
 - [Icon](https://legenlee.github.io/rio/components/icon): `RioIcon`
