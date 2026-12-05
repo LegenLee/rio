@@ -2,20 +2,20 @@
 import { RioRangeSlider } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
-const price = ref<[number, number]>([100, 350]);
-const dollars = (value: number) => `$${value}`;
+const charge = ref<[number, number]>([20, 80]);
+const percent = (value: number) => `${value}%`;
 </script>
 
 <template>
   <div class="field">
-    <span id="price">Price: {{ dollars(price[0]) }} to {{ dollars(price[1]) }}</span>
+    <span id="charge">Charge between {{ percent(charge[0]) }} and {{ percent(charge[1]) }}</span>
     <RioRangeSlider
-      v-model="price"
-      :max="500"
-      :step="10"
+      v-model="charge"
+      :max="100"
+      :step="5"
       value-indicator
-      :format="dollars"
-      aria-labelledby="price"
+      :format="percent"
+      aria-labelledby="charge"
     />
   </div>
 </template>

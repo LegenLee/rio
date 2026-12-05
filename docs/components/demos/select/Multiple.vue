@@ -17,8 +17,7 @@ const TOPPINGS = { cheese: 'Cheese', mushroom: 'Mushroom', olive: 'Olive', basil
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
     </template>
-    <RioSelectOption v-for="(name, value) in TOPPINGS" :key="value" :value="value">
-      {{ name }}
+    <RioSelectOption v-for="(name, value) in TOPPINGS" :key="value" :value="value" :label="name">
       <!-- A check mark next to the color and shape, as the spec recommends -->
       <template #icon="{ selected }">
         <RioIcon v-if="selected" :icon="{ type: 'svg', path: mdiCheck }" />

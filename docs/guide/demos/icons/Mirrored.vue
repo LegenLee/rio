@@ -7,7 +7,7 @@ const directions = [
   { dir: 'rtl', name: 'Right to left' },
 ] as const;
 // Three that point along the line, and a clock, which doesn't
-const aliases: IconAlias[] = ['previous', 'next', 'submenu', 'clock'];
+const aliases: IconAlias[] = ['previous', 'next', 'submenu', 'collapse-rail', 'clock'];
 </script>
 
 <template>

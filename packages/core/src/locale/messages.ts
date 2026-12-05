@@ -55,6 +55,10 @@ export interface DatePickerMessages {
   invalidRange: string;
   /** A typed end date without a start date */
   startRequired: string;
+  /** The full-screen range picker's close button, which leaves without saving */
+  close: string;
+  /** The full-screen range picker's button that saves the range, as OK does */
+  save: string;
 }
 
 /** The time picker's text */
@@ -95,6 +99,79 @@ export interface ChipMessages {
   remove: string;
 }
 
+/** The dismissing button of a full-screen or adaptive dialog: the close button, or Cancel. */
+export interface DialogMessages {
+  close: string;
+  cancel: string;
+}
+
+/** What a small badge on a navigation bar's destination says */
+export interface NavigationBarMessages {
+  /** Read after a destination's name when its badge is a small one, a dot */
+  newNotification: string;
+}
+
+/** The navigation rail's menu button, its modal's name, and what a small badge says. */
+export interface NavigationRailMessages {
+  /** The menu button, which expands and collapses the rail */
+  menu: string;
+  /** Names a modal rail's dialog, when the app gives the rail no `label` */
+  navigation: string;
+  /** Read after a destination's name when its badge is a small one, a dot */
+  newNotification: string;
+}
+
+/** The snackbar's close button */
+export interface SnackbarMessages {
+  dismiss: string;
+}
+
+/** The button that opens an overflow menu, in an app bar, a toolbar, or a button group */
+export interface OverflowMessages {
+  more: string;
+}
+
+/** The search's hinted text, its buttons, and what it announces as suggestions or results show */
+export interface SearchMessages {
+  /** The hinted search text, which names the search, when the app gives none */
+  search: string;
+  back: string;
+  clear: string;
+  /** Announced as suggestions or results show below the input */
+  suggestions: string;
+  /** Names the suggestions or results, a region the focus goes to after a search */
+  results: string;
+}
+
+/** The sheets' names and buttons: a bottom sheet's drag handle, a side sheet's back and close */
+export interface SheetMessages {
+  /** Names a bottom sheet the app gives no label */
+  bottomSheet: string;
+  /** Names a side sheet the app gives no headline or label */
+  sideSheet: string;
+  /** Names the drag handle while pressing it expands the sheet */
+  expand: string;
+  /** Names the drag handle while pressing it closes the sheet */
+  dismiss: string;
+  back: string;
+  close: string;
+}
+
+/** What a small badge on a tab says */
+export interface TabsMessages {
+  /** Read after a tab's name when its badge is a small one, a dot */
+  newNotification: string;
+}
+
+/** What a text field says to assistive technology */
+export interface TextFieldMessages {
+  /**
+   * The counter, as its input's description, which the spec calls "character count": `{count}`
+   * characters used of `{max}`
+   */
+  counter: string;
+}
+
 /** The range slider's inputs, as assistive technology names them inside the app's group. */
 export interface SliderMessages {
   rangeStart: string;
@@ -104,7 +181,16 @@ export interface SliderMessages {
 export interface RioMessages {
   chip: ChipMessages;
   datePicker: DatePickerMessages;
+  dialog: DialogMessages;
+  navigationBar: NavigationBarMessages;
+  navigationRail: NavigationRailMessages;
+  overflow: OverflowMessages;
+  search: SearchMessages;
+  sheet: SheetMessages;
   slider: SliderMessages;
+  snackbar: SnackbarMessages;
+  tabs: TabsMessages;
+  textField: TextFieldMessages;
   timePicker: TimePickerMessages;
 }
 

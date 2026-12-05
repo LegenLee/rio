@@ -5,6 +5,8 @@ import type { InjectionKey } from 'vue';
 export interface RadioGroupContext {
   /** The `name` every radio button in the group shares */
   name: () => string;
+  /** Whether the group disables every radio button in it */
+  disabled: () => boolean;
   isSelected: (value: RadioValue) => boolean;
   /** The person selected this radio button. */
   select: (value: RadioValue) => void;

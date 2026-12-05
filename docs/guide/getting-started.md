@@ -10,6 +10,8 @@ pnpm add @rio-m3e/vue
 
 `@rio-m3e/vue` needs Vue 3.5 or later, and it installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you.
 
+This assumes a bundler, such as Vite. For a page without one, loading Rio from a CDN, see [Without a bundler](./without-a-bundler.md).
+
 ## Set up Rio
 
 `createRio` sets the theme and the language for the whole app. Install it **before** mounting the app:
@@ -41,17 +43,23 @@ The language options are in [Languages](./languages.md).
 
 The theme is written as `--rio-*` CSS variables on the page's root as the app installs Rio. Components spring their shapes toward targets that the theme sets, so a theme in place before they mount keeps them from springing at load. Given as a ref or a getter, the theme is written again whenever it changes, and the shapes spring once into the new targets. Unmounting the app takes it off.
 
-| Option           | Type                                                                                     | Default                                             |
-| ---------------- | ---------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `sourceColor`    | `string`, as `#rgb` or `#rrggbb`. Required.                                              | —                                                   |
-| `variant`        | `'tonal-spot' \| 'neutral' \| 'vibrant' \| 'expressive'`                                 | `'tonal-spot'`                                      |
-| `contrast`       | `number`, from -1 (reduced) through 0 to 1 (high)                                        | `0`                                                 |
-| `colorScheme`    | `'light dark' \| 'light' \| 'dark' \| false`                                             | `'light dark'`                                      |
-| `motion`         | `'expressive' \| 'standard'`                                                             | `'expressive'`                                      |
-| `shapes`         | Corner radius steps to resize, in px: `{ medium: 16 }`                                   | The spec's scale                                    |
-| `typefaces`      | Font families: `{ brand: '"Roboto Flex", sans-serif' }`                                  | Roboto, or Roboto Flex with `typescale: 'variable'` |
-| `languageHeight` | Line heights for the script's height: `'small' \| 'medium' \| 'large' \| 'extra-large'`  | By the app's language                               |
-| `typescale`      | `'static'`, for Roboto, or `'variable'`, the spec's variable type scale, for Roboto Flex | `'static'`                                          |
+| Option           | Type                                                                                                                                                     | Default                                             |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `sourceColor`    | `string`, as `#rgb` or `#rrggbb`: the seed every palette is derived from. Required.                                                                      | —                                                   |
+| `variant`        | `'tonal-spot' \| 'neutral' \| 'vibrant' \| 'expressive'`                                                                                                 | `'tonal-spot'`                                      |
+| `contrast`       | `number`, from -1 (reduced) through 0 to 1 (high)                                                                                                        | `0`                                                 |
+| `keyColors`      | The primary, secondary, tertiary, neutral, neutral variant, and error key colors, in place of the ones derived from the source: `{ primary: '#ff5722' }` | Derived from the source color                       |
+| `staticColors`   | Colors that stay the same whatever the source, by name: `{ success: '#2e7d32' }`                                                                         | None                                                |
+| `colorScheme`    | `'light dark' \| 'light' \| 'dark' \| false`                                                                                                             | `'light dark'`                                      |
+| `motion`         | `'expressive' \| 'standard'`                                                                                                                             | `'expressive'`                                      |
+| `shapes`         | Corner radius steps to resize, in px: `{ medium: 16 }`                                                                                                   | The spec's scale                                    |
+| `typefaces`      | Font families: `{ brand: '"Roboto Flex", sans-serif' }`                                                                                                  | Roboto, or Roboto Flex with `typescale: 'variable'` |
+| `languageHeight` | Line heights for the script's height: `'small' \| 'medium' \| 'large' \| 'extra-large'`                                                                  | By the app's language                               |
+| `typescale`      | `'static'`, for Roboto, or `'variable'`, the spec's variable type scale, for Roboto Flex                                                                 | `'static'`                                          |
+
+The source color is just a seed and **NOT SAME** as the primary color. To keep a color's own hue and chroma(like a brand's color), give it as `keyColors.primary`; its roles still take the scheme's tones, so the primary role is that very color only where its tone happens to match.
+
+A static color writes the four variables an accent color has, named after it: `--rio-color-success`, `--rio-color-on-success`, `--rio-color-success-container`, and `--rio-color-on-success-container`. Its hue turns a little toward the scheme's primary color, to sit well with it, unless it is given as `{ color: '#ff5722', harmonize: false }`, as for a brand color. See [Foundations](../foundations.md#_7-add-colors-to-the-scheme).
 
 Each color variable holds a light and a dark value in `light-dark()`, so the `color-scheme` of the element that uses it picks one. `colorScheme` sets the root's: `'light dark'` follows the system, `'light'` or `'dark'` picks one, and `false` leaves it to the app, as for an app whose own dark mode sets `color-scheme`. An app that then sets none leaves it at `normal`, where every color takes its light value.
 

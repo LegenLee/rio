@@ -125,6 +125,23 @@ describe('createSelect', () => {
     expect(setup({ multiple: true, selected: ['x', 'm'] }).select.valueText()).toBe('Medium');
   });
 
+  test('before its options are known, as in a server render, a selected value moves the label up', () => {
+    const before = (selected: SelectProps['selected']) =>
+      createSelect({
+        props: () => ({ label: 'Size', selected }),
+        options: () => [],
+        ids,
+        onChange: vi.fn(),
+        onOpenChange: vi.fn(),
+      }).parts.root()['data-populated'];
+    expect(before('m')).toBe('');
+    expect(before(['s'])).toBe('');
+    // `''` stands for none, as nothing does.
+    for (const none of [undefined, '', null as unknown as string, [], ['']]) {
+      expect(before(none)).toBeUndefined();
+    }
+  });
+
   test('the field makes room for the label and every option', () => {
     expect(setup().select.sizerTexts()).toEqual(['Size', 'Small', 'Medium', 'Large']);
   });
@@ -221,6 +238,18 @@ describe('createSelectOption', () => {
       'data-selected': 'true',
       'data-focus-ring': 'inner',
     });
+  });
+
+  test('its text: the label, or else what the adapter read from the page', () => {
+    const option = (label: string | undefined, text?: string) =>
+      createSelectOption({
+        props: () => ({ value: 'us', label }),
+        select: () => undefined,
+        text: text === undefined ? undefined : () => text,
+      });
+    expect(option('US', 'United States').labelText()).toBe('US');
+    expect(option(undefined, 'United States').labelText()).toBe('United States');
+    expect(option(undefined).labelText()).toBe('');
   });
 
   test('a click chooses it', () => {

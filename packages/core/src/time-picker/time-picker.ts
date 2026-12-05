@@ -1,3 +1,5 @@
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import { formatNumber } from '../date-picker/date';
 import { formatMessage, type TimePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
@@ -50,6 +52,12 @@ export interface TimePickerState {
 export interface TimePickerProps {
   /** The time, `HH:MM` on a 24-hour clock. The adapter owns it. */
   value?: string;
+  /**
+   * The theme color it takes in place of primary and primary container: `'secondary'`,
+   * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's. Its buttons
+   * take it too.
+   */
+  color?: AccentColor;
   /** The dialog's `open`. The adapter owns it. */
   open?: boolean;
   /** The language, already resolved */
@@ -377,6 +385,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         'data-mode': view(),
         'data-layout': dialog ? (props().layout ?? 'auto') : undefined,
         'data-hour-cycle': String(cycle()),
+        style: partStyle(accentVars(props().color)),
       }),
       body: () => ({ class: 'rio-time-picker__body' }),
       fields: () => ({ class: 'rio-time-picker__fields' }),
@@ -438,7 +447,9 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
           'aria-label': state().selection === 'hour' ? messages().hour : messages().minute,
           'data-selection': state().selection,
           // The selector's angle, and its ring; without a time, no selector
-          style: selected ? `--rio-time-picker-angle: ${selected.angle}deg` : undefined,
+          style: partStyle({
+            '--rio-time-picker-angle': selected ? `${selected.angle}deg` : undefined,
+          }),
           'data-inner': selected?.inner ? '' : undefined,
           'data-empty': selected ? undefined : '',
         };
@@ -461,7 +472,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
               : formatMessage(cycle() === 12 ? messages().dialHour12 : messages().dialHour24, {
                   hour: String(cycle() === 12 ? hour12(item.value) : item.value),
                 }),
-          style: `--rio-time-picker-angle: ${item.angle}deg`,
+          style: partStyle({ '--rio-time-picker-angle': `${item.angle}deg` }),
           'data-value': String(item.value),
           'data-inner': item.inner ? '' : undefined,
           'data-selected': selected ? '' : undefined,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createAssistChip, type AssistChipProps } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
@@ -9,7 +10,7 @@ import { useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
 
-const { elevated, href, disabled, softDisabled } = defineProps<AssistChipProps>();
+const { elevated, href, color, disabled, softDisabled } = defineProps<AssistChipProps>();
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 const slots = defineSlots<{
   /** The label. */
@@ -22,7 +23,10 @@ const item = useChipSetItem();
 const chip = createAssistChip({
   // `satisfies` fails the build if a prop added to AssistChipProps is missing here.
   props: () =>
-    ({ elevated, href, disabled, softDisabled }) satisfies Record<keyof AssistChipProps, unknown>,
+    ({ elevated, href, color, disabled, softDisabled }) satisfies Record<
+      keyof AssistChipProps,
+      unknown
+    >,
   content: () => ({ icon: !!slots.icon }),
   key: item.key,
   tabStop: item.tabStop,

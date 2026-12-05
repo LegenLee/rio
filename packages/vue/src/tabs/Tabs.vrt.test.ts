@@ -1,0 +1,85 @@
+import {
+  mdiBarley,
+  mdiCarrot,
+  mdiFileDocumentOutline,
+  mdiFruitCherries,
+  mdiHistory,
+} from '@mdi/js';
+import type { TabsProps, TabValue } from '@rio-m3e/core';
+import { describe, expect, test } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { h } from 'vue';
+import { icon, keyboardFocus, renderGallery, SCHEMES } from '../test/vrt';
+import Tab from './Tab.vue';
+import Tabs from './Tabs.vue';
+
+/** Three tabs, a large badge on the first and a small one on the last */
+const SHELVES = [
+  ['vegetables', 'Vegetables', mdiCarrot, 3],
+  ['fruits', 'Fruits', mdiFruitCherries, undefined],
+  ['grains', 'Grains', mdiBarley, true],
+] as const;
+
+const tabs = (props: TabsProps, icons: boolean, selected: TabValue = 'vegetables') =>
+  h(Tabs, { label: 'Pantry', modelValue: selected, ...props, style: { inlineSize: '360px' } }, () =>
+    SHELVES.map(([value, label, path, badge]) =>
+      h(Tab, { value, label, badge }, icons ? () => icon(path) : undefined),
+    ),
+  );
+
+const HOURS = ['Dawn', 'Morning', 'Noon', 'Afternoon', 'Dusk'];
+
+describe('RioTabs', () => {
+  test.each(SCHEMES)('primary and secondary, with icons and badges, %s', async (scheme) => {
+    const gallery = await renderGallery(scheme, () => [
+      [tabs({}, false), tabs({}, true)],
+      [tabs({ iconOnly: true }, true), tabs({ variant: 'secondary' }, false, 'fruits')],
+      [
+        h(
+          Tabs,
+          {
+            label: 'Notes',
+            variant: 'secondary',
+            modelValue: 'recent',
+            style: { inlineSize: '360px' },
+          },
+          () => [
+            h(Tab, { value: 'recent', label: 'Recent', badge: 2 }, () => icon(mdiHistory)),
+            h(Tab, { value: 'all', label: 'All notes' }, () => icon(mdiFileDocumentOutline)),
+          ],
+        ),
+        tabs({ align: 'center' }, false, 'grains'),
+      ],
+      [
+        // The first tab selected, so the row stays at its start.
+        h(
+          Tabs,
+          {
+            label: 'The sky',
+            scrollable: true,
+            modelValue: 'Dawn',
+            style: { inlineSize: '360px' },
+          },
+          () => HOURS.map((hour) => h(Tab, { value: hour, label: hour })),
+        ),
+        h(Tabs, { label: 'Long', modelValue: 'a', style: { inlineSize: '360px' } }, () => [
+          h(Tab, { value: 'a', label: 'A label long enough for a second line' }),
+          h(Tab, { value: 'b', label: 'Short' }),
+        ]),
+      ],
+    ]);
+    await expect.element(gallery).toMatchScreenshot(`variants-${scheme}`);
+  });
+
+  test('hovered, and focused from the keyboard', async () => {
+    const gallery = await renderGallery('light', () => [
+      [tabs({}, false), tabs({ variant: 'secondary' }, false)],
+    ]);
+    const all = gallery.element().querySelectorAll<HTMLElement>('[role="tab"]');
+    // Primary: the second tab focused, not selected; secondary: the last hovered
+    await keyboardFocus(all[1]!);
+    expect(all[1]!.matches(':focus-visible')).toBe(true);
+    await userEvent.hover(all[5]!);
+    await expect.element(gallery).toMatchScreenshot('interaction');
+  });
+});

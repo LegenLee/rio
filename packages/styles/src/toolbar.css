@@ -1,0 +1,271 @@
+/*
+ * M3E toolbar: a container of buttons, icon buttons, text fields, or other items. It carries
+ * `data-type` (docked or floating), `data-variant` (standard or vibrant), `data-orientation`, and
+ * a floating toolbar's `data-flat`, which `createToolbar` from `@rio-m3e/core` sets. The arrow keys
+ * are JavaScript (`attachToolbar`).
+ *
+ * Values come from the spec's toolbar tokens (`md.comp.toolbar.*`). Type and variant rules sit
+ * inside `:where()`, so an app's single class overrides them. A vertical floating toolbar hiding on
+ * scroll goes toward the end edge by `--rio-dir-sign` (`base/direction.css`).
+ */
+
+.rio-toolbar {
+  --_container: var(--rio-color-surface-container);
+  --_content: var(--rio-color-on-surface-variant);
+
+  /* The buttons inside follow the toolbar's colors (`button.css`): a tonal toggle button is the
+     toolbar's own color until it is selected. */
+  --rio-button-tonal-toggle-container-color: var(--_container);
+  --rio-button-tonal-toggle-content-color: var(--_content);
+  --rio-button-tonal-selected-container-color: var(--rio-color-secondary-container);
+  --rio-button-tonal-selected-content-color: var(--rio-color-on-secondary-container);
+
+  /* An accent from outside stops here, so the toolbar's colors reach its buttons; a button or
+     group inside with its own `color` sets it again (`base/accent.css`). */
+  --rio-accent: initial;
+  --rio-on-accent: initial;
+  --rio-accent-container: initial;
+  --rio-on-accent-container: initial;
+  --rio-button-accent: initial;
+  --rio-button-on-accent: initial;
+
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+  background-color: var(--_container);
+  color: var(--_content);
+}
+
+.rio-toolbar:where([data-variant='vibrant']) {
+  --_container: var(--rio-color-primary-container);
+  --_content: var(--rio-color-on-primary-container);
+  --rio-button-standard-content-color: var(--_content);
+  --rio-button-tonal-selected-container-color: var(--rio-color-surface-container);
+  --rio-button-tonal-selected-content-color: var(--rio-color-on-surface);
+}
+
+/* Menus, dialogs, and tooltips opened inside a toolbar keep the buttons' own colors. */
+:where(.rio-toolbar) :where([popover], dialog) {
+  --rio-button-standard-content-color: initial;
+  --rio-button-tonal-toggle-container-color: initial;
+  --rio-button-tonal-toggle-content-color: initial;
+  --rio-button-tonal-selected-container-color: initial;
+  --rio-button-tonal-selected-content-color: initial;
+}
+
+/*
+ * Docked: the width it is given, square corners, no shadow. In a compact window, narrower than
+ * 600px, its items spread across it, at least 4px apart; in a wider one they gather in the middle,
+ * 32px apart.
+ */
+.rio-toolbar:where([data-type='docked']) {
+  justify-content: space-between;
+  gap: 4px;
+  block-size: 64px;
+  padding-inline: 16px;
+  border-radius: var(--rio-shape-corner-none);
+}
+
+/* From the medium breakpoint up (`BREAKPOINT_WIDTHS` in `@rio-m3e/core`) */
+@media (min-width: 600px) {
+  .rio-toolbar:where([data-type='docked']) {
+    justify-content: center;
+    gap: 32px;
+  }
+}
+
+/* Floating: only as large as its items, fully rounded, with a shadow */
+.rio-toolbar:where([data-type='floating']) {
+  display: inline-flex;
+  gap: 4px;
+  block-size: 64px;
+  padding: 8px;
+  border-radius: var(--rio-shape-corner-full);
+  box-shadow: var(--rio-elevation-level3);
+}
+
+.rio-toolbar:where([data-type='floating'][data-orientation='vertical']) {
+  flex-direction: column;
+  inline-size: 64px;
+  block-size: auto;
+}
+
+.rio-toolbar:where([data-flat]) {
+  box-shadow: none;
+}
+
+/*
+ * Hiding on scroll, `attachToolbar` sets `--rio-toolbar-offset`, how far the toolbar has gone: a
+ * docked one down, through a negative bottom margin, so in the last row of a column it gives its
+ * room to the content above, and fixed at the bottom it moves down out of the window; a floating
+ * one moves past the window's edge, down or, vertical, toward the end.
+ */
+.rio-toolbar:where([data-type='docked']) {
+  margin-block-end: calc(-1 * var(--rio-toolbar-offset, 0px));
+}
+
+.rio-toolbar:where([data-type='floating']) {
+  translate: 0 var(--rio-toolbar-offset, 0px);
+}
+
+.rio-toolbar:where([data-type='floating'][data-orientation='vertical']) {
+  translate: calc(var(--rio-dir-sign, 1) * var(--rio-toolbar-offset, 0px)) 0;
+}
+
+/*
+ * With an overflow menu (`data-overflow`, `base/overflow.css`): the items keep their size, so what
+ * doesn't fit overflows the toolbar, and a floating toolbar stops 16px short of each edge of what
+ * holds it.
+ */
+.rio-toolbar[data-overflow] > * {
+  flex-shrink: 0;
+}
+
+.rio-toolbar:where([data-type='floating'][data-overflow]) {
+  max-inline-size: calc(100% - 32px);
+}
+
+.rio-toolbar:where([data-type='floating'][data-orientation='vertical'][data-overflow]) {
+  max-inline-size: none;
+  max-block-size: calc(100% - 32px);
+}
+
+/*
+ * A floating toolbar with a FAB (`createToolbar`'s `group` part): the two side by side, 8px apart,
+ * the FAB after the toolbar, or under a vertical one, and hiding as one. The FAB takes 56px, and
+ * grows to 80px out of that place toward the toolbar as the toolbar collapses into it, its far
+ * edge where it was. As it collapses or expands, the parts render the lengths `attachToolbar`
+ * measures: the toolbar's, `--rio-toolbar-length`, which it moves to, and the group's,
+ * `--rio-toolbar-group-length`, which it keeps. The FAB is a level up from the toolbar's content:
+ * level 1, and level 2 once collapsed, as the tokens give it, a level more while hovered. The
+ * group is 80px across, the grown FAB's size, so the FAB stays within it either way, and the
+ * toolbar sits 8px in. Only the two take the pointer: the room around them, and a collapsed
+ * toolbar, leave it to what is under them.
+ */
+.rio-toolbar-group {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  min-width: var(--rio-toolbar-group-length, auto);
+  min-height: 80px;
+  translate: 0 var(--rio-toolbar-offset, 0px);
+  pointer-events: none;
+}
+
+.rio-toolbar-group[data-orientation='vertical'] {
+  flex-direction: column;
+  min-width: 80px;
+  min-height: var(--rio-toolbar-group-length, 0px);
+  translate: calc(var(--rio-dir-sign, 1) * var(--rio-toolbar-offset, 0px)) 0;
+}
+
+.rio-toolbar-group > * {
+  pointer-events: auto;
+}
+
+/*
+ * With an overflow menu, the group stops 16px short of each edge of what holds it, and the toolbar
+ * has the rest of the group's room, past the FAB and the 8px between.
+ */
+.rio-toolbar-group[data-overflow] {
+  max-inline-size: calc(100% - 32px);
+}
+
+.rio-toolbar-group[data-overflow][data-orientation='vertical'] {
+  max-inline-size: none;
+  max-block-size: calc(100% - 32px);
+}
+
+/* The group hides as one; the toolbar in it doesn't move on its own. */
+.rio-toolbar-group > .rio-toolbar {
+  flex: none;
+  overflow: clip;
+  translate: none;
+  transition:
+    width var(--rio-motion-fast-spatial),
+    height var(--rio-motion-fast-spatial),
+    opacity var(--rio-motion-fast-effects);
+}
+
+.rio-toolbar-group[data-orientation='horizontal'] > .rio-toolbar {
+  width: var(--rio-toolbar-length, auto);
+}
+
+.rio-toolbar-group[data-orientation='vertical'] > .rio-toolbar {
+  height: var(--rio-toolbar-length, auto);
+}
+
+.rio-toolbar-group[data-overflow] > .rio-toolbar {
+  flex-shrink: 1;
+  min-inline-size: 0;
+  min-block-size: 0;
+  max-inline-size: none;
+  max-block-size: none;
+}
+
+/* Collapsing, it fades as it gets to its end, under the growing FAB. */
+.rio-toolbar-group[data-collapsed] > .rio-toolbar {
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    width var(--rio-motion-fast-spatial),
+    height var(--rio-motion-fast-spatial),
+    opacity var(--rio-motion-fast-effects) calc(var(--rio-motion-fast-spatial-duration) / 2);
+}
+
+.rio-toolbar__fab {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-end;
+  inline-size: 56px;
+  block-size: 56px;
+}
+
+.rio-toolbar-group[data-orientation='vertical'] > .rio-toolbar__fab {
+  align-items: flex-end;
+  justify-content: center;
+}
+
+.rio-toolbar-group > .rio-toolbar__fab > .rio-fab {
+  box-shadow: var(--rio-elevation-level1);
+  transition:
+    background-color var(--rio-motion-fast-effects),
+    color var(--rio-motion-fast-effects),
+    box-shadow var(--rio-motion-fast-effects),
+    padding-inline var(--rio-motion-fast-spatial),
+    min-inline-size var(--rio-motion-fast-spatial),
+    block-size var(--rio-motion-fast-spatial),
+    border-radius var(--rio-motion-fast-spatial);
+}
+
+.rio-toolbar-group[data-collapsed] > .rio-toolbar__fab > .rio-fab {
+  box-shadow: var(--rio-elevation-level2);
+}
+
+/* Its icon grows with it, from 24px to 28px, and back. */
+.rio-toolbar-group > .rio-toolbar__fab > .rio-fab .rio-fab__icon {
+  transition:
+    inline-size var(--rio-motion-fast-spatial),
+    block-size var(--rio-motion-fast-spatial),
+    font-size var(--rio-motion-fast-spatial);
+}
+
+@media (hover: hover) {
+  .rio-toolbar-group > .rio-toolbar__fab > .rio-fab:hover {
+    box-shadow: var(--rio-elevation-level2);
+  }
+
+  .rio-toolbar-group[data-collapsed] > .rio-toolbar__fab > .rio-fab:hover {
+    box-shadow: var(--rio-elevation-level3);
+  }
+}
+
+.rio-toolbar-group > .rio-toolbar__fab > .rio-fab[data-pressed] {
+  box-shadow: var(--rio-elevation-level1);
+}
+
+.rio-toolbar-group[data-collapsed] > .rio-toolbar__fab > .rio-fab[data-pressed] {
+  box-shadow: var(--rio-elevation-level2);
+}

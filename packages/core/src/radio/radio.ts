@@ -1,3 +1,5 @@
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
@@ -8,7 +10,18 @@ export type RadioValue = string | number;
 export interface RadioGroupProps {
   /** Names the group for assistive technology, typically its title. */
   label?: string;
+  /**
+   * The theme color its radio buttons take in place of primary: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. A radio button's own `color` comes before it.
+   */
+  color?: AccentColor;
+  /** Disables every radio button in the group, whatever its own `disabled`. Defaults to false. */
+  disabled?: boolean;
 }
+
+export const radioGroupDefaults = {
+  disabled: false,
+} satisfies Omit<Required<RadioGroupProps>, 'label' | 'color'>;
 
 export interface RadioGroupOptions {
   props: () => RadioGroupProps;
@@ -27,15 +40,19 @@ export const radioGroupSkeleton: PartNode<keyof RadioGroupParts> = {
 
 export interface RadioGroupApi {
   parts: RadioGroupParts;
+  /** Whether the group disables every radio button in it */
+  disabled: () => boolean;
 }
 
 export function createRadioGroup(options: RadioGroupOptions): RadioGroupApi {
   return {
+    disabled: () => resolveProps(radioGroupDefaults, options.props()).disabled,
     parts: {
       root: () => ({
         class: 'rio-radio-group',
         role: 'radiogroup',
         'aria-label': options.props().label,
+        style: partStyle(accentVars(options.props().color)),
       }),
     },
   };
@@ -44,6 +61,11 @@ export function createRadioGroup(options: RadioGroupOptions): RadioGroupApi {
 export interface RadioProps {
   /** Whether this radio button is the group's selection. The group's adapter works it out. */
   selected?: boolean;
+  /**
+   * The theme color it takes in place of primary: `'secondary'`, `'tertiary'`, `'error'`, or a
+   * static color of the theme. Without it, primary, or the group's color.
+   */
+  color?: AccentColor;
   /** Native disabled: not focusable and not selectable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -57,7 +79,7 @@ export const radioDefaults = {
   selected: false,
   disabled: false,
   softDisabled: false,
-} satisfies Required<RadioProps>;
+} satisfies Omit<Required<RadioProps>, 'color'>;
 
 export interface RadioOptions {
   props: () => RadioProps;
@@ -111,6 +133,7 @@ export function createRadio(options: RadioOptions): RadioApi {
         class: 'rio-radio',
         'data-selected': String(!!props().selected),
         'data-disabled': unavailable() ? '' : undefined,
+        style: partStyle(accentVars(props().color)),
       }),
       input() {
         const p = props();

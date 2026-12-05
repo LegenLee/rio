@@ -21,8 +21,11 @@ import type { PartAttrs, PartNode } from '../parts';
  * picker's previous and next month; its switches to the text input (`edit`) and back to the
  * calendar; the time picker's switches to the text input (`keyboard`), back to the dial (`clock`),
  * and back to the scroll fields (`swipe`); an input chip's remove button; a split button's menu
- * button (`menu`); a selected filter chip's checkmark (`check`); and an item's arrow to its
- * submenu (`submenu`).
+ * button (`menu`); a selected filter chip's checkmark (`check`); an item's arrow to its submenu
+ * (`submenu`); a full-screen dialog's, a snackbar's, and a FAB menu's close button (`close`), which
+ * also clears a search's query; a navigation rail's menu button, which expands the rail
+ * (`expand-rail`) and collapses it (`collapse-rail`); the button that opens an overflow menu
+ * (`more`); and a search's icon (`search`) and its view's back button (`back`).
  */
 export const ICON_ALIASES = [
   'dropdown',
@@ -37,11 +40,23 @@ export const ICON_ALIASES = [
   'menu',
   'check',
   'submenu',
+  'close',
+  'expand-rail',
+  'collapse-rail',
+  'more',
+  'search',
+  'back',
 ] as const;
 export type IconAlias = (typeof ICON_ALIASES)[number];
 
 /** The aliases whose icons point along the line, mirrored right to left */
-export const MIRRORED_ICON_ALIASES: readonly IconAlias[] = ['previous', 'next', 'submenu'];
+export const MIRRORED_ICON_ALIASES: readonly IconAlias[] = [
+  'previous',
+  'next',
+  'submenu',
+  'collapse-rail',
+  'back',
+];
 
 /** An icon to draw */
 export type IconSource =
@@ -160,12 +175,15 @@ export function createIcon(options: IconOptions): IconApi {
     parts: {
       root() {
         const s = source();
+        // Only the attributes that apply, with no key left `undefined`: an adapter passes them on
+        // to an icon component's root too, where `undefined` would take off the component's own
+        // attribute, as its `viewBox`.
         return {
           class: 'rio-icon',
-          viewBox: s?.type === 'svg' ? (s.viewBox ?? '0 0 24 24') : undefined,
+          ...(s?.type === 'svg' ? { viewBox: s.viewBox ?? '0 0 24 24' } : {}),
           'aria-hidden': 'true',
           'data-type': s?.type ?? 'component',
-          'data-mirrored': mirrored() ? '' : undefined,
+          ...(mirrored() ? { 'data-mirrored': '' } : {}),
         };
       },
       path() {

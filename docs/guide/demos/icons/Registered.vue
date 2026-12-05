@@ -20,9 +20,9 @@ const people = ref(['Ada Lovelace', 'Grace Hopper']);
 <template>
   <!-- No icon slots: each component draws the icon the app registered for its place. -->
   <RioSelect v-model="size" label="Size">
-    <RioSelectOption value="s">Small</RioSelectOption>
-    <RioSelectOption value="m">Medium</RioSelectOption>
-    <RioSelectOption value="l">Large</RioSelectOption>
+    <RioSelectOption value="s" label="Small" />
+    <RioSelectOption value="m" label="Medium" />
+    <RioSelectOption value="l" label="Large" />
   </RioSelect>
   <RioDatePicker v-model="departure" label="Departure" />
   <RioSplitButton menu-label="More save options">Save</RioSplitButton>

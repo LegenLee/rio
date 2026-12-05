@@ -108,18 +108,22 @@ import ScrollDialog from './demos/time-picker/ScrollDialog.vue';
 <RioTimeInput v-model="time" />
 
 <RioTimeScroll v-model="time">
-  <template #keyboard-icon><KeyboardIcon /></template>
-  <template #swipe-icon><SwipeIcon /></template>
+  <template #keyboard-icon><RioIcon :icon="{ type: 'svg', path: mdiKeyboardOutline }" /></template>
+  <template #swipe-icon>
+    <RioIcon :icon="{ type: 'svg', path: mdiGestureSwipeVertical }" />
+  </template>
 </RioTimeScroll>
 
 <RioTimePickerDialog v-model="time" v-model:open="open">
-  <template #keyboard-icon><KeyboardIcon /></template>
-  <template #clock-icon><ClockIcon /></template>
+  <template #keyboard-icon><RioIcon :icon="{ type: 'svg', path: mdiKeyboardOutline }" /></template>
+  <template #clock-icon><RioIcon :icon="{ type: 'svg', path: mdiClockOutline }" /></template>
 </RioTimePickerDialog>
 
 <RioTimePickerDialog v-model="time" v-model:open="open" picker="scroll">
-  <template #keyboard-icon><KeyboardIcon /></template>
-  <template #swipe-icon><SwipeIcon /></template>
+  <template #keyboard-icon><RioIcon :icon="{ type: 'svg', path: mdiKeyboardOutline }" /></template>
+  <template #swipe-icon>
+    <RioIcon :icon="{ type: 'svg', path: mdiGestureSwipeVertical }" />
+  </template>
 </RioTimePickerDialog>
 ```
 
@@ -131,6 +135,7 @@ import ScrollDialog from './demos/time-picker/ScrollDialog.vue';
 | `hourCycle`  | `12 \| 24`                                                   | the language's |
 | `locale`     | `string`: the language, for this picker only (see Languages) | —              |
 | `messages`   | replaces any of the picker's text                            | —              |
+| `color`      | `AccentColor`: a color of the theme, below                   | —              |
 
 `RioTimePickerDialog`:
 
@@ -144,6 +149,9 @@ import ScrollDialog from './demos/time-picker/ScrollDialog.vue';
 | `initialMode` | `'picker' \| 'input'`: what each opening starts in                          | `'picker'`     |
 | `locale`      | `string`                                                                    | —              |
 | `messages`    | replaces any of the dialog's text                                           | —              |
+| `color`       | `AccentColor`: a color of the theme, below                                  | —              |
+
+- **`color` takes a color of the theme in place of primary and primary container: the selected field, the dial's handle, the selected period, and the buttons and scroll fields inside** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors.
 
 - **Values are `HH:MM` on a 24-hour clock**, as `<input type="time">` takes them, whatever clock the picker shows (Rio's choice). `Temporal.PlainTime.from(time)` reads one.
 - **The dialog opens from the app's own button** (Rio's choice): there is no field that opens it. The app shows the time chosen wherever it likes.

@@ -1,6 +1,8 @@
 // Chips (assist, filter, input, and suggestion) and the chip set: props, parts, and what a press
 // or a key asks for.
 
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { ChipMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
@@ -20,6 +22,12 @@ export type ChipSetSelection = (typeof CHIP_SET_SELECTIONS)[number];
 export type ChipSetSelected = ChipValue | ChipValue[] | undefined;
 
 interface ChipCommonProps {
+  /**
+   * The theme color it takes in place of primary and secondary container: `'secondary'`,
+   * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's, or the color
+   * of a chip set around it.
+   */
+  color?: AccentColor;
   /** Native disabled: not focusable and not pressable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -181,6 +189,7 @@ function createActionChip<E extends CancelableEvent>(
           'data-type': type,
           'data-elevated': p.elevated ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
+          style: partStyle(accentVars(p.color)),
         };
         if (isLink()) {
           const link = linkAttrs(p);
@@ -322,6 +331,7 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
           'aria-haspopup': p.menu ? 'menu' : undefined,
           'aria-expanded': p.menu ? String(p.open) : undefined,
           tabindex: p.disabled ? undefined : tabindexOf(options.tabStop?.()),
+          style: partStyle(accentVars(p.color)),
           'data-type': 'filter',
           'data-selected': String(p.selected),
           'data-elevated': p.elevated ? '' : undefined,
@@ -499,6 +509,7 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
         const p = props();
         return {
           class: 'rio-chip rio-focus-ring-target',
+          style: partStyle(accentVars(p.color)),
           'data-type': 'input',
           'data-icon': showsIcon() ? '' : undefined,
           'data-avatar': showsAvatar() ? '' : undefined,
@@ -599,13 +610,18 @@ export interface ChipSetProps {
   selected?: ChipSetSelected;
   /** Keeps the chips on one row that scrolls sideways, instead of wrapping them to new rows. */
   scroll?: boolean;
+  /**
+   * The theme color its chips take, in place of primary and secondary container: `'secondary'`,
+   * `'tertiary'`, `'error'`, or a static color of the theme. A chip's own `color` comes before it.
+   */
+  color?: AccentColor;
 }
 
 export const chipSetDefaults = {
   selection: 'none',
   required: false,
   scroll: false,
-} satisfies Omit<Required<ChipSetProps>, 'selected'>;
+} satisfies Omit<Required<ChipSetProps>, 'selected' | 'color'>;
 
 export interface ChipSetOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -657,6 +673,7 @@ export function createChipSet(options: ChipSetOptions): ChipSetApi {
         class: 'rio-chip-set',
         role: 'toolbar',
         'data-scroll': props().scroll ? '' : undefined,
+        style: partStyle(accentVars(props().color)),
       }),
     },
     selection: () => props().selection,

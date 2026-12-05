@@ -14,6 +14,8 @@
 // - An item has one, two, or three lines: three with an overline and supporting text, or with
 //   supporting text that wraps (`attachListItem` reports it). Three lines align to the top.
 
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
@@ -69,6 +71,12 @@ export interface ListProps {
   controlPosition?: ListControlPosition;
   /** Names the list for assistive technology. A list box's name says what is chosen. */
   label?: string;
+  /**
+   * The theme color its selected items, and their controls, take in place of secondary container
+   * and primary: `'secondary'`, `'tertiary'`, `'error'`, or a static color of the theme. An item's
+   * own `color` comes before it.
+   */
+  color?: AccentColor;
 }
 
 export const listDefaults = {
@@ -127,6 +135,7 @@ export function createList(options: ListOptions): ListApi {
           'aria-multiselectable': p.selection === 'multiple' ? 'true' : undefined,
           'aria-label': p.label,
           'data-variant': p.variant,
+          style: partStyle(accentVars(p.color)),
         };
       },
     },
@@ -164,6 +173,12 @@ export interface ListItemProps {
   action?: boolean;
   /** Disabled items stay focusable among the list's items, and nothing they do happens. */
   disabled?: boolean;
+  /**
+   * The theme color it takes while selected, and its control, in place of secondary container and
+   * primary: `'secondary'`, `'tertiary'`, `'error'`, or a static color of the theme. Without it,
+   * the spec's, or the list's color.
+   */
+  color?: AccentColor;
 }
 
 /** Which of the item's content the adapter has */
@@ -333,6 +348,7 @@ export function createListItem(options: ListItemOptions): ListItemApi {
           'data-lines': String(lines()),
           'data-selected': selected() ? '' : undefined,
           'data-disabled': disabled ? '' : undefined,
+          style: partStyle(accentVars(props().color)),
         };
       },
       action() {

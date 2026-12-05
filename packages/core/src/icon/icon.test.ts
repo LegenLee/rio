@@ -54,6 +54,12 @@ describe('the app’s icons', () => {
       'menu',
       'check',
       'submenu',
+      'close',
+      'expand-rail',
+      'collapse-rail',
+      'more',
+      'search',
+      'back',
     ]);
   });
 });
@@ -81,11 +87,17 @@ describe('telling and finding icons', () => {
 
 describe('createIcon', () => {
   test('right to left, the icons of aliases pointing along the line are mirrored', () => {
-    expect(MIRRORED_ICON_ALIASES).toEqual(['previous', 'next', 'submenu']);
+    expect(MIRRORED_ICON_ALIASES).toEqual(['previous', 'next', 'submenu', 'collapse-rail', 'back']);
     const mirrored = (alias?: (typeof ICON_ALIASES)[number]) =>
       createIcon({ source: () => check, alias: () => alias }).parts.root()['data-mirrored'];
-    expect([mirrored('previous'), mirrored('next'), mirrored('submenu')]).toEqual(['', '', '']);
-    expect([mirrored('clock'), mirrored('dropdown'), mirrored()]).toEqual([
+    expect([
+      mirrored('previous'),
+      mirrored('next'),
+      mirrored('submenu'),
+      mirrored('collapse-rail'),
+    ]).toEqual(['', '', '', '']);
+    expect([mirrored('clock'), mirrored('dropdown'), mirrored('expand-rail'), mirrored()]).toEqual([
+      undefined,
       undefined,
       undefined,
       undefined,
@@ -95,12 +107,17 @@ describe('createIcon', () => {
   test('an icon the adapter draws itself: no skeleton, the root part for its root', () => {
     const icon = createIcon({ source: () => undefined, alias: () => 'next' });
     expect(icon.skeleton()).toBeUndefined();
-    expect(icon.parts.root()).toEqual({
+    // No `viewBox` key at all, which would take off the component's own
+    expect(icon.parts.root()).toStrictEqual({
       class: 'rio-icon',
-      viewBox: undefined,
       'aria-hidden': 'true',
       'data-type': 'component',
       'data-mirrored': '',
+    });
+    expect(createIcon({ source: () => undefined }).parts.root()).toStrictEqual({
+      class: 'rio-icon',
+      'aria-hidden': 'true',
+      'data-type': 'component',
     });
     expect([icon.parts.path(), icon.parts.glyph()]).toEqual([{}, {}]);
   });

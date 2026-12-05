@@ -105,7 +105,9 @@ A click opens it, and it stays until you interact with something else.
 
 ```vue
 <RioTooltip text="Copy">
-  <RioIconButton label="Copy"><CopyIcon /></RioIconButton>
+  <RioIconButton label="Copy">
+    <RioIcon :icon="{ type: 'svg', path: mdiContentCopy }" />
+  </RioIconButton>
 </RioTooltip>
 
 <RioTooltip variant="rich" subhead="Backups">

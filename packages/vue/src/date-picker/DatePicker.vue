@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  type AccentColor,
   attachDatePickerMenu,
   createDatePicker,
   initialDatePickerState,
@@ -8,8 +9,10 @@ import {
   type DatePickerProps,
   type DatePickerVariant,
   type DatePickerState,
+  type DialogVariant,
   type TextFieldVariant,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/date-picker.css';
@@ -55,8 +58,18 @@ const props = defineProps<{
   messages?: Partial<DatePickerMessages>;
   /** A Clear button at the start of Cancel and OK */
   clearable?: boolean;
+  /**
+   * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. Its buttons take it too.
+   */
+  color?: AccentColor;
   /** Modal: what the dialog starts in, the calendar or the text input. */
   initialMode?: 'calendar' | 'input';
+  /**
+   * Modal: the dialog's look, as `RioDatePickerDialog`'s `variant`: `'basic'`, `'full-screen'`, or
+   * `'adaptive'`, full-screen in a compact window. Defaults to `'basic'`.
+   */
+  dialogVariant?: DialogVariant;
 }>();
 /** The date, `YYYY-MM-DD`, with `v-model`. */
 const model = defineModel<string | undefined>();
@@ -81,6 +94,8 @@ defineSlots<{
    * Modal: the switch to the text input. Without one, the `edit` icon registered with `createRio`.
    */
   'edit-icon'?: () => unknown;
+  /** Modal, full-screen: the close icon, in place of the one the app registered (`close`) */
+  'close-icon'?: () => unknown;
 }>();
 
 const locale = useLocale(() => props.locale);
@@ -102,6 +117,7 @@ const picker = createDatePicker({
       max: props.max,
       locale: locale.value,
       clearable: props.clearable,
+      color: props.color,
     }) satisfies Record<keyof DatePickerProps, unknown>,
   isDateDisabled: (date) => !!props.isDateDisabled?.(date),
   messages: () => messages.value,
@@ -202,13 +218,16 @@ onBeforeUnmount(() => handle?.detach());
         :first-day-of-week="firstDayOfWeek"
         :messages
         :initial-mode="initialMode"
+        :variant="dialogVariant"
         :clearable
+        :color
       >
         <template #previous-icon><slot name="previous-icon" /></template>
         <template #next-icon><slot name="next-icon" /></template>
         <template #dropdown-icon><slot name="dropdown-icon" /></template>
         <template #edit-icon><slot name="edit-icon" /></template>
         <template #calendar-icon><slot name="calendar-icon" /></template>
+        <template #close-icon><slot name="close-icon" /></template>
       </DatePickerDialog>
     </div>
   </div>

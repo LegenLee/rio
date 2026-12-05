@@ -8,6 +8,9 @@
  * `data-empty`, `data-full`, and `data-flat`. The flat shape is drawn here. While wavy, core's
  * `attachLinearProgress` and `attachCircularProgress` draw each indicator's wave over the stretch
  * laid out here, and the flat indicator gives way once its wave has a path.
+ *
+ * Colors: the indicator's primary and the track's secondary container go through the accent
+ * variables (`base/accent.css`), which a `color` prop sets, with the spec's roles as the fallbacks.
  */
 
 /* Registered, so they animate: the progress, the wave's height, and the moving indicators' ends */
@@ -72,9 +75,13 @@
   --_gap: 4px;
   /* The progress shows as a dot as soon as it starts. */
   --_dot: var(--_t);
-  /* Public, for an indicator in a button: the label's color, and no track. */
-  --_indicator: var(--rio-progress-color, var(--rio-color-primary));
-  --_track: var(--rio-progress-track-color, var(--rio-color-secondary-container));
+  /* Public, for an indicator in a button: the label's color, and no track. They come before
+     the accent, from `color`. */
+  --_indicator: var(--rio-progress-color, var(--rio-accent, var(--rio-color-primary)));
+  --_track: var(
+    --rio-progress-track-color,
+    var(--rio-accent-container, var(--rio-color-secondary-container))
+  );
 
   /* A change of progress, and the wave flattening near its ends, take 500ms. */
   transition:

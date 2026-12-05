@@ -8,6 +8,7 @@
 // coroutines, the morphs' spring runs until it is within 0.01 rather than 0.1, and under reduced
 // motion the morphs don't overshoot.
 
+import { accentVars, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
 import { materialShape, type MaterialShapeName } from '../primitives/shapes/material-shapes';
 import { createMorph, type Morph } from '../primitives/shapes/morph';
@@ -23,6 +24,7 @@ import type { Cubic } from '../primitives/shapes/cubic';
 import { solveSpring, type SpringParams } from '../primitives/spring/spring';
 import { resolveProps } from '../utils/object';
 import { progressBarAttrs, progressFraction } from '../utils/progress';
+import { partStyle } from '../utils/style';
 
 export interface LoadingIndicatorProps {
   /**
@@ -40,6 +42,11 @@ export interface LoadingIndicatorProps {
   /** The width and height, in px. Defaults to 48; the spec keeps it from 24 to 240. */
   size?: number;
   /**
+   * The theme color it takes in place of primary, and of primary container when contained:
+   * `'secondary'`, `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's.
+   */
+  color?: AccentColor;
+  /**
    * The shapes to morph through, at least two: names from `MATERIAL_SHAPES`, or polygons. Defaults
    * to the spec's: seven shapes in a loop, or while determinate, a circle to a soft burst.
    */
@@ -50,7 +57,7 @@ export const loadingIndicatorDefaults = {
   max: 1,
   contained: false,
   size: 48,
-} satisfies Required<Omit<LoadingIndicatorProps, 'value' | 'shapes'>>;
+} satisfies Required<Omit<LoadingIndicatorProps, 'value' | 'shapes' | 'color'>>;
 
 /** The shapes the indeterminate indicator loops through, as Compose's */
 export const LOADING_INDICATOR_SHAPES: readonly MaterialShapeName[] = [
@@ -343,7 +350,10 @@ export function createLoadingIndicator(options: LoadingIndicatorOptions): Loadin
           class: 'rio-loading-indicator',
           'data-indeterminate': indeterminate() ? '' : undefined,
           'data-contained': p.contained ? '' : undefined,
-          style: `--rio-loading-indicator-size: ${p.size}px`,
+          style: partStyle({
+            '--rio-loading-indicator-size': `${p.size}px`,
+            ...accentVars(p.color),
+          }),
         };
       },
       svg: () => ({

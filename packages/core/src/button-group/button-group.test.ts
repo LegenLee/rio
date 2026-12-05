@@ -8,6 +8,19 @@ const setup = (props: ButtonGroupProps = {}) => {
 };
 
 describe('createButtonGroup', () => {
+  test('an overflow menu, only when asked, with the most buttons that show', () => {
+    const props: ButtonGroupProps = {};
+    const group = createButtonGroup({ props: () => props, onChange: () => {} });
+    expect(group.overflow()).toEqual({
+      enabled: false,
+      maxItems: undefined,
+      indicatorVariant: 'filled',
+    });
+    expect(group.parts.root()['data-overflow']).toBeUndefined();
+    Object.assign(props, { overflow: true, maxItems: 2 });
+    expect(group.overflow()).toMatchObject({ enabled: true, maxItems: 2 });
+    expect(group.parts.root()['data-overflow']).toBe('');
+  });
   test('is a group, small, round, and standard by default', () => {
     expect(setup().group.parts.root()).toEqual({
       class: 'rio-button-group',
@@ -18,11 +31,20 @@ describe('createButtonGroup', () => {
     });
   });
 
+  test('a color sets the accent variables on the root, which its buttons inherit', () => {
+    expect(setup({ color: 'error' }).group.parts.root().style).toContain(
+      '--rio-accent-container: var(--rio-color-error-container)',
+    );
+    expect(setup().group.parts.root().style).toBeUndefined();
+  });
+
   test('hands its buttons a size, a shape, and a selection mode, defaults filled in', () => {
     const { group } = setup();
     expect([group.size(), group.shape(), group.selection()]).toEqual(['small', 'round', 'none']);
     const set = setup({ size: 'large', shape: 'square', selection: 'single' }).group;
     expect([set.size(), set.shape(), set.selection()]).toEqual(['large', 'square', 'single']);
+    expect([group.disabled(), setup({ disabled: true }).group.disabled()]).toEqual([false, true]);
+    expect(setup({ disabled: undefined }).group.disabled()).toBe(false);
   });
 
   test('keeps no selection unless asked to', () => {

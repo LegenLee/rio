@@ -1,13 +1,20 @@
 <script setup lang="ts">
-// The calendar `RioDateRangePickerDialog` renders: the months one under another. Not exported: the
-// dialog owns its state and passes it in.
-import { attachRangeCalendar, createRangeCalendar, type CalendarDomHandle } from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
+// The calendar `RioDateRangePickerDialog` renders, and the full-screen `RioDatePickerDialog` for
+// one date: the months one under another. Not exported: the dialog owns its state and passes it
+// in.
+import {
+  attachRangeCalendar,
+  createRangeCalendar,
+  type CalendarDomHandle,
+  type RangeCalendarProps,
+} from '@rio-m3e/core';
+import { onBeforeUnmount, onMounted, onUpdated, shallowRef, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
 
 const props = defineProps<{
   start?: string;
   end?: string;
+  selection?: 'range' | 'single';
   min?: string;
   max?: string;
   locale: string;
@@ -18,22 +25,32 @@ const focused = defineModel<string>('focused', { required: true });
 const firstMonth = defineModel<string>('firstMonth', { required: true });
 const lastMonth = defineModel<string>('lastMonth', { required: true });
 const emit = defineEmits<{
-  /** A date was chosen; with `confirm`, by Enter, which also confirms the range it ends. */
+  /**
+   * A date was chosen; with `confirm`, by Enter, which also confirms the date, or the range it
+   * ends.
+   */
   select: [date: string, confirm: boolean];
 }>();
 
+/** The months in view, as `attachRangeCalendar` reports them */
+const inView = shallowRef<{ first: string; last: string }>();
+
 const calendar = createRangeCalendar({
-  props: () => ({
-    start: props.start,
-    end: props.end,
-    focused: focused.value,
-    firstMonth: firstMonth.value,
-    lastMonth: lastMonth.value,
-    min: props.min,
-    max: props.max,
-    locale: props.locale,
-    firstDayOfWeek: props.firstDayOfWeek,
-  }),
+  // `satisfies` fails the build if a prop added to RangeCalendarProps is missing here.
+  props: () =>
+    ({
+      start: props.start,
+      end: props.end,
+      selection: props.selection,
+      focused: focused.value,
+      firstMonth: firstMonth.value,
+      lastMonth: lastMonth.value,
+      inView: inView.value,
+      min: props.min,
+      max: props.max,
+      locale: props.locale,
+      firstDayOfWeek: props.firstDayOfWeek,
+    }) satisfies Record<keyof RangeCalendarProps, unknown>,
   isDateDisabled: (date) => !!props.isDateDisabled?.(date),
   onSelect: (date, confirm) => emit('select', date, confirm),
   onFocusChange: (next) => (focused.value = next),
@@ -51,15 +68,11 @@ onMounted(() => {
     focused: () => focused.value,
     onConfirm: (date) => emit('select', date, true),
     onEdge: calendar.extend,
+    onInViewChange: (next) => (inView.value = next),
   });
 });
 onUpdated(() => handle?.sync());
 onBeforeUnmount(() => handle?.detach());
-
-defineExpose({
-  /** Focuses the date that takes the focus. */
-  focus: () => handle?.focus(),
-});
 </script>
 
 <template>
@@ -72,7 +85,7 @@ defineExpose({
     <div v-bind="calendar.parts.months()">
       <div v-for="month in calendar.months()" :key="month" v-bind="calendar.parts.month(month)">
         <div v-bind="calendar.parts.subhead(month)">{{ calendar.monthText(month) }}</div>
-        <table v-bind="calendar.parts.grid(month)">
+        <table v-if="calendar.rendersDays(month)" v-bind="calendar.parts.grid(month)">
           <tbody>
             <tr v-for="week in calendar.weeks(month)" :key="week[0]">
               <td v-for="date in week" :key="date" v-bind="calendar.parts.cell(date, month)">
@@ -88,6 +101,7 @@ defineExpose({
             </tr>
           </tbody>
         </table>
+        <div v-else v-bind="calendar.parts.placeholder(month)" />
       </div>
     </div>
   </div>

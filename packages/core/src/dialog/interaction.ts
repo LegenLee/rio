@@ -1,6 +1,6 @@
 // The dialog's behavior in the DOM. `root` is a `<dialog>` shown with `showModal()`: it sits in the
-// top layer above a scrim, and the rest of the page is inert. Built on `attachOverlay` (see
-// "Overlays" in docs/conventions.md).
+// top layer above a scrim, and the rest of the page is inert. Built on `attachModal`
+// (`primitives/modal`).
 //
 // - Opening moves the focus to `initialFocus`, or else to the element marked `autofocus`, or else
 //   to the first element Tab reaches in the dialog. Closing returns it to where it was, which the
@@ -18,14 +18,21 @@
 //   so the page doesn't shift sideways.
 // - `onClosed` tells the adapter when the closing motion has ended, so it can stop rendering the
 //   content: a closed dialog leaves no headline or ids in the page.
+// - `onCompactChange` reports whether the window is compact, narrower than 600px, as it changes,
+//   for an adaptive dialog to show full-screen there.
+// - `dismiss` asks to close, as Escape does, for the close or Cancel button the adapter renders.
 
 import type { CancelableEvent } from '../parts';
-import { attachOverlay } from '../primitives/overlay/overlay';
-import { hasModifier } from '../utils/keyboard';
+import { breakpointQuery } from '../layout/breakpoints';
+import { attachModal } from '../primitives/modal/modal';
+import { tabbablesIn } from '../utils/focus';
 import type { DialogOverflow } from './dialog';
 
-/** What asks the dialog to close: Escape (or the back gesture), or a click on the scrim */
-export type DialogCancelReason = 'escape' | 'scrim';
+/**
+ * What asks the dialog to close: Escape (or the back gesture), a click on the scrim, or the close
+ * or Cancel button of a full-screen or adaptive dialog (`dismiss`)
+ */
+export type DialogCancelReason = 'escape' | 'scrim' | 'dismiss';
 
 export interface DialogCancelEvent extends CancelableEvent {
   readonly reason: DialogCancelReason;
@@ -49,6 +56,8 @@ export interface DialogDomOptions {
   initialFocus?: () => HTMLElement | null | undefined;
   /** How the content overflows, as it changes, for `createDialog`'s `overflow` */
   onOverflowChange?: (overflow: DialogOverflow) => void;
+  /** Whether the window is compact, narrower than 600px, as it changes, for `createDialog` */
+  onCompactChange?: (compact: boolean) => void;
 }
 
 export interface DialogDomHandle {
@@ -56,93 +65,18 @@ export interface DialogDomHandle {
   sync(open: boolean): void;
   /** Call it after each render: the content may scroll now, or take the focus it was due. */
   update(): void;
+  /** Asks to close, as Escape does: `onCancel` gets an event with the `'dismiss'` reason. */
+  dismiss(): void;
   detach(): void;
 }
 
-const TABBABLE = [
-  'a[href]',
-  'area[href]',
-  'button',
-  'input:not([type="hidden"])',
-  'select',
-  'textarea',
-  'iframe',
-  'audio[controls]',
-  'video[controls]',
-  'summary',
-  '[contenteditable]:not([contenteditable="false"])',
-  '[tabindex]',
-].join(',');
-
-const isRadio = (element: Element): element is HTMLInputElement =>
-  element.localName === 'input' && (element as HTMLInputElement).type === 'radio';
-
-const visible = (element: HTMLElement) =>
-  typeof element.checkVisibility === 'function'
-    ? element.checkVisibility({ visibilityProperty: true })
-    : element.getClientRects().length > 0;
-
-/** The elements Tab stops at in `root`, in order. Elements inside shadow roots aren't found. */
-const tabbablesIn = (root: HTMLElement) => {
-  const all = [...root.querySelectorAll<HTMLElement>(TABBABLE)].filter(
-    (element) =>
-      element.tabIndex >= 0 &&
-      !element.matches(':disabled') &&
-      !element.closest('[inert]') &&
-      visible(element),
-  );
-  // Tab stops at one radio button of a group: the checked one, or else the first.
-  return all.filter((element) => {
-    if (!isRadio(element) || !element.name) return true;
-    const group = all.filter(
-      (other) => isRadio(other) && other.name === element.name && other.form === element.form,
-    ) as HTMLInputElement[];
-    const checked = group.find((radio) => radio.checked);
-    return element === (checked ?? group[0]);
-  });
-};
+/** A compact window: narrower than 600px */
+const COMPACT = breakpointQuery('compact');
 
 /** How far, in px, the content may scroll and still count as at its end */
 const SCROLL_SLOP = 1;
 
-// The page's scroll, locked while any dialog in the document is open. The root's own inline values
-// come back when the last one closes.
-const scrollLocks = new WeakMap<Document, { count: number; restore: () => void }>();
-
-const lockScroll = (document: Document) => {
-  const lock = scrollLocks.get(document);
-  if (lock) {
-    lock.count++;
-    return;
-  }
-  const html = document.documentElement;
-  const view = document.defaultView!;
-  const { overflow, scrollbarGutter } = html.style;
-  const scrollbar = view.innerWidth - html.clientWidth;
-  html.style.overflow = 'hidden';
-  // The scrollbar's space stays, unless the page reserves it already.
-  if (scrollbar > 0 && view.getComputedStyle(html).scrollbarGutter === 'auto') {
-    html.style.scrollbarGutter = 'stable';
-  }
-  scrollLocks.set(document, {
-    count: 1,
-    restore() {
-      html.style.overflow = overflow;
-      html.style.scrollbarGutter = scrollbarGutter;
-    },
-  });
-};
-
-const unlockScroll = (document: Document) => {
-  const lock = scrollLocks.get(document);
-  if (!lock || --lock.count > 0) return;
-  lock.restore();
-  scrollLocks.delete(document);
-};
-
 export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions): DialogDomHandle {
-  const document = root.ownerDocument;
-
   // Each Escape and click on the scrim asks again: the app may turn a request down by leaving
   // `open` as it is, and then the next one has to reach it.
   const cancel = (reason: DialogCancelReason) => {
@@ -159,54 +93,16 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
     if (!prevented) options.onOpenChange(false);
   };
 
-  const overlay = attachOverlay(root, {
-    mode: 'modal',
-    onClose: (reason) => (reason === 'escape' ? cancel('escape') : options.onOpenChange(false)),
+  const modal = attachModal(root, {
+    onClose: (reason) => (reason === 'dismiss' ? options.onOpenChange(false) : cancel(reason)),
+    onClosed: () => options.onClosed?.(),
   });
 
-  // Tab
-
-  const onKeydown = (event: KeyboardEvent) => {
-    if (event.key !== 'Tab' || event.defaultPrevented) return;
-    if (hasModifier(event)) return;
-    const tabbables = tabbablesIn(root);
-    const first = tabbables[0];
-    const last = tabbables.at(-1);
-    if (!first || !last) {
-      // Nothing to move to: the focus stays in the dialog.
-      event.preventDefault();
-      return;
-    }
-    const focused = document.activeElement;
-    const atEdge = event.shiftKey ? focused === first || focused === root : focused === last;
-    if (!atEdge) return;
-    event.preventDefault();
-    (event.shiftKey ? last : first).focus();
-  };
-
-  // Scrim. A click on the `::backdrop` targets the dialog, outside its box. A press that starts in
-  // the dialog and ends on the scrim, as selecting text may, isn't a click on the scrim. Each press
-  // is seen while capturing, even one that something inside keeps from bubbling, as a menu does.
-
-  const onScrim = (event: MouseEvent) => {
-    if (event.target !== root) return false;
-    const box = root.getBoundingClientRect();
-    return (
-      event.clientX < box.left ||
-      event.clientX > box.right ||
-      event.clientY < box.top ||
-      event.clientY > box.bottom
-    );
-  };
-  let pressedScrim = false;
-  const onPointerDown = (event: PointerEvent) => {
-    pressedScrim = onScrim(event) && !overlay.covered();
-  };
-  const onClick = (event: MouseEvent) => {
-    const pressed = pressedScrim;
-    pressedScrim = false;
-    if (pressed && onScrim(event)) cancel('scrim');
-  };
+  // Whether the window is compact or wider
+  const compact = root.ownerDocument.defaultView?.matchMedia(COMPACT);
+  const onCompactChange = () => options.onCompactChange?.(!!compact?.matches);
+  compact?.addEventListener('change', onCompactChange);
+  onCompactChange();
 
   // Overflow
 
@@ -278,48 +174,18 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
     else focusDue = reported.focusable;
   };
 
-  // Opening and closing. The closing motion is the dialog's and its scrim's transitions, which
-  // start as the dialog closes.
-
-  /** Whether this dialog holds a lock on the page's scroll: from opening until it closes */
-  let locked = false;
-  /** Counts closings, so only the last one reports its end, and only if the dialog stayed closed */
-  let closings = 0;
-  const closed = () => {
-    if (!locked) return;
-    locked = false;
-    unlockScroll(document);
-    const closing = ++closings;
-    const motion = root
-      .getAnimations({ subtree: true })
-      .map((animation) => animation.finished.catch(() => undefined));
-    void Promise.all(motion).then(() => {
-      if (closing === closings && !root.open) options.onClosed?.();
-    });
-  };
-
-  root.addEventListener('keydown', onKeydown);
-  root.addEventListener('pointerdown', onPointerDown, { capture: true });
-  root.addEventListener('click', onClick);
-
   return {
     sync(open) {
       if (open && !root.open) {
-        overlay.show();
-        if (!locked) {
-          locked = true;
-          lockScroll(document);
-        }
+        modal.show();
         const element = content();
         if (element) element.scrollTop = 0;
         watch();
         updateOverflow();
         focusFirst();
       } else if (!open) {
-        // It may have closed on its own already.
-        if (root.open) overlay.hide();
         unwatch();
-        closed();
+        modal.hide();
       }
     },
     update() {
@@ -328,17 +194,13 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
       updateOverflow();
       if (focusDue) focusFirst();
     },
+    dismiss() {
+      cancel('dismiss');
+    },
     detach() {
-      root.removeEventListener('keydown', onKeydown);
-      root.removeEventListener('pointerdown', onPointerDown, { capture: true });
-      root.removeEventListener('click', onClick);
+      compact?.removeEventListener('change', onCompactChange);
       unwatch();
-      overlay.detach();
-      closings++;
-      if (locked) {
-        locked = false;
-        unlockScroll(document);
-      }
+      modal.detach();
     },
   };
 }

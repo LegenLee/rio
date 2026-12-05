@@ -1,3 +1,6 @@
+import { accentVars, type AccentColor } from '../accent/accent';
+import { formatMessage, type TextFieldMessages } from '../locale/messages';
+import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 
@@ -12,10 +15,20 @@ export interface TextFieldProps {
   label?: string;
   /** The text in the field. The adapter owns it. */
   value?: string;
-  /** A text area: several lines, at a fixed height that scrolls, instead of one line. */
+  /**
+   * A text area: several lines, at a fixed height that scrolls, instead of one line. With `grow`,
+   * a multi-line field, which grows with its text.
+   */
   multiline?: boolean;
-  /** How many lines a text area shows. Defaults to 3. */
+  /**
+   * How many lines a text area shows, 3 by default; for a growing field, the fewest, 1 by default,
+   * so that it starts as high as a single line.
+   */
   rows?: number;
+  /** With `multiline`, the field grows with its text from `rows` lines. Defaults to false. */
+  grow?: boolean;
+  /** With `grow`, the most lines it grows to; past them, it scrolls. None by default. */
+  maxRows?: number;
   /** Text before the input, such as a currency symbol */
   prefix?: string;
   /** Text after the input, such as a unit or an email domain */
@@ -24,8 +37,16 @@ export interface TextFieldProps {
   supportingText?: string;
   /** Shows the field in the error color, and marks the input invalid. */
   error?: boolean;
-  /** Takes the supporting text's place while `error` is set, and is announced. */
+  /**
+   * Takes the supporting text's place while `error` is set, and is announced. It comes before the
+   * browser's validation message.
+   */
   errorText?: string;
+  /**
+   * The theme color it takes in place of primary while focused: `'secondary'`, `'tertiary'`, or a
+   * static color of the theme. Without it, primary. `error` comes before it.
+   */
+  color?: AccentColor;
   /** The most characters the input takes. It also shows a counter below the field. */
   maxlength?: number;
   /** The input asks for a value; the label ends with an asterisk. */
@@ -33,6 +54,11 @@ export interface TextFieldProps {
   disabled?: boolean;
   /** The text can be read and selected, but not changed. */
   readonly?: boolean;
+  /**
+   * Shows the browser's validation messages, for the input's own rules, as the error text, in
+   * place of the browser's bubble. Defaults to true.
+   */
+  validationMessages?: boolean;
 }
 
 export const textFieldDefaults = {
@@ -40,11 +66,24 @@ export const textFieldDefaults = {
   value: '',
   multiline: false,
   rows: 3,
+  grow: false,
   error: false,
   required: false,
   disabled: false,
   readonly: false,
+  validationMessages: true,
 } satisfies Partial<Record<keyof TextFieldProps, unknown>>;
+
+/** The browser's validation message a field shows, as `attachTextField` reports it */
+export interface TextFieldValidation {
+  /** The message, which the field shows as its error */
+  message: string;
+  /**
+   * The last time it was announced: the text then, and a count that tells one announcement from
+   * the next, so the same text can be announced again
+   */
+  announcement?: { text: string; count: number };
+}
 
 /** What the adapter has to put in the field, which only the adapter can see. */
 export interface TextFieldContent {
@@ -58,6 +97,15 @@ export interface TextFieldOptions {
   content?: () => TextFieldContent;
   /** Ids for the parts the input refers to, unique in the document. The adapter makes them. */
   ids: { input: string; prefix: string; suffix: string; supportingText: string; counter: string };
+  /** A growing field's text area, fitted to its text, as `attachTextField` reports it */
+  fit?: () => TextFieldFit | undefined;
+  /**
+   * The browser's validation message the field shows, as `attachTextField` reports it: the field
+   * is in error while there is one, and it is the error text unless the app gives its own.
+   */
+  validation?: () => TextFieldValidation | undefined;
+  /** What the field says to assistive technology */
+  messages: () => TextFieldMessages;
 }
 
 /** The text field's markup, part by part. `textFieldSkeleton` says how the adapter nests them. */
@@ -92,8 +140,17 @@ export interface TextFieldParts {
   supporting: () => PartAttrs;
   /** Holds `supportingTextNow()`. */
   supportingText: () => PartAttrs;
-  /** Holds `counterText()`. */
+  /** Holds the counter's text and its label; the input's description */
   counter: () => PartAttrs;
+  /** Holds `counterText()`, hidden from assistive technology */
+  counterText: () => PartAttrs;
+  /** Holds `counterLabel()`, for assistive technology only */
+  counterLabel: () => PartAttrs;
+  /**
+   * Announces the browser's validation message, for assistive technology only: an alert holding
+   * `announcementText()`, rendered anew for each `announcementKey()`
+   */
+  announcer: () => PartAttrs;
 }
 
 type TextFieldWhen =
@@ -107,7 +164,8 @@ type TextFieldWhen =
   | 'showsTrailingIcon'
   | 'showsSupporting'
   | 'showsSupportingText'
-  | 'showsCounter';
+  | 'showsCounter'
+  | 'announces';
 
 export const textFieldSkeleton: PartNode<keyof TextFieldParts, TextFieldWhen> = {
   part: 'root',
@@ -154,9 +212,18 @@ export const textFieldSkeleton: PartNode<keyof TextFieldParts, TextFieldWhen> = 
       when: 'showsSupporting',
       children: [
         { part: 'supportingText', tag: 'span', when: 'showsSupportingText', content: true },
-        { part: 'counter', tag: 'span', when: 'showsCounter', content: true },
+        {
+          part: 'counter',
+          tag: 'span',
+          when: 'showsCounter',
+          children: [
+            { part: 'counterText', tag: 'span', content: true },
+            { part: 'counterLabel', tag: 'span', content: true },
+          ],
+        },
       ],
     },
+    { part: 'announcer', tag: 'span', when: 'announces', content: true },
   ],
 };
 
@@ -164,12 +231,42 @@ export interface TextFieldApi extends Record<TextFieldWhen, () => boolean> {
   parts: TextFieldParts;
   /** The label, with an asterisk when the field is required */
   labelText: () => string;
-  /** The error text while in error and there is one, otherwise the supporting text */
+  /**
+   * The error text while in error and there is one, or else the browser's validation message, or
+   * else the supporting text
+   */
   supportingTextNow: () => string;
-  /** Whether the supporting text part holds the error text now, as an alert */
+  /**
+   * Whether the supporting text part holds an error now: the app's, as an alert, or the browser's
+   * validation message
+   */
   showsErrorText: () => boolean;
   /** Characters used and the most allowed, such as `12 / 20` */
   counterText: () => string;
+  /** The counter as assistive technology reads it, such as "Character count: 12 of 20" */
+  counterLabel: () => string;
+  /** The validation message as last announced */
+  announcementText: () => string;
+  /** Tells one announcement from the next: the adapter renders the announcer anew for each. */
+  announcementKey: () => number;
+  /** Whether the browser's validation messages show, for `attachTextField` */
+  validates: () => boolean;
+  /** For a growing field, the fewest and the most lines it takes, for `attachTextField` */
+  growth: () => TextFieldGrowth | undefined;
+}
+
+/** The lines a growing field takes: from `rows` up to `maxRows`, or without end */
+export interface TextFieldGrowth {
+  rows: number;
+  maxRows: number | undefined;
+}
+
+/** A growing field's text area, fitted to its text, as `attachTextField` measures it */
+export interface TextFieldFit {
+  /** Its height, in px */
+  height: number;
+  /** Whether its text goes past its most lines, and scrolls */
+  scrolls: boolean;
 }
 
 const NO_CONTENT: TextFieldContent = { leadingIcon: false, trailingIcon: false };
@@ -183,13 +280,25 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
   const showsPrefix = () => !!props().prefix;
   const showsSuffix = () => !!props().suffix;
   const showsCounter = () => (props().maxlength ?? -1) >= 0;
-  const showingError = () => props().error && !!props().errorText;
-  const supportingTextNow = () =>
-    showingError() ? props().errorText! : (props().supportingText ?? '');
+  const validation = () =>
+    props().validationMessages && options.validation?.()?.message
+      ? options.validation()
+      : undefined;
+  const invalid = () => props().error || !!validation();
+  /** The app's error text, while in error */
+  const appError = () => (props().error && props().errorText) || undefined;
+  /** The app's error text while in error, or else the browser's validation message */
+  const errorTextNow = () => appError() ?? validation()?.message;
+  const showingError = () => errorTextNow() !== undefined;
+  const supportingTextNow = () => errorTextNow() ?? props().supportingText ?? '';
   const showsSupportingText = () => supportingTextNow() !== '';
   const showsSupporting = () => showsSupportingText() || showsCounter();
 
   const labelText = () => `${props().label ?? ''}${props().required ? '*' : ''}`;
+
+  const grows = () => props().multiline && props().grow;
+  /** A text area's lines, or a growing field's fewest: one by default, as a single line's height */
+  const rows = () => (grows() && options.props().rows === undefined ? 1 : props().rows);
 
   const control = (): PartAttrs => {
     const p = props();
@@ -206,7 +315,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
       readonly: p.readonly ? '' : undefined,
       required: p.required ? '' : undefined,
       maxlength: showsCounter() ? String(p.maxlength) : undefined,
-      'aria-invalid': p.error ? 'true' : undefined,
+      'aria-invalid': invalid() ? 'true' : undefined,
       'aria-describedby': describedBy.length ? describedBy.join(' ') : undefined,
     };
   };
@@ -223,8 +332,10 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           'data-leading-icon': content().leadingIcon ? '' : undefined,
           'data-trailing-icon': content().trailingIcon ? '' : undefined,
           'data-multiline': p.multiline ? '' : undefined,
-          'data-error': p.error ? '' : undefined,
+          'data-grow': grows() ? '' : undefined,
+          'data-error': invalid() ? '' : undefined,
           'data-disabled': p.disabled ? '' : undefined,
+          style: partStyle(accentVars(p.color)),
         };
       },
       frame: () => ({ class: 'rio-text-field__frame' }),
@@ -233,7 +344,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
         return {
           class: 'rio-text-field__container',
           // A text area's least height, which the stylesheet works out from its rows
-          style: p.multiline ? `--rio-text-field-rows: ${p.rows}` : undefined,
+          style: partStyle({ '--rio-text-field-rows': p.multiline ? rows() : undefined }),
         };
       },
       outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),
@@ -245,17 +356,30 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
       label: () => ({ class: 'rio-text-field__label', for: ids.input }),
       prefix: () => ({ class: 'rio-text-field__prefix', id: ids.prefix }),
       input: control,
-      textarea: () => ({ ...control(), rows: String(props().rows) }),
+      textarea: () => {
+        const fit = grows() ? options.fit?.() : undefined;
+        return {
+          ...control(),
+          rows: String(rows()),
+          'data-scrolls': fit?.scrolls ? '' : undefined,
+          style: partStyle({
+            '--rio-text-field-text-height': fit ? `${fit.height}px` : undefined,
+          }),
+        };
+      },
       suffix: () => ({ class: 'rio-text-field__suffix', id: ids.suffix }),
       trailingIcon: () => ({ class: 'rio-text-field__trailing-icon' }),
       supporting: () => ({ class: 'rio-text-field__supporting' }),
       supportingText: () => ({
         class: 'rio-text-field__supporting-text',
         id: ids.supportingText,
-        // An error is announced as it appears.
-        role: showingError() ? 'alert' : undefined,
+        // The app's error is announced as it appears; the browser's, by the announcer.
+        role: appError() !== undefined ? 'alert' : undefined,
       }),
       counter: () => ({ class: 'rio-text-field__counter', id: ids.counter }),
+      counterText: () => ({ class: 'rio-text-field__counter-text', 'aria-hidden': 'true' }),
+      counterLabel: () => ({ class: 'rio-text-field__counter-label' }),
+      announcer: () => ({ class: 'rio-text-field__announcer', role: 'alert' }),
     },
     showsOutline: () => props().variant === 'outlined',
     showsLeadingIcon: () => content().leadingIcon,
@@ -268,9 +392,26 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
     showsSupporting,
     showsSupportingText,
     showsCounter,
+    announces: () => appError() === undefined && !!validation()?.announcement,
     labelText,
     supportingTextNow,
     showsErrorText: showingError,
     counterText: () => `${props().value.length} / ${props().maxlength}`,
+    counterLabel: () =>
+      formatMessage(options.messages().counter, {
+        count: String(props().value.length),
+        max: String(props().maxlength),
+      }),
+    announcementText: () => validation()?.announcement?.text ?? '',
+    announcementKey: () => validation()?.announcement?.count ?? 0,
+    validates: () => props().validationMessages,
+    growth: () => {
+      if (!grows()) return undefined;
+      const maxRows = props().maxRows;
+      return {
+        rows: rows(),
+        maxRows: maxRows === undefined ? undefined : Math.max(maxRows, rows()),
+      };
+    },
   };
 }

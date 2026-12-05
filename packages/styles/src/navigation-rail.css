@@ -1,0 +1,473 @@
+/*
+ * M3 Expressive navigation rails: collapsed, 96px wide, each icon over its label, or expanded,
+ * 220px to 360px wide, each icon beside its label. `createNavigationRail` from `@rio-m3e/core` sets
+ * `data-expanded` on the root while the rail takes its expanded room, and on the panel while its
+ * content is laid out expanded, `data-hidden` on the root while it takes no room, and `data-align`.
+ * A modal rail's content moves into `__modal`, a `<dialog>` in the top layer, while it shows.
+ *
+ * Values come from the spec's tokens (`md.comp.nav-rail.*`) and its measurements: 44px above the
+ * header; a 56px row for the menu button, the FAB 4px under it, and 40px under the header;
+ * collapsed, items 64px high and 4px apart, a 56×32px active indicator around the icon and a
+ * label-medium label 4px under it; expanded, items 56px high, the indicator around the icon and a
+ * label-large label 8px apart, 16px each side of them, 20px from the leading edge. The icon's
+ * center stays 48px from the leading edge either way, as the menu button's does, and the FAB's
+ * leading edge 20px. A section's header is title-small, 12px above it and 8px under it, in line
+ * with the icons, as the navigation drawer's headline is (`md.comp.navigation-drawer.headline`).
+ *
+ * Colors: the container surface, or surface container in the modal; the active indicator
+ * secondary container, the active icon on secondary container, the active label secondary under
+ * the icon and on secondary container beside it; inactive icons and labels on surface variant; the
+ * state layer on secondary container. A `color` takes the accent in place of secondary.
+ *
+ * The motion between the two layouts follows the spec's navigation rail video (the overview's
+ * first), which `attachNavigationRail` plays: see "The destinations" below.
+ *
+ * Right to left, `--rio-dir-sign` from `base/direction.css` mirrors the modal's slide, the label's
+ * slide beside the icon, and the label under it.
+ */
+
+/* The rail in the layout: its room, and the container behind the content */
+.rio-navigation-rail {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  box-sizing: border-box;
+  inline-size: 96px;
+  min-inline-size: 96px;
+  overflow: hidden;
+  background-color: var(--rio-color-surface);
+  color: var(--rio-color-on-surface-variant);
+  /* Its width animates to the content's, where browsers can (`fit-content`). */
+  interpolate-size: allow-keywords;
+  transition:
+    inline-size var(--rio-motion-default-spatial),
+    min-inline-size var(--rio-motion-default-spatial);
+}
+
+.rio-navigation-rail[data-expanded] {
+  inline-size: fit-content;
+  min-inline-size: 220px;
+  max-inline-size: 360px;
+}
+
+.rio-navigation-rail[data-hidden] {
+  inline-size: 0;
+  min-inline-size: 0;
+}
+
+/* The content: the header, then the destinations, which scroll when they don't fit */
+.rio-navigation-rail__panel {
+  display: flex;
+  flex: auto;
+  flex-direction: column;
+  box-sizing: border-box;
+  min-block-size: 0;
+  padding-block-start: 44px;
+  overflow: hidden auto;
+  transition: visibility var(--rio-motion-default-spatial);
+}
+
+/*
+ * Expanded, the content takes its room at once, as wide as its widest destination, and the rail,
+ * or the modal, uncovers it as it widens: the destinations move to where they end up.
+ */
+.rio-navigation-rail__panel[data-expanded] {
+  inline-size: max-content;
+  min-inline-size: 220px;
+  max-inline-size: 360px;
+}
+
+.rio-navigation-rail__modal > .rio-navigation-rail__panel[data-expanded] {
+  max-inline-size: min(360px, 100vw);
+}
+
+.rio-navigation-rail[data-hidden] > .rio-navigation-rail__panel {
+  visibility: hidden;
+}
+
+/* The header: the menu button, then the FAB, both from the leading edge */
+.rio-navigation-rail__header {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-block-end: 40px;
+  padding-inline-start: 20px;
+}
+
+/* A 56px row, the 40px button's center 48px from the leading edge */
+.rio-navigation-rail__menu {
+  display: flex;
+  align-items: center;
+  block-size: 56px;
+  padding-inline-start: 8px;
+}
+
+.rio-navigation-rail__fab {
+  display: flex;
+}
+
+/* Nested in the rail, the FAB rests at level 0, and hover lifts it a level. */
+.rio-navigation-rail__fab .rio-fab,
+.rio-navigation-rail__fab .rio-fab[data-pressed] {
+  box-shadow: var(--rio-elevation-level0);
+}
+
+@media (hover: hover) {
+  .rio-navigation-rail__fab .rio-fab:hover:not([data-pressed]) {
+    box-shadow: var(--rio-elevation-level1);
+  }
+}
+
+/*
+ * The destinations, in two layouts: collapsed, each icon over its label; expanded, beside it. The
+ * layout switches at once, and `attachNavigationRail` moves what shows from the old one to the new
+ * (core's `navigation-rail/motion.ts`): the icons and the active indicator move, and the labels
+ * fade where they are, as the spec's motion video has it.
+ */
+.rio-navigation-rail__items,
+.rio-navigation-rail__section-items {
+  display: flex;
+  flex: none;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rio-navigation-rail[data-align='center'] .rio-navigation-rail__items {
+  margin-block: auto;
+}
+
+.rio-navigation-rail__panel[data-expanded]
+  :is(.rio-navigation-rail__items, .rio-navigation-rail__section-items) {
+  gap: 0;
+}
+
+.rio-navigation-rail__item {
+  display: flex;
+}
+
+/*
+ * What a press lands on: as wide as the rail. The indicator's box, 20px from the leading edge, so
+ * in the middle of the collapsed rail, then the label under the icon, whose row closes as the rail
+ * expands.
+ */
+.rio-navigation-rail__action {
+  display: grid;
+  flex: auto;
+  grid-template-rows: auto 1fr;
+  row-gap: 4px;
+  justify-items: start;
+  align-content: start;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  min-block-size: 64px;
+  margin: 0;
+  padding: 6px 20px;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--rio-color-on-surface-variant);
+  font: var(--rio-typescale-label-medium);
+  letter-spacing: var(--rio-typescale-label-medium-tracking);
+  text-align: start;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__action {
+  grid-template-rows: auto 0fr;
+  row-gap: 0;
+  min-block-size: 56px;
+  padding-block: 0;
+}
+
+/*
+ * The indicator's box: the icon, then the label beside it, in a column that opens as the rail
+ * expands. Collapsed, 56×32px around the icon; expanded, 56px high, 16px each side of the icon and
+ * the label, and 8px between them.
+ */
+.rio-navigation-rail__content {
+  position: relative;
+  display: grid;
+  grid-template-columns: 24px 0fr;
+  column-gap: 8px;
+  align-items: center;
+  box-sizing: border-box;
+  block-size: 32px;
+  padding-inline: 16px 8px;
+  isolation: isolate;
+}
+
+.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__content {
+  grid-template-columns: 24px 1fr;
+  block-size: 56px;
+  padding-inline-end: 16px;
+}
+
+/* As wide as the box, and in the middle of it, as high as it ends up */
+.rio-navigation-rail__content > :is(.rio-navigation-rail__indicator, .rio-navigation-rail__state) {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  box-sizing: border-box;
+  block-size: 32px;
+  margin-block: auto;
+  border-radius: var(--rio-shape-corner-full);
+  pointer-events: none;
+}
+
+.rio-navigation-rail__panel[data-expanded]
+  .rio-navigation-rail__content
+  > :is(.rio-navigation-rail__indicator, .rio-navigation-rail__state) {
+  block-size: 56px;
+}
+
+/*
+ * The active indicator expands from its middle as its destination becomes active: the icon's center
+ * in the collapsed rail, and between the icon and the label in the expanded one.
+ */
+.rio-navigation-rail__indicator {
+  /* Transparent, but forced-colors mode paints it, which keeps the active destination visible. */
+  border: 1px solid transparent;
+  background-color: var(--rio-accent-container, var(--rio-color-secondary-container));
+  opacity: 0;
+  scale: 0 1;
+  transition:
+    scale var(--rio-motion-default-spatial),
+    opacity var(--rio-motion-default-effects);
+}
+
+.rio-navigation-rail__action[data-active] .rio-navigation-rail__indicator {
+  opacity: 1;
+  scale: 1;
+}
+
+/* The state layer on ::before and the ripple on ::after, in the indicator's shape */
+.rio-navigation-rail__state {
+  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+}
+
+.rio-navigation-rail__state::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-color: currentColor;
+  opacity: 0;
+  transition: opacity var(--rio-motion-fast-effects);
+}
+
+@media (hover: hover) {
+  .rio-navigation-rail__action:hover .rio-navigation-rail__state::before {
+    opacity: var(--rio-state-hover-state-layer-opacity);
+  }
+}
+
+.rio-navigation-rail__action:focus-visible .rio-navigation-rail__state::before {
+  opacity: var(--rio-state-focus-state-layer-opacity);
+}
+
+.rio-navigation-rail__action:focus-visible .rio-navigation-rail__state {
+  outline-style: solid;
+}
+
+.rio-navigation-rail__icon {
+  display: inline-flex;
+  grid-column: 1;
+  align-items: center;
+  justify-content: center;
+  inline-size: 24px;
+  block-size: 24px;
+  font-size: 24px;
+  transition: color var(--rio-motion-fast-effects);
+}
+
+.rio-navigation-rail__icon :is(svg, img, :where(.rio-icon)) {
+  inline-size: 24px;
+  block-size: 24px;
+}
+
+.rio-navigation-rail__action[data-active] .rio-navigation-rail__icon {
+  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+}
+
+/*
+ * The label beside the icon, which the expanded rail shows, on one line, so it doesn't wrap. Cut
+ * off by its box, which has no room in the collapsed rail, so the hidden text reaches nowhere; the
+ * motion lets it show past its box as it fades out.
+ */
+.rio-navigation-rail__label {
+  grid-column: 2;
+  min-inline-size: 0;
+  /* Along the line only, so tall marks above and below the letters still show */
+  overflow-x: clip;
+  font: var(--rio-typescale-label-large);
+  letter-spacing: var(--rio-typescale-label-large-tracking);
+  white-space: nowrap;
+  opacity: 0;
+  transition: color var(--rio-motion-fast-effects);
+}
+
+.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__label {
+  opacity: 1;
+}
+
+.rio-navigation-rail__action[data-active] .rio-navigation-rail__label {
+  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+}
+
+/*
+ * The label under the icon, which the collapsed rail shows, in the middle of it, as wide as the
+ * rail less 4px each side at most: it wraps between words when it has to.
+ */
+.rio-navigation-rail__under-label {
+  /* Its own height, in a row the expanded rail closes */
+  align-self: start;
+  box-sizing: border-box;
+  inline-size: max-content;
+  max-inline-size: 88px;
+  min-block-size: 0;
+  margin-inline-start: 28px;
+  translate: calc(-50% * var(--rio-dir-sign)) 0;
+  text-align: center;
+  overflow-wrap: break-word;
+  transition: color var(--rio-motion-fast-effects);
+}
+
+/* No room in the expanded rail, and cut off by it, as the label beside the icon is collapsed */
+.rio-navigation-rail__panel[data-expanded] .rio-navigation-rail__under-label {
+  max-block-size: 0;
+  overflow-y: clip;
+  opacity: 0;
+}
+
+.rio-navigation-rail__action[data-active] .rio-navigation-rail__under-label {
+  color: var(--rio-accent, var(--rio-color-secondary));
+}
+
+/* Sections: only the expanded rail shows them. */
+.rio-navigation-rail__section {
+  display: flex;
+  flex-direction: column;
+}
+
+.rio-navigation-rail__panel:not([data-expanded]) .rio-navigation-rail__section {
+  display: none;
+}
+
+.rio-navigation-rail__section-label {
+  display: block;
+  padding-block: 12px 8px;
+  padding-inline: 36px 20px;
+  color: var(--rio-color-on-surface-variant);
+  font: var(--rio-typescale-title-small);
+  letter-spacing: var(--rio-typescale-title-small-tracking);
+}
+
+/*
+ * The modal: in the top layer at the window's leading edge, over a scrim. It opens from the
+ * collapsed rail's width, and closes back to it; a rail that hides slides in from the edge instead,
+ * and out again.
+ */
+.rio-navigation-rail__modal {
+  box-sizing: border-box;
+  flex-direction: column;
+  inset-block: 0;
+  inset-inline: 0 auto;
+  inline-size: fit-content;
+  min-inline-size: 220px;
+  max-inline-size: min(360px, 100%);
+  block-size: 100%;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: var(--rio-shape-corner-large);
+  outline: none;
+  overflow: hidden;
+  background-color: var(--rio-color-surface-container);
+  box-shadow: var(--rio-elevation-level2);
+  color: var(--rio-color-on-surface-variant);
+  interpolate-size: allow-keywords;
+  transition:
+    inline-size var(--rio-motion-fast-spatial),
+    min-inline-size var(--rio-motion-fast-spatial),
+    translate var(--rio-motion-default-spatial),
+    overlay var(--rio-motion-default-spatial) allow-discrete,
+    display var(--rio-motion-default-spatial) allow-discrete;
+}
+
+.rio-navigation-rail__modal[open] {
+  display: flex;
+}
+
+.rio-navigation-rail__modal:not([open]) {
+  inline-size: 96px;
+  min-inline-size: 96px;
+}
+
+@starting-style {
+  .rio-navigation-rail__modal[open] {
+    inline-size: 96px;
+    min-inline-size: 96px;
+  }
+}
+
+.rio-navigation-rail[data-hidden] > .rio-navigation-rail__modal:not([open]) {
+  inline-size: fit-content;
+  min-inline-size: 220px;
+  translate: calc(-100% * var(--rio-dir-sign)) 0;
+}
+
+@starting-style {
+  .rio-navigation-rail[data-hidden] > .rio-navigation-rail__modal[open] {
+    inline-size: fit-content;
+    min-inline-size: 220px;
+    translate: calc(-100% * var(--rio-dir-sign)) 0;
+  }
+}
+
+.rio-navigation-rail__modal > .rio-navigation-rail__panel {
+  flex: auto;
+}
+
+.rio-navigation-rail__modal::backdrop {
+  background-color: color-mix(in srgb, var(--rio-color-scrim) 32%, transparent);
+  transition:
+    opacity var(--rio-motion-default-effects),
+    overlay var(--rio-motion-default-spatial) allow-discrete,
+    display var(--rio-motion-default-spatial) allow-discrete;
+}
+
+.rio-navigation-rail__modal:not([open])::backdrop {
+  opacity: 0;
+}
+
+@starting-style {
+  .rio-navigation-rail__modal[open]::backdrop {
+    opacity: 0;
+  }
+}
+
+/*
+ * Without `overlay`, as in WebKit, a closing modal leaves the top layer at once, while `display`
+ * would keep it showing in the page as it closes. So it closes at once there.
+ */
+@supports not (overlay: auto) {
+  .rio-navigation-rail__modal:not([open]),
+  .rio-navigation-rail__modal:not([open])::backdrop {
+    transition: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .rio-navigation-rail__modal {
+    border: 1px solid CanvasText;
+  }
+}

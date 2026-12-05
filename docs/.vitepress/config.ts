@@ -26,6 +26,7 @@ export default defineConfig({
         text: 'Guide',
         items: [
           { text: 'Getting started', link: '/guide/getting-started' },
+          { text: 'Without a bundler', link: '/guide/without-a-bundler' },
           { text: 'Languages', link: '/guide/languages' },
           { text: 'Icons', link: '/guide/icons' },
         ],
@@ -37,26 +38,40 @@ export default defineConfig({
       {
         text: 'Components',
         items: [
+          { text: 'App bar', link: '/components/app-bar' },
+          { text: 'Badge', link: '/components/badge' },
+          { text: 'Bottom sheet', link: '/components/bottom-sheet' },
           { text: 'Button', link: '/components/button' },
           { text: 'Button group', link: '/components/button-group' },
+          { text: 'Card', link: '/components/card' },
           { text: 'Checkbox', link: '/components/checkbox' },
           { text: 'Chips', link: '/components/chip' },
           { text: 'Date picker', link: '/components/date-picker' },
           { text: 'Dialog', link: '/components/dialog' },
+          { text: 'Divider', link: '/components/divider' },
+          { text: 'FAB', link: '/components/fab' },
+          { text: 'FAB menu', link: '/components/fab-menu' },
           { text: 'Icon', link: '/components/icon' },
           { text: 'Icon button', link: '/components/icon-button' },
           { text: 'Lists', link: '/components/list' },
           { text: 'Loading indicator', link: '/components/loading-indicator' },
           { text: 'Menu', link: '/components/menu' },
+          { text: 'Navigation bar', link: '/components/navigation-bar' },
+          { text: 'Navigation rail', link: '/components/navigation-rail' },
           { text: 'Progress indicators', link: '/components/progress-indicator' },
           { text: 'Radio button', link: '/components/radio-button' },
           { text: 'Scroll fields', link: '/components/scroll-field' },
+          { text: 'Search', link: '/components/search' },
           { text: 'Select', link: '/components/select' },
+          { text: 'Side sheet', link: '/components/side-sheet' },
           { text: 'Slider', link: '/components/slider' },
+          { text: 'Snackbar', link: '/components/snackbar' },
           { text: 'Split button', link: '/components/split-button' },
           { text: 'Switch', link: '/components/switch' },
+          { text: 'Tabs', link: '/components/tabs' },
           { text: 'Text field', link: '/components/text-field' },
           { text: 'Time picker', link: '/components/time-picker' },
+          { text: 'Toolbar', link: '/components/toolbar' },
           { text: 'Tooltip', link: '/components/tooltip' },
         ],
       },
@@ -71,8 +86,8 @@ export default defineConfig({
       pattern: 'https://github.com/LegenLee/rio/edit/dev/docs/:path',
     },
     socialLinks: [
-      { icon: 'github', link: 'https://github.com/LegenLee/rio' },
-      { icon: 'npm', link: 'https://www.npmjs.com/package/@rio-m3e/vue' },
+      { icon: 'github', link: 'https://github.com/LegenLee/rio', ariaLabel: 'GitHub' },
+      { icon: 'npm', link: 'https://www.npmjs.com/package/@rio-m3e/vue', ariaLabel: 'npm' },
     ],
     footer: {
       message:
@@ -83,7 +98,22 @@ export default defineConfig({
 
   vite: {
     plugins: [llmstxt()],
-    resolve: { conditions: [source, ...defaultClientConditions] },
+    resolve: {
+      conditions: [source, ...defaultClientConditions],
+      // Replacements for VitePress's own components. The paths start at the docs' root.
+      alias: [
+        // The light and dark switch is in the Theme sheet, so VitePress's own renders nothing.
+        {
+          find: /^.*\/VPNavAppearance\.vue$/,
+          replacement: '/.vitepress/theme/components/no-appearance-switch.ts',
+        },
+        // The social links are Rio icon buttons.
+        {
+          find: /^.*\/VPSocialLink\.vue$/,
+          replacement: '/.vitepress/theme/components/SocialLink.vue',
+        },
+      ],
+    },
     ssr: {
       resolve: { conditions: [source, ...defaultServerConditions] },
       // MCU breaks under Node ESM (upstream #195), so let Vite process it, as the Vitest unit

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { hasModifier } from './keyboard';
+import { hasModifier, MODIFIER_KEYS } from './keyboard';
 
 const keys = { altKey: false, ctrlKey: false, metaKey: false };
 
@@ -9,6 +9,10 @@ describe('hasModifier', () => {
     expect(hasModifier({ ...keys, altKey: true })).toBe(true);
     expect(hasModifier({ ...keys, ctrlKey: true })).toBe(true);
     expect(hasModifier({ ...keys, metaKey: true })).toBe(true);
+  });
+
+  test('the modifier keys are the three, by their fields', () => {
+    expect(MODIFIER_KEYS).toEqual(['altKey', 'ctrlKey', 'metaKey']);
   });
 
   test('not Shift', () => {

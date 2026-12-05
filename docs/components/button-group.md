@@ -9,6 +9,7 @@
 <script setup>
 import Connected from './demos/button-group/Connected.vue';
 import MultiSelect from './demos/button-group/MultiSelect.vue';
+import Overflow from './demos/button-group/Overflow.vue';
 import Standard from './demos/button-group/Standard.vue';
 </script>
 
@@ -38,6 +39,16 @@ A connected group is as wide as the space it's given. The first group keeps one 
 
 ::: details Code
 <<< ./demos/button-group/Connected.vue
+:::
+
+### With an overflow menu
+
+The trailing buttons that don't fit go into a menu. Drag the box's corner to narrow it.
+
+<Demo><Overflow /></Demo>
+
+::: details Code
+<<< ./demos/button-group/Overflow.vue
 :::
 
 ## Spec
@@ -103,9 +114,15 @@ A connected group is as wide as the space it's given. The first group keeps one 
 
 ```vue
 <RioButtonGroup>
-  <RioIconButton label="Previous" variant="tonal"><SkipPreviousIcon /></RioIconButton>
-  <RioIconButton label="Pause" width="wide"><PauseIcon /></RioIconButton>
-  <RioIconButton label="Next" variant="tonal"><SkipNextIcon /></RioIconButton>
+  <RioIconButton label="Previous" variant="tonal">
+    <RioIcon :icon="{ type: 'svg', path: mdiSkipPrevious }" />
+  </RioIconButton>
+  <RioIconButton label="Pause" width="wide">
+    <RioIcon :icon="{ type: 'svg', path: mdiPause }" />
+  </RioIconButton>
+  <RioIconButton label="Next" variant="tonal">
+    <RioIcon :icon="{ type: 'svg', path: mdiSkipNext }" />
+  </RioIconButton>
 </RioButtonGroup>
 
 <RioButtonGroup v-model="view" variant="connected" selection="single" required>
@@ -120,15 +137,25 @@ A connected group is as wide as the space it's given. The first group keeps one 
 | `variant`    | `'standard' \| 'connected'`                                            | `'standard'` |
 | `size`       | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'`               | `'small'`    |
 | `shape`      | `'round' \| 'square'`                                                  | `'round'`    |
+| `color`      | `AccentColor`, a color of the theme, as on the button                  | —            |
 | `selection`  | `'none' \| 'single' \| 'multiple'`                                     | `'none'`     |
 | `required`   | `boolean`                                                              | `false`      |
 | `modelValue` | a value (`single`), or an array of values (`multiple`), with `v-model` | —            |
+| `overflow`   | `boolean`: the trailing buttons that don't fit go into a menu, below   | `false`      |
+| `maxItems`   | `number`: with `overflow`, the most buttons that show                  | —            |
+| `disabled`   | `boolean`: disables every button in the group                          | `false`      |
 
 - Event: `update:modelValue`. The parent owns the selection.
-- **Buttons take the group's size and shape** unless they set their own. A button can still opt out, for the spec's hero moments.
+- **Buttons take the group's size, shape, and color** unless they set their own. A button can still opt out, for the spec's hero moments. The color is the button's ([its Colors section](button.md#colors)), which the group's buttons inherit from its root; a menu, dialog, or tooltip opened inside starts from the theme's colors again.
 - **Selection**: with `selection` set, every button with a `value` becomes a toggle whose state the group keeps; its own `toggle`, `selected`, and `update:selected` are ignored. `single` turns the previous button off; `multiple` toggles each value in and out of an array. `required` keeps the last selected button on. Buttons without a `value` stay plain buttons. Selected buttons set `aria-pressed`. A link button (`href`) can't be selected: its `value` is ignored, and a click follows the link.
+- **`disabled` disables every button in the group**, whatever its own `disabled`, as a disabled `<fieldset>` does its controls: each is natively disabled, out of the tab order, and the "More options" button with them. A soft-disabled button in the group is disabled too.
 - The root is a `<div role="group">`. It isn't focusable.
 - A button may sit in a `RioTooltip`, as in a toolbar of icon buttons. The group looks through the tooltip's wrapper: the button counts for the arrow keys, the pressed widths, and a connected group's ends.
+
+### Overflow menu
+
+- **`overflow` moves the trailing buttons that don't fit into a menu**, which a "More options" button at the end opens, as the spec has it ("Buttons at the trailing edge of the button group can be customized to collapse into an overflow menu at smaller breakpoints, and become visible again at larger sizes. Place the overflow menu at the trailing end of the group") and as Compose's `ButtonGroup` does. The group is at most as wide as what holds it. It works as a toolbar's does ([toolbar.md](toolbar.md#overflow-menu)): each button takes its place in the menu by its label and icon, a choice clicks it, and a selected button shows selected. **`maxItems`** caps how many show (Rio's choice: Compose's `ButtonGroup` has no `maxItemCount`; its `AppBarRow` does).
+- **The "More options" button is a filled icon button**, as Compose's `ButtonGroupDefaults.OverflowIndicator`, in the group's size and shape (Rio's choice). The arrow keys reach it after the buttons that show; the buttons in the menu leave the row, so the pressed widths and a connected group's last button go by the ones that show. The `more-icon` slot takes its icon, in place of the registered `more`.
 
 ### Keyboard
 
@@ -156,9 +183,7 @@ A connected group is as wide as the space it's given. The first group keeps one 
 
 ### Not yet
 
-- **Overflow menu**: the group doesn't yet collapse trailing buttons into a menu when space runs out. Until it does, an app can end the group with an icon button that opens a [`RioMenu`](menu.md) holding the rest.
 - **Vertical groups**: Compose has a sample; the spec doesn't describe them.
-- A `disabled` prop for the whole group. Disable the buttons one by one for now.
 
 ## Sources
 

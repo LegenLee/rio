@@ -12,17 +12,24 @@ import {
   type MotionToken,
 } from '@rio-m3e/tokens';
 import {
+  mdiAccountCircle,
+  mdiAccountCircleOutline,
+  mdiArrowLeft,
   mdiBookmark,
   mdiBookmarkOutline,
   mdiCalendar,
   mdiCheck,
   mdiChevronRight,
   mdiClockOutline,
+  mdiCompass,
+  mdiCompassOutline,
   mdiClose,
   mdiContentCopy,
   mdiContentCut,
   mdiContentPaste,
   mdiDotsVertical,
+  mdiEmail,
+  mdiEmailOutline,
   mdiFormatAlignCenter,
   mdiFormatAlignLeft,
   mdiFormatAlignRight,
@@ -31,22 +38,35 @@ import {
   mdiFormatUnderline,
   mdiHeart,
   mdiHeartOutline,
+  mdiHome,
+  mdiHomeOutline,
+  mdiLabelOutline,
   mdiMagnify,
+  mdiMenu,
   mdiOpenInNew,
+  mdiPencilOutline,
   mdiPause,
   mdiRestore,
+  mdiSend,
+  mdiSendOutline,
   mdiShareVariant,
   mdiSkipNext,
   mdiSkipPrevious,
+  mdiStar,
+  mdiStarOutline,
   mdiVolumeHigh,
   mdiVolumeOff,
 } from '@mdi/js';
 import {
   BUTTON_SIZES,
   BUTTON_VARIANTS,
+  FAB_VARIANTS,
+  FAB_SIZES,
   ICON_BUTTON_VARIANTS,
   ICON_BUTTON_WIDTHS,
   SPLIT_BUTTON_VARIANTS,
+  type AccentColor,
+  type NavigationBarLayout,
   type ButtonShape,
   type ButtonSize,
   type ButtonVariant,
@@ -55,8 +75,15 @@ import {
   type SelectSelected,
 } from '@rio-m3e/core';
 import {
+  RioAppBar,
   RioButton,
+  RioBottomSheet,
   RioButtonGroup,
+  RioCard,
+  RioCardActions,
+  RioCardContent,
+  RioCardHeader,
+  RioCardMedia,
   RioAssistChip,
   RioCheckbox,
   RioChipSet,
@@ -65,6 +92,8 @@ import {
   RioDatePickerDialog,
   RioDateRangePickerDialog,
   RioDialog,
+  RioDivider,
+  RioFab,
   RioFilterChip,
   RioIcon,
   RioIconButton,
@@ -77,13 +106,20 @@ import {
   RioMenuDivider,
   RioMenuGroup,
   RioMenuItem,
+  RioNavigationBar,
+  RioNavigationBarItem,
+  RioNavigationRail,
+  RioNavigationRailItem,
+  RioNavigationRailSection,
   RioRadio,
   RioRadioGroup,
   RioRangeSlider,
   RioScrollField,
   RioSelect,
+  RioSideSheet,
   RioSelectOption,
   RioSlider,
+  RioSnackbarHost,
   RioSplitButton,
   RioSuggestionChip,
   RioSubMenu,
@@ -92,8 +128,10 @@ import {
   RioTimeInput,
   RioTimePickerDialog,
   RioTimeScroll,
+  RioToolbar,
   RioTooltip,
   vRipple,
+  type SnackbarController,
 } from '@rio-m3e/vue';
 import { computed, reactive, ref, useTemplateRef } from 'vue';
 import { theme } from './theme';
@@ -102,6 +140,20 @@ import { theme } from './theme';
 const direction = ref<'ltr' | 'rtl'>('ltr');
 const switches = reactive({ plain: false, selectedIcon: true, bothIcons: false });
 const progress = ref(0.4);
+const fabExtended = ref(true);
+const rail = reactive({
+  active: 'inbox' as string | number | undefined,
+  expanded: false,
+  modal: false,
+  hideWhenCollapsed: false,
+  align: 'top' as 'top' | 'center',
+  color: 'default' as AccentColor | 'default',
+});
+const navigationBar = reactive({
+  active: 'home' as string | number | undefined,
+  layout: 'auto' as NavigationBarLayout,
+  color: 'default' as AccentColor | 'default',
+});
 const chips = reactive({
   filters: ['wifi'] as (string | number)[],
   people: ['Ada', 'Grace', 'Alan'],
@@ -126,6 +178,10 @@ const sliders = reactive({
   vertical: 30,
 });
 const buttonShape = ref<ButtonShape>('round');
+const BUTTON_COLORS = ['primary', 'secondary', 'tertiary', 'error', 'success'] as const;
+const buttonColor = ref<AccentColor | 'spec'>('spec');
+// `spec` leaves `color` unset, for the spec's colors.
+const accent = computed(() => (buttonColor.value === 'spec' ? undefined : buttonColor.value));
 // Text buttons can't toggle.
 const TOGGLE_VARIANTS = BUTTON_VARIANTS.filter((v) => v !== 'text');
 // Bound rather than written in the template: vue-tsc 3.3.14 misreads a `//` in a component's static
@@ -155,8 +211,30 @@ const menus = reactive({
 });
 const viewButton = useTemplateRef('viewButton');
 const persistentTip = ref(false);
-const dialogs = reactive({ discard: false, reset: false, ringtone: false, rename: false });
+const dialogs = reactive({
+  discard: false,
+  reset: false,
+  ringtone: false,
+  rename: false,
+  event: false,
+  discardEvent: false,
+  contact: false,
+});
 const lastDialog = ref('');
+const cardPresses = ref(0);
+const sheets = reactive({ share: false, tall: false, filters: false, modal: false });
+const SHARE_APPS = ['Email', 'Messages', 'Copy link', 'Print'];
+const eventDraft = reactive({ title: '', place: '' });
+const contact = reactive({ name: 'Ann Lee', email: 'ann@example.com' });
+const contactDraft = reactive({ name: '', email: '' });
+const openEvent = () => {
+  Object.assign(eventDraft, { title: '', place: '' });
+  dialogs.event = true;
+};
+const openContact = () => {
+  Object.assign(contactDraft, contact);
+  dialogs.contact = true;
+};
 const RINGTONES = [
   'None',
   'Callisto',
@@ -251,6 +329,20 @@ const layout = ref<string | number | undefined>('grid');
 const sortBy = ref<string | number | undefined>('date');
 const filters = ref<(string | number)[] | string | number | undefined>(['photos']);
 const lastAction = ref('');
+
+// Scroll behaviors: an app shell whose content scrolls
+const shellContent = useTemplateRef<HTMLElement>('shellContent');
+const shellBehavior = ref<'collapse' | 'hide' | 'pinned'>('collapse');
+const shellDestination = ref<string | number>('home');
+
+// Snackbars: the host at the end of the page, reached by its template ref
+const snackbars = useTemplateRef<SnackbarController>('snackbars');
+const snackbarAlign = ref<'center' | 'start'>('center');
+const snackbarResult = ref('');
+const showSnackbar = async (request: Parameters<SnackbarController['show']>[0]) => {
+  const result = await snackbars.value?.show(request);
+  snackbarResult.value = `${request.message}: ${result}`;
+};
 const contextPoint = ref<MenuAnchorPoint | null>(null);
 const editButton = useTemplateRef('editButton');
 const moreButton = useTemplateRef('moreButton');
@@ -272,50 +364,60 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
 <template>
   <main :dir="direction">
-    <h1>Rio Playground</h1>
+    <!-- Fills as the window scrolls -->
+    <RioAppBar headline="Rio Playground" class="playground-bar">
+      <template #leading>
+        <RioIconButton label="Menu" variant="standard">
+          <RioIcon :icon="{ type: 'svg', path: mdiMenu }" />
+        </RioIconButton>
+      </template>
+      <template #trailing>
+        <RioIconButton label="Search" variant="standard">
+          <RioIcon :icon="{ type: 'svg', path: mdiMagnify }" />
+        </RioIconButton>
+      </template>
+    </RioAppBar>
 
     <section class="controls">
       <label>Source color <input v-model="theme.sourceColor" type="color" /></label>
-      <label>
-        Variant
-        <select v-model="theme.variant">
-          <option value="tonal-spot">Tonal Spot</option>
-          <option value="neutral">Neutral</option>
-          <option value="vibrant">Vibrant</option>
-          <option value="expressive">Expressive</option>
-        </select>
-      </label>
-      <label>
-        Contrast
-        <input v-model.number="theme.contrast" type="range" min="-1" max="1" step="0.5" />
-        {{ theme.contrast }}
-      </label>
-      <label>
-        Mode
-        <select v-model="theme.colorScheme">
-          <option value="light dark">System</option>
-          <option value="light">Light</option>
-          <option value="dark">Dark</option>
-        </select>
-      </label>
-      <label>
-        Direction
-        <select v-model="direction">
-          <option value="ltr">Left to right</option>
-          <option value="rtl">Right to left</option>
-        </select>
-      </label>
-      <label>
-        Motion
-        <select v-model="theme.motion">
-          <option value="expressive">Expressive</option>
-          <option value="standard">Standard</option>
-        </select>
-      </label>
+      <RioSelect v-model="theme.variant" label="Variant">
+        <RioSelectOption value="tonal-spot">Tonal Spot</RioSelectOption>
+        <RioSelectOption value="neutral">Neutral</RioSelectOption>
+        <RioSelectOption value="vibrant">Vibrant</RioSelectOption>
+        <RioSelectOption value="expressive">Expressive</RioSelectOption>
+      </RioSelect>
+      <div class="contrast">
+        <label for="contrast">Contrast</label>
+        <RioSlider
+          id="contrast"
+          v-model="theme.contrast"
+          class="contrast-slider"
+          :min="-1"
+          :max="1"
+          :step="0.5"
+          centered
+          stops
+          value-indicator
+        />
+        <code>{{ theme.contrast }}</code>
+      </div>
+      <RioSelect v-model="theme.colorScheme" label="Mode">
+        <RioSelectOption value="light dark">System</RioSelectOption>
+        <RioSelectOption value="light">Light</RioSelectOption>
+        <RioSelectOption value="dark">Dark</RioSelectOption>
+      </RioSelect>
+      <RioSelect v-model="direction" label="Direction">
+        <RioSelectOption value="ltr">Left to right</RioSelectOption>
+        <RioSelectOption value="rtl">Right to left</RioSelectOption>
+      </RioSelect>
+      <RioSelect v-model="theme.motion" label="Motion">
+        <RioSelectOption value="expressive">Expressive</RioSelectOption>
+        <RioSelectOption value="standard">Standard</RioSelectOption>
+      </RioSelect>
     </section>
 
     <section class="motion">
-      <button type="button" @click="moved = !moved">Move</button>
+      <RioButton variant="tonal" @click="moved = !moved">Move</RioButton>
       <div v-for="token in SPATIAL" :key="token" class="track">
         <span
           class="dot"
@@ -328,13 +430,16 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
     <section class="buttons">
       <div class="controls">
-        <label>
-          Shape
-          <select v-model="buttonShape">
-            <option value="round">Round</option>
-            <option value="square">Square</option>
-          </select>
-        </label>
+        <RioSelect v-model="buttonShape" label="Shape">
+          <RioSelectOption value="round">Round</RioSelectOption>
+          <RioSelectOption value="square">Square</RioSelectOption>
+        </RioSelect>
+        <RioSelect v-model="buttonColor" label="Color">
+          <RioSelectOption value="spec">The spec's</RioSelectOption>
+          <RioSelectOption v-for="color in BUTTON_COLORS" :key="color" :value="color">
+            {{ color }}
+          </RioSelectOption>
+        </RioSelect>
       </div>
       <div v-for="variant in BUTTON_VARIANTS" :key="variant" class="controls">
         <RioButton
@@ -343,6 +448,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           :variant="variant"
           :size="size"
           :shape="buttonShape"
+          :color="accent"
         >
           <template v-if="size === 'small'" #icon>★</template>
           {{ variant }} {{ size }}
@@ -356,6 +462,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           toggle
           :variant="variant"
           :shape="buttonShape"
+          :color="accent"
         >
           {{ variant }} toggle: {{ toggles[variant] ? 'on' : 'off' }}
         </RioButton>
@@ -391,13 +498,10 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
     <section class="buttons">
       <div class="controls">
-        <label>
-          Shape
-          <select v-model="iconShape">
-            <option value="round">Round</option>
-            <option value="square">Square</option>
-          </select>
-        </label>
+        <RioSelect v-model="iconShape" label="Shape">
+          <RioSelectOption value="round">Round</RioSelectOption>
+          <RioSelectOption value="square">Square</RioSelectOption>
+        </RioSelect>
       </div>
       <div v-for="variant in ICON_BUTTON_VARIANTS" :key="variant" class="controls">
         <code class="row-label">{{ variant }}</code>
@@ -475,19 +579,15 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
     <section class="buttons">
       <div class="controls">
-        <label>
-          Size
-          <select v-model="groupSize">
-            <option v-for="size in BUTTON_SIZES" :key="size" :value="size">{{ size }}</option>
-          </select>
-        </label>
-        <label>
-          Shape
-          <select v-model="groupShape">
-            <option value="round">Round</option>
-            <option value="square">Square</option>
-          </select>
-        </label>
+        <RioSelect v-model="groupSize" label="Size">
+          <RioSelectOption v-for="size in BUTTON_SIZES" :key="size" :value="size">{{
+            size
+          }}</RioSelectOption>
+        </RioSelect>
+        <RioSelect v-model="groupShape" label="Shape">
+          <RioSelectOption value="round">Round</RioSelectOption>
+          <RioSelectOption value="square">Square</RioSelectOption>
+        </RioSelect>
       </div>
       <div class="controls">
         <code class="row-label">standard</code>
@@ -571,12 +671,11 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
     <section class="buttons">
       <div class="controls">
-        <label>
-          Size
-          <select v-model="splitSize">
-            <option v-for="size in BUTTON_SIZES" :key="size" :value="size">{{ size }}</option>
-          </select>
-        </label>
+        <RioSelect v-model="splitSize" label="Size">
+          <RioSelectOption v-for="size in BUTTON_SIZES" :key="size" :value="size">{{
+            size
+          }}</RioSelectOption>
+        </RioSelect>
       </div>
       <div class="controls">
         <code class="row-label">split</code>
@@ -799,6 +898,279 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       </div>
     </section>
 
+    <section class="app-bars">
+      <RioAppBar
+        v-for="variant in ['medium-flexible', 'large-flexible'] as const"
+        :key="variant"
+        :variant="variant"
+        headline="Trip to the coast"
+        subtitle="4 photos"
+        :heading-level="2"
+        :scrolled="false"
+      >
+        <template #leading>
+          <RioIconButton label="Back" variant="standard">
+            <RioIcon :icon="{ type: 'svg', path: mdiArrowLeft }" />
+          </RioIconButton>
+        </template>
+      </RioAppBar>
+    </section>
+
+    <section class="buttons fabs">
+      <div v-for="size in FAB_SIZES" :key="size" class="controls">
+        <code class="row-label">{{ size }}</code>
+        <RioFab label="Compose" :size="size">
+          <RioIcon :icon="{ type: 'svg', path: mdiPencilOutline }" />
+        </RioFab>
+        <RioFab label="Compose" :size="size" :extended="fabExtended">
+          <RioIcon :icon="{ type: 'svg', path: mdiPencilOutline }" />
+        </RioFab>
+      </div>
+      <div class="controls">
+        <template v-for="variant in FAB_VARIANTS" :key="variant">
+          <RioFab
+            v-for="color in ['primary', 'secondary', 'tertiary', 'error']"
+            :key="color"
+            :label="`${variant} ${color}`"
+            :variant="variant"
+            :color="color"
+          >
+            <RioIcon :icon="{ type: 'svg', path: mdiPencilOutline }" />
+          </RioFab>
+        </template>
+        <RioButton variant="tonal" @click="fabExtended = !fabExtended">
+          {{ fabExtended ? 'Shrink' : 'Extend' }}
+        </RioButton>
+      </div>
+    </section>
+
+    <section class="navigation-rails">
+      <div class="controls">
+        <label class="switch-row">
+          <RioSwitch v-model:selected="rail.expanded" />
+          Expanded
+        </label>
+        <label class="switch-row">
+          <RioSwitch v-model:selected="rail.modal" />
+          Modal
+        </label>
+        <label class="switch-row">
+          <RioSwitch v-model:selected="rail.hideWhenCollapsed" />
+          Hide when collapsed
+        </label>
+        <RioSelect v-model="rail.align" label="Align">
+          <RioSelectOption value="top">Top</RioSelectOption>
+          <RioSelectOption value="center">Center</RioSelectOption>
+        </RioSelect>
+        <RioSelect v-model="rail.color" label="Color">
+          <RioSelectOption value="default">Default</RioSelectOption>
+          <RioSelectOption value="primary">Primary</RioSelectOption>
+          <RioSelectOption value="tertiary">Tertiary</RioSelectOption>
+          <RioSelectOption value="error">Error</RioSelectOption>
+        </RioSelect>
+      </div>
+      <div class="rail-frame">
+        <RioNavigationRail
+          v-model="rail.active"
+          v-model:expanded="rail.expanded"
+          :modal="rail.modal"
+          :hide-when-collapsed="rail.hideWhenCollapsed"
+          :align="rail.align"
+          :color="rail.color === 'default' ? undefined : rail.color"
+          label="Mail"
+          menu
+        >
+          <template #fab="{ expanded }">
+            <RioFab label="Compose" :extended="expanded">
+              <RioIcon :icon="{ type: 'svg', path: mdiPencilOutline }" />
+            </RioFab>
+          </template>
+          <RioNavigationRailItem value="inbox" label="Inbox" :badge="3">
+            <RioIcon :icon="{ type: 'svg', path: mdiEmailOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiEmail }" /></template>
+          </RioNavigationRailItem>
+          <RioNavigationRailItem value="sent" label="Sent" badge>
+            <RioIcon :icon="{ type: 'svg', path: mdiSendOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiSend }" /></template>
+          </RioNavigationRailItem>
+          <RioNavigationRailItem value="starred" label="Starred">
+            <RioIcon :icon="{ type: 'svg', path: mdiStarOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiStar }" /></template>
+          </RioNavigationRailItem>
+          <RioNavigationRailItem value="bookmarks" label="Saved" href="#saved">
+            <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiBookmark }" /></template>
+          </RioNavigationRailItem>
+          <RioNavigationRailSection label="Labels">
+            <RioNavigationRailItem value="work" label="Work">
+              <RioIcon :icon="{ type: 'svg', path: mdiLabelOutline }" />
+            </RioNavigationRailItem>
+            <RioNavigationRailItem value="travel" label="Travel">
+              <RioIcon :icon="{ type: 'svg', path: mdiLabelOutline }" />
+            </RioNavigationRailItem>
+          </RioNavigationRailSection>
+        </RioNavigationRail>
+        <div class="rail-content">
+          <RioIconButton
+            v-if="rail.hideWhenCollapsed && !rail.expanded"
+            label="Open navigation"
+            variant="standard"
+            @click="rail.expanded = true"
+          >
+            <RioIcon :icon="{ type: 'svg', path: mdiMenu }" />
+          </RioIconButton>
+          <p>Destination: {{ rail.active }}</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="navigation-bars">
+      <div class="controls">
+        <RioSelect v-model="navigationBar.layout" label="Layout">
+          <RioSelectOption value="auto">By the window</RioSelectOption>
+          <RioSelectOption value="vertical">Vertical</RioSelectOption>
+          <RioSelectOption value="horizontal">Horizontal</RioSelectOption>
+        </RioSelect>
+        <RioSelect v-model="navigationBar.color" label="Color">
+          <RioSelectOption value="default">Default</RioSelectOption>
+          <RioSelectOption value="primary">Primary</RioSelectOption>
+          <RioSelectOption value="tertiary">Tertiary</RioSelectOption>
+          <RioSelectOption value="error">Error</RioSelectOption>
+        </RioSelect>
+      </div>
+      <div class="bar-frame">
+        <p class="bar-content">Destination: {{ navigationBar.active }}</p>
+        <RioNavigationBar
+          v-model="navigationBar.active"
+          :layout="navigationBar.layout"
+          :color="navigationBar.color === 'default' ? undefined : navigationBar.color"
+          label="Main"
+        >
+          <RioNavigationBarItem value="home" label="Home">
+            <RioIcon :icon="{ type: 'svg', path: mdiHomeOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiHome }" /></template>
+          </RioNavigationBarItem>
+          <RioNavigationBarItem value="explore" label="Explore" badge>
+            <RioIcon :icon="{ type: 'svg', path: mdiCompassOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiCompass }" /></template>
+          </RioNavigationBarItem>
+          <RioNavigationBarItem value="saved" label="Saved" :badge="3">
+            <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiBookmark }" /></template>
+          </RioNavigationBarItem>
+          <RioNavigationBarItem value="profile" label="Profile" href="#profile">
+            <RioIcon :icon="{ type: 'svg', path: mdiAccountCircleOutline }" />
+            <template #active-icon>
+              <RioIcon :icon="{ type: 'svg', path: mdiAccountCircle }" />
+            </template>
+          </RioNavigationBarItem>
+        </RioNavigationBar>
+      </div>
+    </section>
+
+    <section class="scroll-behaviors">
+      <div class="controls">
+        <RioSelect v-model="shellBehavior" label="App bar on scroll">
+          <RioSelectOption value="collapse">Collapse</RioSelectOption>
+          <RioSelectOption value="hide">Hide</RioSelectOption>
+          <RioSelectOption value="pinned">Pinned</RioSelectOption>
+        </RioSelect>
+      </div>
+      <div class="shell">
+        <div ref="shellContent" class="shell-content">
+          <RioAppBar
+            variant="medium-flexible"
+            headline="Library"
+            :heading-level="2"
+            :scroll-behavior="shellBehavior"
+            :scroll-target="shellContent"
+            class="shell-bar"
+          >
+            <template #leading>
+              <RioIconButton label="Back" variant="standard">
+                <RioIcon :icon="{ type: 'svg', path: mdiArrowLeft }" />
+              </RioIconButton>
+            </template>
+            <template #trailing>
+              <RioIconButton label="Search" variant="standard">
+                <RioIcon :icon="{ type: 'svg', path: mdiMagnify }" />
+              </RioIconButton>
+            </template>
+          </RioAppBar>
+          <p v-for="n in 30" :key="n" class="bar-content">Item {{ n }}</p>
+        </div>
+        <RioFab
+          label="Add"
+          extended
+          shrink-on-scroll
+          :scroll-target="shellContent"
+          class="shell-fab"
+        >
+          <RioIcon :icon="{ type: 'svg', path: mdiPencilOutline }" />
+        </RioFab>
+        <RioNavigationBar
+          v-model="shellDestination"
+          layout="vertical"
+          label="Shell"
+          hide-on-scroll
+          :scroll-target="shellContent"
+        >
+          <RioNavigationBarItem value="home" label="Home">
+            <RioIcon :icon="{ type: 'svg', path: mdiHomeOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiHome }" /></template>
+          </RioNavigationBarItem>
+          <RioNavigationBarItem value="saved" label="Saved">
+            <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
+            <template #active-icon><RioIcon :icon="{ type: 'svg', path: mdiBookmark }" /></template>
+          </RioNavigationBarItem>
+        </RioNavigationBar>
+      </div>
+    </section>
+
+    <section class="buttons toolbars">
+      <div v-for="variant in ['standard', 'vibrant'] as const" :key="variant" class="controls">
+        <code class="row-label">{{ variant }}</code>
+        <RioToolbar :aria-label="`Formatting, ${variant}`" type="floating" :variant="variant">
+          <RioIconButton label="Bold" variant="tonal" toggle :selected="true">
+            <RioIcon :icon="{ type: 'svg', path: mdiFormatBold }" />
+          </RioIconButton>
+          <RioIconButton label="Italic" variant="tonal" toggle>
+            <RioIcon :icon="{ type: 'svg', path: mdiFormatItalic }" />
+          </RioIconButton>
+          <RioIconButton label="Underline" variant="standard">
+            <RioIcon :icon="{ type: 'svg', path: mdiFormatUnderline }" />
+          </RioIconButton>
+        </RioToolbar>
+        <RioToolbar
+          :aria-label="`Alignment, ${variant}`"
+          type="floating"
+          orientation="vertical"
+          :variant="variant"
+        >
+          <RioIconButton label="Left" variant="standard">
+            <RioIcon :icon="{ type: 'svg', path: mdiFormatAlignLeft }" />
+          </RioIconButton>
+          <RioIconButton label="Center" variant="standard">
+            <RioIcon :icon="{ type: 'svg', path: mdiFormatAlignCenter }" />
+          </RioIconButton>
+          <RioIconButton label="Right" variant="standard">
+            <RioIcon :icon="{ type: 'svg', path: mdiFormatAlignRight }" />
+          </RioIconButton>
+        </RioToolbar>
+      </div>
+      <RioToolbar aria-label="Docked" style="inline-size: 100%">
+        <RioIconButton label="Bold" variant="standard">
+          <RioIcon :icon="{ type: 'svg', path: mdiFormatBold }" />
+        </RioIconButton>
+        <RioIconButton label="Italic" variant="standard">
+          <RioIcon :icon="{ type: 'svg', path: mdiFormatItalic }" />
+        </RioIconButton>
+        <RioIconButton label="Underline">
+          <RioIcon :icon="{ type: 'svg', path: mdiFormatUnderline }" />
+        </RioIconButton>
+      </RioToolbar>
+    </section>
+
     <section class="buttons tooltips">
       <div class="controls">
         <code class="row-label">plain</code>
@@ -843,12 +1215,60 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       </div>
     </section>
 
+    <section class="buttons snackbars">
+      <div class="controls">
+        <RioButton variant="tonal" @click="showSnackbar({ message: 'Draft saved' })">
+          Message
+        </RioButton>
+        <RioButton
+          variant="tonal"
+          @click="showSnackbar({ message: 'Conversation archived', action: 'Undo' })"
+        >
+          Action
+        </RioButton>
+        <RioButton
+          variant="tonal"
+          @click="
+            showSnackbar({
+              message: 'Photos wait for Wi-Fi to upload.',
+              action: 'Upload over mobile data',
+              actionOnNewLine: true,
+              dismissible: true,
+            })
+          "
+        >
+          Longer action and close
+        </RioButton>
+        <RioButton
+          variant="tonal"
+          @click="
+            showSnackbar({
+              message: 'The item already has the label “travel.” Add a new label to sort it.',
+              duration: 'long',
+            })
+          "
+        >
+          Two lines, 10s
+        </RioButton>
+        <RioButton variant="text" @click="snackbars?.dismiss()">Dismiss</RioButton>
+        <RioButton
+          variant="text"
+          @click="snackbarAlign = snackbarAlign === 'center' ? 'start' : 'center'"
+        >
+          align={{ snackbarAlign }}
+        </RioButton>
+      </div>
+      <code>Alt+G moves the focus to a snackbar's buttons. {{ snackbarResult }}</code>
+    </section>
+
     <section class="buttons dialogs">
       <div class="controls">
         <RioButton variant="tonal" @click="dialogs.discard = true">Discard draft</RioButton>
         <RioButton variant="tonal" @click="dialogs.reset = true">Reset settings</RioButton>
         <RioButton variant="tonal" @click="dialogs.ringtone = true">Ringtone</RioButton>
         <RioButton variant="tonal" @click="dialogs.rename = true">Rename</RioButton>
+        <RioButton variant="tonal" @click="openEvent">New event (full-screen)</RioButton>
+        <RioButton variant="tonal" @click="openContact">Edit contact (adaptive)</RioButton>
         <code>dialog={{ lastDialog }} ringtone={{ ringtone }}</code>
       </div>
       <RioDialog
@@ -902,7 +1322,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         "
       >
         <p>Escape and the scrim keep the dialog open once the name changes.</p>
-        <input v-model="albumName" aria-label="Album name" />
+        <RioTextField v-model="albumName" label="Album name" />
         <template #actions>
           <RioButton variant="text" @click="((dialogs.rename = false), (albumName = 'Summer'))"
             >Cancel</RioButton
@@ -912,6 +1332,166 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           >
         </template>
       </RioDialog>
+      <RioDialog
+        v-model:open="dialogs.event"
+        variant="full-screen"
+        headline="New event"
+        @cancel="
+          (event) => {
+            lastDialog = `cancel: ${event.reason}`;
+            if (eventDraft.title || eventDraft.place) {
+              event.preventDefault();
+              dialogs.discardEvent = true;
+            }
+          }
+        "
+      >
+        <div class="dialog-fields">
+          <p>
+            The close button, Escape, and the scrim ask to close; with something typed, a basic
+            dialog asks first. Scroll down: the header fills.
+          </p>
+          <RioTextField v-model="eventDraft.title" label="Title" />
+          <RioTextField v-model="eventDraft.place" label="Location" />
+          <p v-for="guest in 20" :key="guest">Guest {{ guest }}</p>
+        </div>
+        <template #actions>
+          <RioButton
+            variant="text"
+            @click="((dialogs.event = false), (lastDialog = `saved: ${eventDraft.title}`))"
+            >Save</RioButton
+          >
+        </template>
+        <RioDialog v-model:open="dialogs.discardEvent" headline="Discard event?">
+          What you entered will be lost.
+          <template #actions>
+            <RioButton variant="text" @click="dialogs.discardEvent = false">Keep editing</RioButton>
+            <RioButton
+              variant="text"
+              @click="((dialogs.discardEvent = false), (dialogs.event = false))"
+              >Discard</RioButton
+            >
+          </template>
+        </RioDialog>
+      </RioDialog>
+      <RioDialog
+        v-model:open="dialogs.contact"
+        variant="adaptive"
+        headline="Edit contact"
+        @cancel="(event) => (lastDialog = `cancel: ${event.reason}`)"
+      >
+        <div class="dialog-fields">
+          <p>Full-screen below 600px, basic with Cancel from there up. Resize the window.</p>
+          <RioTextField v-model="contactDraft.name" label="Name" />
+          <RioTextField v-model="contactDraft.email" label="Email" type="email" />
+        </div>
+        <template #actions>
+          <RioButton
+            variant="text"
+            @click="
+              (Object.assign(contact, contactDraft),
+              (dialogs.contact = false),
+              (lastDialog = `saved: ${contact.name}`))
+            "
+            >Save</RioButton
+          >
+        </template>
+      </RioDialog>
+    </section>
+
+    <section id="cards" class="cards">
+      <RioCard
+        v-for="variant in ['elevated', 'filled', 'outlined'] as const"
+        :key="variant"
+        :variant="variant"
+      >
+        <RioCardMedia><div class="card-media" /></RioCardMedia>
+        <RioCardHeader
+          :headline="`Glacier hike (${variant})`"
+          subhead="Iceland"
+          :heading-level="3"
+        />
+        <RioCardContent>A day on the ice, with a guide and crampons.</RioCardContent>
+        <RioCardActions>
+          <RioButton variant="text">Details</RioButton>
+          <RioButton>Book</RioButton>
+        </RioCardActions>
+      </RioCard>
+      <RioCard variant="outlined" href="#cards">
+        <RioCardHeader headline="A link card" subhead="Goes to #cards" />
+      </RioCard>
+      <RioCard variant="elevated" @click="cardPresses++">
+        <RioCardHeader headline="A button card" :subhead="`Pressed ${cardPresses} times`" />
+      </RioCard>
+      <RioCard disabled @click="cardPresses++">
+        <RioCardHeader headline="Disabled" subhead="Pressing does nothing" />
+      </RioCard>
+      <div class="divider-demo">
+        <p>Full width</p>
+        <RioDivider />
+        <p>Inset</p>
+        <RioDivider inset="start" />
+        <p>Middle inset</p>
+        <RioDivider inset="middle" />
+        <p>End</p>
+      </div>
+    </section>
+
+    <section class="sheets">
+      <div class="controls">
+        <RioButton variant="tonal" @click="sheets.share = true">Share (bottom sheet)</RioButton>
+        <RioButton variant="tonal" @click="sheets.tall = true"
+          >All apps (tall bottom sheet)</RioButton
+        >
+        <RioButton variant="tonal" @click="sheets.filters = !sheets.filters"
+          >Filters (standard side sheet)</RioButton
+        >
+        <RioButton variant="tonal" @click="sheets.modal = true"
+          >Filters (modal side sheet)</RioButton
+        >
+      </div>
+      <div class="sheet-page">
+        <p class="sheet-page-content">
+          The page's content, which makes room for a standard side sheet as it opens.
+        </p>
+        <RioSideSheet v-model:open="sheets.filters" headline="Filters">
+          <p>Price</p>
+          <p>Rating</p>
+          <template #actions>
+            <RioButton @click="sheets.filters = false">Apply</RioButton>
+            <RioButton variant="outlined" @click="sheets.filters = false">Cancel</RioButton>
+          </template>
+        </RioSideSheet>
+      </div>
+      <RioSideSheet
+        v-model:open="sheets.modal"
+        modal
+        back-button
+        headline="Filters"
+        @back="sheets.modal = false"
+      >
+        <p>Price</p>
+        <p>Rating</p>
+        <p>Distance</p>
+        <template #actions>
+          <RioButton @click="sheets.modal = false">Apply</RioButton>
+          <RioButton variant="outlined" @click="sheets.modal = false">Cancel</RioButton>
+        </template>
+      </RioSideSheet>
+      <RioBottomSheet v-model:open="sheets.share" label="Share">
+        <RioList>
+          <RioListItem v-for="app in SHARE_APPS" :key="app" @click="sheets.share = false">
+            {{ app }}
+          </RioListItem>
+        </RioList>
+      </RioBottomSheet>
+      <RioBottomSheet v-model:open="sheets.tall" label="All apps">
+        <RioList>
+          <RioListItem v-for="n in 30" :key="n" @click="sheets.tall = false"
+            >App {{ n }}</RioListItem
+          >
+        </RioList>
+      </RioBottomSheet>
     </section>
 
     <section class="text-fields">
@@ -1009,7 +1589,13 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       <div class="controls">
         <RioDatePicker v-model="dates.docked" label="Departure" clearable min="2026-01-01">
         </RioDatePicker>
-        <RioDatePicker v-model="dates.modal" variant="modal" label="Event date"> </RioDatePicker>
+        <RioDatePicker
+          v-model="dates.modal"
+          variant="modal"
+          dialog-variant="adaptive"
+          label="Event date"
+        >
+        </RioDatePicker>
         <RioDatePicker v-model="dates.korean" label="출발일" locale="ko-KR"> </RioDatePicker>
         <RioButton variant="tonal" @click="dateDialogOpen = true">Due date</RioButton>
         <RioDatePickerDialog v-model="dates.dialog" v-model:open="dateDialogOpen" />
@@ -1341,13 +1927,14 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <span>{{ role }}</span>
       </div>
     </section>
+    <RioSnackbarHost ref="snackbars" :align="snackbarAlign" shortcut="Alt+G" />
   </main>
 </template>
 
 <style>
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: var(--rio-typeface-plain);
   background: var(--rio-color-surface);
   color: var(--rio-color-on-surface);
 }
@@ -1358,6 +1945,13 @@ main {
   padding: 24px;
 }
 
+.playground-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+  margin: -24px -24px 0;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;
@@ -1365,10 +1959,57 @@ main {
   gap: 16px;
 }
 
+.contrast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.contrast-slider {
+  inline-size: 160px;
+}
+
 .motion {
   display: grid;
   justify-items: start;
   gap: 8px;
+}
+
+.dialog-fields {
+  display: grid;
+  gap: 16px;
+}
+
+.dialog-fields > p {
+  margin: 0;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+  gap: 8px;
+  align-items: start;
+}
+
+.card-media {
+  block-size: 96px;
+  background-color: var(--rio-color-tertiary-container);
+}
+
+.divider-demo p {
+  margin: 8px 16px;
+}
+
+.sheet-page {
+  display: flex;
+  block-size: 240px;
+  border: 1px dashed var(--rio-color-outline-variant);
+}
+
+.sheet-page-content {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 16px;
 }
 
 .dialog-option {
@@ -1502,6 +2143,60 @@ main {
   display: grid;
   gap: 8px;
   max-inline-size: 480px;
+}
+
+.rail-frame {
+  display: flex;
+  block-size: 560px;
+  outline: 1px solid var(--rio-color-outline-variant);
+}
+
+.rail-content {
+  flex: auto;
+  padding: 16px 24px;
+  color: var(--rio-color-on-surface);
+}
+
+.bar-frame {
+  display: flex;
+  flex-direction: column;
+  block-size: 240px;
+  outline: 1px solid var(--rio-color-outline-variant);
+}
+
+.shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: min(100%, 412px);
+  block-size: 480px;
+  overflow: hidden;
+  outline: 1px solid var(--rio-color-outline-variant);
+}
+
+.shell-content {
+  flex: auto;
+  min-block-size: 0;
+  overflow: auto;
+}
+
+.shell-bar {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 1;
+}
+
+.shell-fab {
+  position: absolute;
+  inset-block-end: 96px;
+  inset-inline-end: 16px;
+}
+
+.bar-content {
+  flex: auto;
+  margin: 0;
+  padding: 16px 24px;
+  color: var(--rio-color-on-surface);
 }
 
 .row-label {

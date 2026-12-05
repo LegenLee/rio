@@ -34,10 +34,51 @@ export const ko: RioMessages = {
     endDate: '종료일',
     invalidRange: '시작일 이후의 종료일을 선택하세요',
     startRequired: '시작일을 입력하세요',
+    close: '닫기',
+    save: '저장',
+  },
+  dialog: {
+    close: '닫기',
+    cancel: '취소',
+  },
+  navigationBar: {
+    newNotification: '새 알림',
+  },
+  navigationRail: {
+    menu: '내비게이션 메뉴',
+    navigation: '내비게이션',
+    newNotification: '새 알림',
+  },
+  overflow: {
+    more: '옵션 더보기',
+  },
+  sheet: {
+    bottomSheet: '하단 시트',
+    sideSheet: '측면 시트',
+    expand: '하단 시트 펼치기',
+    dismiss: '하단 시트 닫기',
+    back: '뒤로',
+    close: '닫기',
   },
   slider: {
     rangeStart: '최솟값',
     rangeEnd: '최댓값',
+  },
+  search: {
+    search: '검색',
+    back: '뒤로',
+    clear: '지우기',
+    suggestions: '아래에 제안이 있습니다',
+    results: '검색 결과',
+  },
+  snackbar: {
+    dismiss: '닫기',
+  },
+  tabs: {
+    newNotification: '새 알림',
+  },
+  textField: {
+    counter: '글자 수: {max}자 중 {count}자',
   },
   timePicker: {
     selectTime: '시간 선택',

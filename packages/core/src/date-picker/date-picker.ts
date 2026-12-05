@@ -1,3 +1,7 @@
+import { accentVars, type AccentColor } from '../accent/accent';
+import type { DialogVariant } from '../dialog/dialog';
+import { showsFullScreen } from '../dialog/variant';
+import { partStyle } from '../utils/style';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
@@ -6,6 +10,7 @@ import {
   dayName,
   monthYearName,
   monthBounds,
+  monthsAround,
   outOfRange,
   weekdayName,
   weekdaysFrom,
@@ -450,6 +455,9 @@ export interface DatePickerState {
   draft?: string;
   /** The month the calendar shows, `YYYY-MM` */
   month: string;
+  /** The months the full-screen dialog's calendar renders, one under another, `YYYY-MM` */
+  firstMonth: string;
+  lastMonth: string;
   /** The date that takes the focus in the calendar */
   focused: string;
   view: CalendarView;
@@ -478,6 +486,11 @@ interface PickerBase {
   locale: string;
   /** A Clear button at the start of the buttons, which empties the date */
   clearable?: boolean;
+  /**
+   * The theme color it takes in place of primary and secondary container: `'secondary'`,
+   * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's. Its buttons take it too.
+   */
+  color?: AccentColor;
 }
 
 interface PickerCallbacks {
@@ -504,6 +517,7 @@ export const initialDatePickerState = (
   return {
     draft: value,
     month: monthOf(focused),
+    ...monthsAround(focused, limits.min, limits.max),
     focused,
     view: 'days',
     text: writeDateInput(value, locale),
@@ -678,17 +692,23 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
     submits: () => !!props().name,
     showsClear: () => !!props().clearable,
     parts: {
-      root: () => ({ class: 'rio-date-picker', 'data-variant': variant() }),
+      root: () => ({
+        class: 'rio-date-picker',
+        'data-variant': variant(),
+        style: partStyle(accentVars(props().color)),
+      }),
       field: () => ({ class: 'rio-date-picker__field' }),
       calendarButton: () => ({
         'aria-haspopup': 'dialog',
         'aria-expanded': String(!!props().open),
       }),
       formValue: () => ({ type: 'hidden', name: props().name, value: props().value ?? '' }),
+      // In the top layer, where the accent from the root starts over (`base/accent.css`)
       menu: () => ({
         class: 'rio-date-picker__menu',
         role: 'dialog',
         'aria-label': options.messages().title,
+        style: partStyle(accentVars(props().color)),
       }),
       modal: () => ({ class: 'rio-date-picker__modal' }),
       actions: () => ({ class: 'rio-date-picker__actions' }),
@@ -744,21 +764,37 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
 export interface DatePickerDialogProps extends PickerBase {
   /** What each opening starts in. Defaults to `'calendar'`. */
   initialMode?: 'calendar' | 'input';
+  /**
+   * `'basic'`, a basic dialog; `'full-screen'`, covering the window under a bar with a close button
+   * and Save, its months one under another; or `'adaptive'`, full-screen in a compact window,
+   * narrower than 600px, and basic in a wider one. Defaults to `'basic'`.
+   */
+  variant?: DialogVariant;
   /** Whether the content renders: from opening until the closing motion ends. The adapter keeps it. */
   rendered: boolean;
 }
 
 export interface DatePickerDialogOptions extends PickerCallbacks {
   props: () => DatePickerDialogProps;
+  /** Whether the window is compact, as `attachDialog` reports it, for an adaptive picker */
+  compact?: () => boolean;
   ids: { title: string; headline: string };
 }
 
 export interface DatePickerDialogParts {
-  /** A `<dialog>`, with a basic dialog's container and motion (`rio-dialog`) */
+  /**
+   * A `<dialog>`, with a dialog's container and motion (`rio-dialog`): a basic dialog's, or while
+   * `fullScreen`, a full-screen one's
+   */
   root: () => PartAttrs;
+  /** Full-screen: holds the close icon button (`cancel`) and the Save text button (`confirm`) */
+  bar: () => PartAttrs;
   /** The title, the headline, and the icon button that switches modes (`iconButtonSkeleton`) */
   header: () => PartAttrs;
-  /** Holds the calendar (`calendarSkeleton`), in the calendar mode */
+  /**
+   * Holds the calendar in the calendar mode: the month calendar (`calendarSkeleton`), or while
+   * `fullScreen`, the months one under another (`rangeCalendarSkeleton`, `selection: 'single'`)
+   */
   calendar: () => PartAttrs;
   /** Holds the title message, which names the dialog */
   title: () => PartAttrs;
@@ -771,16 +807,18 @@ export interface DatePickerDialogParts {
   actions: () => PartAttrs;
 }
 
-type DatePickerDialogWhen = 'rendered' | 'calendarMode' | 'inputMode';
+type DatePickerDialogWhen = 'rendered' | 'calendarMode' | 'inputMode' | 'showsBar';
 
 /** The dialog's content renders from opening until the closing motion ends. */
 export const datePickerDialogSkeleton: PartNode<
-  'root' | 'header' | 'divider' | 'calendar' | 'input' | 'actions',
+  'root' | 'bar' | 'header' | 'divider' | 'calendar' | 'input' | 'actions',
   DatePickerDialogWhen
 > = {
   part: 'root',
   tag: 'dialog',
   children: [
+    // The close icon button and Save (`iconButtonSkeleton`, `buttonSkeleton`)
+    { part: 'bar', tag: 'div', when: 'showsBar', content: true },
     { part: 'header', tag: 'div', when: 'rendered', content: true },
     { part: 'divider', tag: 'div', when: 'rendered' },
     { part: 'calendar', tag: 'div', when: 'calendarMode', content: true },
@@ -793,6 +831,8 @@ export const datePickerDialogSkeleton: PartNode<
 
 export interface DatePickerDialogApi extends Record<DatePickerDialogWhen, () => boolean> {
   parts: DatePickerDialogParts;
+  /** Whether it shows full-screen: a full-screen picker, or an adaptive one in a compact window */
+  fullScreen: () => boolean;
   showsClear: () => boolean;
   /** The date chosen so far, such as Fri, Nov 27, or what stands for none */
   headline: () => string;
@@ -807,9 +847,15 @@ export interface DatePickerDialogApi extends Record<DatePickerDialogWhen, () => 
   textInput: (text: string) => void;
   /** The dialog opened, by the app or the field: it starts from the value, in `initialMode`. */
   opened: () => void;
+  /**
+   * Call it when `fullScreen` changes: the calendar shown in its place opens on the date that takes
+   * the focus.
+   */
+  fullScreenChanged: () => void;
   select: (date: string, confirm: boolean) => void;
-  /** OK: in the text input, reads the text first, and stays open on an error. */
+  /** OK, and Save: in the text input, reads the text first, and stays open on an error. */
   confirm: () => void;
+  /** Cancel, and the close button */
   cancel: () => void;
   clear: () => void;
 }
@@ -819,6 +865,7 @@ export function createDatePickerDialog(options: DatePickerDialogOptions): DatePi
   const state = () => options.state();
   const actions = pickerActions(props, options);
   const rendered = () => props().rendered;
+  const fullScreen = () => showsFullScreen(props().variant ?? 'basic', options.compact?.());
   const confirm = () => {
     if (state().mode === 'input') {
       const result = actions.read(state().text);
@@ -837,13 +884,18 @@ export function createDatePickerDialog(options: DatePickerDialogOptions): DatePi
     rendered,
     calendarMode: () => rendered() && state().mode === 'calendar',
     inputMode: () => rendered() && state().mode === 'input',
+    showsBar: () => rendered() && fullScreen(),
     showsClear: () => !!props().clearable,
+    fullScreen,
     parts: {
       root: () => ({
         class: 'rio-dialog rio-date-picker-dialog',
         'aria-labelledby': options.ids.title,
         'data-mode': state().mode,
+        'data-full-screen': fullScreen() ? '' : undefined,
+        style: partStyle(accentVars(props().color)),
       }),
+      bar: () => ({ class: 'rio-date-picker-dialog__bar' }),
       header: () => ({ class: 'rio-date-picker-dialog__header' }),
       calendar: () => ({ class: 'rio-date-picker__calendar' }),
       title: () => ({ class: 'rio-date-picker-dialog__title', id: options.ids.title }),
@@ -895,6 +947,14 @@ export function createDatePickerDialog(options: DatePickerDialogOptions): DatePi
     },
     textInput: (text) => options.onStateChange({ text }),
     opened: () => actions.opened({ mode: props().initialMode ?? 'calendar' }),
+    fullScreenChanged() {
+      const { focused } = state();
+      options.onStateChange({
+        month: monthOf(focused),
+        view: 'days',
+        ...monthsAround(focused, props().min, props().max),
+      });
+    },
     select: actions.select,
     confirm,
     cancel: actions.close,

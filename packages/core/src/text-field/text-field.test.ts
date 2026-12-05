@@ -1,9 +1,16 @@
 import { describe, expect, test } from 'vitest';
-import { createTextField, type TextFieldContent, type TextFieldProps } from './text-field';
+import { messagesFor } from '../locale/messages';
+import {
+  createTextField,
+  type TextFieldContent,
+  type TextFieldFit,
+  type TextFieldProps,
+} from './text-field';
 
 const ids = { input: 'i', prefix: 'p', suffix: 's', supportingText: 't', counter: 'c' };
+const messages = () => messagesFor('en').textField;
 const setup = (props: TextFieldProps = {}, content?: TextFieldContent) =>
-  createTextField({ props: () => props, content: content && (() => content), ids });
+  createTextField({ props: () => props, content: content && (() => content), ids, messages });
 
 describe('createTextField', () => {
   test('a filled single-line field by default, the label for the input', () => {
@@ -16,6 +23,7 @@ describe('createTextField', () => {
       'data-leading-icon': undefined,
       'data-trailing-icon': undefined,
       'data-multiline': undefined,
+      'data-grow': undefined,
       'data-error': undefined,
       'data-disabled': undefined,
     });
@@ -75,11 +83,100 @@ describe('createTextField', () => {
     const field = setup({ value: 'abc', maxlength: 6 });
     expect(field.counterText()).toBe('3 / 6');
     expect([field.showsSupporting(), field.showsSupportingText()]).toEqual([true, false]);
+    // In words for assistive technology, the numbers hidden from it
+    expect(field.counterLabel()).toBe('Character count: 3 of 6');
+    expect(field.parts.counterText()['aria-hidden']).toBe('true');
+    const ko = createTextField({
+      props: () => ({ value: 'abc', maxlength: 6 }),
+      ids,
+      messages: () => messagesFor('ko').textField,
+    });
+    expect(ko.counterLabel()).toBe('글자 수: 6자 중 3자');
+  });
+
+  test('the browser’s validation message is the error, after the app’s own error text', () => {
+    const field = (
+      props: TextFieldProps,
+      message?: string,
+      announcement?: { text: string; count: number },
+    ) =>
+      createTextField({
+        props: () => props,
+        ids,
+        messages,
+        validation: () => (message === undefined ? undefined : { message, announcement }),
+      });
+    const browser = field({ supportingText: 'Hint' }, 'Fill this in');
+    expect(browser.supportingTextNow()).toBe('Fill this in');
+    // It isn't an alert: the announcer announces it, when it is to be announced.
+    expect(browser.parts.supportingText().role).toBeUndefined();
+    expect(browser.announces()).toBe(false);
+    const announced = field({}, 'Fill this in now', { text: 'Fill this in', count: 2 });
+    expect(announced.announces()).toBe(true);
+    expect([announced.announcementText(), announced.announcementKey()]).toEqual([
+      'Fill this in',
+      2,
+    ]);
+    expect(announced.parts.announcer()).toEqual({
+      class: 'rio-text-field__announcer',
+      role: 'alert',
+    });
+    // Turned off, it shows nothing.
+    const off = field({ validationMessages: false, supportingText: 'Hint' }, 'Fill this in');
+    expect([off.supportingTextNow(), off.validates()]).toEqual(['Hint', false]);
+    expect(off.parts.input()['aria-invalid']).toBeUndefined();
+    expect(browser.parts.input()['aria-invalid']).toBe('true');
+    expect(browser.parts.root()['data-error']).toBe('');
+    // The app's error text comes first; its error without text leaves the browser's.
+    expect(field({ error: true, errorText: 'Wrong' }, 'Fill this in').supportingTextNow()).toBe(
+      'Wrong',
+    );
+    expect(field({ error: true }, 'Fill this in').supportingTextNow()).toBe('Fill this in');
+    // None, or an empty one, leaves the field as it was.
+    for (const calm of [field({ supportingText: 'Hint' }), field({ supportingText: 'Hint' }, '')]) {
+      expect(calm.supportingTextNow()).toBe('Hint');
+      expect(calm.parts.input()['aria-invalid']).toBeUndefined();
+    }
   });
 
   test('multiline: a text area of three rows by default', () => {
     expect(setup({ multiline: true }).parts.textarea().rows).toBe('3');
     expect(setup({ multiline: true, rows: 5 }).parts.textarea().rows).toBe('5');
+  });
+
+  test('grow: a multi-line field from one row by default, up to maxRows', () => {
+    const field = setup({ multiline: true, grow: true });
+    expect(field.parts.root()['data-grow']).toBe('');
+    expect(field.parts.textarea().rows).toBe('1');
+    expect(field.parts.container().style).toBe('--rio-text-field-rows: 1');
+    expect(field.growth()).toEqual({ rows: 1, maxRows: undefined });
+    expect(setup({ multiline: true, grow: true, rows: 2, maxRows: 6 }).growth()).toEqual({
+      rows: 2,
+      maxRows: 6,
+    });
+    // Never fewer than its rows
+    expect(setup({ multiline: true, grow: true, rows: 4, maxRows: 2 }).growth()?.maxRows).toBe(4);
+    // A single line doesn't grow, and a text area keeps its height.
+    expect(setup({ grow: true }).parts.root()['data-grow']).toBeUndefined();
+    expect(setup({ grow: true }).growth()).toBeUndefined();
+    expect(setup({ multiline: true }).growth()).toBeUndefined();
+  });
+
+  test('grow: the text area as high as its text, scrolling past its most lines, as measured', () => {
+    let fit: TextFieldFit | undefined;
+    const fitted = (props: TextFieldProps) =>
+      createTextField({ props: () => props, ids, messages, fit: () => fit }).parts.textarea();
+    expect(fitted({ multiline: true, grow: true }).style).toBeUndefined();
+    fit = { height: 72, scrolls: true };
+    expect(fitted({ multiline: true, grow: true })).toMatchObject({
+      style: '--rio-text-field-text-height: 72px',
+      'data-scrolls': '',
+    });
+    // A text area that doesn't grow keeps its height.
+    expect(fitted({ multiline: true })).toMatchObject({
+      style: undefined,
+      'data-scrolls': undefined,
+    });
   });
 
   test('icons come from the content', () => {

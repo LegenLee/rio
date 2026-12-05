@@ -1,0 +1,44 @@
+/*
+ * M3 divider: a 1px line on outline variant, from the spec's divider tokens
+ * (`md.comp.divider.*`). `createDivider` from `@rio-m3e/core` sets `data-orientation` and
+ * `data-inset`: horizontal across what holds it, or vertical down a flex row it stretches in;
+ * full width, 16px in at the start, or 16px in at both ends.
+ */
+
+.rio-divider {
+  flex: none;
+  box-sizing: border-box;
+  block-size: 1px;
+  margin: 0;
+  border: 0;
+  background-color: var(--rio-color-outline-variant);
+}
+
+.rio-divider[data-inset='start'] {
+  margin-inline-start: 16px;
+}
+
+.rio-divider[data-inset='middle'] {
+  margin-inline: 16px;
+}
+
+.rio-divider[data-orientation='vertical'] {
+  align-self: stretch;
+  inline-size: 1px;
+  block-size: auto;
+  margin-inline: 0;
+}
+
+.rio-divider[data-orientation='vertical'][data-inset='start'] {
+  margin-block-start: 16px;
+}
+
+.rio-divider[data-orientation='vertical'][data-inset='middle'] {
+  margin-block: 16px;
+}
+
+@media (forced-colors: active) {
+  .rio-divider {
+    background-color: CanvasText;
+  }
+}

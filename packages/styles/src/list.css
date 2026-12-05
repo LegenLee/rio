@@ -11,6 +11,10 @@
  * trailing text label small. The container is `surface`, `secondary-container` when selected. The
  * corners are 4px, 12px under the pointer, and 16px focused, pressed, or selected, springing from
  * one to the other; a segmented list's ends keep 16px. The focus ring sits 3px inside the item.
+ *
+ * Colors: the selected item's secondary container and on-secondary container go through the accent
+ * variables (`base/accent.css`), which a `color` prop sets on the item or its list, with the spec's
+ * roles as the fallbacks. A control in a selected item takes the on-container color then.
  */
 
 .rio-list {
@@ -225,15 +229,24 @@
 /* Selected: the container fills, and the corners round. */
 .rio-list-item[data-selected] {
   --_radius: var(--rio-shape-corner-large);
-  --_lead: var(--rio-color-on-secondary-container);
+  --_lead: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
 
-  background-color: var(--rio-color-secondary-container);
-  color: var(--rio-color-on-secondary-container);
+  background-color: var(--rio-accent-container, var(--rio-color-secondary-container));
+  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
 }
 
 .rio-list-item[data-selected]
   :is(.rio-list-item__overline, .rio-list-item__supporting, .rio-list-item__trailing) {
-  color: var(--rio-color-on-secondary-container);
+  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+}
+
+/*
+ * A control in a selected item with a color, on that color's container: the on-container color in
+ * place of the color, and the container in place of its on-color. Without a color, the spec's.
+ */
+.rio-list-item[data-selected] :is(.rio-list-item__leading, .rio-list-item__trailing) {
+  --rio-accent: var(--rio-on-accent-container, var(--rio-color-primary));
+  --rio-on-accent: var(--rio-accent-container, var(--rio-color-on-primary));
 }
 
 /* Disabled */

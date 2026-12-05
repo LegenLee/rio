@@ -63,6 +63,54 @@ describe('createRangeCalendar', () => {
     expect(calendar.weekdayText(7)).toBe('S');
   });
 
+  test('the months near those in view render their days, and the one with the focus; the rest, a place as tall', () => {
+    const { calendar } = calendarSetup({
+      focused: '2026-08-17',
+      firstMonth: '2026-01',
+      lastMonth: '2027-12',
+      inView: { first: '2027-03', last: '2027-04' },
+    });
+    const rendering = calendar.months().filter(calendar.rendersDays);
+    expect(rendering).toEqual([
+      '2026-08',
+      '2027-01',
+      '2027-02',
+      '2027-03',
+      '2027-04',
+      '2027-05',
+      '2027-06',
+    ]);
+    // September 2026 takes five weeks, and February 2026, from a Sunday to a Saturday, four.
+    expect(calendar.parts.placeholder('2026-09')).toEqual({
+      class: 'rio-date-picker__placeholder',
+      style: '--rio-date-picker-weeks: 5',
+    });
+    expect(calendar.parts.placeholder('2026-02').style).toBe('--rio-date-picker-weeks: 4');
+    // Until a report, the month with the focus is in view.
+    const opening = calendarSetup({ firstMonth: '2026-01', lastMonth: '2026-12' }).calendar;
+    expect(opening.months().filter(opening.rendersDays)).toEqual([
+      '2026-06',
+      '2026-07',
+      '2026-08',
+      '2026-09',
+      '2026-10',
+    ]);
+  });
+
+  test('for one date, the grids take one selection: the date chosen, with no band', () => {
+    const { calendar } = calendarSetup({ selection: 'single', start: '2026-08-17' });
+    expect(calendar.parts.grid('2026-08')['aria-multiselectable']).toBeUndefined();
+    expect(calendar.parts.cell('2026-08-17', '2026-08')).toEqual({
+      class: 'rio-date-picker__cell',
+      'aria-selected': 'true',
+      'data-range-start': undefined,
+      'data-range-end': undefined,
+      'data-in-range': undefined,
+    });
+    expect(calendar.parts.day('2026-08-17')['data-selected']).toBe('');
+    expect(calendar.parts.cell('2026-08-18', '2026-08')['aria-selected']).toBeUndefined();
+  });
+
   test('the ends are selected, and the days between them are in the range', () => {
     const { calendar } = calendarSetup({ start: '2026-08-17', end: '2026-08-23' });
     expect(calendar.parts.cell('2026-08-17', '2026-08')).toMatchObject({
@@ -179,7 +227,7 @@ describe('createRangeCalendar', () => {
 });
 
 /** A range dialog whose adapter takes every change it is asked for */
-const setup = (props: Partial<DateRangePickerDialogProps> = {}) => {
+const setup = (props: Partial<DateRangePickerDialogProps> = {}, compact?: boolean) => {
   const current: DateRangePickerDialogProps = {
     locale: 'en-US',
     rendered: true,
@@ -202,6 +250,7 @@ const setup = (props: Partial<DateRangePickerDialogProps> = {}) => {
     messages: () => en,
     state: () => state,
     ids: { title: 'the-title', headline: 'the-headline' },
+    compact: compact === undefined ? undefined : () => compact,
     onChange,
     onOpenChange,
     onStateChange: (next) => Object.assign(state, next),
@@ -239,6 +288,24 @@ describe('initialDateRangePickerState', () => {
 });
 
 describe('createDateRangePickerDialog', () => {
+  test('adaptive by default: full-screen in a compact window, basic in a wider one, or without a report', () => {
+    const compact = setup({}, true).dialog;
+    expect([compact.fullScreen(), compact.showsBar()]).toEqual([true, true]);
+    expect(compact.parts.root()['data-full-screen']).toBe('');
+    expect(compact.parts.bar()).toEqual({ class: 'rio-date-picker-dialog__bar' });
+    for (const wide of [setup({}, false).dialog, setup().dialog]) {
+      expect([wide.fullScreen(), wide.showsBar()]).toEqual([false, false]);
+      expect(wide.parts.root()['data-full-screen']).toBeUndefined();
+    }
+  });
+
+  test("'full-screen' and 'basic' whatever the window; the bar only while it renders", () => {
+    expect(setup({ variant: 'full-screen' }, false).dialog.fullScreen()).toBe(true);
+    expect(setup({ variant: 'basic' }, true).dialog.fullScreen()).toBe(false);
+    const closed = setup({ variant: 'full-screen', rendered: false }).dialog;
+    expect([closed.fullScreen(), closed.showsBar()]).toEqual([true, false]);
+  });
+
   test('a day starts the range; a later one, or the same, ends it; an earlier one starts it again', () => {
     const { dialog, state } = setup();
     dialog.select('2026-08-17', false);

@@ -16,8 +16,18 @@
 // - As the months first get their size, they scroll to the month of the date that takes the focus.
 // - As the months scroll near the first or the last month rendered, it reports that end, for more
 //   months. Months added above leave the ones in view where they were.
+// - As the months scroll, and as the calendar changes size, it reports the first and the last month
+//   in view (`onInViewChange`), for those near them to render their days.
+// - A day that takes the focus some other way than by the keys, as a press on an unavailable day
+//   does, becomes the date that takes the focus, so its month stays rendered.
 // - After the adapter renders, the focus goes to the date the keys moved it to, or comes back to
 //   the date that takes it when the element with it went away.
+//
+// The dialogs, for a date and for a range (`attachDatePickerDialog`), as a dialog (`attachDialog`):
+// - Opening, the focus goes to the date that takes it in the calendar, or the first text field.
+// - Switching between the calendar and the text input, the focus goes into the one shown.
+// - When a render takes away the element with the focus, as the calendar shown changes between
+//   basic and full-screen, the focus comes back to the date that takes it, or the first text field.
 //
 // The docked picker's calendar (`attachDatePickerMenu`):
 // - It shows below the field, or above it without room there, in the top layer. It is a manual
@@ -26,6 +36,7 @@
 // - Opened from the keyboard, the focus goes to the date that takes it in the calendar. Closing
 //   with the focus in the calendar gives it back to the field.
 
+import { attachDialog, type DialogDomHandle, type DialogDomOptions } from '../dialog/interaction';
 import { attachAnchoredPosition } from '../primitives/anchored-position/anchored-position';
 import { isRtl } from '../primitives/direction/direction';
 import { attachOverlay } from '../primitives/overlay/overlay';
@@ -150,6 +161,11 @@ export interface RangeCalendarDomOptions {
   onConfirm: (date: string) => void;
   /** The months scrolled near the first or the last month rendered (`RangeCalendarApi.extend`). */
   onEdge: (edge: 'start' | 'end') => void;
+  /**
+   * The first and the last month in view, `YYYY-MM`, as they change, for `RangeCalendarProps`'
+   * `inView`; none once detached.
+   */
+  onInViewChange: (inView: { first: string; last: string } | undefined) => void;
 }
 
 export function attachRangeCalendar(
@@ -168,6 +184,8 @@ export function attachRangeCalendar(
   let anchor: { element: HTMLElement; top: number } | undefined;
   /** The last end asked for, with the months rendered then, so each is asked for once */
   let asked = '';
+  /** The months in view it reported last */
+  let inView = '';
 
   const target = () => root.querySelector<HTMLElement>(`[data-date="${options.focused()}"]`);
   const focus = () => target()?.focus();
@@ -179,10 +197,35 @@ export function attachRangeCalendar(
     const month = target()?.closest<HTMLElement>('[data-month]');
     if (month) months.scrollTop = month.offsetTop;
   };
+  /** Reports the first and the last month in view, found by halves, as the months are in order. */
+  const reportInView = (months: HTMLElement, all: ArrayLike<HTMLElement>) => {
+    // Without a layout, as while hidden, nothing is in view.
+    if (!all.length || !months.clientHeight) return;
+    const top = months.scrollTop;
+    const bottom = top + months.clientHeight;
+    /** The first month that ends below `y` */
+    const at = (y: number) => {
+      let low = 0;
+      let high = all.length - 1;
+      while (low < high) {
+        const middle = (low + high) >> 1;
+        const month = all[middle]!;
+        if (month.offsetTop + month.offsetHeight > y) high = middle;
+        else low = middle + 1;
+      }
+      return all[low]!;
+    };
+    const first = at(top).dataset.month!;
+    const last = at(Math.max(top, bottom - 1)).dataset.month!;
+    if (`${first} ${last}` === inView) return;
+    inView = `${first} ${last}`;
+    options.onInViewChange({ first, last });
+  };
   const check = () => {
     const months = viewport();
     if (!placed || !months) return;
     const all = months.querySelectorAll<HTMLElement>('[data-month]');
+    reportInView(months, all);
     const first = all[0];
     const rendered = `${first?.dataset.month} ${all[all.length - 1]?.dataset.month}`;
     const near = months.clientHeight;
@@ -213,7 +256,11 @@ export function attachRangeCalendar(
     moving = true;
     options.calendar().focusDate(next);
   };
-  const onFocusIn = () => (inside = true);
+  const onFocusIn = (event: FocusEvent) => {
+    inside = true;
+    const date = (event.target as HTMLElement).dataset?.date;
+    if (date && date !== options.focused()) options.calendar().focusDate(date);
+  };
   const onFocusOut = (event: FocusEvent) => {
     if (!root.contains(event.relatedTarget as Node | null)) inside = false;
   };
@@ -251,6 +298,68 @@ export function attachRangeCalendar(
       root.removeEventListener('focusout', onFocusOut);
       root.removeEventListener('scroll', onScroll, { capture: true });
       resize.disconnect();
+      if (inView) options.onInViewChange(undefined);
+    },
+  };
+}
+
+export type DatePickerDialogDomOptions = Pick<
+  DialogDomOptions,
+  'onOpenChange' | 'onClosed' | 'onCompactChange'
+>;
+
+/**
+ * A date picker's or a range picker's dialog: a dialog (`attachDialog`) whose focus follows what it
+ * shows. Call `update()` after each render.
+ */
+export function attachDatePickerDialog(
+  root: HTMLDialogElement,
+  options: DatePickerDialogDomOptions,
+): DialogDomHandle {
+  const document = root.ownerDocument;
+  /** The mode shown since the dialog opened, as the root renders it (`data-mode`) */
+  let shown: string | undefined;
+  /**
+   * The element in the dialog that last took the focus. When a render takes it away, the browser
+   * drops the focus, and it comes back.
+   */
+  let focused: Element | undefined;
+
+  /**
+   * The date that takes the focus in the calendar, or the option shown in its list, or in the text
+   * input, the first text field
+   */
+  const target = () =>
+    root.dataset.mode === 'input'
+      ? root.querySelector<HTMLElement>('input')
+      : root.querySelector<HTMLElement>('.rio-date-picker__calendar [tabindex="0"]');
+  const dialog = attachDialog(root, { ...options, initialFocus: target });
+
+  const onFocusIn = (event: FocusEvent) => (focused = event.target as Element);
+  root.addEventListener('focusin', onFocusIn);
+
+  return {
+    sync(open) {
+      dialog.sync(open);
+      if (open) {
+        shown ??= root.dataset.mode;
+      } else {
+        shown = undefined;
+        focused = undefined;
+      }
+    },
+    update() {
+      dialog.update();
+      if (!root.open) return;
+      const active = document.activeElement;
+      const dropped = !!focused && !focused.isConnected && (!active || active === document.body);
+      if (root.dataset.mode !== shown || dropped) target()?.focus();
+      shown = root.dataset.mode;
+    },
+    dismiss: () => dialog.dismiss(),
+    detach() {
+      root.removeEventListener('focusin', onFocusIn);
+      dialog.detach();
     },
   };
 }

@@ -1,0 +1,337 @@
+/*
+ * M3E search, in the contained style: the bar, and the view it opens, docked below it or covering
+ * the window (`data-layout` on the view). `createSearch` from `@rio-m3e/core` sets the root's
+ * `data-open`, `data-populated`, and `data-disabled`, and the view's `data-layout` and
+ * `data-results`; `attachSearch` measures a docked view's place into `--rio-search-top`,
+ * `--rio-search-left`, `--rio-search-width`, and `--rio-search-results-max`.
+ *
+ * Values come from the spec's search tokens (`md.comp.search-bar.*` and `md.comp.search-view.*`,
+ * contained) and its measurement drawings: a 56px bar, fully round, on surface container high,
+ * 360px to 720px wide; 48px places for its icons, 4px from its ends and 4px from the text, the
+ * trailing ones side by side, and 16px from the text to the end where nothing follows it. A
+ * docked view's suggestions or results 2px below its bar, on surface container high with
+ * corner-medium corners; a full-screen view on surface container low, its bar 12px from the
+ * window's sides.
+ */
+
+.rio-search {
+  display: block;
+  min-inline-size: min(360px, 100%);
+  max-inline-size: 720px;
+}
+
+/* The bar, and the view's own */
+
+.rio-search__bar,
+.rio-search__header {
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  block-size: 56px;
+  padding-inline: 4px;
+  border-radius: var(--rio-shape-corner-full);
+  background-color: var(--rio-color-surface-container-high);
+  color: var(--rio-color-on-surface);
+  font: var(--rio-typescale-body-large);
+  letter-spacing: var(--rio-typescale-body-large-tracking);
+}
+
+/* With nothing after the text, 16px from it to the end */
+.rio-search__bar:not(:has(> .rio-search__trailing)),
+.rio-search__header:not(:has(> :is(.rio-search__clear, .rio-search__trailing))) {
+  padding-inline-end: 16px;
+}
+
+/* The bar's state layer, for its field, and its focus ring (`rio-focus-ring-target`) */
+.rio-search__bar::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border-radius: inherit;
+  background-color: var(--rio-color-on-surface);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--rio-motion-fast-effects);
+}
+
+@media (hover: hover) {
+  .rio-search__bar:has(> .rio-search__field:enabled:hover)::before {
+    opacity: var(--rio-state-hover-state-layer-opacity);
+  }
+}
+
+.rio-search__bar:has(> .rio-search__field:enabled:active)::before {
+  opacity: var(--rio-state-pressed-state-layer-opacity);
+}
+
+.rio-search__bar:has(> .rio-search__field:focus-visible) {
+  outline-style: solid;
+}
+
+/* The icons' places: 48px each, an icon button's 40px container in the middle */
+.rio-search__leading,
+.rio-search__back,
+.rio-search__clear,
+.rio-search__trailing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-inline-size: 48px;
+  block-size: 48px;
+}
+
+/* The leading icon is on surface; the trailing ones keep on surface variant (`button.css`). */
+.rio-search__leading,
+.rio-search__back {
+  --rio-button-standard-content-color: var(--rio-color-on-surface);
+}
+
+.rio-search__trailing {
+  color: var(--rio-color-on-surface-variant);
+}
+
+:is(.rio-search__leading, .rio-search__back, .rio-search__clear, .rio-search__trailing)
+  > :is(.rio-icon-button, .rio-tooltip-trigger > .rio-icon-button) {
+  margin-inline: 4px;
+}
+
+/* The field, which opens the view and shows the query, or else the hinted text */
+.rio-search__field {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  align-self: stretch;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: start;
+  cursor: text;
+}
+
+.rio-search__text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rio-search:not([data-populated]) .rio-search__text {
+  color: var(--rio-color-on-surface-variant);
+}
+
+.rio-search[data-disabled] .rio-search__field {
+  color: color-mix(
+    in srgb,
+    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+    transparent
+  );
+  cursor: default;
+}
+
+.rio-search[data-disabled] .rio-search__text {
+  color: inherit;
+}
+
+.rio-search[data-disabled] .rio-search__leading {
+  color: color-mix(
+    in srgb,
+    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+    transparent
+  );
+}
+
+/* The view's input */
+.rio-search__form {
+  display: flex;
+  flex: 1;
+  align-self: stretch;
+  min-inline-size: 0;
+  margin: 0;
+}
+
+.rio-search__input {
+  flex: 1;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  background: none;
+  color: var(--rio-color-on-surface);
+  caret-color: var(--rio-color-primary);
+  font: inherit;
+  letter-spacing: inherit;
+  appearance: none;
+}
+
+.rio-search__input::placeholder {
+  color: var(--rio-color-on-surface-variant);
+  opacity: 1;
+}
+
+/* The view draws its own clear button. */
+.rio-search__input::-webkit-search-cancel-button,
+.rio-search__input::-webkit-search-decoration {
+  appearance: none;
+}
+
+/* The view */
+
+.rio-search__view {
+  box-sizing: border-box;
+  flex-direction: column;
+  max-inline-size: none;
+  max-block-size: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  outline: none;
+  overflow: visible;
+  background: transparent;
+  color: var(--rio-color-on-surface);
+  font: var(--rio-typescale-body-large);
+  letter-spacing: var(--rio-typescale-body-large-tracking);
+  /* Closing */
+  transition:
+    opacity var(--rio-motion-fast-effects),
+    overlay var(--rio-motion-fast-effects) allow-discrete,
+    display var(--rio-motion-fast-effects) allow-discrete;
+}
+
+.rio-search__view[open] {
+  display: flex;
+}
+
+.rio-search__view:not([open]) {
+  opacity: 0;
+}
+
+.rio-search__results {
+  box-sizing: border-box;
+  overflow: auto;
+  overscroll-behavior: contain;
+  transition:
+    opacity var(--rio-motion-fast-effects),
+    translate var(--rio-motion-fast-spatial);
+}
+
+/* A list's items show the view's container; a selected one keeps its own. */
+.rio-search__results .rio-list-item:not([data-selected]) {
+  background-color: transparent;
+}
+
+/* What the status announces is for assistive technology only. */
+.rio-search__status {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Docked: over the page's bar, the suggestions or results below it, a scrim over the rest */
+
+.rio-search__view[data-layout='docked'] {
+  position: fixed;
+  top: var(--rio-search-top, 0);
+  left: var(--rio-search-left, 0);
+  inline-size: var(--rio-search-width, 360px);
+}
+
+.rio-search__view[data-layout='docked'] .rio-search__results {
+  min-block-size: min(240px, var(--rio-search-results-max, 240px));
+  max-block-size: var(--rio-search-results-max, 66vh);
+  margin-block-start: 2px;
+  padding-block: 4px;
+  border-radius: var(--rio-shape-corner-medium);
+  background-color: var(--rio-color-surface-container-high);
+}
+
+/* With nothing to show, the bar alone */
+.rio-search__view[data-layout='docked']:not([data-results]) .rio-search__results {
+  display: none;
+}
+
+.rio-search__view[data-layout='docked']::backdrop {
+  background-color: color-mix(in srgb, var(--rio-color-scrim) 32%, transparent);
+  transition:
+    opacity var(--rio-motion-fast-effects),
+    overlay var(--rio-motion-fast-effects) allow-discrete,
+    display var(--rio-motion-fast-effects) allow-discrete;
+}
+
+.rio-search__view:not([open])::backdrop {
+  opacity: 0;
+}
+
+/* Full-screen: over the whole window, the bar at the top and the rest below it */
+
+.rio-search__view[data-layout='full-screen'] {
+  position: fixed;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  background-color: var(--rio-color-surface-container-low);
+}
+
+.rio-search__view[data-layout='full-screen']::backdrop {
+  background: transparent;
+}
+
+.rio-search__view[data-layout='full-screen'] .rio-search__header {
+  margin: calc(env(safe-area-inset-top, 0px) + 4px) 12px 0;
+}
+
+.rio-search__view[data-layout='full-screen'] .rio-search__results {
+  flex: 1;
+  min-block-size: 0;
+  padding-block: 8px env(safe-area-inset-bottom);
+}
+
+/*
+ * Opening: the view fades in, and the suggestions or results come after the bar, a docked view's
+ * sliding down from under it.
+ */
+@starting-style {
+  .rio-search__view[open],
+  .rio-search__view[open]::backdrop {
+    opacity: 0;
+  }
+
+  .rio-search__view[open] .rio-search__results {
+    opacity: 0;
+  }
+
+  .rio-search__view[open][data-layout='docked'] .rio-search__results {
+    translate: 0 -16px;
+  }
+}
+
+.rio-search__view[open] .rio-search__results {
+  transition-delay: 50ms;
+}
+
+/* Without `overlay`, as in WebKit, a closing view leaves the top layer at once (see dialog.css). */
+@supports not (overlay: auto) {
+  .rio-search__view:not([open]) {
+    transition: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rio-search__results {
+    transition: opacity var(--rio-motion-fast-effects);
+  }
+}

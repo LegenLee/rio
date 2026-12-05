@@ -1,6 +1,6 @@
 {
   "name": "@rio-m3e/vue",
-  "version": "0.6.3",
+  "version": "0.7.0",
   "description": "Vue components for Rio, a Material 3 Expressive implementation",
   "license": "Apache-2.0",
   "author": "LegenLee",
@@ -15,6 +15,8 @@
   ],
   "type": "module",
   "sideEffects": false,
+  "unpkg": "dist/browser/rio-vue.global.js",
+  "jsdelivr": "dist/browser/rio-vue.global.js",
   "exports": {
     ".": {
       "@rio-m3e/source": "./src/index.ts",

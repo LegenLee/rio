@@ -1,3 +1,6 @@
+import { accentVars, type AccentColor } from '../accent/accent';
+import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
+import { partStyle } from '../utils/style';
 import type { ButtonShape, ButtonSize } from '../button/button';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
@@ -21,13 +24,15 @@ export type ButtonGroupValue = string | number;
 /** The selected value for `single` (or `undefined`), or the selected values for `multiple`. */
 export type ButtonGroupSelected = ButtonGroupValue | ButtonGroupValue[] | undefined;
 
-export interface ButtonGroupProps {
+export interface ButtonGroupProps extends OverflowProps {
   /** Defaults to `'standard'`. */
   variant?: ButtonGroupVariant;
   /** The size of every button in the group that doesn't set its own. Defaults to `'small'`. */
   size?: ButtonSize;
   /** The shape of every button in the group that doesn't set its own. Defaults to `'round'`. */
   shape?: ButtonShape;
+  /** The theme color of every button in the group that doesn't set its own, as on the button. */
+  color?: AccentColor;
   /**
    * Turns buttons that have a `value` into toggle buttons whose selection the group keeps.
    * Defaults to `'none'`, where every button acts on its own.
@@ -37,6 +42,8 @@ export interface ButtonGroupProps {
   required?: boolean;
   /** The selected value (`single`) or values (`multiple`). */
   selected?: ButtonGroupSelected;
+  /** Disables every button in the group, whatever its own `disabled`. Defaults to false. */
+  disabled?: boolean;
 }
 
 export const buttonGroupDefaults = {
@@ -45,13 +52,20 @@ export const buttonGroupDefaults = {
   shape: 'round',
   selection: 'none',
   required: false,
-} satisfies Omit<Required<ButtonGroupProps>, 'selected'>;
+  overflow: false,
+  disabled: false,
+} satisfies Omit<Required<ButtonGroupProps>, 'color' | 'selected' | 'maxItems'>;
 
 export interface ButtonGroupOptions {
   /** Returns the current prop values. The adapter owns the state. */
   props: () => ButtonGroupProps;
   /** Called with the requested selection. Adapters wire it to v-model, a callback prop, and so on. */
   onChange: (selected: ButtonGroupSelected) => void;
+  /**
+   * Whether any items have gone into the overflow menu, as `attachOverflow` reports them and the
+   * adapter keeps it: the container shows the menu's button then.
+   */
+  overflowing?: () => boolean;
 }
 
 /**
@@ -76,6 +90,10 @@ export interface ButtonGroupApi {
   shape: () => ButtonShape;
   /** The selection mode, with the default filled in. */
   selection: () => ButtonGroupSelection;
+  /** Whether the group disables every button in it */
+  disabled: () => boolean;
+  /** Whether trailing buttons that don't fit go into a menu, and the most that show */
+  overflow: () => OverflowSettings;
   /** Whether the button with this value is selected. */
   isSelected: (value: ButtonGroupValue) => boolean;
   /**
@@ -103,12 +121,22 @@ export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
           'data-variant': p.variant,
           'data-size': p.size,
           'data-shape': p.shape,
+          'data-overflow': p.overflow ? '' : undefined,
+          'data-overflowing': options.overflowing?.() ? '' : undefined,
+          // The buttons inherit it, unless they set their own.
+          style: partStyle(accentVars(p.color, { button: true })),
         };
       },
     },
     size: () => props().size,
     shape: () => props().shape,
     selection: () => props().selection,
+    disabled: () => props().disabled,
+    overflow: () => ({
+      enabled: props().overflow,
+      maxItems: props().maxItems,
+      indicatorVariant: 'filled',
+    }),
     isSelected,
     select(value, selected) {
       const next = nextSelection(props(), value, selected);

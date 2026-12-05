@@ -63,19 +63,33 @@ Development status: early. Before 1.0, any minor version may break the API.
 
 ### v0.7 (Layouts)
 
-- [ ] App bar
-- [ ] FABs
-- [ ] Navigation drawer + rails
-- [ ] Cards
-- [ ] Sheets
-- [ ] Toolbars
-- [ ] Full-screen dialogs (date-pickers, time-pickers, etc)
+- [x] App bar
+- [x] FABs
+- [x] Navigation drawer + Bottom Navigation bar
+- [x] Navigation Button (rail)
+- [x] Cards
+- [x] Sheets
+- [x] Toolbars
+- [x] Full-screen dialogs (date-picker, default dialog)
+- [x] Tabs
+- [x] Snackbar
+- [x] Badge
+- [x] Search (Is it really necessary?)
+- [x] Divider
+
+### v0.8 (Maybe?)
+
+- [ ] Fix & Refactor something I messed up
+- [ ] Listup unimplemented M3E components I missing
+- [ ] Carousel
 
 ## Usage
 
 ```sh
 pnpm add @rio-m3e/vue
 ```
+
+Without a bundler, as from a CDN, load the browser build instead: see [Without a bundler](https://legenlee.github.io/rio/guide/without-a-bundler).
 
 `createRio` sets the theme, as CSS variables on the page, and the language of Rio's components. Install it **BEFORE** mounting the app.
 

@@ -1,3 +1,5 @@
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { hasModifier } from '../utils/keyboard';
@@ -6,6 +8,11 @@ import { resolveProps } from '../utils/object';
 export interface SwitchProps {
   /** Whether the switch is on. */
   selected?: boolean;
+  /**
+   * The theme color it takes in place of primary while on: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. Without it, primary.
+   */
+  color?: AccentColor;
   /** Native disabled: not focusable and not pressable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -20,7 +27,7 @@ export const switchDefaults = {
   selected: false,
   disabled: false,
   softDisabled: false,
-} satisfies Required<SwitchProps>;
+} satisfies Omit<Required<SwitchProps>, 'color'>;
 
 /** What the adapter has to put in the switch, which only the adapter can see. */
 export interface SwitchContent {
@@ -117,6 +124,7 @@ export function createSwitch(options: SwitchOptions): SwitchApi {
           'data-selected': String(p.selected),
           'data-icon': showsIcon() ? '' : undefined,
           'data-disabled': blocked() ? '' : undefined,
+          style: partStyle(accentVars(p.color)),
         };
       },
       input() {

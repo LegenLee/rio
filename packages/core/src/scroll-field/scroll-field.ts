@@ -7,6 +7,8 @@
 // - While editing, the value in the middle is a text input; Enter takes what was typed, if it is
 //   one of the values, and Escape goes back to scrolling.
 
+import { accentVars, type AccentColor } from '../accent/accent';
+import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { isBlocked } from '../utils/disabled';
 import { numberFormat } from '../utils/intl';
@@ -57,6 +59,11 @@ export interface ScrollFieldProps {
   locale?: string;
   /** Submits the value with a form under this name. */
   name?: string;
+  /**
+   * The theme color it takes in place of primary while typing: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. Without it, the spec's.
+   */
+  color?: AccentColor;
   /** Native-like disabled: not focusable, and nothing changes it. */
   disabled?: boolean;
   /**
@@ -385,6 +392,7 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
           'data-editing': editing ? '' : undefined,
           'data-invalid': p.invalid ? '' : undefined,
           'data-disabled': blocked() ? '' : undefined,
+          style: partStyle(accentVars(p.color)),
         };
       },
       viewport: () => ({ class: 'rio-scroll-field__viewport', tabindex: '-1' }),

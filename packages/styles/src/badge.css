@@ -1,0 +1,64 @@
+/*
+ * M3 badges: a small badge, a 6px dot, and a large badge, 16px high, holding a count or a short
+ * label. `createBadge` from `@rio-m3e/core` sets `data-size` (small or large) on the badge.
+ *
+ * Values come from the spec's badge tokens (`md.comp.badge.*`) and measurements. In an anchor, the
+ * badge sits at the upper trailing corner of the element it marks: a small badge's lower leading
+ * corner 6px down and 6px in from that corner, a large badge's 14px down and 12px in, so a large
+ * badge grows toward the trailing side as its text gets longer. Logical insets mirror it right to
+ * left.
+ *
+ * Colors: error and on-error, or the color a `color` prop gives, through the badge's own
+ * `--rio-badge-color` and `--rio-badge-on-color`, which only the badge sets.
+ */
+
+.rio-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-inline-size: 6px;
+  block-size: 6px;
+  border-radius: var(--rio-shape-corner-full);
+  background-color: var(--rio-badge-color, var(--rio-color-error));
+  color: var(--rio-badge-on-color, var(--rio-color-on-error));
+  font: var(--rio-typescale-label-small);
+  letter-spacing: var(--rio-typescale-label-small-tracking);
+  white-space: nowrap;
+  vertical-align: middle;
+  /* A press goes to what it marks. */
+  pointer-events: none;
+}
+
+.rio-badge[data-size='large'] {
+  min-inline-size: 16px;
+  block-size: 16px;
+  padding-inline: 4px;
+}
+
+/* The element it marks, with the badge at its upper trailing corner */
+.rio-badge-anchor {
+  position: relative;
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.rio-badge-anchor > .rio-badge {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-end: 0;
+}
+
+.rio-badge-anchor > .rio-badge[data-size='large'] {
+  inset-block-start: -2px;
+  inset-inline: calc(100% - 12px) auto;
+}
+
+@media (forced-colors: active) {
+  .rio-badge {
+    forced-color-adjust: none;
+    background-color: CanvasText;
+    color: Canvas;
+  }
+}

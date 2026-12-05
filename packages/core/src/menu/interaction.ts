@@ -3,6 +3,12 @@
 // `attachAnchoredPosition` (see "Overlays" in docs/conventions.md).
 //
 // - Opening places the menu, then focuses the selected item, or else the first.
+// - An anchor that is a menu button (`aria-haspopup="menu"`) is the menu's trigger: Down on it asks
+//   to open the menu at its first item, and Up at its last, through `onOpen`; a menu with a
+//   selection opens at the selected item either way. A disabled trigger, as a soft-disabled button,
+//   opens nothing. In a column of items, as a vertical toolbar or a list, Up and Down stay the
+//   column's: what holds the trigger takes the key first. It points at the menu (`aria-controls`),
+//   unless the app points it elsewhere.
 // - Up and Down move between the items, wrapping around, and Home and End go to the ends. Typing
 //   letters moves to the next item whose label starts with them.
 // - Disabled items take the focus too.
@@ -24,8 +30,6 @@
 //   close the whole menu.
 // - The menu with the pointer or the focus has the active shape, and the other open menus around
 //   it the inactive one: `onInactiveChange` tells each menu as it changes.
-//
-// Not yet: opening a menu from its trigger with the arrow keys.
 
 import {
   attachAnchoredPosition,
@@ -59,6 +63,11 @@ export interface MenuDomOptions {
    * overlay opening. The adapter sets `open` to false.
    */
   onClose: () => void;
+  /**
+   * The trigger, an anchor that is a menu button, asks to open the menu, with its arrow keys. The
+   * adapter sets `open` to true.
+   */
+  onOpen?: () => void;
   /** The menu takes the inactive shape, or the active one again, for `createMenu`'s `inactive`. */
   onInactiveChange?: (inactive: boolean) => void;
 }
@@ -414,9 +423,74 @@ function setup(
   };
   root.addEventListener('focusin', onFocusIn);
 
-  const focusFirst = () => {
+  /** Focuses the selected item, or else the first, or the last when the trigger's Up asked so. */
+  const focusFirst = (from: 'first' | 'last' = 'first') => {
     const all = items();
-    (all.find((item) => item.getAttribute('aria-checked') === 'true') ?? all[0])?.focus();
+    const selected = all.find((item) => item.getAttribute('aria-checked') === 'true');
+    (selected ?? (from === 'last' ? all.at(-1) : all[0]))?.focus();
+  };
+
+  /** The anchor, while it is a menu button, which takes the arrow keys and points at the menu */
+  let trigger: HTMLElement | undefined;
+  /** Where the trigger's arrow key asked the menu to open, until it opens */
+  let openAt: 'first' | 'last' | undefined;
+  /** The `aria-controls` it wrote on the trigger, which it takes off or follows; not the app's */
+  let controls: string | undefined;
+  const isTrigger = (anchor: ReturnType<MenuDomOptions['anchor']>): anchor is HTMLElement =>
+    isElement(anchor) && ['menu', 'true'].includes(anchor.getAttribute('aria-haspopup') ?? '');
+  // Listening on the document, so what holds the trigger takes the key first: a list, or a vertical
+  // toolbar, whose arrows move between its items.
+  const onTriggerKeydown = (event: KeyboardEvent) => {
+    if (!trigger || event.target !== trigger) return;
+    openAt = undefined;
+    if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.shiftKey || wanted || root.matches(':popover-open')) return;
+    // A trigger that takes the focus but is disabled, as a soft-disabled button, opens nothing.
+    if (trigger?.matches(':disabled, [aria-disabled="true"]')) return;
+    // In a column of items, as a vertical toolbar, Up and Down move between them.
+    if (trigger?.parentElement?.closest('[aria-orientation="vertical"]')) return;
+    event.preventDefault();
+    openAt = event.key === 'ArrowDown' ? 'first' : 'last';
+    options.onOpen?.();
+  };
+  // A press or a move away from the trigger forgets an arrow key the app didn't open the menu for.
+  const forgetOpenAt = () => (openAt = undefined);
+  const releaseTrigger = () => {
+    if (!trigger) return;
+    trigger.ownerDocument.removeEventListener('keydown', onTriggerKeydown);
+    trigger.removeEventListener('pointerdown', forgetOpenAt);
+    trigger.removeEventListener('focusout', forgetOpenAt);
+    if (controls !== undefined && trigger.getAttribute('aria-controls') === controls) {
+      trigger.removeAttribute('aria-controls');
+    }
+    controls = undefined;
+    trigger = undefined;
+    openAt = undefined;
+  };
+  /** Follows the anchor: a menu button becomes the trigger, and one that no longer is lets go. */
+  const syncTrigger = () => {
+    const anchor = options.anchor();
+    const next = !nested && isTrigger(anchor) ? anchor : undefined;
+    if (next !== trigger) {
+      releaseTrigger();
+      trigger = next;
+      trigger?.ownerDocument.addEventListener('keydown', onTriggerKeydown);
+      trigger?.addEventListener('pointerdown', forgetOpenAt);
+      trigger?.addEventListener('focusout', forgetOpenAt);
+    }
+    // The app's own `aria-controls` stays; the one it wrote follows the menu's id.
+    if (!trigger) return;
+    const current = trigger.getAttribute('aria-controls');
+    const ours = current === null || current === controls;
+    if (!ours) controls = undefined;
+    else if (!root.id) {
+      if (current !== null) trigger.removeAttribute('aria-controls');
+      controls = undefined;
+    } else if (current !== root.id) {
+      trigger.setAttribute('aria-controls', root.id);
+      controls = root.id;
+    }
   };
 
   /** What the menu last opened at: its anchor element or point, or null for none */
@@ -465,7 +539,8 @@ function setup(
     // active shape where the pointer is.
     const focusing = !nested || nested.focusOnShow();
     shapeTree(root, focusing ? root : undefined);
-    if (focusing) focusFirst();
+    if (focusing) focusFirst(openAt);
+    openAt = undefined;
   };
 
   // A context menu is asked for while the button is still down, in Safari, Firefox, and Chromium on
@@ -510,6 +585,7 @@ function setup(
     }
     view.addEventListener('blur', release);
   }
+  syncTrigger();
 
   let wanted = false;
   return {
@@ -532,6 +608,7 @@ function setup(
       }
     },
     update() {
+      syncTrigger();
       pin(false);
       if (!root.matches(':popover-open')) {
         // Closed by the release a moment ago (Windows), with the browser's word of it, the
@@ -561,8 +638,9 @@ function setup(
         place().update();
       }
     },
-    focusFirst,
+    focusFirst: () => focusFirst(),
     detach() {
+      releaseTrigger();
       root.removeEventListener('keydown', onKeydown);
       root.removeEventListener('pointermove', onPointerMove);
       root.removeEventListener('contextmenu', onContextMenuIn);

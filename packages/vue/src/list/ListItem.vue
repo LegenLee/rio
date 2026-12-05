@@ -2,10 +2,12 @@
 import {
   attachListItem,
   createListItem,
+  type AccentColor,
   type ListItemDomHandle,
   type ListItemProps,
   type ListValue,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/list.css';
@@ -36,6 +38,11 @@ const props = defineProps<{
   href?: string;
   /** Disabled items stay focusable among the list's items, and nothing they do happens. */
   disabled?: boolean;
+  /**
+   * The theme color it takes while selected, and its control: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme. Without it, the spec's, or the list's color.
+   */
+  color?: AccentColor;
   /** Listening for clicks makes the item a button. */
   onClick?: (event: MouseEvent) => void;
 }>();
@@ -78,6 +85,7 @@ const item = createListItem({
       href: props.href,
       action: !!props.onClick,
       disabled: props.disabled,
+      color: props.color,
     }) satisfies Record<keyof ListItemProps, unknown>,
   list: () => list,
   key: useId(),

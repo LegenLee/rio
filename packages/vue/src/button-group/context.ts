@@ -11,6 +11,8 @@ export interface ButtonGroupContext {
   size: () => ButtonSize;
   shape: () => ButtonShape;
   selection: () => ButtonGroupSelection;
+  /** Whether the group disables every button in it */
+  disabled: () => boolean;
   isSelected: (value: ButtonGroupValue) => boolean;
   select: (value: ButtonGroupValue, selected: boolean) => void;
 }
@@ -20,6 +22,7 @@ export const buttonGroupKey: InjectionKey<ButtonGroupContext> = Symbol('RioButto
 interface GroupItemProps {
   size?: ButtonSize;
   shape?: ButtonShape;
+  disabled?: boolean;
   toggle?: boolean;
   selected?: boolean;
   value?: ButtonGroupValue;
@@ -27,8 +30,9 @@ interface GroupItemProps {
 
 /**
  * For `RioButton` and `RioIconButton`: takes the size and shape of the button group around the
- * button unless the button sets its own, and, in a group that keeps a selection, makes a button
- * with a `value` a toggle whose state the group owns. Outside a group it changes nothing.
+ * button unless the button sets its own, and the group's `disabled` over its own, and, in a group
+ * that keeps a selection, makes a button with a `value` a toggle whose state the group owns.
+ * Outside a group it changes nothing.
  */
 export function useButtonGroupItem<P extends GroupItemProps>(
   /** Returns the button's own props. A function, so destructured props stay reactive. */
@@ -47,6 +51,7 @@ export function useButtonGroupItem<P extends GroupItemProps>(
         ...own,
         size: own.size ?? group?.size(),
         shape: own.shape ?? group?.shape(),
+        disabled: own.disabled || group?.disabled() || undefined,
         ...(grouped() ? { toggle: true, selected: group!.isSelected(own.value!) } : {}),
       };
     },

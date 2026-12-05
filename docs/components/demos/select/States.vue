@@ -4,7 +4,7 @@ import type { SelectSelected } from '@rio-m3e/core';
 import { RioIcon, RioSelect, RioSelectOption } from '@rio-m3e/vue';
 import { ref, watch } from 'vue';
 
-const region = ref<SelectSelected>();
+const climate = ref<SelectSelected>();
 const open = ref(false);
 // In error once the list has closed without a choice
 const touched = ref(false);
@@ -16,12 +16,12 @@ const plan = ref<SelectSelected>('free');
 
 <template>
   <RioSelect
-    v-model="region"
+    v-model="climate"
     v-model:open="open"
-    label="Region"
+    label="Climate"
     required
-    :error="touched && !region"
-    error-text="Choose where your data is kept"
+    :error="touched && !climate"
+    error-text="Choose a climate"
   >
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
@@ -29,21 +29,19 @@ const plan = ref<SelectSelected>('free');
     <template #leading-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiEarth }" />
     </template>
-    <RioSelectOption value="eu">Europe</RioSelectOption>
-    <RioSelectOption value="us">United States</RioSelectOption>
-    <RioSelectOption value="asia">Asia Pacific</RioSelectOption>
+    <RioSelectOption value="tropical" label="Tropical" />
+    <RioSelectOption value="temperate" label="Temperate" />
+    <RioSelectOption value="polar" label="Polar" />
   </RioSelect>
   <RioSelect v-model="plan" variant="outlined" label="Plan" supporting-text="Change it at any time">
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
     </template>
-    <RioSelectOption value="free">Free</RioSelectOption>
-    <RioSelectOption value="team">
-      Team
+    <RioSelectOption value="free" label="Free" />
+    <RioSelectOption value="team" label="Team">
       <template #supporting-text>Up to 20 people</template>
     </RioSelectOption>
-    <RioSelectOption value="enterprise" disabled>
-      Enterprise
+    <RioSelectOption value="enterprise" label="Enterprise" disabled>
       <template #supporting-text>Contact sales</template>
     </RioSelectOption>
   </RioSelect>
@@ -51,6 +49,6 @@ const plan = ref<SelectSelected>('free');
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
     </template>
-    <RioSelectOption value="a">Fixed</RioSelectOption>
+    <RioSelectOption value="a" label="Fixed" />
   </RioSelect>
 </template>

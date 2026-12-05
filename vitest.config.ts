@@ -34,7 +34,7 @@ const browserProject = (name: string, include: string[], exclude: string[] = [])
   plugins: [vue()],
   resolve: { conditions: ['@rio-m3e/source', ...defaultClientConditions] },
   // Pre-bundle up front; discovering vue mid-run makes Vite reload the test page
-  optimizeDeps: { include: ['vue'] },
+  optimizeDeps: { include: ['vue', 'vue/server-renderer'] },
   test: {
     name,
     include,

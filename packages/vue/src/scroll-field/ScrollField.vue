@@ -6,6 +6,7 @@ import {
   type ScrollFieldProps,
   type ScrollFieldValue,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/scroll-field.css';
@@ -58,6 +59,7 @@ const field = createScrollField({
       invalid: invalid.value,
       locale: locale.value,
       name: props.name,
+      color: props.color,
       disabled: props.disabled,
       softDisabled: props.softDisabled,
     }) satisfies Record<keyof ScrollFieldProps, unknown>,

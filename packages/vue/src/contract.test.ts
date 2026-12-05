@@ -2,9 +2,29 @@
 // configurations, has to match its skeleton and carry the attributes core gives each part. A new
 // adapter writes the same test against the same skeletons.
 import {
+  appBarSkeleton,
+  createAppBar,
+  type AppBarContent,
+  type AppBarProps,
+  bottomSheetSkeleton,
+  createBottomSheet,
+  type BottomSheetDetent,
+  type BottomSheetProps,
   createIcon,
   type IconSource,
   buttonGroupSkeleton,
+  cardActionsSkeleton,
+  cardContentSkeleton,
+  cardHeaderSkeleton,
+  cardMediaSkeleton,
+  createCard,
+  createCardActions,
+  createCardContent,
+  createCardHeader,
+  createCardMedia,
+  type CardHeaderContent,
+  type HeadingLevel,
+  type CardProps,
   buttonLinkSkeleton,
   buttonSkeleton,
   calendarSkeleton,
@@ -15,6 +35,19 @@ import {
   listSkeleton,
   type ListItemProps,
   type ListProps,
+  createNavigationBar,
+  createNavigationBarItem,
+  navigationBarItemSkeleton,
+  navigationBarSkeleton,
+  type NavigationBarItemProps,
+  type NavigationBarProps,
+  createNavigationRail,
+  createNavigationRailItem,
+  createNavigationRailSection,
+  navigationRailItemSkeleton,
+  navigationRailSectionSkeleton,
+  type NavigationRailItemProps,
+  type NavigationRailProps,
   createDateRangePickerDialog,
   createRangeCalendar,
   dateRangePickerDialogSkeleton,
@@ -28,6 +61,7 @@ import {
   timePickerDialogSkeleton,
   timePickerSkeleton,
   type PartAttrs,
+  type PartNode,
   type TimePickerApi,
   type TimePickerProps,
   type TimePickerState,
@@ -37,10 +71,29 @@ import {
   initialDatePickerState,
   messagesFor,
   dialogSkeleton,
+  createDivider,
+  dividerSkeleton,
+  type DividerProps,
+  fullScreenDialogSkeleton,
   createButton,
   createButtonGroup,
   createCheckbox,
   createDialog,
+  createFab,
+  createFabMenu,
+  createTab,
+  createTabGroup,
+  createTabPanel,
+  createTabs,
+  tabPanelSkeleton,
+  tabSkeleton,
+  tabsSkeleton,
+  type TabProps,
+  type TabsProps,
+  createFabMenuItem,
+  fabMenuItemSkeleton,
+  fabMenuSkeleton,
+  type FabMenuProps,
   createIconButton,
   createMenu,
   createMenuDivider,
@@ -48,6 +101,7 @@ import {
   createMenuItem,
   createRadio,
   createRadioGroup,
+  createSearch,
   createSelect,
   createSelectOption,
   createSubMenu,
@@ -90,8 +144,11 @@ import {
   type ScrollFieldValue,
   type SliderProps,
   createTextField,
+  createToolbar,
   createTooltip,
   createSplitButton,
+  fabLinkSkeleton,
+  fabSkeleton,
   iconButtonLinkSkeleton,
   iconButtonSkeleton,
   menuDividerSkeleton,
@@ -101,17 +158,37 @@ import {
   radioGroupSkeleton,
   radioSkeleton,
   selectOptionSkeleton,
+  searchSkeleton,
+  createSideSheet,
+  modalSideSheetSkeleton,
+  sideSheetSkeleton,
+  type SideSheetContent,
+  type SideSheetProps,
   selectSkeleton,
+  createSnackbar,
+  createSnackbarHost,
+  snackbarHostSkeleton,
+  snackbarLiveSkeleton,
+  snackbarSkeleton,
+  type SnackbarHostProps,
+  type SnackbarProps,
   splitButtonSkeleton,
   switchSkeleton,
   textFieldSkeleton,
+  toolbarSkeleton,
+  toolbarWithFabSkeleton,
   tooltipSkeleton,
   tooltipTriggerSkeleton,
+  badgeAnchorSkeleton,
+  badgeSkeleton,
+  createBadge,
+  type BadgeProps,
   type ButtonGroupProps,
   type ButtonProps,
   type CheckboxProps,
   type DialogContent,
   type DialogProps,
+  type FabProps,
   type IconButtonProps,
   type MenuItemContent,
   type MenuItemProps,
@@ -120,6 +197,7 @@ import {
   type SelectContent,
   type SelectOptionContent,
   type SelectOptionProps,
+  type SearchProps,
   type SelectProps,
   type SelectSelected,
   type SplitButtonContent,
@@ -130,14 +208,20 @@ import {
   type TextFieldContent,
   type TextFieldProps,
   type TooltipContent,
+  type ToolbarProps,
   type TooltipProps,
 } from '@rio-m3e/core';
 import { expectSkeleton, findPart } from '@rio-m3e/testing';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-vue';
-import { userEvent } from 'vitest/browser';
-import { createApp, defineComponent, h } from 'vue';
+import { page, userEvent } from 'vitest/browser';
+import { createApp, defineComponent, h, type Component, type VNode } from 'vue';
 import ButtonGroup from './button-group/ButtonGroup.vue';
+import Card from './card/Card.vue';
+import CardActions from './card/CardActions.vue';
+import CardContent from './card/CardContent.vue';
+import CardHeader from './card/CardHeader.vue';
+import CardMedia from './card/CardMedia.vue';
 import Button from './button/Button.vue';
 import Icon from './icon/Icon.vue';
 import { createRio } from './rio/rio';
@@ -147,11 +231,22 @@ import DatePickerCalendar from './date-picker/DatePickerCalendar.vue';
 import DatePickerDialog from './date-picker/DatePickerDialog.vue';
 import DateRangeCalendar from './date-picker/DateRangeCalendar.vue';
 import DateRangePickerDialog from './date-picker/DateRangePickerDialog.vue';
+import BottomSheet from './bottom-sheet/BottomSheet.vue';
 import Dialog from './dialog/Dialog.vue';
+import Divider from './divider/Divider.vue';
+import Badge from './badge/Badge.vue';
+import Fab from './fab/Fab.vue';
+import FabMenu from './fab-menu/FabMenu.vue';
+import FabMenuItem from './fab-menu/FabMenuItem.vue';
 import IconButton from './icon-button/IconButton.vue';
 import List from './list/List.vue';
 import ListItem from './list/ListItem.vue';
 import Menu from './menu/Menu.vue';
+import NavigationBar from './navigation-bar/NavigationBar.vue';
+import NavigationBarItem from './navigation-bar/NavigationBarItem.vue';
+import NavigationRail from './navigation-rail/NavigationRail.vue';
+import NavigationRailItem from './navigation-rail/NavigationRailItem.vue';
+import NavigationRailSection from './navigation-rail/NavigationRailSection.vue';
 import ScrollField from './scroll-field/ScrollField.vue';
 import MenuDivider from './menu/MenuDivider.vue';
 import MenuGroup from './menu/MenuGroup.vue';
@@ -159,6 +254,8 @@ import MenuItem from './menu/MenuItem.vue';
 import SubMenu from './menu/SubMenu.vue';
 import Radio from './radio/Radio.vue';
 import RadioGroup from './radio/RadioGroup.vue';
+import Search from './search/Search.vue';
+import SideSheet from './side-sheet/SideSheet.vue';
 import Select from './select/Select.vue';
 import SelectOption from './select/SelectOption.vue';
 import SplitButton from './split-button/SplitButton.vue';
@@ -177,10 +274,24 @@ import TextField from './text-field/TextField.vue';
 import TimeInput from './time-picker/TimeInput.vue';
 import TimePickerDialog from './time-picker/TimePickerDialog.vue';
 import TimeScroll from './time-picker/TimeScroll.vue';
+import Tab from './tabs/Tab.vue';
+import TabGroup from './tabs/TabGroup.vue';
+import TabPanel from './tabs/TabPanel.vue';
+import Tabs from './tabs/Tabs.vue';
+import Toolbar from './toolbar/Toolbar.vue';
+import AppBar from './app-bar/AppBar.vue';
 import Tooltip from './tooltip/Tooltip.vue';
+import Snackbar from './snackbar/Snackbar.vue';
+import SnackbarHost from './snackbar/SnackbarHost.vue';
+import { useSnackbar, type SnackbarController } from './snackbar/snackbar';
 
 const noop = () => {};
 const rootOf = (screen: { container: Element }) => screen.container.firstElementChild!;
+/** A length a DOM behavior measured, as a part renders it in a custom property, in px */
+const rendered = (element: Element | null, name: string) => {
+  const value = (element as HTMLElement | null)?.style.getPropertyValue(name);
+  return value ? parseFloat(value) : undefined;
+};
 
 describe('RioButton', () => {
   test.each<[string, ButtonProps, boolean]>([
@@ -190,10 +301,11 @@ describe('RioButton', () => {
     ['an unselected toggle', { toggle: true, selected: false }, false],
     // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
     [
-      'large, square, tonal, and a submit button',
-      { variant: 'tonal', size: 'large', shape: 'square', type: 'submit' },
+      'large, square, tonal, in error, and a submit button',
+      { variant: 'tonal', size: 'large', shape: 'square', color: 'error', type: 'submit' },
       true,
     ],
+    ['a link in a static color', { href: '/settings', color: 'success' }, false],
     ['a text button asked to toggle', { variant: 'text', toggle: true }, false],
     ['disabled, with an icon', { disabled: true }, true],
     ['soft-disabled', { softDisabled: true }, false],
@@ -254,13 +366,14 @@ describe('RioIconButton', () => {
     ['an unselected toggle', { label: 'Go', toggle: true }, true],
     // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
     [
-      'extra large, wide, square, outlined, and a reset button',
+      'extra large, wide, square, outlined, tertiary, and a reset button',
       {
         label: 'Go',
         variant: 'outlined',
         size: 'xlarge',
         width: 'wide',
         shape: 'square',
+        color: 'tertiary',
         type: 'reset',
       },
       false,
@@ -285,6 +398,104 @@ describe('RioIconButton', () => {
     // Which icon fills the icon part is core's call too.
     const icon = findPart(rootOf(screen), skeleton, 'icon', api);
     expect(icon?.textContent).toBe(api.showsSelectedIcon() ? '♥' : '♡');
+  });
+});
+
+describe('RioBadge', () => {
+  test.each<[string, BadgeProps, boolean]>([
+    ['a small badge on an icon', {}, true],
+    // Every prop away from its default, on an icon
+    [
+      'a large badge with a count over max, in a color',
+      { value: 120, max: 99, color: 'tertiary' },
+      true,
+    ],
+    ['a large badge on its own', { value: 'New' }, false],
+  ])('%s', async (_, props, anchored) => {
+    const screen = await render(Badge, {
+      props,
+      slots: anchored ? { default: () => h('span', null, '✉') } : {},
+    });
+    const api = createBadge({ props: () => ({ locale: 'en', ...props }) });
+    const outer = rootOf(screen);
+    if (anchored) {
+      expectSkeleton(outer, badgeAnchorSkeleton, api);
+      expect(outer.firstElementChild?.textContent).toBe('✉');
+      expectSkeleton(outer.lastElementChild as HTMLElement, badgeSkeleton, api);
+      expect(outer.lastElementChild?.textContent).toBe(api.label() ?? '');
+    } else {
+      expectSkeleton(outer, badgeSkeleton, api);
+      expect(outer.textContent).toBe(api.label());
+    }
+  });
+});
+
+describe('RioFab', () => {
+  test.each<[string, FabProps, boolean]>([
+    ['a FAB with its icon only', { label: 'Go' }, true],
+    ['extended, with an icon', { label: 'Go', extended: true }, true],
+    ['without an icon, its label showing', { label: 'Go' }, false],
+    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    [
+      'large, filled, tertiary, extended, and a reset button',
+      {
+        label: 'Go',
+        size: 'large',
+        variant: 'filled',
+        color: 'tertiary',
+        extended: true,
+        type: 'reset',
+      },
+      true,
+    ],
+    ['a link', { label: 'Go', href: '/go' }, true],
+  ])('%s', async (_, props, icon) => {
+    const screen = await render(Fab, { props, slots: icon ? { default: () => '✎' } : {} });
+    const api = createFab({ props: () => props, content: () => ({ icon }), onClick: noop });
+    const skeleton = api.isLink() ? fabLinkSkeleton : fabSkeleton;
+    expectSkeleton(rootOf(screen), skeleton, api);
+    // The text part holds the label.
+    expect(findPart(rootOf(screen), skeleton, 'text', api)?.textContent).toBe('Go');
+  });
+});
+
+describe('RioFabMenu', () => {
+  test.each<[string, FabMenuProps]>([
+    ['closed', { label: 'Share' }],
+    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    [
+      'open, large, filled, and tertiary',
+      { label: 'Share', open: true, size: 'large', variant: 'filled', color: 'tertiary' },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(FabMenu, {
+      props,
+      slots: { icon: () => '+', default: () => h(FabMenuItem, { label: 'Email' }) },
+    });
+    // The id comes from Vue's `useId`; the API is built with the one rendered.
+    const id = rootOf(screen).querySelector('button')!.getAttribute('aria-controls')!;
+    // So does the items' room, from `attachFabMenu`.
+    const room = rendered(rootOf(screen).querySelector('#' + id), '--rio-fab-menu-room');
+    const api = createFabMenu({ props: () => props, onOpenChange: noop, id, room: () => room });
+    expectSkeleton(rootOf(screen), fabMenuSkeleton, api);
+  });
+
+  test.each<[string, boolean]>([
+    ['an item', false],
+    ['an item with an icon', true],
+  ])('%s', async (_, icon) => {
+    const screen = await render(FabMenuItem, {
+      props: { label: 'Email' },
+      slots: icon ? { icon: () => '✉' } : {},
+    });
+    const api = createFabMenuItem({
+      props: () => ({ label: 'Email' }),
+      content: () => ({ icon }),
+      onClick: noop,
+    });
+    expectSkeleton(rootOf(screen), fabMenuItemSkeleton, api);
+    // The label part holds the label.
+    expect(findPart(rootOf(screen), fabMenuItemSkeleton, 'label', api)?.textContent).toBe('Email');
   });
 });
 
@@ -622,6 +833,68 @@ describe('RioScrollField', () => {
   });
 });
 
+describe('RioCard', () => {
+  test.each<[string, CardProps, boolean]>([
+    ['a filled container', {}, false],
+    ['an elevated button', { variant: 'elevated' }, true],
+    // Every prop away from its default
+    ['an outlined link, disabled', { variant: 'outlined', href: '#trip', disabled: true }, false],
+  ])('%s', async (_, props, action) => {
+    const screen = await render(Card, {
+      props: { ...props, ...(action ? { onClick: noop } : {}) },
+      slots: { default: () => 'Paris' },
+    });
+    const api = createCard({ props: () => props, listeners: () => ({ action }) });
+    expect(rootOf(screen).localName).toBe(api.tag());
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
+  });
+
+  test.each<[string, CardHeaderContent, HeadingLevel | undefined]>([
+    [
+      'a header with its headline only',
+      { leading: false, subhead: false, trailing: false },
+      undefined,
+    ],
+    [
+      'a header with every part, its headline a heading',
+      { leading: true, subhead: true, trailing: true },
+      3,
+    ],
+  ])('%s', async (_, content, headingLevel) => {
+    const screen = await render(CardHeader, {
+      props: { headline: 'Paris', subhead: content.subhead ? 'France' : undefined, headingLevel },
+      slots: {
+        ...(content.leading ? { leading: () => 'P' } : {}),
+        ...(content.trailing ? { trailing: () => h('button', null, 'More') } : {}),
+      },
+    });
+    const api = createCardHeader({ props: () => ({ headingLevel }), content: () => content });
+    expectSkeleton(rootOf(screen), cardHeaderSkeleton(headingLevel), api);
+    const headline = findPart(rootOf(screen), cardHeaderSkeleton(headingLevel), 'headline', api)!;
+    expect(headline.localName).toBe(api.headlineTag());
+    expect(headline.textContent).toBe('Paris');
+  });
+
+  test.each<[string, Component, PartNode<'root'>, () => { parts: { root: () => PartAttrs } }]>([
+    ['media', CardMedia, cardMediaSkeleton, createCardMedia],
+    ['content', CardContent, cardContentSkeleton, createCardContent],
+    ['actions', CardActions, cardActionsSkeleton, createCardActions],
+  ])('its %s', async (_, component, skeleton, create) => {
+    const screen = await render(component, { slots: { default: () => 'Block' } });
+    expectSkeleton(rootOf(screen), skeleton, create());
+  });
+});
+
+describe('RioDivider', () => {
+  test.each<[string, DividerProps]>([
+    ['horizontal and full width', {}],
+    ['vertical and inset at both ends', { orientation: 'vertical', inset: 'middle' }],
+  ])('%s', async (_, props) => {
+    const screen = await render(Divider, { props });
+    expectSkeleton(rootOf(screen), dividerSkeleton, createDivider({ props: () => props }));
+  });
+});
+
 describe('RioButtonGroup', () => {
   test.each<[string, Omit<ButtonGroupProps, 'selected'>, ButtonGroupProps['selected']]>([
     ['a standard group', {}, undefined],
@@ -630,7 +903,13 @@ describe('RioButtonGroup', () => {
       { variant: 'connected', shape: 'square', selection: 'single' },
       'A',
     ],
-    ['a large, multi-select group', { size: 'large', selection: 'multiple' }, ['A']],
+    [
+      'a large, multi-select group in error',
+      { size: 'large', color: 'error', selection: 'multiple' },
+      ['A'],
+    ],
+    // The menu's button and its menu are content, after the buttons.
+    ['a group with an overflow menu', { overflow: true, maxItems: 1 }, undefined],
   ])('%s', async (_, props, selected) => {
     const screen = await render(ButtonGroup, {
       props: { ...props, modelValue: selected },
@@ -638,6 +917,144 @@ describe('RioButtonGroup', () => {
     });
     const api = createButtonGroup({ props: () => ({ ...props, selected }), onChange: noop });
     expectSkeleton(rootOf(screen), buttonGroupSkeleton, api);
+  });
+});
+
+describe('RioAppBar', () => {
+  const all: AppBarContent = { leading: true, headline: true, subtitle: true, trailing: true };
+  test.each<[string, AppBarProps, AppBarContent]>([
+    ['every part', {}, all],
+    [
+      'a medium flexible bar with a headline only',
+      { variant: 'medium-flexible' },
+      { ...all, leading: false, subtitle: false, trailing: false },
+    ],
+    [
+      'an h3, centered, without a headline',
+      { headingLevel: 3, align: 'center' },
+      { ...all, headline: false },
+    ],
+    // The headline's copy beside the buttons
+    [
+      'a large flexible bar collapsing on scroll',
+      { variant: 'large-flexible', scrollBehavior: 'collapse' },
+      all,
+    ],
+    ['a small bar hiding on scroll', { scrollBehavior: 'hide' }, all],
+    ['a search app bar', { variant: 'search' }, { ...all, search: true }],
+    ['a bar whose trailing buttons overflow into a menu', { overflow: true, maxItems: 1 }, all],
+  ])('%s', async (_, props, content) => {
+    const slots: Record<string, () => VNode> = {};
+    if (content.search) slots.search = () => h(Search);
+    if (content.leading) slots.leading = () => h(Button, () => 'Back');
+    if (content.trailing) slots.trailing = () => h(Button, () => 'Save');
+    const screen = await render(AppBar, {
+      props: {
+        ...props,
+        headline: content.headline ? 'Inbox' : undefined,
+        subtitle: content.subtitle ? '12 unread' : undefined,
+      },
+      slots,
+    });
+    const api = createAppBar({ props: () => props, content: () => content });
+    expectSkeleton(rootOf(screen), appBarSkeleton(props.headingLevel), api);
+  });
+});
+
+describe('RioToolbar', () => {
+  test.each<[string, ToolbarProps, boolean?]>([
+    ['a docked toolbar', {}],
+    ['a vibrant floating toolbar', { type: 'floating', variant: 'vibrant' }],
+    [
+      'a vertical, flat floating toolbar',
+      { type: 'floating', orientation: 'vertical', flat: true },
+    ],
+    ['a docked toolbar with an overflow menu', { overflow: true, maxItems: 1 }],
+    ['a floating toolbar with a FAB', { type: 'floating' }, true],
+    [
+      'a vertical one collapsed into its FAB',
+      { type: 'floating', orientation: 'vertical', expanded: false },
+      true,
+    ],
+  ])('%s', async (_, props, fab = false) => {
+    const screen = await render(Toolbar, {
+      props,
+      slots: {
+        default: () => [h(Button, () => 'A'), h(Button, () => 'B')],
+        ...(fab ? { fab: () => h(Fab, { label: 'Compose' }) } : {}),
+      },
+    });
+    // The lengths a collapsed toolbar holds come from `attachToolbar`; the API is built with the
+    // ones rendered.
+    const toolbar = rendered(rootOf(screen).querySelector('.rio-toolbar'), '--rio-toolbar-length');
+    const group = rendered(rootOf(screen), '--rio-toolbar-group-length');
+    const api = createToolbar({
+      props: () => props,
+      content: () => ({ fab }),
+      lengths: () =>
+        toolbar === undefined || group === undefined ? undefined : { toolbar, group },
+    });
+    expect(api.skeleton()).toBe(fab ? toolbarWithFabSkeleton : toolbarSkeleton);
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
+  });
+});
+
+describe('RioSnackbar', () => {
+  test.each<[string, SnackbarProps]>([
+    ['the message alone', {}],
+    ['a close button alone', { dismissible: true }],
+    // Every prop away from its default
+    [
+      'an action under the message, and a close button',
+      { action: 'Undo', dismissible: true, actionOnNewLine: true },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(Snackbar, { props: { ...props, message: 'Archived' } });
+    const api = createSnackbar({ props: () => props });
+    expectSkeleton(rootOf(screen), snackbarSkeleton, api);
+    expect(findPart(rootOf(screen), snackbarSkeleton, 'supportingText', api)?.textContent).toBe(
+      'Archived',
+    );
+  });
+});
+
+describe('RioSnackbarHost', () => {
+  test.each<[string, SnackbarHostProps]>([
+    ['by default', {}],
+    // Every prop away from its default
+    [
+      'at the start, above an offset, with a shortcut',
+      { align: 'start', offset: 80, shortcut: 'Alt+G' },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(SnackbarHost, {
+      props,
+      slots: { default: () => h('p', null, 'Content') },
+    });
+    const api = createSnackbarHost({ props: () => props });
+    // The app's content, then the status region, then the snackbar's holder
+    const [content, live, root] = [...screen.container.children];
+    expect(content!.textContent).toBe('Content');
+    expectSkeleton(live!, snackbarLiveSkeleton, api);
+    expectSkeleton(root!, snackbarHostSkeleton, api);
+  });
+
+  test('the snackbar it shows is the request’s', async () => {
+    let snackbar!: SnackbarController;
+    const Content = defineComponent(() => {
+      snackbar = useSnackbar();
+      return () => null;
+    });
+    const screen = await render(SnackbarHost, { slots: { default: () => h(Content) } });
+    const request = { action: 'Undo', dismissible: true, actionOnNewLine: true };
+    void snackbar.show({ message: 'Archived', ...request });
+    const root = screen.container.querySelector('.rio-snackbar-host')!;
+    await vi.waitFor(() => expect(root.firstElementChild).not.toBeNull());
+    expectSkeleton(
+      root.firstElementChild!,
+      snackbarSkeleton,
+      createSnackbar({ props: () => request }),
+    );
   });
 });
 
@@ -653,8 +1070,15 @@ describe('RioSplitButton', () => {
     ['open', { menuLabel: 'More', open: true }, labelOnly],
     // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
     [
-      'extra large, tonal, opening a dialog, and a submit button',
-      { menuLabel: 'More', variant: 'tonal', size: 'xlarge', popup: 'dialog', type: 'submit' },
+      'extra large, tonal, in error, opening a dialog, and a submit button',
+      {
+        menuLabel: 'More',
+        variant: 'tonal',
+        size: 'xlarge',
+        color: 'error',
+        popup: 'dialog',
+        type: 'submit',
+      },
       both,
     ],
     ['disabled', { menuLabel: 'More', disabled: true }, labelOnly],
@@ -697,7 +1121,9 @@ describe('RioMenu', () => {
     ['instant', { instant: true }],
   ])('%s', async (_, props) => {
     const screen = await render(Menu, { props, slots: { default: () => h(MenuItem, () => 'A') } });
-    const api = createMenu({ props: () => props, onChange: noop, onOpenChange: noop });
+    // The id comes from Vue's `useId`; the API is built with the one rendered.
+    const id = rootOf(screen).id;
+    const api = createMenu({ props: () => props, onChange: noop, onOpenChange: noop, id });
     expectSkeleton(rootOf(screen), menuSkeleton, api);
   });
 });
@@ -861,8 +1287,80 @@ describe('RioTooltip', () => {
   });
 });
 
+describe('RioBottomSheet', () => {
+  test.each<[string, BottomSheetProps, number]>([
+    ['short, expanded, with the drag handle', { label: 'Share' }, 100],
+    ['taller than half the window, partly expanded', {}, 1000],
+    ['without the drag handle', { dragHandle: false }, 100],
+  ])('%s', async (_, props, height) => {
+    const screen = await render(BottomSheet, {
+      props,
+      slots: { default: () => h('div', { style: { blockSize: `${height}px` } }) },
+    });
+    const root = rootOf(screen) as HTMLElement;
+    // A closed sheet renders none of its parts; it opens after the render, as a dialog does.
+    expect(root.children).toHaveLength(0);
+    await screen.rerender({ ...props, open: true });
+    await expect.poll(() => root.querySelector('.rio-bottom-sheet__content')).not.toBeNull();
+    // Its height and what it measured come from `attachBottomSheet`; the API is built with the
+    // ones rendered.
+    const detent = root.dataset.detent as BottomSheetDetent;
+    const partialOffset = rendered(root, '--rio-bottom-sheet-partial');
+    const api = createBottomSheet({
+      props: () => ({ ...props, open: true }),
+      messages: () => messagesFor('en').sheet,
+      detent: () => detent,
+      layout: () => ({ partialOffset }),
+      onDetentChange: noop,
+      onOpenChange: noop,
+    });
+    expectSkeleton(root, bottomSheetSkeleton, api);
+  });
+});
+
+describe('RioSideSheet', () => {
+  test.each<[string, SideSheetProps & { headline?: string }, SideSheetContent]>([
+    ['standard, closed, its content only', {}, { headline: false, actions: false }],
+    // Every prop away from its default, with every slot
+    [
+      'standard, open, with a back button, a headline, and actions',
+      { open: true, backButton: true, headline: 'Filters' },
+      { headline: true, actions: true },
+    ],
+    [
+      'modal, open, with a headline',
+      { open: true, modal: true, headline: 'Filters' },
+      { headline: true, actions: false },
+    ],
+  ])('%s', async (_, props, content) => {
+    // Rendered closed, and opened after: the test renderer moves what it renders into place,
+    // which would close a modal sheet.
+    const screen = await render(SideSheet, {
+      props: { ...props, open: false },
+      slots: {
+        default: () => 'Price',
+        ...(content.actions ? { actions: () => h('button', null, 'Save') } : {}),
+      },
+    });
+    await screen.rerender(props);
+    const root = rootOf(screen) as HTMLElement;
+    if (props.modal) await expect.poll(() => root.matches(':modal')).toBe(true);
+    // The id comes from Vue's `useId`; the API is built with the one rendered.
+    const headline = root.querySelector('h2')?.id ?? '';
+    const api = createSideSheet({
+      props: () => props,
+      content: () => content,
+      messages: () => messagesFor('en').sheet,
+      ids: { headline },
+      onOpenChange: noop,
+    });
+    expect(api.skeleton()).toBe(props.modal ? modalSideSheetSkeleton : sideSheetSkeleton);
+    expectSkeleton(root, api.skeleton(), api);
+  });
+});
+
 describe('RioDialog', () => {
-  test.each<[string, DialogProps & { headline?: string }, DialogContent]>([
+  test.each<[string, DialogProps & { headline?: string }, DialogContent, compact?: boolean]>([
     ['with its content only', {}, { icon: false, headline: false, actions: false }],
     // Every prop away from its default, with every slot
     [
@@ -875,7 +1373,32 @@ describe('RioDialog', () => {
       { headline: 'Discard draft?' },
       { icon: false, headline: true, actions: true },
     ],
-  ])('%s', async (_, props, content) => {
+    [
+      'a full-screen dialog with a headline and the confirming button',
+      { variant: 'full-screen', headline: 'New event' },
+      { icon: false, headline: true, actions: true },
+    ],
+    [
+      'a full-screen dialog with its content only',
+      { variant: 'full-screen' },
+      { icon: false, headline: false, actions: false },
+    ],
+    [
+      'an adaptive dialog in a wider window, with its Cancel button only',
+      { variant: 'adaptive', headline: 'New event' },
+      { icon: false, headline: true, actions: false },
+    ],
+    [
+      'an adaptive dialog in a compact window',
+      { variant: 'adaptive', headline: 'New event' },
+      { icon: true, headline: true, actions: true },
+      true,
+    ],
+  ])('%s', async (_, props, content, compact = false) => {
+    if (compact) {
+      await page.viewport(412, 720);
+      onTestFinished(() => page.viewport(1280, 720));
+    }
     const screen = await render(Dialog, {
       props,
       slots: {
@@ -896,10 +1419,12 @@ describe('RioDialog', () => {
       props: () => props,
       content: () => content,
       ids: { headline: `${id}-headline`, content: `${id}-content` },
+      compact: () => compact,
     });
-    expectSkeleton(root, dialogSkeleton, api);
+    expect(api.skeleton()).toBe(api.fullScreen() ? fullScreenDialogSkeleton : dialogSkeleton);
+    expectSkeleton(root, api.skeleton(), api);
     if (content.headline) {
-      expect(findPart(root, dialogSkeleton, 'headline', api)?.textContent).toBe(props.headline);
+      expect(findPart(root, api.skeleton(), 'headline', api)?.textContent).toBe(props.headline);
     }
   });
 });
@@ -997,11 +1522,50 @@ describe('RioTextField', () => {
         supportingText: `${id}-supporting`,
         counter: `${id}-counter`,
       },
+      messages: () => messagesFor('en').textField,
     });
     expectSkeleton(root, textFieldSkeleton, api);
     if (props.label) {
       expect(findPart(root, textFieldSkeleton, 'label', api)?.textContent).toBe(api.labelText());
     }
+  });
+});
+
+describe('RioSearch', () => {
+  test.each<[string, Omit<SearchProps, 'open'>, { trailing: boolean }]>([
+    ['a search', {}, { trailing: false }],
+    // Every prop away from its default, but `open`: the test renderer moves what it renders into
+    // place, which would close the view.
+    [
+      'with a query, a hint, trailing elements, full-screen, and disabled',
+      { value: 'kiwi', placeholder: 'Search fruit', layout: 'full-screen', disabled: true },
+      { trailing: true },
+    ],
+  ])('%s', async (_, { value, ...props }, content) => {
+    const screen = await render(Search, {
+      props: { ...props, modelValue: value },
+      slots: {
+        default: () => h('ul'),
+        ...(content.trailing ? { trailing: () => h('button', null, 'Voice') } : {}),
+      },
+    });
+    const root = rootOf(screen);
+    // The ids come from Vue's `useId`; the API is built with the ones rendered.
+    const view = root.querySelector('.rio-search__view')!.id;
+    const text = root.querySelector('.rio-search__text')!.id;
+    const api = createSearch({
+      props: () => ({ ...props, value }),
+      content: () => content,
+      messages: () => messagesFor('en').search,
+      ids: { view, text },
+      compact: () => false,
+      results: () => false,
+      announcing: () => false,
+      onOpenChange: noop,
+      onChange: noop,
+      onSearch: noop,
+    });
+    expectSkeleton(root, searchSkeleton, api);
   });
 });
 
@@ -1246,6 +1810,60 @@ describe('RioDatePickerDialog', () => {
     });
     expectSkeleton(root, datePickerDialogSkeleton, api);
   });
+
+  test('open, full-screen: the bar, then the rest, with the months one under another', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const app = createApp(() =>
+      h(DatePickerDialog, {
+        locale: 'en-US',
+        open: true,
+        variant: 'full-screen',
+        modelValue: '2026-08-17',
+      }),
+    );
+    app.mount(host);
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    const root = host.querySelector('dialog')!;
+    await vi.waitFor(() => expect(root.open).toBe(true));
+    const title = root.querySelector('.rio-date-picker-dialog__title')!.id;
+    const state = initialDatePickerState('2026-08-17', 'en-US');
+    const api = createDatePickerDialog({
+      props: () => ({ locale: 'en-US', rendered: true, variant: 'full-screen' }),
+      messages: () => messagesFor('en').datePicker,
+      state: () => state,
+      ids: { title, headline: title.replace(/-title$/, '-headline') },
+      onChange: noop,
+      onOpenChange: noop,
+      onStateChange: noop,
+    });
+    expectSkeleton(root, datePickerDialogSkeleton, api);
+    const [close, save] = root.querySelector('.rio-date-picker-dialog__bar')!.children;
+    expect(close!.getAttribute('aria-label')).toBe('Close');
+    expect(save!.textContent?.trim()).toBe('Save');
+    const calendar = createRangeCalendar({
+      props: () => ({ ...state, start: state.draft, selection: 'single', locale: 'en-US' }),
+      onSelect: noop,
+      onFocusChange: noop,
+      onMonthsChange: noop,
+    });
+    const calendarRoot = root.querySelector('.rio-date-picker__calendar')!;
+    expectSkeleton(calendarRoot, rangeCalendarSkeleton, calendar);
+    const months = calendarRoot.querySelectorAll('[data-month]');
+    expect(months).toHaveLength(calendar.months().length);
+    // Each month's grid, or its placeholder far from those in view
+    calendar.months().forEach((month, i) => {
+      const body = months[i]!.children[1];
+      if (body?.tagName === 'TABLE') expectPart(body, 'table', calendar.parts.grid(month));
+      else expectPart(body, 'div', calendar.parts.placeholder(month));
+    });
+    // The month with the focus renders its days; a year on, far from those in view, doesn't.
+    expect(calendarRoot.querySelector('[data-month="2026-08"] > table')).not.toBeNull();
+    expect(calendarRoot.querySelector('[data-month="2027-08"] > div + div')).not.toBeNull();
+    expect(calendarRoot.querySelector('[data-month="2027-08"] > table')).toBeNull();
+  });
 });
 
 describe('RioList', () => {
@@ -1326,6 +1944,273 @@ describe('RioListItem', () => {
           : listItemSkeleton;
     expectSkeleton(root, skeleton, api);
     expect(root.querySelector('.rio-list-item__label')!.textContent).toBe('Label');
+  });
+});
+
+describe('RioNavigationBar', () => {
+  test.each<[string, NavigationBarProps]>([
+    ['laid out by the window', {}],
+    ['vertical', { layout: 'vertical' }],
+    // Every prop away from its default
+    [
+      'horizontal, named, in a color',
+      { active: 'a', layout: 'horizontal', label: 'Main', color: 'error' },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(NavigationBar, {
+      props: { ...props, modelValue: props.active },
+      slots: { default: () => [h(NavigationBarItem, { value: 'a', label: 'A' }, () => h('svg'))] },
+    });
+    const api = createNavigationBar({ props: () => props, onChange: noop });
+    expectSkeleton(rootOf(screen), navigationBarSkeleton, api);
+  });
+});
+
+describe('RioNavigationBarItem', () => {
+  const messages = () => messagesFor('en').navigationBar;
+  test.each<[string, NavigationBarItemProps, boolean]>([
+    ['a button', { value: 'b', label: 'Browse' }, false],
+    ['a link, active, with its active icon', { value: 'a', label: 'Home', href: '/home' }, true],
+    ['with a badge, in a color', { value: 'b', label: 'Browse', badge: 3, color: 'error' }, true],
+    ['with a small badge', { value: 'b', label: 'Browse', badge: true }, false],
+  ])('%s', async (_, props, activeIcon) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(NavigationBar, { modelValue: 'a' }, () =>
+            h(
+              NavigationBarItem,
+              { ...props },
+              {
+                default: () => h('svg', { class: 'outlined' }),
+                ...(activeIcon ? { 'active-icon': () => h('svg', { class: 'filled' }) } : {}),
+              },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-navigation-bar__item')!;
+    const api = createNavigationBarItem({
+      props: () => ({ ...props, locale: 'en-US' }),
+      bar: () => ({ isActive: (value) => value === 'a', choose: noop }),
+      content: () => ({ activeIcon }),
+      messages,
+    });
+    const skeleton = navigationBarItemSkeleton(api.isLink() ? 'a' : 'button');
+    expectSkeleton(root, skeleton, api);
+    const icon = findPart(root, skeleton, 'icon', api)!;
+    expect(icon.querySelector(api.showsActiveIcon() ? '.filled' : '.outlined')).not.toBeNull();
+    expect(!!icon.querySelector('.rio-badge')).toBe(api.showsBadge());
+    expect(findPart(root, skeleton, 'label', api)!.textContent).toBe(props.label);
+  });
+});
+
+describe('RioTabs', () => {
+  test.each<[string, TabsProps]>([
+    ['fixed primary tabs', {}],
+    // Every prop away from its default
+    [
+      'scrollable secondary tabs, icons alone, named',
+      { selected: 'a', variant: 'secondary', scrollable: true, iconOnly: true, label: 'Media' },
+    ],
+    ['centered', { align: 'center' }],
+  ])('%s', async (_, props) => {
+    const screen = await render(Tabs, {
+      props: { ...props, modelValue: props.selected },
+      slots: { default: () => h(Tab, { value: 'a', label: 'A' }) },
+    });
+    const api = createTabs({ props: () => props, onChange: noop, values: () => ['a'] });
+    expectSkeleton(rootOf(screen), tabsSkeleton, api);
+  });
+});
+
+describe('RioTab', () => {
+  const messages = () => messagesFor('en').tabs;
+  test.each<[string, TabProps, TabsProps, boolean]>([
+    ['a label, selected', { value: 'a', label: 'Flights' }, {}, false],
+    ['a label and a badge', { value: 'b', label: 'Trips', badge: 3 }, {}, false],
+    [
+      'an icon over its label, with a badge on it',
+      { value: 'a', label: 'Flights', badge: true },
+      {},
+      true,
+    ],
+    [
+      'an icon beside its label, and a badge',
+      { value: 'a', label: 'Flights', badge: 3 },
+      { variant: 'secondary' },
+      true,
+    ],
+    ['an icon alone', { value: 'b', label: 'Trips' }, { iconOnly: true }, true],
+  ])('%s', async (_, props, tabsProps, icon) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(Tabs, { ...tabsProps, modelValue: 'a' }, () =>
+            h(Tab, { ...props }, icon ? { default: () => h('svg') } : undefined),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('[role="tab"]')!;
+    const tabs = createTabs({
+      props: () => ({ ...tabsProps, selected: 'a' }),
+      onChange: noop,
+      values: () => [props.value],
+    });
+    const api = createTab({
+      props: () => ({ ...props, locale: 'en-US' }),
+      tabs: () => tabs,
+      content: () => ({ icon }),
+      messages,
+    });
+    expectSkeleton(root, tabSkeleton, api);
+    expect(findPart(root, tabSkeleton, 'label', api)!.textContent).toBe(props.label);
+    if (api.showsIcon()) {
+      const holder = findPart(root, tabSkeleton, 'icon', api)!;
+      expect(!!holder.querySelector('.rio-badge')).toBe(api.badgeOnIcon());
+    }
+  });
+
+  test('in a group, its ids tie it to its panel', async () => {
+    const screen = await render(TabGroup, {
+      props: { modelValue: 'a' },
+      slots: {
+        default: () => [
+          h(Tabs, null, () => h(Tab, { value: 'a', label: 'A' })),
+          h(TabPanel, { value: 'a' }, () => 'Content'),
+          h(TabPanel, { value: 'b' }, () => 'Other'),
+        ],
+      },
+    });
+    const tab = screen.container.querySelector<HTMLElement>('[role="tab"]')!;
+    const group = tab.id.slice(0, tab.id.indexOf('-tab-'));
+    const ids = createTabGroup({ props: () => ({ selected: 'a' }), onChange: noop, id: group });
+    const panels = screen.container.querySelectorAll<HTMLElement>('[role="tabpanel"]');
+    for (const [i, value] of ['a', 'b'].entries()) {
+      const api = createTabPanel({ props: () => ({ value }), group: () => ids });
+      expectSkeleton(panels[i]!, tabPanelSkeleton, api);
+    }
+  });
+});
+
+describe('RioNavigationRail', () => {
+  const messages = () => messagesFor('en').navigationRail;
+  const api = (props: NavigationRailProps, fab: boolean, modalShown: boolean) =>
+    createNavigationRail({
+      props: () => props,
+      content: () => ({ fab }),
+      modalShown: () => modalShown,
+      messages,
+      onChange: noop,
+      onExpandedChange: noop,
+    });
+  const slots = (fab: boolean) => ({
+    default: () => [h(NavigationRailItem, { value: 'a', label: 'A' }, () => h('svg'))],
+    ...(fab ? { fab: () => h('button', null, 'Compose') } : {}),
+  });
+
+  test.each<[string, NavigationRailProps, boolean]>([
+    ['collapsed, with its destinations only', {}, false],
+    // Every prop away from its default, with every slot
+    [
+      'expanded, centered, with the menu button and a FAB, named, in a color',
+      {
+        active: 'a',
+        expanded: true,
+        hideWhenCollapsed: true,
+        align: 'center',
+        menu: true,
+        label: 'Main',
+        color: 'tertiary',
+      },
+      true,
+    ],
+    ['modal, collapsed: its modal empty', { modal: true, menu: true }, false],
+  ])('%s', async (_, { active, expanded, ...props }, fab) => {
+    const screen = await render(NavigationRail, {
+      props: { ...props, modelValue: active, expanded },
+      slots: slots(fab),
+    });
+    expectSkeleton(
+      rootOf(screen),
+      api({ active, expanded, ...props }, fab, false).skeleton(),
+      api({ active, expanded, ...props }, fab, false),
+    );
+  });
+
+  test('modal, expanded: the content in its modal', async () => {
+    const props: NavigationRailProps = { modal: true, menu: true };
+    const screen = await render(NavigationRail, { props, slots: slots(true) });
+    const root = rootOf(screen);
+    // It expands after the render: the test renderer moves what it renders into place, which
+    // would close the modal.
+    await screen.rerender({ ...props, expanded: true });
+    await expect
+      .poll(() => root.querySelector('.rio-navigation-rail__modal')?.matches(':modal'))
+      .toBe(true);
+    const rail = api({ ...props, expanded: true }, true, true);
+    expect(rail.inModal()).toBe(true);
+    expectSkeleton(root, rail.skeleton(), rail);
+  });
+});
+
+describe('RioNavigationRailItem', () => {
+  const messages = () => messagesFor('en').navigationRail;
+  test.each<[string, NavigationRailItemProps, boolean]>([
+    ['a button', { value: 'b', label: 'Sent' }, false],
+    ['a link, active, with its active icon', { value: 'a', label: 'Inbox', href: '/inbox' }, true],
+    ['with a badge, in a color', { value: 'b', label: 'Sent', badge: 3, color: 'error' }, true],
+  ])('%s', async (_, props, activeIcon) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(NavigationRail, { modelValue: 'a' }, () =>
+            h(
+              NavigationRailItem,
+              { ...props },
+              {
+                default: () => h('svg', { class: 'outlined' }),
+                ...(activeIcon ? { 'active-icon': () => h('svg', { class: 'filled' }) } : {}),
+              },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-navigation-rail__item')!;
+    const api = createNavigationRailItem({
+      props: () => ({ ...props, locale: 'en-US' }),
+      rail: () => ({ isActive: (value) => value === 'a', choose: noop }),
+      content: () => ({ activeIcon }),
+      messages,
+    });
+    const skeleton = navigationRailItemSkeleton(api.isLink() ? 'a' : 'button');
+    expectSkeleton(root, skeleton, api);
+    const icon = findPart(root, skeleton, 'icon', api)!;
+    expect(icon.querySelector(api.showsActiveIcon() ? '.filled' : '.outlined')).not.toBeNull();
+    expect(!!icon.querySelector('.rio-badge')).toBe(api.showsBadge());
+    expect(findPart(root, skeleton, 'label', api)!.textContent).toBe(props.label);
+  });
+});
+
+describe('RioNavigationRailSection', () => {
+  test.each<[string, string | undefined]>([
+    ['with its header', 'Labels'],
+    ['without one', undefined],
+  ])('%s', async (_, label) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(NavigationRail, { expanded: true }, () =>
+            h(NavigationRailSection, { label }, () =>
+              h(NavigationRailItem, { value: 'a', label: 'A' }, () => h('svg')),
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-navigation-rail__section')!;
+    const id = root.querySelector('.rio-navigation-rail__section-label')?.id ?? 'none';
+    const api = createNavigationRailSection({ props: () => ({ label }), ids: { label: id } });
+    expectSkeleton(root, navigationRailSectionSkeleton, api);
   });
 });
 
@@ -1445,6 +2330,41 @@ describe('RioDateRangePickerDialog', () => {
     expectPart(headline, 'span', api.parts.headline());
     expect(headline!.textContent?.trim()).toBe(api.headline());
     expect(modeButton!.getAttribute('aria-label')).toBe(api.modeButtonLabel());
+  });
+
+  test('open, full-screen: the bar, then the rest', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    const app = createApp(() =>
+      h(DateRangePickerDialog, {
+        locale: 'en-US',
+        open: true,
+        variant: 'full-screen',
+        start: '2026-08-17',
+        end: '2026-08-23',
+      }),
+    );
+    app.mount(host);
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    const root = host.querySelector('dialog')!;
+    await vi.waitFor(() => expect(root.open).toBe(true));
+    const title = root.querySelector('.rio-date-picker-dialog__title')!.id;
+    const api = createDateRangePickerDialog({
+      props: () => ({ locale: 'en-US', rendered: true, variant: 'full-screen' }),
+      messages: () => messagesFor('en').datePicker,
+      state: () => initialDateRangePickerState('2026-08-17', '2026-08-23', 'en-US'),
+      ids: { title, headline: title.replace(/-title$/, '-headline') },
+      onChange: noop,
+      onOpenChange: noop,
+      onStateChange: noop,
+    });
+    expectSkeleton(root, dateRangePickerDialogSkeleton, api);
+    // The bar: the close icon button, then Save
+    const [close, save] = root.querySelector('.rio-date-picker-dialog__bar')!.children;
+    expect(close!.getAttribute('aria-label')).toBe('Close');
+    expect(save!.textContent?.trim()).toBe('Save');
   });
 });
 

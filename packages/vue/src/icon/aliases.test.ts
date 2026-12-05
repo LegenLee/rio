@@ -9,13 +9,18 @@ import InputChip from '../chip/InputChip.vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import DatePickerDialog from '../date-picker/DatePickerDialog.vue';
 import DateRangePickerDialog from '../date-picker/DateRangePickerDialog.vue';
+import Dialog from '../dialog/Dialog.vue';
 import Menu from '../menu/Menu.vue';
 import MenuItem from '../menu/MenuItem.vue';
 import SubMenu from '../menu/SubMenu.vue';
 import { createRio } from '../rio/rio';
+import Search from '../search/Search.vue';
 import Select from '../select/Select.vue';
 import SelectOption from '../select/SelectOption.vue';
+import Snackbar from '../snackbar/Snackbar.vue';
 import SplitButton from '../split-button/SplitButton.vue';
+import IconButton from '../icon-button/IconButton.vue';
+import Toolbar from '../toolbar/Toolbar.vue';
 import TimePickerDialog from '../time-picker/TimePickerDialog.vue';
 import TimeScroll from '../time-picker/TimeScroll.vue';
 import type { RioIcons } from './icons';
@@ -43,6 +48,20 @@ const drawn = (icons: RioIcons, in_: Element) =>
     )?.[0];
   });
 
+/** What the icons drawn in an element are: their paths, or their ligatures */
+const drawnValues = (in_: Element) =>
+  [...in_.querySelectorAll('.rio-icon')].map(
+    (icon) =>
+      icon.querySelector('path')?.getAttribute('d') ??
+      icon.firstElementChild?.getAttribute('data-ligature'),
+  );
+
+/** The path or the ligature registered for an alias */
+const valueOf = (icons: RioIcons, alias: string) => {
+  const value = icons.aliases![alias as keyof typeof icons.aliases];
+  return typeof value === 'string' ? value : (value as { path: string }).path;
+};
+
 /** A dialog that opens once it is in the page, as a dialog the app opens does */
 const opened = (dialog: Component, props: Record<string, unknown>) =>
   defineComponent(() => {
@@ -59,6 +78,7 @@ const opened = (dialog: Component, props: Record<string, unknown>) =>
 const DateDialog = opened(DatePickerDialog, { locale: 'en-US', modelValue: '2026-11-27' });
 const RangeDialog = opened(DateRangePickerDialog, { locale: 'en-US' });
 const TimeDialog = opened(TimePickerDialog, { locale: 'en-US', modelValue: '07:30' });
+const FullScreenDialog = opened(Dialog, { variant: 'full-screen', headline: 'New event' });
 
 /** A menu, open, with a submenu */
 const WithSubmenu = defineComponent(() => {
@@ -148,6 +168,47 @@ describe.each([
     const dialog = () => container.querySelector('dialog')!;
     await vi.waitFor(() => expect(dialog().open).toBe(true));
     expect(drawn(icons, dialog())).toEqual(['keyboard']);
+  });
+
+  test('a full-screen dialog’s close button', async () => {
+    const container = await mount(icons, () => h(FullScreenDialog));
+    const dismiss = () => container.querySelector('.rio-dialog__dismiss');
+    await vi.waitFor(() => expect(dismiss()).not.toBeNull());
+    // `close` is the same icon as `remove`, so it is told by its value.
+    expect(drawnValues(dismiss()!)).toEqual([valueOf(icons, 'close')]);
+  });
+
+  test('a snackbar’s close button', async () => {
+    const container = await mount(icons, () =>
+      h(Snackbar, { message: 'Archived', dismissible: true }),
+    );
+    expect(drawnValues(container.querySelector('.rio-snackbar__actions')!)).toEqual([
+      valueOf(icons, 'close'),
+    ]);
+  });
+
+  test('a search’s icon, and its view’s back button, mirrored, and clear button', async () => {
+    const container = await mount(icons, () => h(Search, { modelValue: 'kiwi' }));
+    expect(drawn(icons, container.querySelector('.rio-search__leading')!)).toEqual(['search']);
+    const back = container.querySelector('.rio-search__back')!;
+    expect(drawn(icons, back)).toEqual(['back']);
+    expect(back.querySelector('.rio-icon')!.hasAttribute('data-mirrored')).toBe(true);
+    // `close` is the same icon as `remove`, so it is told by its value.
+    expect(drawnValues(container.querySelector('.rio-search__clear')!)).toEqual([
+      valueOf(icons, 'close'),
+    ]);
+  });
+
+  test('an overflow menu’s button', async () => {
+    const container = await mount(icons, () =>
+      h(Toolbar, { overflow: true, maxItems: 1, 'aria-label': 'Text' }, () => [
+        h(IconButton, { label: 'Cut' }, () => 'C'),
+        h(IconButton, { label: 'Copy' }, () => 'C'),
+      ]),
+    );
+    const button = () => container.querySelector('.rio-overflow');
+    await vi.waitFor(() => expect(button()).not.toBeNull());
+    expect(drawn(icons, button()!)).toEqual(['more']);
   });
 
   test('an item’s arrow to its submenu', async () => {

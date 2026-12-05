@@ -13,17 +13,17 @@ const font = ref<SelectSelected>('roboto');
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
     </template>
-    <RioSelectOption value="s">Small</RioSelectOption>
-    <RioSelectOption value="m">Medium</RioSelectOption>
-    <RioSelectOption value="l">Large</RioSelectOption>
+    <RioSelectOption value="s" label="Small" />
+    <RioSelectOption value="m" label="Medium" />
+    <RioSelectOption value="l" label="Large" />
   </RioSelect>
   <RioSelect v-model="font" variant="outlined" label="Font">
     <template #dropdown-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
     </template>
-    <RioSelectOption value="roboto">Roboto</RioSelectOption>
-    <RioSelectOption value="roboto-flex">Roboto Flex</RioSelectOption>
-    <RioSelectOption value="roboto-serif">Roboto Serif</RioSelectOption>
-    <RioSelectOption value="roboto-mono">Roboto Mono</RioSelectOption>
+    <RioSelectOption value="roboto" label="Roboto" />
+    <RioSelectOption value="roboto-flex" label="Roboto Flex" />
+    <RioSelectOption value="roboto-serif" label="Roboto Serif" />
+    <RioSelectOption value="roboto-mono" label="Roboto Mono" />
   </RioSelect>
 </template>

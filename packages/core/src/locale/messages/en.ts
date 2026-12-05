@@ -34,10 +34,51 @@ export const en: RioMessages = {
     endDate: 'End date',
     invalidRange: 'Choose an end date after the start date',
     startRequired: 'Enter a start date',
+    close: 'Close',
+    save: 'Save',
+  },
+  dialog: {
+    close: 'Close',
+    cancel: 'Cancel',
+  },
+  navigationBar: {
+    newNotification: 'New notification',
+  },
+  navigationRail: {
+    menu: 'Navigation menu',
+    navigation: 'Navigation',
+    newNotification: 'New notification',
+  },
+  overflow: {
+    more: 'More options',
+  },
+  sheet: {
+    bottomSheet: 'Bottom sheet',
+    sideSheet: 'Side sheet',
+    expand: 'Expand bottom sheet',
+    dismiss: 'Dismiss bottom sheet',
+    back: 'Back',
+    close: 'Close',
   },
   slider: {
     rangeStart: 'Minimum',
     rangeEnd: 'Maximum',
+  },
+  search: {
+    search: 'Search',
+    back: 'Back',
+    clear: 'Clear',
+    suggestions: 'Suggestions below',
+    results: 'Search results',
+  },
+  snackbar: {
+    dismiss: 'Dismiss',
+  },
+  tabs: {
+    newNotification: 'New notification',
+  },
+  textField: {
+    counter: 'Character count: {count} of {max}',
   },
   timePicker: {
     selectTime: 'Select time',

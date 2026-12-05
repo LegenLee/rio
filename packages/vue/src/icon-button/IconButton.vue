@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { createIconButton, type IconButtonProps } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/button.css';
 import '@rio-m3e/styles/icon-button.css';
+import { useTemplateRef } from 'vue';
 import { useButtonGroupItem } from '../button-group/context';
+import { useOverflowItem } from '../overflow/overflow';
 import { vRipple } from '../ripple/ripple';
 import { vCornerMorph } from '../corner-morph/corner-morph';
 
@@ -18,6 +21,7 @@ const {
   size,
   width,
   shape,
+  color,
   toggle,
   selected,
   disabled,
@@ -49,6 +53,7 @@ const item = useButtonGroupItem(
       size,
       width,
       shape,
+      color,
       toggle,
       selected,
       disabled,
@@ -65,11 +70,28 @@ const button = createIconButton({
   onClick: (event) => emit('click', event),
   onChange: item.onChange,
 });
+
+// In a row with an overflow menu: its label, its icon, and a toggle's state there
+const root = useTemplateRef<HTMLElement>('root');
+useOverflowItem({
+  element: () => root.value,
+  label: () => label,
+  icon: () => (button.showsSelectedIcon() ? slots['selected-icon']?.() : slots.default?.()),
+  disabled: () => {
+    const p = item.props();
+    return !!(p.disabled || p.softDisabled);
+  },
+  selected: () => {
+    const p = item.props();
+    return p.toggle ? !!p.selected : undefined;
+  },
+});
 </script>
 
 <template>
   <component
     :is="button.isLink() ? 'a' : 'button'"
+    ref="root"
     v-ripple
     v-corner-morph
     v-bind="button.parts.root()"

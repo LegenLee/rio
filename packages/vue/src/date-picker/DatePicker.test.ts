@@ -1,6 +1,6 @@
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { createApp, defineComponent, h, reactive, ref } from 'vue';
 import LocaleProvider from '../locale/LocaleProvider.vue';
@@ -445,6 +445,190 @@ describe('RioDatePickerDialog', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Cancel' }));
     await vi.waitFor(() => expect(state.open).toBe(false));
     expect(state.value).toBe('2026-11-27');
+  });
+});
+
+describe('RioDatePickerDialog, full-screen', () => {
+  /** A dialog the app's own button opens */
+  const dialogSetup = async (props: Record<string, unknown> = {}, value?: string) => {
+    const state = reactive({ value, open: false });
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: theme }, [
+            h('button', { type: 'button', onClick: () => (state.open = true) }, 'Pick'),
+            h(
+              DatePickerDialog,
+              {
+                locale: 'en-US',
+                ...props,
+                modelValue: state.value,
+                'onUpdate:modelValue': (next: string | undefined) => (state.value = next),
+                open: state.open,
+                'onUpdate:open': (next: boolean) => (state.open = next),
+              },
+              { 'close-icon': () => h('i', { class: 'mine' }) },
+            ),
+          ]),
+      ),
+    );
+    const dialog = (screen.container as HTMLElement).querySelector('dialog')!;
+    const open = async () => {
+      await userEvent.click(screen.getByRole('button', { name: 'Pick' }));
+      await vi.waitFor(() => expect(dialog.open).toBe(true));
+    };
+    const day = (date: string) => dialog.querySelector<HTMLElement>(`[data-date="${date}"]`)!;
+    const headline = () => dialog.querySelector('.rio-date-picker-dialog__headline')!.textContent;
+    return { screen, state, dialog, open, day, headline };
+  };
+  const box = (el: Element) => el.getBoundingClientRect();
+
+  test('basic by default, in a compact window too; adaptive covers a compact one', async () => {
+    await page.viewport(412, 800);
+    onTestFinished(() => page.viewport(1280, 720));
+    const basic = await dialogSetup({}, '2026-11-27');
+    await basic.open();
+    expect(basic.dialog.hasAttribute('data-full-screen')).toBe(false);
+    expect(basic.dialog.offsetWidth).toBe(360);
+    expect(basic.dialog.querySelector('.rio-date-picker-dialog__bar')).toBeNull();
+    basic.screen.unmount();
+    const adaptive = await dialogSetup({ variant: 'adaptive' }, '2026-11-27');
+    await adaptive.open();
+    expect(adaptive.dialog.hasAttribute('data-full-screen')).toBe(true);
+    expect([adaptive.dialog.offsetWidth, adaptive.dialog.offsetHeight]).toEqual([412, 800]);
+  });
+
+  test('the months one under another, from the date’s month, with the focus on the date', async () => {
+    const { screen, dialog, open, day, headline } = await dialogSetup(
+      { variant: 'full-screen' },
+      '2026-11-27',
+    );
+    await open();
+    await vi.waitFor(() => expect(dialog.getAnimations({ subtree: true })).toHaveLength(0));
+    await expect.element(screen.getByRole('dialog', { name: 'Select date' })).toBeVisible();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    const months = dialog.querySelector<HTMLElement>('.rio-date-picker__months')!;
+    const november = day('2026-11-27').closest<HTMLElement>('[data-month]')!;
+    await vi.waitFor(() => expect(months.scrollTop).toBe(november.offsetTop));
+    const grid = screen.getByRole('grid', { name: 'November 2026' });
+    await expect.element(grid).not.toHaveAttribute('aria-multiselectable');
+    expect(day('2026-11-27').closest('td')!.getAttribute('aria-selected')).toBe('true');
+    // No month and year buttons: the months scroll.
+    expect(dialog.querySelector('.rio-date-picker__menu-button')).toBeNull();
+    expect(headline()).toBe('Fri, Nov 27');
+    // Laid out as the full-screen range picker: the bar, the 128px header, its headline title large
+    expect([box(dialog).width, box(dialog).height]).toEqual([
+      window.innerWidth,
+      window.innerHeight,
+    ]);
+    const close = screen.getByRole('button', { name: 'Close' }).element();
+    expect(box(close).left + box(close).width / 2).toBe(24);
+    expect(close.querySelector('.mine')).not.toBeNull();
+    const save = screen.getByRole('button', { name: 'Save' }).element();
+    expect(window.innerWidth - box(save).right).toBe(12);
+    const title = dialog.querySelector('.rio-date-picker-dialog__title')!;
+    expect(box(title).left).toBe(64);
+    expect(
+      getComputedStyle(dialog.querySelector('.rio-date-picker-dialog__headline')!).fontSize,
+    ).toBe('22px');
+    expect(box(dialog.querySelector('.rio-date-picker-dialog__divider')!).top).toBe(128);
+    // The months scroll under Cancel and OK, with a divider between.
+    const actions = dialog.querySelector('.rio-date-picker__actions')!;
+    expect(getComputedStyle(actions).borderTopWidth).toBe('1px');
+    await expect.element(screen.getByRole('button', { name: 'OK' })).toBeVisible();
+  });
+
+  test('only the months near those in view render their days', async () => {
+    const { dialog, open } = await dialogSetup({ variant: 'full-screen' }, '2026-11-27');
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    const months = dialog.querySelectorAll('[data-month]').length;
+    await vi.waitFor(() =>
+      expect(dialog.querySelectorAll('[data-month] table').length).toBeLessThan(months),
+    );
+    expect(dialog.querySelector('[data-month="2026-11"] table')).not.toBeNull();
+    expect(dialog.querySelector('[data-month="2027-11"] table')).toBeNull();
+  });
+
+  test('a press chooses one day; the close button leaves it, and Save saves it', async () => {
+    const leave = await dialogSetup({ variant: 'full-screen' }, '2026-11-27');
+    await leave.open();
+    await userEvent.click(leave.day('2026-12-02'));
+    expect(leave.headline()).toBe('Wed, Dec 2');
+    await userEvent.click(leave.day('2026-12-09'));
+    expect(leave.headline()).toBe('Wed, Dec 9');
+    expect(leave.dialog.querySelectorAll('[aria-selected="true"]')).toHaveLength(1);
+    await userEvent.click(leave.screen.getByRole('button', { name: 'Close' }));
+    await vi.waitFor(() => expect(leave.dialog.open).toBe(false));
+    expect(leave.state.value).toBe('2026-11-27');
+    leave.screen.unmount();
+
+    const save = await dialogSetup({ variant: 'full-screen' }, '2026-11-27');
+    await save.open();
+    await userEvent.click(save.day('2026-12-02'));
+    await userEvent.click(save.screen.getByRole('button', { name: 'Save' }));
+    await vi.waitFor(() => expect(save.dialog.open).toBe(false));
+    expect(save.state.value).toBe('2026-12-02');
+  });
+
+  test('keys move from month to month, and Enter chooses the day and closes', async () => {
+    const { state, dialog, open } = await dialogSetup({ variant: 'full-screen' }, '2026-11-27');
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    await userEvent.keyboard('{ArrowDown}');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-12-04'));
+    await userEvent.keyboard('{PageDown}');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2027-01-04'));
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(dialog.open).toBe(false));
+    expect(state.value).toBe('2027-01-04');
+  });
+
+  test('adaptive, as the window narrows and widens while open, the calendar shown keeps the focused date', async () => {
+    onTestFinished(() => page.viewport(1280, 720));
+    const { dialog, open } = await dialogSetup({ variant: 'adaptive' }, '2026-11-27');
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    await userEvent.keyboard('{PageDown}{PageDown}');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2027-01-27'));
+    await page.viewport(412, 800);
+    await vi.waitFor(() => expect(dialog.hasAttribute('data-full-screen')).toBe(true));
+    await vi.waitFor(() => expect(focusedDate()).toBe('2027-01-27'));
+    const months = dialog.querySelector<HTMLElement>('.rio-date-picker__months')!;
+    const january = dialog.querySelector<HTMLElement>('[data-month="2027-01"]')!;
+    await vi.waitFor(() => expect(months.scrollTop).toBe(january.offsetTop));
+    await userEvent.keyboard('{PageDown}');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2027-02-27'));
+    await page.viewport(1280, 720);
+    await vi.waitFor(() => expect(dialog.hasAttribute('data-full-screen')).toBe(false));
+    await vi.waitFor(() => expect(focusedDate()).toBe('2027-02-27'));
+    expect(dialog.querySelector('[role="grid"]')!.getAttribute('aria-label')).toBe('February 2027');
+  });
+
+  test('the bar going away as the window widens, with the focus on Save, the focus goes to the date', async () => {
+    await page.viewport(412, 800);
+    onTestFinished(() => page.viewport(1280, 720));
+    const { screen, dialog, open } = await dialogSetup({ variant: 'adaptive' }, '2026-11-27');
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    (screen.getByRole('button', { name: 'Save' }).element() as HTMLElement).focus();
+    await page.viewport(1280, 720);
+    await vi.waitFor(() => expect(dialog.hasAttribute('data-full-screen')).toBe(false));
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+  });
+
+  test('RioDatePicker’s dialogVariant gives the modal picker’s dialog its variant', async () => {
+    const { screen, state, container } = await setup({
+      value: '2026-11-27',
+      props: { variant: 'modal', dialogVariant: 'full-screen' },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Choose date' }));
+    const dialog = container.querySelector('dialog')!;
+    await vi.waitFor(() => expect(dialog.open).toBe(true));
+    expect(dialog.hasAttribute('data-full-screen')).toBe(true);
+    await userEvent.click(dialog.querySelector<HTMLElement>('[data-date="2026-12-01"]')!);
+    await userEvent.click(screen.getByRole('button', { name: 'Save' }));
+    expect(state.value).toBe('2026-12-01');
   });
 });
 

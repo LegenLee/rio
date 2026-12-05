@@ -7,6 +7,9 @@
  * writes. The viewport scrolls the items and snaps one to its middle; that one, as core's
  * `attachScrollField` reports it, carries `data-selected`, and `data-instant` when a scroll at once
  * put it there.
+ *
+ * Colors: the typing outline, text, and caret go through the accent variables (`base/accent.css`),
+ * which a `color` prop sets, with primary as the fallback.
  */
 
 .rio-scroll-field {
@@ -134,7 +137,7 @@
 
 /* Editing: the value in the middle, alone, as a text input, inside the active outline */
 .rio-scroll-field[data-editing] {
-  box-shadow: inset 0 0 0 2px var(--rio-color-primary);
+  box-shadow: inset 0 0 0 2px var(--rio-accent, var(--rio-color-primary));
 }
 
 .rio-scroll-field[data-editing] .rio-scroll-field__viewport {
@@ -159,8 +162,8 @@
   font: var(--rio-typescale-emphasized-display-large);
   letter-spacing: var(--rio-typescale-emphasized-display-large-tracking);
   font-variant-numeric: tabular-nums;
-  color: var(--rio-color-primary);
-  caret-color: var(--rio-color-primary);
+  color: var(--rio-accent, var(--rio-color-primary));
+  caret-color: var(--rio-accent, var(--rio-color-primary));
   user-select: text;
 }
 

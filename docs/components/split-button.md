@@ -123,9 +123,9 @@ The soft-disabled buttons stay focusable. Press Tab to reach them.
 
 ```vue
 <RioSplitButton v-model:open="open" menu-label="More watch options" @click="watchLater">
-  <template #icon><ClockIcon /></template>
+  <template #icon><RioIcon :icon="{ type: 'svg', path: mdiClockOutline }" /></template>
   Watch later
-  <template #menu-icon><ExpandMoreIcon /></template>
+  <template #menu-icon><RioIcon :icon="{ type: 'svg', path: mdiChevronDown }" /></template>
 </RioSplitButton>
 ```
 
@@ -135,6 +135,7 @@ The soft-disabled buttons stay focusable. Press Tab to reach them.
 | `label`        | `string`                                                 | —          |
 | `variant`      | `'filled' \| 'tonal' \| 'outlined' \| 'elevated'`        | `'filled'` |
 | `size`         | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`  |
+| `color`        | `AccentColor`, a color of the theme, as on the button    | —          |
 | `open`         | `boolean`, with `v-model:open`                           | `false`    |
 | `popup`        | `'menu' \| 'listbox' \| 'tree' \| 'grid' \| 'dialog'`    | `'menu'`   |
 | `disabled`     | `boolean`                                                | `false`    |
@@ -147,11 +148,12 @@ The soft-disabled buttons stay focusable. Press Tab to reach them.
 - The leading button is named by its label text. `label` names it when it has only an icon, and is ignored when there is label text, so the visible label stays its name (WCAG 2.5.3, Label in Name).
 - The trailing button is named by `menuLabel`, and carries `aria-haspopup` (from `popup`) and `aria-expanded` (from `open`), which is the spec's "extra state".
 - The component exposes the two `<button>` elements as `leading` and `trailing` (through a template ref in Vue). Attributes on the component go to the root, so the elements are how the app reaches the buttons.
+- **`color` takes a color of the theme in place of the spec's**, for both buttons, as on the button ([its Colors section](button.md#colors)). It goes on the root, which both buttons inherit it from.
 - `disabled` and `softDisabled` apply to both buttons, with the same meaning as on the button. `type` applies to the leading button only; the trailing button is always `type="button"`, so opening the menu never submits a form.
 
 ### The menu
 
-- The split button only reports `open`; the app renders the menu, usually a `RioMenu` sharing `v-model:open`, with `:anchor="split.trailing"`, `:offset="4"`, and `align="end"`: 4px from the split button, lined up with the trailing button. `RioMenu` gives the focus back to `trailing` when it closes with Escape or a choice, as in the WAI-ARIA menu button pattern. Another popup places itself the same way.
+- The split button only reports `open`; the app renders the menu, usually a `RioMenu` sharing `v-model:open`, with `:anchor="split.trailing"`, `:offset="4"`, and `align="end"`: 4px from the split button, lined up with the trailing button. `RioMenu` treats `trailing` as its trigger, as in the WAI-ARIA menu button pattern: Down and Up on it open the menu at its first or last item, `aria-controls` points it at the menu, and the focus comes back to it when the menu closes with Escape or a choice. Another popup places itself the same way.
 - `popup` tells assistive technology what opens. Use the matching value when it isn't a menu, such as `'dialog'` for a card.
 
 ### Menu icon
@@ -182,7 +184,6 @@ The soft-disabled buttons stay focusable. Press Tab to reach them.
 
 ### Not yet
 
-- **`aria-controls`** on the trailing button, pointing at the menu. It's optional in the WAI-ARIA menu button pattern, and how to set it depends on how the menu component connects to the split button. Until then, the app can set it on `trailing`.
 - Form attributes on the leading button (`name`, `value`, `form`) for a `type="submit"` split button. The app can set them on `leading` for now.
 
 ## Sources

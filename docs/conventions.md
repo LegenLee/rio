@@ -4,20 +4,21 @@ How the Rio repository is organized and how code in it is written. Read this bef
 
 ## Packages
 
-| Package            | Contents                                                                                                                                                 | Depends on                                           |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
-| `@rio-m3e/tokens`  | Design tokens: color (via MCU), elevation, motion, shape, typography, and states. Produces CSS variables.                                                | Nothing at runtime (MCU is bundled)                  |
-| `@rio-m3e/core`    | Framework-agnostic logic: component prop types, defaults, state, and accessibility attributes, plus DOM behaviors shared across components (primitives). | Nothing                                              |
-| `@rio-m3e/styles`  | Plain CSS with no build step: component styles, plus shared base styles in `base/`. Uses only `--rio-*` CSS variables.                                   | Nothing (reads the tokens' CSS variables at runtime) |
-| `@rio-m3e/vue`     | Thin Vue adapters over `core`, styled by `styles`. `createRio` wires the theme of `tokens` (`attachTheme`) and the language into the app.                | `core`, `styles`, `tokens`                           |
-| `@rio-m3e/testing` | Test helpers the adapters share, such as `expectSkeleton` for the contract tests. Private: never published, no build.                                    | `core`                                               |
-| `playground`       | Vite app for trying things out. Not published.                                                                                                           | Everything                                           |
-| `docs`             | The docs site (VitePress), with live examples. Published to GitHub Pages, not to npm. See Docs site.                                                     | Everything                                           |
+| Package            | Contents                                                                                                                                                                                                         | Depends on                                           |
+| ------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| `@rio-m3e/tokens`  | Design tokens: color (via MCU), elevation, motion, shape, typography, and states. Produces CSS variables.                                                                                                        | Nothing at runtime (MCU is bundled)                  |
+| `@rio-m3e/core`    | Framework-agnostic logic: component prop types, defaults, state, and accessibility attributes, plus DOM behaviors shared across components (primitives).                                                         | Nothing                                              |
+| `@rio-m3e/styles`  | Plain CSS with no build step: component styles, plus shared base styles in `base/`. Uses only `--rio-*` CSS variables.                                                                                           | Nothing (reads the tokens' CSS variables at runtime) |
+| `@rio-m3e/vue`     | Thin Vue adapters over `core`, styled by `styles`. `createRio` wires the theme of `tokens` (`attachTheme`) and the language into the app. Also a browser build, for pages without a bundler (see Browser build). | `core`, `styles`, `tokens`                           |
+| `@rio-m3e/testing` | Test helpers the adapters share, such as `expectSkeleton` for the contract tests. Private: never published, no build.                                                                                            | `core`                                               |
+| `playground`       | Vite app for trying things out. Not published.                                                                                                                                                                   | Everything                                           |
+| `docs`             | The docs site (VitePress), with live examples. Published to GitHub Pages, not to npm. See Docs site.                                                                                                             | Everything                                           |
 
 Adapters own state. `core` only reports what should change, and the adapter decides how to store it (`v-model` in Vue, a callback prop in React). See `core/src/switch/switch.ts`.
 
 - **The component APIs keep nothing between calls.** Whatever a component needs to remember, such as whether the date picker opened from the keyboard, is state the adapter holds, which `core` asks to change through `onChange`, `on<State>Change`, or `onStateChange`.
-- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, and ones undone within the same task. Detaching never takes off what a part renders.
+  - One exception: `createSnackbarQueue` keeps the snackbars asked for, each with its promise's resolver and its signal's abort listener, which settle and stop only from the queue. Every adapter would keep the same, so `core` keeps it, and reports each change at the front (`onChange`).
+- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. What it measures goes the same way, rendered as attributes or as custom properties in a part's `style`: a growing text field's height, a docked search view's place, a FAB menu's room, the lengths a floating toolbar holds as it collapses into its FAB, whether items have gone into an overflow menu. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple` and the overflow menu's `data-overflowed`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, ones undone within the same task, such as a size set for measuring, and where a motion starts from, held until the render of what it reported, as the length a collapsing toolbar moves from. Detaching reports what it measured as gone, and never takes off what a part renders.
 
 ## Folder layout
 
@@ -26,7 +27,7 @@ Every component has one kebab-case id (`switch`, `button`, `icon-button`, `fab-m
 ```
 packages/
   tokens/src/
-    color/color.ts          color roles, MCU integration
+    color/color.ts          color roles, key and static colors, MCU integration
     elevation/elevation.ts
     motion/motion.ts
     shape/shape.ts
@@ -43,12 +44,18 @@ packages/
         checkable.ts        keeps a native checkbox or radio button in line with the adapter's state
       corner-morph/
         corner-morph.ts     the corner radius, on top of spring-property
+      destination-keys/
+        destination-keys.ts  the keys of a navigation's destinations: the arrows, Home, End, and Space on a link, for navigation rail, navigation bar, and tabs
       direction/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
       drag/
         drag.ts
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
+      modal/
+        modal.ts            a `<dialog>` shown modally: Escape and a click on the scrim, the scroll lock, Tab going round, and the end of its closing, for dialog, sheets, navigation rail, and search
+      overflow/
+        overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
       overlay/
         overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
       reduced-motion/
@@ -56,6 +63,12 @@ packages/
       ripple/
         ripple.ts
         ripple.test.ts
+      scrim/
+        scrim.ts            a click on a modal `<dialog>`'s scrim, for modal
+      scroll-follow/
+        scroll-follow.ts    moves an element with the scrolling under it, hiding or collapsing, for app bar, navigation bar, toolbar, and FAB
+      scroll-lock/
+        scroll-lock.ts      the page's scroll, locked while a modal is open, for modal
       shapes/               the Material shape library and morphs, ported from androidx (see Ported code)
         morph.ts            Morph.kt, and so on: one file for each of the original's
         material-shapes.ts  Compose Material3's MaterialShapes, by name
@@ -66,12 +79,32 @@ packages/
         spring.ts           spring math and driver, used by other primitives
       spring-property/
         spring-property.ts  springs a value toward a CSS target per state
+      tab-wrap/
+        tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal
+    accent/
+      accent.ts             AccentColor, and accentVars, core's own: a component's `color` as the accent variables (see Core output)
+      accent.test.ts
+    app-bar/
+      app-bar.ts            small and flexible app bars: props, parts, the headline's heading level
+      interaction.ts        whether content is scrolled under it, hiding or collapsing on scroll, and the trailing buttons' room for their overflow menu (DOM, tested through the Vue component)
+      app-bar.test.ts
+    badge/
+      badge.ts              the badge's text, a count up to its max, and its own color variables
+      badge.test.ts
+    bottom-sheet/
+      bottom-sheet.ts       the modal bottom sheet: props, parts, its two heights, and the drag handle's press
+      interaction.ts        the modal, measuring the heights, and the drags (DOM, tested through the Vue component)
+      bottom-sheet.test.ts
     button/                 component logic
       button.ts
       button.test.ts
     button-group/
       button-group.ts       props and selection rules
       interaction.ts        arrow keys and pressed widths (DOM, tested through the Vue component)
+    card/
+      card.ts               the card, a container, a link, or a button: props and parts; the blocks of its content
+      interaction.ts        a button card's Enter and Space, and a link card's Space (DOM, tested through the Vue component)
+      card.test.ts
     checkbox/
       checkbox.ts           props, parts, and what a change asks for
       checkbox.test.ts
@@ -81,10 +114,10 @@ packages/
       chip.test.ts
     date-picker/
       date.ts               ISO dates and months, and writing and reading them as a language does
-      calendar-shared.ts    what the month calendar and the range calendar share: limits, names, keys (internal)
+      calendar-shared.ts    what the month calendar and the range calendar share: limits, names, the months a list of them renders, keys (internal)
       date-picker.ts        the calendar, the field's reading, and the docked and modal pickers' parts
       date-range-picker.ts  the range calendar, its window of months, and the range dialog's parts
-      interaction.ts        the calendars' keys and focus; the range calendar's months as they scroll; the docked calendar's popover (DOM, tested through the Vue components)
+      interaction.ts        the calendars' keys and focus; the range calendar's months as they scroll; the dialogs' focus as they open, switch modes, and re-render (`attachDatePickerDialog`); the docked calendar's popover (DOM, tested through the Vue components)
       date.test.ts
       date-picker.test.ts
       date-range-picker.test.ts
@@ -92,9 +125,20 @@ packages/
       dialog.ts             props, parts, and the role
       interaction.ts        opening, closing requests, focus, and scrolling (DOM, tested through the Vue component)
       dialog.test.ts
+    divider/
+      divider.ts            the divider: horizontal or vertical, full width or inset
+      divider.test.ts
     icon/
       icon.ts               the app's icons by alias and by name, and an icon's parts: SVG paths or a font's glyph (see docs/guide/icons.md, docs/components/icon.md)
       icon.test.ts
+    fab/
+      fab.ts                the FAB and the extended FAB: props, parts, and the click
+      interaction.ts        shrinking on scroll (DOM, tested through the Vue component)
+      fab.test.ts
+    fab-menu/
+      fab-menu.ts           the FAB menu and its items: props, parts, the toggle, and closing on a choice
+      interaction.ts        what closes it, where the focus goes, and the items' room (DOM, tested through the Vue components)
+      fab-menu.test.ts
     icon-button/
       icon-button.ts        wraps createButton
       icon-button.test.ts
@@ -115,6 +159,15 @@ packages/
       menu.ts               the menu, its items, submenus, groups, and dividers: props, parts, selection
       interaction.ts        opening, placement, keyboard, focus, and submenus (DOM, tested through the Vue components)
       menu.test.ts
+    navigation-bar/
+      navigation-bar.ts     the bar and its destinations: props, parts, the active destination
+      interaction.ts        its destinations' keys, from primitives/destination-keys, and hiding on scroll (DOM, tested through the Vue components)
+      navigation-bar.test.ts
+    navigation-rail/
+      navigation-rail.ts    the rail, its destinations, and its sections: props, parts, the active destination, where the content goes
+      interaction.ts        the arrow keys, Space on a link, and the modal (DOM, tested through the Vue components)
+      motion.ts             the destinations' motion between the two layouts, as the spec's video has it (DOM, tested through the Vue components)
+      navigation-rail.test.ts
     progress/
       progress.ts           linear and circular indicators: props, parts, and the waves' paths
       interaction.ts        drawing the waves over the flat indicators, every frame (DOM, tested through the Vue components)
@@ -127,10 +180,27 @@ packages/
       scroll-field.ts       props, parts, keys, the values it takes, and the text typed for them
       interaction.ts        the native scroll and its snapping, and typing (DOM, tested through the Vue component)
       scroll-field.test.ts
+    search/
+      search.ts             the search bar and its view: props, parts, the layout, and what the status announces
+      interaction.ts        the view as a modal dialog, a docked view's place, the arrow keys, and the announcements (DOM, tested through the Vue component)
+    select/
+      select.ts             the select and its options: props, parts, the selection, and the native <select>'s values
+      interaction.ts        the list as a popover below the field, the keys, typing to find, and the native <select> (DOM, tested through the Vue components)
+      select.test.ts
+    side-sheet/
+      side-sheet.ts         the side sheet, standard or modal: props, parts, and the close button's press
+      interaction.ts        a modal side sheet, a standard one's focus as it closes, and the focus as `modal` changes (DOM, tested through the Vue component)
+      side-sheet.test.ts
     slider/
       slider.ts             the slider and the range slider: props, parts, and the values they take
       interaction.ts        the pointer, the inputs' values, and the inset icon's room (DOM, tested through the Vue components)
       slider.test.ts
+    snackbar/
+      snackbar.ts           the snackbar and its host: props and parts
+      queue.ts              the app's snackbars, one at a time, and how each ended
+      interaction.ts        showing, placing above what is under it and beside a rail, the time, the keys and the focus, the announcement it reports, and waiting for a modal dialog (DOM, tested through the Vue components)
+      snackbar.test.ts
+      queue.test.ts
     split-button/
       split-button.ts       two createButtons, and the trailing one's menu state
       menu-icon.ts          the menu icon's springs (DOM, tested through the Vue component)
@@ -139,9 +209,13 @@ packages/
       switch.ts             props, parts, and Enter, over a native checkbox
       handle.ts             the handle's springs and drag (DOM, tested through the Vue component)
       switch.test.ts
+    tabs/
+      tabs.ts               the tab list, its tabs, their panels, and the group that ties them: props, parts, the selection, and the ids
+      interaction.ts        the arrow keys, the indicator's two springs, and a scrollable row's scrolling (DOM, tested through the Vue components)
+      tabs.test.ts
     text-field/
-      text-field.ts         filled and outlined: props, parts, the label, errors, and the counter
-      interaction.ts        a press on the field focuses the input; a text area's least height (DOM, tested through the Vue component)
+      text-field.ts         filled and outlined: props, parts, the label, errors, the browser's validation message, and the counter
+      interaction.ts        a press on the field focuses the input; a growing field's fit to its text; the browser's validation messages and their announcements (DOM, tested through the Vue component)
       text-field.test.ts
     time-picker/
       time.ts               HH:MM times, and a language's clock and its AM and PM
@@ -149,6 +223,10 @@ packages/
       interaction.ts        the dial's pointer and keys, AM and PM's arrow keys, and the focus from a scroll field to its text input (DOM, tested through the Vue components)
       time.test.ts
       time-picker.test.ts
+    toolbar/
+      toolbar.ts            docked and floating toolbars, and a floating one with a FAB: props, the parts, what the FAB takes from it, and the lengths it holds as it collapses
+      interaction.ts        the arrow keys, Home, and End between the items, hiding on scroll, and collapsing into the FAB, which it measures and reports (DOM, tested through the Vue component)
+      toolbar.test.ts
     tooltip/
       tooltip.ts            plain and rich tooltips: props, parts, roles, placement
       interaction.ts        showing, hiding, and ARIA on the element (DOM, tested through the Vue component)
@@ -156,15 +234,19 @@ packages/
     parts.ts                PartAttrs, CancelableEvent, and mergePartAttrs (see Core output)
     utils/                  level 2 helpers (see Shared helpers)
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
+      badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
+      destination.ts        createDestination: a navigation destination's active state, link or button, and badge, for the navigation rail and the navigation bar
       disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both
-      focus.ts              FOCUSABLE_SELECTOR: the elements that take the focus themselves, for text field and select
+      document-order.ts     inDocumentOrder: items in the order of their elements in the page, for overflow, and exported for the adapters, which order the children that register with tabs and selects by it
+      focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog, toolbar, and snackbar; isVisible, for navigation rail, navigation bar, and snackbar
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options
-      keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts
+      keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
       number.ts             parseFloatStrict, a number as Kotlin reads it, for the shapes' parsers; addSteps, for slider and scroll field
       object.ts             resolveProps, which every component with defaults reads its props through
       progress.ts           a value's share of its range and the progressbar ARIA, for progress and loading indicators
       selection.ts          selectedValues and nextSelection: a group's rules for choosing one or many, for button groups, chip sets, lists, menus, and selects
+      style.ts              partStyle: a part's `style` from its custom properties, for every part that has one
       typeahead.ts          moving by typing the start of a label, for menu and select
     index.ts
   styles/src/
@@ -173,34 +255,63 @@ packages/
       corner-morph.css      pairs with core's primitives/corner-morph
       direction.css         the line's direction from `dir`, as `--rio-dir-sign`, for the stylesheets that lay out or draw differently right to left
       focus-ring.css        the keyboard focus ring: on the focused element, or with `rio-focus-ring-target` on another that rings for it
+      overflow.css          pairs with core's primitives/overflow: hides the items in the menu, and shows the menu's button
       reduced-motion.css    imported by every component that uses motion tokens; pairs with core's primitives/reduced-motion
       ripple.css            pairs with core's primitives/ripple
       state-layer.css
       touch-target.css      the 48px press target of buttons, chips, and the time picker's period buttons
+    app-bar.css             sets --rio-button-standard-content-color for the leading button
+    badge.css               the small and large badge, and its place at the corner of what it marks
     button.css
     button-group.css
+    card.css                the three variants, actionable and disabled, and the blocks of a card's content
     checkbox.css
     chip.css                the four chips and the chip set
     dialog.css
+    divider.css
     icon.css                RioIcon, and an icon font's glyph sized to its box; components size `.rio-icon` in their icon places
+    fab.css                 the FAB and the extended FAB, and the label's growing and shrinking
+    fab-menu.css            the FAB turning into the close button, and the items growing from their end above it
     icon-button.css         layered on top of button.css
     list.css                the list and its items, standard and segmented
     loading-indicator.css
     menu.css
+    navigation-bar.css      vertical and horizontal items, and by the window's width
+    navigation-rail.css     collapsed and expanded, the destinations' two layouts, sections, and the modal
     progress.css            the linear and circular indicators, flat, and their indeterminate motion
     radio.css               the radio buttons and their group
     scroll-field.css
+    search.css              the contained search bar, and its view, docked or full-screen
+    select.css              the select, on text-field.css and menu.css: the field's value, the arrow, and the list
+    sheet.css               the modal bottom sheet, and the side sheet, standard or modal
     slider.css              the slider and the range slider
+    snackbar.css            the snackbar, and its host at the bottom of the window
     split-button.css        layered on top of button.css
     switch.css
+    tabs.css                primary and secondary, fixed and scrollable, and each tab's own indicator
     text-field.css
+    toolbar.css             sets the --rio-button-*-color variables button.css reads
     tooltip.css
+  styles/unused/            kept for reference, not published (`files` ships only `src/`) nor imported
+    navigation-rail/        the rail's motion on CSS transitions, in place of core's navigation-rail/motion.ts
   vue/src/
+    app-bar/
+      AppBar.vue
+    badge/
+      Badge.vue             the anchor around the default slot, or the badge on its own
+    bottom-sheet/
+      BottomSheet.vue       a <dialog> shown modally at the bottom of the window (see bottom-sheet.md)
     button/
       Button.vue
     button-group/
       ButtonGroup.vue
       context.ts            what the group provides; buttons read it with useButtonGroupItem
+    card/
+      Card.vue              a <div>, an <a> with href, or a role="button" <div> with a click listener (see card.md)
+      CardMedia.vue         media to the card's edges
+      CardHeader.vue        a thumbnail, the headline and the subhead, and a trailing element
+      CardContent.vue       supporting text
+      CardActions.vue       buttons at the card's end
     checkbox/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/
@@ -215,10 +326,21 @@ packages/
       corner-morph.ts       v-corner-morph, used inside components (not exported yet)
     dialog/
       Dialog.vue            a <dialog> shown modally (see dialog.md)
+    divider/
+      Divider.vue
     icon/
       Icon.vue              RioIcon: an icon by its value, its name, or its alias
       icons.ts              the icons createRio provides, and useIconOfAlias for the components' icon slots
       aliases.test.ts       the docs' icon registries in the components they are for
+    fab/
+      Fab.vue
+      Fab.vrt.test.ts       screenshot test (see Visual regression)
+    fab-menu/
+      FabMenu.vue           the FAB, the close button it turns into, and the items' group
+      FabMenuItem.vue
+      context.ts            what a FAB menu provides to its items
+      FabMenu.test.ts
+      FabMenu.vrt.test.ts   screenshot test (see Visual regression)
     icon-button/
       IconButton.vue
     list/
@@ -228,10 +350,27 @@ packages/
     loading-indicator/
       LoadingIndicator.vue
       LoadingIndicator.vrt.test.ts  screenshot test (see Visual regression)
+    navigation-bar/
+      NavigationBar.vue
+      NavigationBarItem.vue  class and style on the <li>, other attributes on the link or button
+      NavigationBar.vrt.test.ts  screenshot test (see Visual regression)
+      context.ts            what a bar provides to its destinations
+    navigation-rail/
+      NavigationRail.vue    the rail, whose content moves into its modal and back (Teleport)
+      NavigationRailItem.vue  class and style on the <li>, other attributes on the link or button
+      NavigationRailSection.vue
+      context.ts            what a rail provides to its destinations and sections
     progress/
       LinearProgress.vue
       CircularProgress.vue
       Progress.vrt.test.ts  screenshot test (see Visual regression)
+    ime/
+      composing.ts          useComposingInput: the value follows an IME's composing text, for the text field and the search
+    overflow/
+      overflow.ts           useOverflowHost, for the app bar, toolbar, and button group, and useOverflowItem, which the buttons register with
+      OverflowMenu.vue      the "More options" button and the menu of the items that don't fit (internal)
+      OverflowItem.vue      content of the app's own in the row, and in the menu in its place
+      Overflow.test.ts
     overlay/
       presses.ts            keepPresses: stops core's OVERLAY_PRESS_EVENTS on an overlay's root, with v-on
     radio/
@@ -243,22 +382,52 @@ packages/
     scroll-field/
       ScrollField.vue
       ScrollField.vrt.test.ts  screenshot test (see Visual regression)
+    search/
+      Search.vue            the bar and the view; class and style on the root, other attributes on the view's input
+      Search.test.ts
+    select/
+      Select.vue            the field, the list, and a hidden native <select>; class and style on the root, other attributes on the field
+      SelectOption.vue      an option, which registers its value and its label with the select
+      AfterOptions.vue      renders what shows the options' labels after the options are set up (internal)
+      context.ts            what the select provides to its options
+      Select.test.ts        the select, and its server render and hydration
+      Select.vrt.test.ts    screenshot test (see Visual regression)
+    side-sheet/
+      SideSheet.vue         a <dialog> shown modally, or an element beside the content (see side-sheet.md)
     slider/
       Slider.vue            a native range input; class and style on the root, other attributes on the input
       RangeSlider.vue       two native range inputs in a group, which takes the app's attributes
       Slider.vrt.test.ts    screenshot test (see Visual regression)
+    snackbar/
+      SnackbarHost.vue      around the app's content: shows the snackbars useSnackbar asks for (see snackbar.md)
+      Snackbar.vue          the snackbar alone, as the host draws it
+      snackbar.ts           useSnackbar, and what the host provides
+      Snackbar.vrt.test.ts  screenshot test (see Visual regression)
     switch/
       Switch.vue            a native checkbox; class and style on the root, other attributes on the input
       Switch.vrt.test.ts    screenshot test (see Visual regression)
+    tabs/
+      TabGroup.vue          holds the selection and ties a tab list to its panels; renders nothing of its own
+      Tabs.vue              class and style on the row, other attributes on the tab list
+      Tab.vue
+      TabPanel.vue
+      context.ts            what a group provides to its tab list and panels, and a tab list to its tabs
+      Tabs.test.ts
+      Tabs.vrt.test.ts      screenshot test (see Visual regression)
     text-field/
       TextField.vue         class and style on the root, other attributes on the input
     rio/
       rio.ts                createRio: the theme and the language for the whole app
+    toolbar/
+      Toolbar.vue           the toolbar, or with a FAB, the group of the two
+      context.ts            what a toolbar provides to the FAB beside it
+      FabPlace.vue          the FAB's place, which provides it to the `fab` slot alone
     tooltip/
       Tooltip.vue           wraps the element it is for (see tooltip.md)
     test/
       setup.ts              fails a test during which Vue warns
       vrt.ts                shared setup for the screenshot tests
+      scroll.ts             a box whose content scrolls, for the components that move with it
     contract.test.ts        every component against core's skeletons (see Testing)
     menu/                   a component family keeps its parts together
       Menu.vue
@@ -268,6 +437,7 @@ packages/
       MenuDivider.vue
       context.ts            what a menu or submenu provides to what is inside it
     index.ts
+    browser.ts              the browser build's entry: index.ts, and RioComponents (see Browser build)
   testing/src/              private, shared by the adapters' tests
     contract.ts             expectSkeleton and findPart, for the contract tests
     index.ts
@@ -287,7 +457,18 @@ packages/
 
 - Each package's only entry point is `src/index.ts`. The `exports` field in `package.json` blocks deep imports.
 - Exception: `@rio-m3e/styles` exposes CSS files one by one, including those in `base/` (`@rio-m3e/styles/switch.css`, `@rio-m3e/styles/base/ripple.css`).
+- Exception: `@rio-m3e/vue`'s browser build, `dist/browser/`, which pages load as files rather than through `exports` (see Browser build).
 - Inside the workspace, the `@rio-m3e/source` export condition points TypeScript and Vite at `src/` instead of `dist/`, so changes show up without a rebuild.
+
+## Browser build
+
+A page without a bundler can't follow the imports the packages are built for: a browser imports no CSS from JavaScript, and resolves no package name without an import map. So `@rio-m3e/vue` also builds `dist/browser/`, for pages that load it as files, as from a CDN (`docs/guide/without-a-bundler.md`). `packages/vue/tsdown.config.ts` builds it beside the bundler build:
+
+- **One file with the whole library**, from `src/browser.ts`: `rio-vue.js`, an ES module for an import map, and `rio-vue.global.js`, a script that sets the `RioVue` global. `core` and `tokens` are bundled in, and exported whole as `core` and `tokens`, for what the page can't import without a bundler; Vue isn't, so the page's own Vue runs Rio. The packages bundled in are listed by name (`deps.alwaysBundle`), and anything else left outside but Vue fails the build (`deps.onlyImport`): a package `@rio-m3e/vue` starts to depend on, as `packages/shared` would be, goes on the list. The package's `unpkg` and `jsdelivr` fields point at the global script, as Vue's do.
+- **One stylesheet**, `rio-vue.css`: the CSS the components import, which the browser build's JavaScript leaves out. The bundler build writes it as it finishes, following its own modules' imports in the order a browser evaluates them, so the stylesheets keep the order a bundler gives an app that imports the whole library. That order matters where one stylesheet styles another component's parts, as `select.css` does the menu's.
+- **`RioComponents`** registers every component and `v-ripple` by name, for templates written in the page's HTML. It lives only in `src/browser.ts`: in `index.ts` it would pull every component into every bundled app. It registers every value `index.ts` exports under a name of `Rio` and a capital, so only components take such names; helpers and constants don't (`createRio`, `iconsKey`).
+- A new component needs nothing more: `index.ts` exports it, and the browser build follows.
+- `pnpm test:browser-build`, after `pnpm build`, loads both forms the way such a page does and fails on any error, on a missing stylesheet or theme, on a component that doesn't respond, or on `core` and `tokens` out of reach (`scripts/check-browser-build.mjs`). CI runs it after the build.
 
 ## Core output
 
@@ -299,7 +480,11 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
 - **Bundles are HTML attributes**, as `setAttribute` would take them:
   - Names are HTML attribute names: `class`, `tabindex`, `aria-pressed`, `data-variant`. Never a framework's spelling, such as `className` or `tabIndex`.
   - Values are strings, or `undefined` to leave the attribute out. Boolean HTML attributes, such as `disabled`, are `''` when on and `undefined` when off. ARIA states are `'true'` and `'false'`.
-  - `style` carries only Rio's own custom properties, as `name: value` declarations separated by `;` (the time picker's `--rio-time-picker-angle`), for values the stylesheet can't select on.
+  - `style` carries only Rio's own custom properties, as `name: value` declarations separated by `;` (the time picker's `--rio-time-picker-angle`, the accent variables below), for values the stylesheet can't select on. A part writes it with `partStyle` (`utils/style.ts`) from an object of the properties, leaving out those without a value, so properties from different places, as a slider's value and its accent, join with a spread: `partStyle({ '--rio-slider-value': 0.5, ...accentVars(color) })`.
+- **A component's `color` reaches the stylesheet as four accent variables.** `accentVars` (`accent/accent.ts`, not exported) gives `--rio-accent`, `--rio-on-accent`, `--rio-accent-container`, and `--rio-on-accent-container` for the root's `style`, each the named color's role in the theme. Only the theme's names get there: `primary`, `secondary`, `tertiary`, `error`, or a static color's, by the rule `staticColorVars` in `tokens` names them by, which `accent.test.ts` checks against it. A button or a button group passes `{ button: true }`, which adds `--rio-button-accent` and `--rio-button-on-accent`: a button reads them where it puts a color in a place the spec has neutral, as an outlined button's label, so a color inherited from another component around it, as a date picker, doesn't reach those places.
+  - A stylesheet draws the roles the spec gives as primary or secondary through them, with the spec's role as the fallback: `var(--rio-accent, var(--rio-color-primary))` for the main color, `var(--rio-accent-container, var(--rio-color-secondary-container))` for a container. Neutral roles, as a surface container, and the disabled colors stay the spec's, and so does a role that tells one state from another, as an unselected standard toggle's icon, which would otherwise look selected. A name the theme doesn't have leaves the spec's colors, as its variable is undefined.
+  - The elements inside inherit them, so a group's color reaches its buttons, and one with a `color` of its own sets them again. A variable a container sets for the components inside it, as the toolbar's `--rio-button-*-color`, comes after the accent in the fallback, so a component's own color wins over it. A variable the app sets on a component for its own color, as `--rio-progress-color`, comes before the accent: the app chose that color for that component. Such a container sets the four back to `initial` on itself, so an accent from outside it doesn't win over its colors: the nearer one wins.
+  - `base/accent.css` sets the four back to `initial` in popovers and dialogs, so an overlay opened inside a colored component starts from the theme's colors. A component importing a stylesheet that reads them imports it too, as `vue/src/stylesheets.test.ts` checks.
 - **State attributes are written by how many states they have.** Stylesheets select on these, so the spelling is part of the contract, and primitives follow it too.
   - Two states (on or off): present as `''`, or absent. `data-pressed`, `data-dragging`, `data-icon`, `data-ripple`, `data-corner-morph`.
   - Three states (doesn't apply, off, on): absent, `'false'`, or `'true'`, like `aria-pressed`. `data-selected` is absent on a button that isn't a toggle and `'false'` on a toggle that is off, which the filled toggle needs for its own off colors.
@@ -330,7 +515,7 @@ How an adapter turns `core`'s API into components.
 
 ## Primitives
 
-A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/` and are public API, exported from `core/src/index.ts` for every adapter to use.
+A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/`. Those an adapter attaches itself, as the ripple, are public API, exported from `core/src/index.ts` for every adapter to use. Those only `core`'s own DOM behaviors use, as the modal, the page's scroll lock, or a click on a dialog's scrim, stay inside `core`: they aren't exported, so they can change with the behaviors that use them.
 
 - **Only behaviors that need JavaScript.** If CSS alone can do it, it belongs in `styles/src/base/` instead. The state layer and the focus ring turned out to be CSS-only; the ripple needs the press position, and the spring needs per-frame math.
 - **Not every primitive attaches to an element.** `spring/` is math plus a value driver (`solveSpring`, `createSpring`), which element primitives such as `corner-morph/` build on. It still lives in `primitives/` because it exists to drive DOM animation. `shapes/` is math too: polygons and the morphs between them, which components draw.
@@ -350,9 +535,9 @@ A primitive is a DOM behavior that several components share, such as the press r
 
 ### Overlays
 
-Menus, tooltips, and dialogs float above the page. Two primitives carry them: `attachOverlay` shows them and keeps them in order, and `attachAnchoredPosition` places menus and tooltips next to what opened them. These are Rio's decisions; the spec only asks that "menus temporarily appear in front of all other permanent UI elements".
+Menus, tooltips, dialogs, modal sheets, a modal navigation rail, and a search view float above the page, and so does a snackbar, apart from them. Two primitives carry them: `attachOverlay` shows them and keeps them in order, and `attachAnchoredPosition` places menus and tooltips next to what opened them. The modal ones are built on `attachModal` (`primitives/modal`), which adds to the overlay what every modal `<dialog>` does: Escape and a click on the scrim ask to close, the page doesn't scroll, Tab goes round the dialog's elements, and the end of the closing motion is reported. These are Rio's decisions; the spec only asks that "menus temporarily appear in front of all other permanent UI elements".
 
-- **Overlays live in the top layer, not on a z-index.** Menus and tooltips are popovers, and dialogs are `<dialog>` shown with `showModal()`. The top layer stacks them in the order they open, above the page, so a dialog covers a menu opened before it, and a menu opened from a dialog covers the dialog. No ancestor's `overflow` or `transform` clips them, and the app doesn't manage z-indexes. The cost: nothing outside the top layer can sit above an open Rio overlay. A top layer element the app opens later, such as its own dialog, does.
+- **Overlays live in the top layer, not on a z-index.** Menus and tooltips are popovers, and dialogs, modal sheets, a modal navigation rail, and a search view are `<dialog>` shown with `showModal()`. The top layer stacks them in the order they open, above the page, so a dialog covers a menu opened before it, and a menu opened from a dialog covers the dialog. No ancestor's `overflow` or `transform` clips them, and the app doesn't manage z-indexes. The cost: nothing outside the top layer can sit above an open Rio overlay. A top layer element the app opens later, such as its own dialog, does.
 - **Menus use the browser's popover stack** (`popover="auto"`). A popover inside another one, or shown from an element inside it (`show(source)`), keeps that one open; showing an unrelated one closes the rest; a click outside closes them all; and a modal dialog closes them as it opens. That is how nested menus behave, and it held in Chromium 158, WebKit 27.2, and Firefox 160.
 - **Rio fills in where the browser falls short or differs:**
   - Escape closes only the topmost overlay. Firefox closes at once every popover that opened without a user activation, such as a submenu opened on hover, while Chromium and WebKit close the topmost. `attachOverlay` takes the keydown first (bubbling, so an element that handles Escape itself keeps it), cancels the browser's handling, and asks the topmost overlay to close.
@@ -362,7 +547,8 @@ Menus, tooltips, and dialogs float above the page. Two primitives carry them: `a
   - A transient overlay, such as a tooltip, closes when any other overlay opens. Tooltips are `manual` popovers, since Safari doesn't support `popover="hint"` yet.
   - `covered()` tells whether an overlay opened later, other than a transient one, is still open. A click on a dialog's scrim asks the dialog to close only when nothing covers it, so the click closes the menu over it first (Rio's choice).
   - Each document keeps its own record, so overlays in an iframe stack among themselves.
-- **Adapters keep clicks and presses in an overlay**, in their framework's own events: a dialog, a tooltip, a menu and its submenus, a select's list, and the docked date picker's calendar. The overlay shows in the top layer but sits in the app's markup, where a card or a row around it may handle clicks of its own. Keys go on, for Escape. Core can't stop them: frameworks such as React handle events at the app's root, so a native `stopPropagation()` in the overlay would hide every click in it from the app. Core names the events (`OVERLAY_PRESS_EVENTS`); Vue stops each on the overlay's root with `v-on="keepPresses"`, and a React adapter would stop React's events on the overlay's root.
+- **A snackbar shows in the top layer, but isn't one of these overlays.** It shows without the person doing anything, so it stays out of `attachOverlay`'s order: it doesn't close a transient tooltip as an overlay opening does, and takes Escape only with the focus in it, leaving it to the overlays otherwise. `attachSnackbarHost` shows it as a manual popover itself. A modal dialog makes a popover shown above it inert, so the next snackbar waits while one is open (see snackbar.md).
+- **Adapters keep clicks and presses in an overlay**, in their framework's own events: a dialog, a tooltip, a menu and its submenus, a select's list, the docked date picker's calendar, and a snackbar. The overlay shows in the top layer but sits in the app's markup, where a card or a row around it may handle clicks of its own. Keys go on, for Escape. Core can't stop them: frameworks such as React handle events at the app's root, so a native `stopPropagation()` in the overlay would hide every click in it from the app. Core names the events (`OVERLAY_PRESS_EVENTS`); Vue stops each on the overlay's root with `v-on="keepPresses"`, and a React adapter would stop React's events on the overlay's root.
 - **`open` stays the adapter's,** with one limit. The adapter calls `show()` and `hide()`, and `onClose(reason)` tells it when an overlay closes or asks to close on its own:
   - `'escape'`: Escape, or the back gesture on a dialog. This one is a request: the overlay is still open, and the adapter can turn it down, as a dialog with unsaved changes might.
   - `'dismiss'`: the browser closed it, after a click outside or another popover or modal dialog opening. A closing popover's `beforetoggle` can't be canceled, so this can't be stopped.
@@ -533,7 +719,7 @@ Pixels differ across operating systems, fonts, and browser versions, so the comm
 - Before you commit, run:
 
   ```sh
-  pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test --run && pnpm build && pnpm docs:build
+  pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test --run && pnpm build && pnpm test:browser-build && pnpm docs:build
   ```
 
 - CI (`.github/workflows/ci.yml`) runs the same checks on every push to `dev` and every pull request against `dev` or `main`, on Node 24 with a frozen lockfile. Its `visual` job runs the `vrt` project in the Playwright container (see Visual regression).

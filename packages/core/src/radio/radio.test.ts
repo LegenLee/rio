@@ -12,6 +12,11 @@ describe('createRadioGroup', () => {
       'aria-label': 'Ringtone',
     });
   });
+
+  test('disables its radio buttons only when asked to', () => {
+    const group = (disabled?: boolean) => createRadioGroup({ props: () => ({ disabled }) });
+    expect([group().disabled(), group(true).disabled()]).toEqual([false, true]);
+  });
 });
 
 describe('createRadio', () => {

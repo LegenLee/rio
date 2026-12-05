@@ -19,8 +19,8 @@ const submit = (event: SubmitEvent) => {
       <template #dropdown-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
       </template>
-      <RioSelectOption value="standard">Standard</RioSelectOption>
-      <RioSelectOption value="express">Express</RioSelectOption>
+      <RioSelectOption value="standard" label="Standard" />
+      <RioSelectOption value="express" label="Express" />
     </RioSelect>
     <RioButton type="submit">Order</RioButton>
     <output>{{ sent }}</output>

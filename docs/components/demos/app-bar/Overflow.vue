@@ -1,0 +1,50 @@
+<script setup lang="ts">
+import { mdiArrowLeft, mdiDeleteOutline, mdiMagnify, mdiPencil, mdiShareVariant } from '@mdi/js';
+import { breakpointQuery } from '@rio-m3e/core';
+import { RioAppBar, RioIcon, RioIconButton } from '@rio-m3e/vue';
+import { onBeforeUnmount, onMounted, ref } from 'vue';
+
+// In a compact window, two actions and the "More options" button that holds the rest; from the
+// medium one up, as many as the bar has room for.
+const compact = ref(false);
+let query: MediaQueryList | undefined;
+const onChange = () => (compact.value = !!query?.matches);
+onMounted(() => {
+  query = matchMedia(breakpointQuery('compact'));
+  query.addEventListener('change', onChange);
+  onChange();
+});
+onBeforeUnmount(() => query?.removeEventListener('change', onChange));
+
+const actions = [
+  { label: 'Search', icon: mdiMagnify },
+  { label: 'Edit', icon: mdiPencil },
+  { label: 'Share', icon: mdiShareVariant },
+  { label: 'Delete', icon: mdiDeleteOutline },
+];
+</script>
+
+<template>
+  <RioAppBar
+    headline="Trip to the mountains"
+    :heading-level="2"
+    overflow
+    :max-items="compact ? 3 : undefined"
+  >
+    <template #leading>
+      <RioIconButton label="Back" variant="standard">
+        <RioIcon :icon="{ type: 'svg', path: mdiArrowLeft }" />
+      </RioIconButton>
+    </template>
+    <template #trailing>
+      <RioIconButton
+        v-for="action in actions"
+        :key="action.label"
+        :label="action.label"
+        variant="standard"
+      >
+        <RioIcon :icon="{ type: 'svg', path: action.icon }" />
+      </RioIconButton>
+    </template>
+  </RioAppBar>
+</template>

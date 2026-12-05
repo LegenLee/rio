@@ -1,6 +1,6 @@
 # Rio Foundations: M3E Core Principles
 
-This document summarizes the Material 3 Expressive (M3E) foundations that Rio follows: two ways to express hierarchy, motion, shape, typography, and interaction states. Every section separates three kinds of statements:
+This document summarizes the Material 3 Expressive (M3E) foundations that Rio follows: two ways to express hierarchy, motion, shape, typography, interaction states, added colors, and breakpoints. Every section separates three kinds of statements:
 
 - **Spec**: token values and normative definitions from Google. This means the token tables on m3.material.io and the tokens generated from the same source for Material Web and Jetpack Compose.
 - **Recommendations**: guidance prose on m3.material.io, such as dos, don'ts, and "should". Rio's components follow it where it applies, but it doesn't change Rio's defaults by itself.
@@ -464,11 +464,87 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 - **Reduced motion**: see section 3. The ripple skips its growing wave and only fades.
 - **Disabled and focus**: pressable components get two props. `disabled` is native and not focusable, as the spec says. `softDisabled` uses `aria-disabled` and stays focusable, which deviates from the spec on purpose so keyboard and screen-reader users can find the control. See [components/button.md](components/button.md).
 
+## 7. Add colors to the scheme
+
+### Spec
+
+- **Static colors**, formerly custom colors: "You can define additional colors in your scheme that stay static even when other colors dynamically change. When you input a desired reference color, Material will return four derived color roles that align with the design of existing roles in the color scheme." "The main color, on-main color, container color, and on-container color all follow the conventions of the accent colors in the main scheme", and they "support features like dynamic color and user-controlled contrast". The spec's example is a green Success.
+- **Harmonization** "adjusts the hue of static colors, making them closer to the hue of the scheme's primary color", and "limits the amount that a color's hue can change", so a red stays a red.
+- **Your own baseline scheme**: "By providing your own custom input colors for the primary, secondary, tertiary, and neutral colors in the scheme, Material will provide back the scheme's regular color roles with values derived from your reference colors."
+- **Color fidelity** "adjusts tones in color roles to produce the closest match to your input color". The Material Theme Builder turns it on by default for a custom baseline scheme and for static colors.
+
+### Recommendations
+
+- Error is already a static color: "you do not need to define your own static color for a semantic red color."
+- Harmonize static colors in a dynamic scheme, but "Don't harmonize colors whose appearance should stay absolutely consistent, such as brand colors."
+- Give each key color its role: tertiary complements primary, and secondary, neutral variant, and neutral "match primary in hue but are progressively less chromatic in that order".
+- Define custom color roles "only if you cannot achieve your desired colors with other Material color solutions."
+
+### In Rio
+
+- **`staticColors`** in the theme, by name: `{ success: '#2e7d32' }` writes `--rio-color-success`, `--rio-color-on-success`, `--rio-color-success-container`, and `--rio-color-on-success-container`, in `light-dark()` as the other colors. A name is camelCase or kebab-case. One that would write a variable the theme already has, as `primary`, throws.
+- **Made the way the primary color's roles are** (Rio's choice): the static color's palette, of its own hue and chroma, takes the primary palette's place in the scheme, and its four roles are that scheme's primary, on-primary, primary container, and on-primary container. The variant and `contrast` apply to them as to every other role, as the spec's "user-controlled contrast" asks. MCU's `customColor` takes fixed tones instead (40, 100, 90, and 10 in light), which no contrast changes.
+- **Harmonized by default** (Rio's choice: the spec leaves it to the app), toward the scheme's primary color, the primary palette's key color, with MCU's `Blend.harmonize`. `{ color: '#ff5722', harmonize: false }` keeps a brand color's hue.
+- **`keyColors`** in the theme: `primary`, `secondary`, `tertiary`, `neutral`, `neutralVariant`, and `error`, each a palette of its own hue and chroma in place of the one the variant derives from the source color. `error` is Rio's addition, as MCU takes an error palette too.
+- **The source color is a seed, not the primary color**: the variant takes its hue and sets the chroma, as 32 for tonal-spot in light, so even `#ffffff` makes a colored primary. `keyColors.primary` keeps a color's own chroma, though its roles still take the variant's tones; color fidelity, which would match them to the color, is not yet in Rio.
+- **No baseline scheme** (Rio's choice). `sourceColor: '#6750a4'` makes a scheme from that color, which matches the baseline's fixed values in few roles.
+- `createStaticColors` and `staticColorVars` in `@rio-m3e/tokens` give the same colors and names outside a theme.
+- **A component's `color`** (Rio's choice: the spec's component tokens give each part a role, and Compose takes any colors instead, as `ButtonDefaults.buttonColors(containerColor = …)`): `color="error"`, `"tertiary"`, or a static color's name, as `"success"`, puts that color's four roles where the component has the primary or secondary ones, the main color for the main color and the container for the container. A filled button in error is error and on-error, a tonal one error container and on-error container. Neutral roles, as an elevated button's surface container, the disabled colors, and an error state stay the spec's. Most components that draw primary or secondary take it ([button.md](components/button.md) has the buttons' table):
+  - the buttons, icon buttons, split buttons, button groups, and FABs;
+  - the checkbox, the radio button and its group, and the switch;
+  - the slider and the range slider, the linear and circular progress indicators, and the loading indicator;
+  - the text field and the select, the chips and the chip set, and the list and its items;
+  - the date pickers, the date range picker, the time pickers, and the scroll field.
+
+  A component that holds others, as a radio group, a chip set, a list, or a picker, passes its color on to them, and theirs comes first. A button takes a color in its neutral places, as an outlined button's label or a standard icon button's icon, only from its own `color` or its group's: inside a colored date picker or list, those keep the spec's neutral colors, while a text button there takes the color in place of primary. The progress and loading indicators' own color variables, as `--rio-progress-color`, come before `color`. A select's list, a menu, keeps a menu's colors.
+
+  The color's roles are the theme's. In a dark scheme, the 2025 spec makes tertiary container light, as tertiary is (MCU's `tertiaryContainer` picks the most chromatic tone up to 93), so where the spec puts the main color beside a secondary container, as a slider's two tracks or a progress indicator's indicator and track, the two look alike in tertiary. Rio keeps the pairs as the spec has them; give such a component another color where that matters.
+
+- **Through four variables**: `--rio-accent`, `--rio-on-accent`, `--rio-accent-container`, and `--rio-on-accent-container`, which the component sets on itself from `color`. The elements inside inherit them, so a button group's color reaches its buttons; a menu, dialog, or tooltip opened inside starts from the theme's colors again. A toolbar stops an accent from outside it, so its own colors reach its buttons. A name the theme doesn't have leaves the spec's colors.
+
+#### Not yet
+
+- **Color fidelity**: MCU's 2025 color spec has no fidelity variant, so the tones follow the variant's rules, not the input colors' own.
+- **Custom color roles**, from a palette's tones and contrast rules of the app's own.
+
+## 8. Change layouts at breakpoints
+
+### Spec
+
+- "A breakpoint (previously window size class) is the window size at which a layout needs to change to match available space, device conventions, and ergonomics. These apply to Android and web."
+
+| Breakpoint  | Width       | Common devices                                                                     |
+| ----------- | ----------- | ---------------------------------------------------------------------------------- |
+| Compact     | Under 600dp | Phone in portrait                                                                  |
+| Medium      | 600–839dp   | Tablet in portrait, foldable in portrait (unfolded)                                |
+| Expanded    | 840–1199dp  | Phone in landscape, tablet in landscape, foldable in landscape (unfolded), desktop |
+| Large       | 1200–1599dp | Desktop                                                                            |
+| Extra-large | 1600dp+     | Desktop, ultra-wide monitors                                                       |
+
+- "On Android, compact, medium, and expanded breakpoints are also available for height."
+
+### Recommendations
+
+- "Products should automatically adapt to any breakpoint". "Design for breakpoints instead of specific devices", since the window changes with multi-window modes, unfolding, and orientation.
+- Panes: one in a compact window; one in a medium window, or two for "low-density content with clear actions"; one or two, two recommended, in expanded and large windows; up to three in extra-large ones.
+- Across breakpoints, decide what to reveal, divide, resize, reposition, or swap. Swap only components that are "functionally equivalent", for "a functional and ergonomic purpose": the navigation bar in a compact window for a navigation rail in medium and expanded ones, a "Basic or full-screen dialog" in a compact window for a "Basic dialog", and a bottom sheet for a menu.
+- "Across all breakpoints, adjust margins and type styles to keep text between 40–60 characters per line."
+
+### In Rio
+
+- **`BREAKPOINT_WIDTHS` in `@rio-m3e/core`** gives where each breakpoint starts, in CSS px for the spec's dp: `compact` 0, `medium` 600, `expanded` 840, `large` 1200, `extra-large` 1600. `BREAKPOINTS` lists them narrowest first, and `breakpointQuery('medium')` gives the media query for one, `'(600px <= width < 840px)'`, for `matchMedia`.
+- **The width is the window's**: what a media query measures, not the width of the element a component sits in.
+- **Stylesheets write the width itself**, as `@media (min-width: 600px)`: CSS can't read a variable in a media query, so Rio writes no `--rio-*` variable for the breakpoints. A test in `@rio-m3e/styles` checks that every width a stylesheet's media query compares to is a breakpoint's.
+- Where Rio uses them: the adaptive dialog is full-screen in a compact window ([dialog.md](components/dialog.md)), and a docked toolbar spreads its items across a compact window ([toolbar.md](components/toolbar.md)).
+- **Height breakpoints are not in Rio**, as the spec gives them to Android only.
+
 ## Implementation status
 
 | Item                                               | Package                 | Status                                                                                                                                                                  |
 | -------------------------------------------------- | ----------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Color roles (2025 spec, light and dark)            | `tokens`                | Done: `createColorScheme`, `attachTheme`, `createThemeCss`                                                                                                              |
+| Static colors and key colors                       | `tokens`                | Done: `staticColors` and `keyColors` in the theme, `createStaticColors`, `staticColorVars`. See section 7.                                                              |
+| A component's color                                | `core`, `styles`, `vue` | Done: `color` on the components that draw primary or secondary; `AccentColor`, `base/accent.css`. See section 7.                                                        |
 | Elevation levels and web shadows                   | `tokens`                | Done: `elevationVar`, `createElevationVariables`. Also included in the theme variables (`attachTheme`, `createThemeCss`).                                               |
 | Scrim (32%)                                        | `tokens`                | To do                                                                                                                                                                   |
 | Motion curves (official conversion table)          | `tokens`                | Done: `motionVar`, `createMotionVariables`, `getMotionCurve`. Also included in the theme variables, with the scheme chosen by `motion`.                                 |
@@ -484,6 +560,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 | State layer and focus ring CSS                     | `styles`                | Done: `base/state-layer.css`, `base/focus-ring.css`.                                                                                                                    |
 | Ripple (pressed)                                   | `core`, `styles`, `vue` | Done: `attachRipple`, `base/ripple.css`, `v-ripple`.                                                                                                                    |
 | Reduced motion                                     | `styles`                | Done: `base/reduced-motion.css`. Spatial motion is instant, and effects fades stay.                                                                                     |
+| Breakpoints                                        | `core`                  | Done: `BREAKPOINTS`, `BREAKPOINT_WIDTHS`, `breakpointQuery`. See section 8.                                                                                             |
 
 ## Sources
 
@@ -494,6 +571,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 - [Motion physics – How it works](https://m3.material.io/styles/motion/overview/how-it-works)
 - [Motion physics – Specs](https://m3.material.io/styles/motion/overview/specs) (includes the web conversion table)
 - [Color roles](https://m3.material.io/styles/color/roles)
+- [Color – Advanced customizations](https://m3.material.io/styles/color/advanced/overview), [Define new colors](https://m3.material.io/styles/color/advanced/define-new-colors), and [Adjust existing colors](https://m3.material.io/styles/color/advanced/adjust-existing-colors) (section 7)
 - [Shape – Corner radius scale](https://m3.material.io/styles/shape/corner-radius-scale)
 - [Shape – Shape morph](https://m3.material.io/styles/shape/shape-morph)
 - [Typography – Type scale & tokens](https://m3.material.io/styles/typography/type-scale-tokens) (token tables read in expanded form), and the typography token data it loads (`/_dsm/data/dsdb-m3/2026-11-19_06-20-01/TYPOGRAPHY.20543ce18892f7d9.json`): the language heights (section 5.3) and the font contexts and axes (section 5.4)
@@ -501,6 +579,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 - [States – State layers](https://m3.material.io/foundations/interaction/states/state-layers)
 - [States – Applying states](https://m3.material.io/foundations/interaction/states/applying-states)
 - [Gestures](https://m3.material.io/foundations/interaction/gestures)
+- [Breakpoints – Overview](https://m3.material.io/foundations/layout/breakpoints/overview) (section 8)
 
 ### Spec token values, generated per platform
 
