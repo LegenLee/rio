@@ -1,6 +1,6 @@
 {
   "name": "@rio-m3e/vue",
-  "version": "0.8.0",
+  "version": "0.8.1",
   "description": "Vue components for Rio, a Material 3 Expressive implementation",
   "license": "Apache-2.0",
   "author": "LegenLee",
@@ -30,7 +30,8 @@
   },
   "scripts": {
     "build": "tsdown",
-    "typecheck": "vue-tsc -p ."
+    "typecheck": "vue-tsc -p . && vue-tsc -p type-tests",
+    "typecheck:dist": "vue-tsc -p type-tests/tsconfig.dist.json"
   },
   "dependencies": {
     "@rio-m3e/core": "workspace:^",

@@ -17,7 +17,8 @@
     "test": "vitest --project unit --project browser",
     "test:visual": "vitest --project vrt",
     "test:browser-build": "node scripts/check-browser-build.mjs",
-    "typecheck": "pnpm -r typecheck"
+    "typecheck": "pnpm -r typecheck",
+    "typecheck:dist": "pnpm --filter @rio-m3e/vue typecheck:dist"
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "catalog:",

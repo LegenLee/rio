@@ -16,7 +16,15 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/date-picker.css';
-import { computed, onBeforeUnmount, onMounted, reactive, useTemplateRef, watch } from 'vue';
+import {
+  computed,
+  mergeProps,
+  onBeforeUnmount,
+  onMounted,
+  reactive,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useLocale, useMessages } from '../locale/locale';
@@ -147,22 +155,35 @@ watch(open, (next) => {
 // After the render, so the calendar is there to take the focus.
 watch(open, (next) => handle?.sync(next), { flush: 'post' });
 onBeforeUnmount(() => handle?.detach());
+
+/**
+ * What the field's input takes besides the text field's props: no autofill, and the picker's commit
+ * and keys, after the app's own listeners
+ */
+const fieldInput = {
+  autocomplete: 'off',
+  onChange: picker.commitText,
+  onKeydown: picker.handleFieldKeydown,
+};
 </script>
 
 <template>
   <div ref="root" v-bind="picker.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div v-bind="picker.parts.field()" @click="picker.handleFieldClick">
       <TextField
-        v-bind="{ ...$attrs, class: undefined, style: undefined, ...picker.field() }"
+        v-bind="
+          mergeProps(
+            { ...$attrs, class: undefined, style: undefined },
+            { ...picker.field() },
+            fieldInput,
+          )
+        "
         :model-value="state.text"
         :variant="fieldVariant ?? 'outlined'"
         :label
         :required
         :disabled
-        autocomplete="off"
         @update:model-value="(text: string | number) => picker.textInput(String(text))"
-        @change="picker.commitText"
-        @keydown="picker.handleFieldKeydown"
       >
         <template #trailing-icon>
           <IconButton

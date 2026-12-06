@@ -2243,7 +2243,10 @@ describe('RioNavigationRail', () => {
   });
 
   test('modal, expanded: the content in its modal', async () => {
-    const props: NavigationRailProps = { modal: true, menu: true };
+    const props: Pick<NavigationRailProps, 'modal' | 'menu' | 'expanded'> = {
+      modal: true,
+      menu: true,
+    };
     const screen = await render(NavigationRail, { props, slots: slots(true) });
     const root = rootOf(screen);
     // It expands after the render: the test renderer moves what it renders into place, which

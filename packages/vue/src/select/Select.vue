@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends SelectSelected">
 import {
   attachSelect,
   createSelect,
@@ -29,15 +29,21 @@ import {
   watch,
 } from 'vue';
 import { keepPresses } from '../overlay/presses';
+import { type ModelModifiers, useValueModel } from '../model/model';
 import AfterOptions from './AfterOptions.vue';
 import { selectKey, type SelectOptionEntry } from './context';
 import RioIcon from '../icon/Icon.vue';
 
+export interface Props<T extends SelectSelected> extends Omit<SelectProps, 'selected' | 'open'> {
+  /** The selected value, or with `multiple`, the selected values, with `v-model`. */
+  modelValue?: T;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
+}
+
 // `class` and `style` dress the whole select; every other attribute, such as `id` or
 // `aria-label`, and every listener belongs to the field, the `combobox`.
 defineOptions({ inheritAttrs: false });
-
-type Props = Omit<SelectProps, 'selected' | 'open'>;
 
 // No defaults here: core fills them in.
 const {
@@ -55,9 +61,10 @@ const {
   autocomplete,
   menuVariant,
   instant,
-} = defineProps<Props>();
-/** The selected value, or with `multiple`, the selected values, with `v-model`. */
-const model = defineModel<SelectSelected>();
+  modelValue,
+} = defineProps<Props<T>>();
+defineEmits<{ 'update:modelValue': [value: T] }>();
+const model = useValueModel(() => modelValue);
 /** Whether the list is open, with `v-model:open`. The select keeps it when it isn't bound. */
 const open = defineModel<boolean>('open', { default: false });
 const slots = defineSlots<{
@@ -123,7 +130,8 @@ const select = createSelect({
     label: typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : undefined,
     labelledBy: typeof attrs['aria-labelledby'] === 'string' ? attrs['aria-labelledby'] : undefined,
   }),
-  onChange: (next) => (model.value = next),
+  // Made of the options' values, which are the app's: a value, or a list with `multiple`.
+  onChange: (next) => (model.value = next as T),
   onOpenChange: (next) => (open.value = next),
 });
 

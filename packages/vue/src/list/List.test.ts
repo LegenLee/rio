@@ -226,8 +226,9 @@ describe('RioList, selection', () => {
     await userEvent.click(single.screen.getByRole('option', { name: 'Olive' }));
     expect(single.state.selected).toBeUndefined();
     single.screen.unmount();
+    // `required` written bare in a template, which Vue turns into `true`
     const required = await setup(
-      { selection: 'single', modelValue: 'cheese', required: true },
+      { selection: 'single', modelValue: 'cheese', required: '' },
       toppings,
     );
     await userEvent.click(required.screen.getByRole('option', { name: 'Cheese' }));

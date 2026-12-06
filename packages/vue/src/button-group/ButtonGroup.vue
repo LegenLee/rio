@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends ButtonGroupSelected, R extends boolean = false">
 import {
   attachButtonGroup,
   createButtonGroup,
@@ -11,11 +11,22 @@ import { onBeforeUnmount, onMounted, provide, useTemplateRef } from 'vue';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
 import { buttonGroupKey } from './context';
+import { type ModelModifiers, type SelectionChange } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
-interface Props extends Omit<ButtonGroupProps, 'selected'> {
+export interface Props<T extends ButtonGroupSelected, R extends boolean> extends Omit<
+  ButtonGroupProps,
+  'selected' | 'required'
+> {
   /** The selected value (`single`) or values (`multiple`), with `v-model`. */
-  modelValue?: ButtonGroupSelected;
+  modelValue?: T;
+  /**
+   * With a selection, keeps at least one button selected: the last one can't be turned off, so a
+   * single selection never reports `undefined`.
+   */
+  required?: R & boolean;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
 }
 
 // No defaults here: core fills them in.
@@ -30,8 +41,8 @@ const {
   maxItems,
   disabled,
   modelValue,
-} = defineProps<Props>();
-const emit = defineEmits<{ 'update:modelValue': [selected: ButtonGroupSelected] }>();
+} = defineProps<Props<T, R>>();
+const emit = defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
 defineSlots<{
   /**
    * `RioButton`s and `RioIconButton`s. They take the group's size and shape unless they set their
@@ -57,7 +68,9 @@ const group = createButtonGroup({
       disabled,
       selected: modelValue,
     }) satisfies Record<keyof ButtonGroupProps, unknown>,
-  onChange: (selected) => emit('update:modelValue', selected),
+  // Made of the items' values, which are the app's: a value, or a list with a multiple selection;
+  // a single one cleared, `undefined`.
+  onChange: (selected) => emit('update:modelValue', selected as SelectionChange<T, R>),
   overflowing: () => more.overflowing(),
 });
 

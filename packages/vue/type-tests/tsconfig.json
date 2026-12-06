@@ -1,0 +1,6 @@
+{
+  // An app's view of the components, checked as an app with `strictTemplates` checks its own
+  "extends": "../../../tsconfig.base.json",
+  "include": ["./*.vue"],
+  "vueCompilerOptions": { "strictTemplates": true }
+}

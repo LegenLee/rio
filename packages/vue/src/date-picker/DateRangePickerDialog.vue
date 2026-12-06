@@ -145,6 +145,12 @@ onMounted(() => {
 watch(open, (next) => handle?.sync(next), { flush: 'post' });
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
+
+/**
+ * What each field's input takes besides the text field's props: no autofill, and the dialog's
+ * keys
+ */
+const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown };
 </script>
 
 <template>
@@ -181,22 +187,18 @@ onBeforeUnmount(() => handle?.detach());
       />
       <div v-if="dialog.inputMode()" v-bind="dialog.parts.input()">
         <TextField
-          v-bind="dialog.startField()"
+          v-bind="{ ...dialog.startField(), ...fieldInput }"
           :model-value="state.startText"
           variant="outlined"
           :label="messages.startDate"
-          autocomplete="off"
           @update:model-value="(text: string | number) => dialog.startInput(String(text))"
-          @keydown="dialog.handleFieldKeydown"
         />
         <TextField
-          v-bind="dialog.endField()"
+          v-bind="{ ...dialog.endField(), ...fieldInput }"
           :model-value="state.endText"
           variant="outlined"
           :label="messages.endDate"
-          autocomplete="off"
           @update:model-value="(text: string | number) => dialog.endInput(String(text))"
-          @keydown="dialog.handleFieldKeydown"
         />
       </div>
       <div v-bind="dialog.parts.actions()">

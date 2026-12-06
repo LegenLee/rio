@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends NavigationBarValue">
 import {
   attachNavigationBar,
   createNavigationBar,
@@ -13,23 +13,26 @@ import '@rio-m3e/styles/navigation-bar.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { navigationBarKey } from './context';
+import { type ModelModifiers } from '../model/model';
 
 // `v-model` binds `modelValue`; core calls the same thing `active`.
-interface Props extends Omit<NavigationBarProps, 'active'> {
+export interface Props<T extends NavigationBarValue> extends Omit<NavigationBarProps, 'active'> {
   /** The value of the active destination's item, with `v-model`. */
-  modelValue?: NavigationBarValue;
+  modelValue?: T;
   /** A language tag, for badges' counts. Without it, the one provided, or the page's. */
   locale?: string;
   /** Replaces what a small badge says. */
   messages?: Partial<NavigationBarMessages>;
   /** The element whose scrolling hides the bar, with `hideOnScroll`. Defaults to the window. */
   scrollTarget?: HTMLElement | null;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
 }
 
 // No defaults here: core fills them in.
 const { layout, label, color, hideOnScroll, scrollTarget, modelValue, locale, messages } =
-  defineProps<Props>();
-const emit = defineEmits<{ 'update:modelValue': [value: NavigationBarValue] }>();
+  defineProps<Props<T>>();
+const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 defineSlots<{
   /** The destinations (`RioNavigationBarItem`) */
   default?: () => unknown;
@@ -47,7 +50,8 @@ const bar = createNavigationBar({
       color,
       hideOnScroll,
     }) satisfies Record<keyof NavigationBarProps, unknown>,
-  onChange: (value) => emit('update:modelValue', value),
+  // Each destination's value is the app's, one of the type it binds.
+  onChange: (value) => emit('update:modelValue', value as T),
 });
 
 provide(navigationBarKey, {
