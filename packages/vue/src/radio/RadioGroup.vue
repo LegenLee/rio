@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends RadioValue">
 import {
   attachRadioGroup,
   createRadioGroup,
@@ -12,15 +12,20 @@ import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/radio.css';
 import { nextTick, onBeforeUnmount, onMounted, provide, useId, useTemplateRef, watch } from 'vue';
 import { radioGroupKey } from './context';
+import { type ModelModifiers, useValueModel } from '../model/model';
 
-interface Props extends RadioGroupProps {
+export interface Props<T extends RadioValue> extends RadioGroupProps {
+  /** The selected radio button's value, with `v-model`. */
+  modelValue?: T;
   /** The `name` the radio buttons submit their value under. Defaults to a unique one. */
   name?: string;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
 }
 
-const { label, color, density, disabled, name } = defineProps<Props>();
-/** The selected radio button's value, with `v-model`. */
-const model = defineModel<RadioValue | undefined>();
+const { label, color, density, disabled, name, modelValue } = defineProps<Props<T>>();
+defineEmits<{ 'update:modelValue': [value: T] }>();
+const model = useValueModel(() => modelValue);
 defineSlots<{
   /** `RioRadio`s, each in a `<label>` with its text */
   default?: () => unknown;
@@ -44,7 +49,8 @@ provide(radioGroupKey, {
   name: () => name ?? `${id}-radio`,
   disabled: group.disabled,
   isSelected: (value) => model.value === value,
-  select: (value) => (model.value = value),
+  // Each radio button's value is the app's, one of the type it binds.
+  select: (value) => (model.value = value as T),
   register(input) {
     inputs.add(input);
     return () => inputs.delete(input);

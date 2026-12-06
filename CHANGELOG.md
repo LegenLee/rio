@@ -6,6 +6,10 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Fixed
+
+- `v-model` on `RioNavigationRail`, `RioNavigationBar`, `RioTabs`, `RioTabGroup`, `RioRadioGroup`, `RioSelect`, `RioChipSet`, `RioList`, `RioButtonGroup`, `RioTextField`, and `RioScrollField` didn't bind an app's ref of a narrower type, as `Ref<string>` or a union of literals, under vue-tsc's `strictTemplates`: each reported a change as any of its values, and `RioTabs`, `RioTabGroup`, `RioRadioGroup`, `RioSelect`, and `RioTextField` as `undefined` too. Each is generic over its value's type now, which it takes from the ref, and reports a change as a value of that type; `RioScrollField`'s `options` and `format` take the same type. A single selection that can be turned off, in `RioButtonGroup`, `RioChipSet`, and `RioList` without `required`, reports `undefined` then, and its ref takes `undefined` too; values that can be cleared, as `RioDatePicker`'s and `RioTimeInput`'s, still report `undefined`, which the ref takes.
+
 ## [0.8.0] - 2026-12-06
 
 ### Added

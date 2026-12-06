@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends ListSelected, R extends boolean = false">
 import {
   attachList,
   createList,
@@ -10,17 +10,28 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/list.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef } from 'vue';
 import { listKey } from './context';
+import { type ModelModifiers, type SelectionChange } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
-interface Props extends Omit<ListProps, 'selected'> {
+export interface Props<T extends ListSelected, R extends boolean> extends Omit<
+  ListProps,
+  'selected' | 'required'
+> {
   /** The selected value (`single`) or values (`multiple`), with `v-model`. */
-  modelValue?: ListSelected;
+  modelValue?: T;
+  /**
+   * With a selection, keeps one item selected: the last one can't be turned off, so a single
+   * selection never reports `undefined`.
+   */
+  required?: R & boolean;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
 }
 
 // No defaults here: core fills them in.
 const { variant, selection, required, control, controlPosition, label, color, modelValue } =
-  defineProps<Props>();
-const emit = defineEmits<{ 'update:modelValue': [selected: ListSelected] }>();
+  defineProps<Props<T, R>>();
+const emit = defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
 defineSlots<{
   /** The items (`RioListItem`). With `selection`, those with a `value` are chosen. */
   default?: () => unknown;
@@ -42,7 +53,9 @@ const list = createList({
       selected: modelValue,
     }) satisfies Record<keyof ListProps, unknown>,
   tabStop: () => tabStop.value,
-  onChange: (selected) => emit('update:modelValue', selected),
+  // Made of the items' values, which are the app's: a value, or a list with a multiple selection;
+  // a single one cleared, `undefined`.
+  onChange: (selected) => emit('update:modelValue', selected as SelectionChange<T, R>),
 });
 
 provide(listKey, {

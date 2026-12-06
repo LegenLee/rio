@@ -252,7 +252,8 @@ describe('RioChipSet', () => {
     test('multiple, with required: chips add up, and the last one stays', async () => {
       const { button, state } = await setup(sizes, {
         selection: 'multiple',
-        required: true,
+        // `required` written bare in a template, which Vue turns into `true`
+        required: '',
         modelValue: ['s'],
       });
       await userEvent.click(button('Medium'));

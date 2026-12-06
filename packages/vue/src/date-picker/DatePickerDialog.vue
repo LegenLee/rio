@@ -155,6 +155,11 @@ watch(
 );
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
+
+/**
+ * What the field's input takes besides the text field's props: no autofill, and the dialog's keys
+ */
+const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown };
 </script>
 
 <template>
@@ -210,13 +215,11 @@ onBeforeUnmount(() => handle?.detach());
       </DatePickerCalendar>
       <div v-if="dialog.inputMode()" v-bind="dialog.parts.input()">
         <TextField
-          v-bind="dialog.field()"
+          v-bind="{ ...dialog.field(), ...fieldInput }"
           :model-value="state.text"
           variant="outlined"
           :label="messages.fieldLabel"
-          autocomplete="off"
           @update:model-value="(text: string | number) => dialog.textInput(String(text))"
-          @keydown="dialog.handleFieldKeydown"
         />
       </div>
       <div v-bind="dialog.parts.actions()">

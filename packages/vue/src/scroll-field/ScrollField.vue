@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends ScrollFieldValue">
 import {
   attachScrollField,
   createScrollField,
@@ -21,19 +21,29 @@ import {
   useTemplateRef,
 } from 'vue';
 import { useLocale } from '../locale/locale';
+import { type ModelModifiers, useValueModel } from '../model/model';
 
 const props = defineProps<
-  Omit<ScrollFieldProps, 'value'> & {
+  Omit<ScrollFieldProps, 'value' | 'options' | 'format'> & {
     /** The value in the middle, with `v-model`. */
-    modelValue?: ScrollFieldValue;
+    modelValue?: T;
+    /** The values it takes, in order, in place of `min`, `max`, and `step`. */
+    options?: readonly T[];
+    /**
+     * Writes a value. By default, a number is written in the language's digits, with at least two
+     * of them, and text as it is.
+     */
+    format?: (value: T) => string;
+    /** The modifiers given to `v-model`, as `.trim` */
+    modelModifiers?: ModelModifiers;
   }
 >();
 defineEmits<{
-  'update:modelValue': [value: ScrollFieldValue];
+  'update:modelValue': [value: T];
   'update:editing': [editing: boolean];
   'update:invalid': [invalid: boolean];
 }>();
-const model = useModel(props, 'modelValue');
+const model = useValueModel(() => props.modelValue);
 const editing = useModel(props, 'editing');
 const invalid = useModel(props, 'invalid');
 
@@ -51,7 +61,8 @@ const field = createScrollField({
       max: props.max,
       step: props.step,
       options: props.options,
-      format: props.format,
+      // The field passes it only the values it takes, of the type the app binds.
+      format: props.format as ((value: ScrollFieldValue) => string) | undefined,
       label: props.label,
       loop: props.loop,
       size: props.size,
@@ -66,7 +77,8 @@ const field = createScrollField({
   ids: { options: `${id}-option` },
   center: () => center.value,
   centerAtOnce: () => centerAtOnce.value,
-  onChange: (next) => (model.value = next),
+  // One of the values it takes, which are the app's, of the type it binds
+  onChange: (next) => (model.value = next as T),
   onEditingChange: (next) => (editing.value = next),
 });
 // What each item is made from, once for a render
@@ -89,7 +101,7 @@ onMounted(() => {
       centerAtOnce.value = atOnce;
       if (byPerson) field.selectItem(index);
     },
-    onChange: (next) => (model.value = next),
+    onChange: (next) => (model.value = next as T),
     value: field.value,
     valueText: field.valueText,
     onEditingChange: (next) => (editing.value = next),

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends string | number">
 import {
   attachTextField,
   createTextField,
@@ -24,17 +24,25 @@ import {
 } from 'vue';
 import { useComposingInput } from '../ime/composing';
 import { useLocale, useMessages } from '../locale/locale';
+import { type ModelModifiers, useValueModel } from '../model/model';
 
-// `class` and `style` dress the whole field; every other attribute, such as `type`, `name`,
-// `placeholder`, or `autocomplete`, and every listener belongs to the input.
-defineOptions({ inheritAttrs: false });
-
-interface Props extends Omit<TextFieldProps, 'value'> {
+export interface Props<T extends string | number> extends Omit<TextFieldProps, 'value'> {
+  /**
+   * The text in the field, with `v-model`. With `type="number"` it is a number, as Vue's `v-model`
+   * on an input makes it, or `''` once the field is emptied. Without one, the field starts empty.
+   */
+  modelValue?: T;
   /** A language tag for what the field says to assistive technology, as the counter's label */
   locale?: string;
   /** Replaces any of what the field says to assistive technology. */
   messages?: Partial<TextFieldMessages>;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
 }
+
+// `class` and `style` dress the whole field; every other attribute, such as `type`, `name`,
+// `placeholder`, or `autocomplete`, and every listener belongs to the input.
+defineOptions({ inheritAttrs: false });
 
 // No defaults here: core fills them in.
 const {
@@ -59,12 +67,10 @@ const {
   validationMessages = undefined,
   locale,
   messages,
-} = defineProps<Props>();
-/**
- * The text in the field, with `v-model`. With `type="number"` it is a number, as Vue's `v-model`
- * on an input makes it.
- */
-const model = defineModel<string | number>({ default: '' });
+  modelValue,
+} = defineProps<Props<T>>();
+defineEmits<{ 'update:modelValue': [value: T] }>();
+const model = useValueModel(() => modelValue);
 const slots = defineSlots<{
   /** An icon before the text, such as a search icon */
   'leading-icon'?: () => unknown;
@@ -89,7 +95,7 @@ const field = createTextField({
     ({
       variant,
       label,
-      value: String(model.value),
+      value: String(model.value ?? ''),
       multiline,
       rows,
       grow,
@@ -124,7 +130,7 @@ const field = createTextField({
 });
 
 // The value follows the text as an IME composes it, where `v-model` alone would wait.
-const { onComposition, onInput } = useComposingInput((next) => (model.value = next));
+const { onComposition, onInput } = useComposingInput((next) => (model.value = next as T));
 
 const container = useTemplateRef<HTMLElement>('container');
 const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>('input');

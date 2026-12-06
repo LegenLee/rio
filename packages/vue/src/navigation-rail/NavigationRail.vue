@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends NavigationRailValue">
 import {
   attachNavigationRail,
   createNavigationRail,
@@ -27,23 +27,29 @@ import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import { navigationRailKey } from './context';
+import { type ModelModifiers } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `active`.
-interface Props extends Omit<NavigationRailProps, 'active' | 'expanded'> {
+export interface Props<T extends NavigationRailValue> extends Omit<
+  NavigationRailProps,
+  'active' | 'expanded'
+> {
   /** The value of the active destination's item, with `v-model`. */
-  modelValue?: NavigationRailValue;
+  modelValue?: T;
   /** A language tag, for the menu button's name and badges' counts. Without it, the one provided, or the page's. */
   locale?: string;
   /** Replaces the menu button's name, the modal's, and what a small badge says. */
   messages?: Partial<NavigationRailMessages>;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
 }
 
 // No defaults here: core fills them in.
 const { modal, hideWhenCollapsed, align, menu, label, color, modelValue, locale, messages } =
-  defineProps<Props>();
+  defineProps<Props<T>>();
 /** Whether the rail is expanded, with `v-model:expanded`. */
 const expanded = defineModel<boolean>('expanded', { default: false });
-const emit = defineEmits<{ 'update:modelValue': [value: NavigationRailValue] }>();
+const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
 const slots = defineSlots<{
   /** The destinations (`RioNavigationRailItem`) and sections (`RioNavigationRailSection`) */
   default?: () => unknown;
@@ -76,7 +82,8 @@ const rail = createNavigationRail({
   content: () => ({ fab: !!slots.fab }),
   modalShown: () => modalShown.value,
   messages: () => text.value,
-  onChange: (value) => emit('update:modelValue', value),
+  // Each destination's value is the app's, one of the type it binds.
+  onChange: (value) => emit('update:modelValue', value as T),
   onExpandedChange: (next) => (expanded.value = next),
 });
 watch(rail.modalOpen, (open) => {

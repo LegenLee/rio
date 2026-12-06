@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends TabValue">
 import {
   attachTabs,
   createTabs,
@@ -24,18 +24,23 @@ import {
   watch,
 } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
+import { type ModelModifiers, useValueModel } from '../model/model';
 import { tabGroupKey, tabsKey } from './context';
 
-// `class` and `style` dress the row; every other attribute, as `aria-labelledby`, and every
-// listener belong to the tab list inside it.
-defineOptions({ inheritAttrs: false });
-
-interface Props extends Omit<TabsProps, 'selected'> {
+export interface Props<T extends TabValue> extends Omit<TabsProps, 'selected'> {
+  /** The selected tab's value, with `v-model`, for a tab list outside a `RioTabGroup` */
+  modelValue?: T;
   /** A language tag, for badges' counts. Without it, the one provided, or the page's. */
   locale?: string;
   /** Replaces what a small badge says. */
   messages?: Partial<TabsMessages>;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
 }
+
+// `class` and `style` dress the row; every other attribute, as `aria-labelledby`, and every
+// listener belong to the tab list inside it.
+defineOptions({ inheritAttrs: false });
 
 // No defaults here: core fills them in.
 const {
@@ -50,9 +55,10 @@ const {
   density,
   locale,
   messages,
-} = defineProps<Props>();
-/** The selected tab's value, with `v-model`, for a tab list outside a `RioTabGroup` */
-const model = defineModel<TabValue | undefined>();
+  modelValue,
+} = defineProps<Props<T>>();
+defineEmits<{ 'update:modelValue': [value: T] }>();
+const model = useValueModel(() => modelValue);
 defineSlots<{
   /** The tabs (`RioTab`) */
   default?: () => unknown;
@@ -86,7 +92,8 @@ const tabs = createTabs({
       color,
       density,
     }) satisfies Record<keyof TabsProps, unknown>,
-  onChange: (next) => (model.value = next),
+  // Each tab's value is the app's, one of the type it binds.
+  onChange: (next) => (model.value = next as T),
   group: () => group,
   values,
   disabled: (value) => registered.value.some((tab) => tab.value() === value && tab.disabled()),

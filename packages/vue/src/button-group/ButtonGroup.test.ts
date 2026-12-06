@@ -125,7 +125,9 @@ describe('RioButtonGroup', () => {
 
     test('single and required: the selected button stays on', async () => {
       const screen = await render(ButtonGroup, {
-        props: { selection: 'single', required: true, modelValue: 'One' },
+        // `required` written bare in a template, which Vue turns into `true`: its prop type alone
+        // takes it.
+        props: { selection: 'single', required: '', modelValue: 'One' } as Record<string, unknown>,
         slots: { default: () => buttons(['One', 'Two']) },
       });
       await screen.getByRole('button', { name: 'One' }).click();

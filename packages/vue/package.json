@@ -30,7 +30,8 @@
   },
   "scripts": {
     "build": "tsdown",
-    "typecheck": "vue-tsc -p ."
+    "typecheck": "vue-tsc -p . && vue-tsc -p type-tests",
+    "typecheck:dist": "vue-tsc -p type-tests/tsconfig.dist.json"
   },
   "dependencies": {
     "@rio-m3e/core": "workspace:^",

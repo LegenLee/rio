@@ -229,7 +229,7 @@ The soft-disabled chip stays focusable.
 - **One stop in the tab order** (Rio's choice): Tab enters the set at one chip, and the arrow keys move through the chips and their remove buttons, wrapping around at the ends; Home and End go to the first and the last. Right to left, the arrows go the other way. Tab comes back to the chip the focus was last on. Disabled chips are passed over; soft-disabled ones take the focus.
   - Which chip takes the Tab is state: `attachChipSet` reports it (`onTabStopChange`), the set keeps it, and the chips render it as `tabindex`.
 - **Removing the chip with the focus** moves the focus to the chip that takes its place, or to the one before it if it was the last (Rio's choice).
-- **Selection**, as in `RioButtonGroup`: with `selection`, filter chips that have a `value` take their selection from the set's `v-model`, a value for `single` and an array for `multiple`, and `required` keeps the last one selected. Other chips keep their own selection, and menu chips their own `selected`.
+- **Selection**, as in `RioButtonGroup`: with `selection`, filter chips that have a `value` take their selection from the set's `v-model`, a value for `single` and an array for `multiple`, and `required` keeps the last one selected; without it, a single selection turned off sets `v-model` to `undefined`, which the ref takes too. Other chips keep their own selection, and menu chips their own `selected`.
 
 ### Values and their sources
 

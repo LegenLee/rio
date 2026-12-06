@@ -612,6 +612,22 @@ describe('RioTextField', () => {
     },
   );
 
+  test('v-model’s modifiers apply to the value reported, and stay off the input', async () => {
+    const reported: unknown[] = [];
+    const screen = await render(TextField, {
+      props: {
+        label: 'Name',
+        modelValue: '',
+        modelModifiers: { trim: true },
+        'onUpdate:modelValue': (next: unknown) => reported.push(next),
+      },
+    });
+    const input = screen.container.querySelector('input')!;
+    await userEvent.type(input, ' Ada ');
+    expect(reported.at(-1)).toBe('Ada');
+    expect(input.hasAttribute('modelmodifiers')).toBe(false);
+  });
+
   test('a press on anything in the field that takes the focus itself is left to it', async () => {
     const screen = await render(
       defineComponent(

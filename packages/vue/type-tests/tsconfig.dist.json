@@ -1,0 +1,9 @@
+{
+  // The same file against the built declarations, as an app installs them: run after `pnpm build`.
+  // Checking them too keeps a declaration that names a type it can't reach from passing as `any`.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "customConditions": [],
+    "skipLibCheck": false
+  }
+}
