@@ -146,6 +146,86 @@ describe('filter chips', () => {
     };
   };
 
+  test('removable: a span around its toggle and a remove button named after the label', () => {
+    const onRemove = vi.fn();
+    const chip = createFilterChip({
+      props: () => ({ removable: true, selected: true }),
+      onClick: vi.fn(),
+      onChange: vi.fn(),
+      onOpenChange: vi.fn(),
+      messages: () => ({ remove: 'Remove {label}' }),
+      ids: { label: 'l', removeBefore: 'b', removeAfter: 'a' },
+      onRemove,
+    });
+    expect(chip.removable()).toBe(true);
+    // The span carries no button's attributes: the toggle has them.
+    expect(chip.parts.root()).toEqual({
+      class: 'rio-chip rio-focus-ring-target',
+      style: undefined,
+      'data-type': 'filter',
+      'data-selected': 'true',
+      'data-elevated': undefined,
+      'data-icon': undefined,
+      'data-trailing': undefined,
+      'data-disabled': undefined,
+      'data-removable': '',
+    });
+    expect(chip.parts.action()).toMatchObject({
+      class: 'rio-chip__action',
+      type: 'button',
+      'aria-pressed': 'true',
+    });
+    expect(chip.parts.label().id).toBe('l');
+    expect(chip.parts.remove()['aria-labelledby']).toBe('b l');
+    expect(chip.removeText()).toEqual({ before: 'Remove', after: '' });
+    chip.handleRemoveClick(event());
+    chip.handleKeydown({
+      key: 'Backspace',
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      defaultPrevented: false,
+      preventDefault: vi.fn(),
+    });
+    expect(onRemove).toHaveBeenCalledTimes(2);
+    // A menu chip keeps its dropdown arrow: no remove button.
+    const menu = createFilterChip({
+      props: () => ({ removable: true, menu: true }),
+      onClick: vi.fn(),
+      onChange: vi.fn(),
+      onOpenChange: vi.fn(),
+    });
+    expect(menu.removable()).toBe(false);
+    expect(menu.parts.label().id).toBeUndefined();
+  });
+
+  test('removable and blocked: nothing removes it; without ids, no empty references', () => {
+    const key = {
+      key: 'Delete',
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      defaultPrevented: false,
+      preventDefault: vi.fn(),
+    };
+    for (const blocked of [{ disabled: true }, { softDisabled: true }]) {
+      const onRemove = vi.fn();
+      const chip = createFilterChip({
+        props: () => ({ removable: true, ...blocked }),
+        onClick: vi.fn(),
+        onChange: vi.fn(),
+        onOpenChange: vi.fn(),
+        onRemove,
+      });
+      chip.handleRemoveClick(event());
+      chip.handleKeydown(key);
+      expect(onRemove).not.toHaveBeenCalled();
+      expect(chip.parts.label().id).toBeUndefined();
+      expect(chip.parts.remove()['aria-labelledby']).toBeUndefined();
+      expect(chip.parts.removeBefore().id).toBeUndefined();
+    }
+  });
+
   test('a toggle button, pressed while selected', () => {
     expect(setup().chip.parts.root()).toMatchObject({
       'aria-pressed': 'false',

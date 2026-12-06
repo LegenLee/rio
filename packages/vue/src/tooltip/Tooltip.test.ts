@@ -240,12 +240,39 @@ describe('RioTooltip', () => {
   });
 
   describe('assistive technology', () => {
-    test('the element is described by its tooltip, unless its name says the same', async () => {
+    test('the element is described by its tooltip, unless its name says the same, which hides the tooltip', async () => {
       const { button, tooltipOf } = await setup();
       expect(tooltipOf('Save').getAttribute('role')).toBe('tooltip');
       expect(button('Save').getAttribute('aria-describedby')).toBe(tooltipOf('Save').id);
+      expect(tooltipOf('Save').hasAttribute('aria-hidden')).toBe(false);
       // An icon button labeled with the tooltip's text
       expect(button('Copy').hasAttribute('aria-describedby')).toBe(false);
+      await vi.waitFor(() => expect(tooltipOf('Copy').getAttribute('aria-hidden')).toBe('true'));
+    });
+
+    test('a name that holds the text and more takes no description either, and a new text brings it back', async () => {
+      const text = ref('Inbox');
+      await render(
+        defineComponent(
+          () => () =>
+            h(Tooltip, { text: text.value }, () =>
+              h(IconButton, { label: 'Inbox, 3 new' }, () => icon(mdiContentCopy)),
+            ),
+        ),
+      );
+      const button = document.querySelector<HTMLElement>('[aria-label="Inbox, 3 new"]')!;
+      const tooltip = button.closest('.rio-tooltip-trigger')!.querySelector('.rio-tooltip')!;
+      await vi.waitFor(() => expect(tooltip.getAttribute('aria-hidden')).toBe('true'));
+      expect(button.hasAttribute('aria-describedby')).toBe(false);
+
+      text.value = 'Messages from people';
+      await vi.waitFor(() => expect(button.getAttribute('aria-describedby')).toBe(tooltip.id));
+      expect(tooltip.hasAttribute('aria-hidden')).toBe(false);
+      // Only whole words count: "Inbox, 3 new" doesn't hold "In".
+      text.value = 'In';
+      await vi.waitFor(() => expect(tooltip.textContent?.trim()).toBe('In'));
+      expect(button.getAttribute('aria-describedby')).toBe(tooltip.id);
+      expect(tooltip.hasAttribute('aria-hidden')).toBe(false);
     });
 
     test('a rich tooltip with actions is a dialog, named by its subhead, describing by its text', async () => {

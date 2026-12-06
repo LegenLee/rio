@@ -19,6 +19,14 @@
  * (`base/accent.css`), which a `color` prop sets, with primary as the fallback. Error keeps its own.
  */
 
+/*
+ * The leading and trailing icon places lay out for icon buttons at their default size: a density
+ * set around them stays outside (`base/density.css`). The rule adds no specificity.
+ */
+:where(.rio-text-field__leading-icon, .rio-text-field__trailing-icon) {
+  --rio-density: 0;
+}
+
 .rio-text-field {
   --_leading-space: 16px;
   --_trailing-space: 16px;
@@ -26,10 +34,12 @@
   /* Where the label's text starts, measured from the container's edge */
   --_label-start: var(--_leading-space);
   --_label-float-start: var(--_label-start);
-  --_label-float-top: 8px;
+  /* Density (`base/density.css`): 4px less height per step, 2px above the text and 2px below */
+  --_density: clamp(-3, var(--rio-density, 0), 0);
+  --_label-float-top: calc(8px + 2px * var(--_density));
 
   /* The label resting in the field. The rule for the label at the top changes these. */
-  --_label-top: 16px;
+  --_label-top: calc(16px + 2px * var(--_density));
   --_label-x: var(--_label-start);
   --_label-size: var(--rio-typescale-body-large-size);
   --_label-line-height: var(--rio-typescale-body-large-line-height);
@@ -206,18 +216,32 @@
   gap: var(--_icon-gap);
   box-sizing: border-box;
   min-inline-size: 0;
-  min-block-size: 56px;
+  min-block-size: calc(56px + 4px * var(--_density));
   padding-inline: var(--_leading-space) var(--_trailing-space);
   border-radius: inherit;
   cursor: text;
 }
 
+/* A container that density makes shorter than the 48px target takes presses just above and below
+   it too. Behind the content, so the input keeps its own presses. */
+.rio-text-field__container::after {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block: min(0px, calc((100% - 48px) / 2));
+  z-index: -1;
+}
+
 /*
  * A text area can be made taller from the corner, but never shorter than its rows:
- * the container's part sets `--rio-text-field-rows`, and the content's padding is 32px in all.
+ * the container's part sets `--rio-text-field-rows`, and the content's padding is 32px in all. With
+ * density, a text area stops at 48px: the container clips what reaches past it, the target too.
  */
 .rio-text-field[data-multiline] .rio-text-field__container {
-  min-block-size: calc(var(--rio-text-field-rows, 3) * 1lh + 32px);
+  min-block-size: max(
+    48px,
+    calc(var(--rio-text-field-rows, 3) * 1lh + 32px + 4px * var(--_density))
+  );
 }
 
 .rio-text-field[data-multiline]:not([data-disabled]) .rio-text-field__container {
@@ -335,22 +359,21 @@
   block-size: 24px;
 }
 
-/* An icon button's icon lines up where a plain icon would. */
-.rio-text-field__leading-icon:has(> .rio-icon-button) {
-  margin-inline-start: -8px;
-}
-
+/* An icon button's icon lines up where a plain icon would, and the text where it would beside one:
+   the button reaches 8px past its icon at either side, as wide in the row as the icon. */
+.rio-text-field__leading-icon:has(> .rio-icon-button),
 .rio-text-field__trailing-icon:has(> .rio-icon-button) {
-  margin-inline-end: -8px;
+  margin-inline: -8px;
 }
 
-/* A text area's container clips what reaches past it, so a focus ring stays 1px further in. */
+/* A text area's container clips what reaches past it, so a focus ring stays 1px further in, and
+   the button 1px further toward the text, which stays where it was. */
 .rio-text-field[data-multiline] .rio-text-field__leading-icon:has(> .rio-icon-button) {
-  margin-inline-start: -7px;
+  margin-inline: -7px -9px;
 }
 
 .rio-text-field[data-multiline] .rio-text-field__trailing-icon:has(> .rio-icon-button) {
-  margin-inline-end: -7px;
+  margin-inline: -9px -7px;
 }
 
 /* The label, prefix, input, and suffix */
@@ -361,12 +384,17 @@
   align-self: stretch;
   align-items: center;
   min-inline-size: 0;
-  padding-block: 16px;
+  padding-block: calc(16px + 2px * var(--_density));
 }
 
-/* A filled label sits above the input, so the input moves down. */
+/* A filled label sits above the input, so the input moves down. With density, it keeps room for
+   both: it stops at -1. */
+.rio-text-field[data-variant='filled'][data-label] {
+  --_density: clamp(-1, var(--rio-density, 0), 0);
+}
+
 .rio-text-field[data-variant='filled'][data-label] .rio-text-field__content {
-  padding-block: 24px 8px;
+  padding-block: calc(24px + 2px * var(--_density)) calc(8px + 2px * var(--_density));
 }
 
 .rio-text-field[data-multiline] .rio-text-field__content {

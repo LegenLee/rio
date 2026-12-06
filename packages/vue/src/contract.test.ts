@@ -123,6 +123,7 @@ import {
   createFilterChip,
   createInputChip,
   createSuggestionChip,
+  filterChipRemovableSkeleton,
   filterChipSkeleton,
   inputChipRemoveOnlySkeleton,
   inputChipSkeleton,
@@ -210,7 +211,11 @@ import {
   type TooltipContent,
   type ToolbarProps,
   type TooltipProps,
+  createThemeProvider,
+  resolveLocale,
+  themeProviderSkeleton,
 } from '@rio-m3e/core';
+import { createThemeStyle, languageHeightOf } from '@rio-m3e/tokens';
 import { expectSkeleton, findPart } from '@rio-m3e/testing';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-vue';
@@ -233,6 +238,7 @@ import DateRangeCalendar from './date-picker/DateRangeCalendar.vue';
 import DateRangePickerDialog from './date-picker/DateRangePickerDialog.vue';
 import BottomSheet from './bottom-sheet/BottomSheet.vue';
 import Dialog from './dialog/Dialog.vue';
+import ThemeProvider from './theme/ThemeProvider.vue';
 import Divider from './divider/Divider.vue';
 import Badge from './badge/Badge.vue';
 import Fab from './fab/Fab.vue';
@@ -375,6 +381,7 @@ describe('RioIconButton', () => {
         shape: 'square',
         color: 'tertiary',
         type: 'reset',
+        density: -2,
       },
       false,
     ],
@@ -513,6 +520,7 @@ describe('RioSwitch', () => {
     ['off, with both icons', {}, both],
     ['disabled and on, with both icons', { disabled: true, selected: true }, both],
     ['soft-disabled', { softDisabled: true }, none],
+    ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
     const screen = await render(Switch, {
       props,
@@ -633,6 +641,7 @@ describe.each([
     ['a soft-disabled link', { href: '#here', softDisabled: true }, { icon: false }],
     ['disabled', { disabled: true }, { icon: true }],
     ['soft-disabled', { softDisabled: true }, { icon: false }],
+    ['dense', { density: -1 }, { icon: true }],
   ])('%s', async (_, props, content) => {
     const screen = await render(Chip, {
       props,
@@ -654,6 +663,7 @@ describe('RioFilterChip', () => {
     ['a menu chip, open', { menu: true, open: true, selected: true }, all],
     ['elevated and disabled', { elevated: true, disabled: true, selected: true }, none],
     ['soft-disabled, with a value', { softDisabled: true, value: 'a' }, all],
+    ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
     const screen = await render(FilterChip, {
       props,
@@ -676,6 +686,49 @@ describe('RioFilterChip', () => {
     const icon = findPart(rootOf(screen), filterChipSkeleton, 'icon', api);
     if (icon) expect(icon.textContent).toBe(api.showsSelectedIcon() ? '✓' : 'i');
   });
+
+  test.each<[string, FilterChipProps, FilterChipContent]>([
+    ['removable', { removable: true }, all],
+    ['removable, selected, in Korean', { removable: true, selected: true }, all],
+    ['removable and disabled', { removable: true, disabled: true }, none],
+    ['removable, a menu chip, which keeps its arrow', { removable: true, menu: true }, all],
+  ])('%s', async (name, props, content) => {
+    const locale = name.includes('Korean') ? 'ko' : 'en';
+    const screen = await render(FilterChip, {
+      props: { ...props, locale },
+      slots: {
+        default: () => 'Wi-Fi',
+        'remove-icon': () => h('svg'),
+        ...(content.icon ? { icon: () => 'i' } : {}),
+        ...(content.selectedIcon ? { 'selected-icon': () => '✓' } : {}),
+        ...(content.dropdownIcon ? { 'dropdown-icon': () => '▾' } : {}),
+      },
+    });
+    const root = rootOf(screen);
+    // The ids come from Vue's `useId`; the API is built with the ones rendered.
+    const id = root.querySelector('.rio-chip__label')!.id.replace(/-label$/, '') || 'none';
+    const api = createFilterChip({
+      props: () => props,
+      content: () => content,
+      onClick: noop,
+      onChange: noop,
+      onOpenChange: noop,
+      messages: () => messagesFor(locale).chip,
+      ids: {
+        label: `${id}-label`,
+        removeBefore: `${id}-remove-before`,
+        removeAfter: `${id}-remove-after`,
+      },
+      onRemove: noop,
+    });
+    expectSkeleton(root, api.removable() ? filterChipRemovableSkeleton : filterChipSkeleton, api);
+    if (api.removable()) {
+      const before = findPart(root, filterChipRemovableSkeleton, 'removeBefore', api);
+      if (before) expect(before.textContent).toBe(api.removeText().before);
+      const after = findPart(root, filterChipRemovableSkeleton, 'removeAfter', api);
+      if (after) expect(after.textContent).toBe(api.removeText().after);
+    }
+  });
 });
 
 describe('RioInputChip', () => {
@@ -686,6 +739,7 @@ describe('RioInputChip', () => {
     ['remove-only', { removeOnly: true }, { icon: false, avatar: false }],
     ['disabled', { disabled: true }, { icon: false, avatar: true }],
     ['soft-disabled', { softDisabled: true }, { icon: true, avatar: false }],
+    ['dense', { density: -2 }, { icon: false, avatar: false }],
   ])('%s', async (_, { locale = 'en', ...props }, content) => {
     const screen = await render(InputChip, {
       props: { ...props, locale },
@@ -726,6 +780,7 @@ describe('RioChipSet', () => {
       'scrolling, with a selection',
       { scroll: true, selection: 'multiple' as const, modelValue: ['a'] },
     ],
+    ['dense', { density: -2 as const }],
   ])('%s', async (_, props) => {
     const screen = await render(ChipSet, {
       props,
@@ -892,6 +947,21 @@ describe('RioDivider', () => {
   ])('%s', async (_, props) => {
     const screen = await render(Divider, { props });
     expectSkeleton(rootOf(screen), dividerSkeleton, createDivider({ props: () => props }));
+  });
+});
+
+describe('RioThemeProvider', () => {
+  test('a theme of its own, with a color-scheme', async () => {
+    const theme = { sourceColor: '#006a6a', colorScheme: 'dark' as const };
+    const screen = await render(ThemeProvider, {
+      props: { theme },
+      slots: { default: () => 'Content' },
+    });
+    const api = createThemeProvider({
+      style: () =>
+        createThemeStyle({ ...theme, languageHeight: languageHeightOf(resolveLocale(undefined)) }),
+    });
+    expectSkeleton(rootOf(screen), themeProviderSkeleton, api);
   });
 });
 
@@ -1438,6 +1508,7 @@ describe('RioCheckbox', () => {
       { selected: true, indeterminate: true, error: true, disabled: true },
     ],
     ['checked and soft-disabled', { selected: true, softDisabled: true }],
+    ['dense', { density: -3 }],
   ])('%s', async (_, props) => {
     const screen = await render(Checkbox, { props });
     expectSkeleton(rootOf(screen), checkboxSkeleton, createCheckbox({ props: () => props }));
@@ -1445,17 +1516,35 @@ describe('RioCheckbox', () => {
 });
 
 describe('RioRadioGroup and RioRadio', () => {
+  test('a dense group', async () => {
+    const screen = await render(RadioGroup, {
+      props: { label: 'Ringtone', density: -2 },
+      slots: { default: () => h(Radio, { value: 'luna' }) },
+    });
+    expectSkeleton(
+      rootOf(screen),
+      radioGroupSkeleton,
+      createRadioGroup({ props: () => ({ label: 'Ringtone', density: -2 }) }),
+    );
+  });
+
   test.each<[string, RadioProps]>([
     ['unselected', {}],
     // Every prop away from its default
     ['selected and disabled', { selected: true, disabled: true }],
     ['soft-disabled', { softDisabled: true }],
+    ['dense', { density: -1 }],
   ])('%s', async (_, props) => {
     const screen = await render(RadioGroup, {
       props: { label: 'Ringtone', modelValue: props.selected ? 'luna' : undefined },
       slots: {
         default: () =>
-          h(Radio, { value: 'luna', disabled: props.disabled, softDisabled: props.softDisabled }),
+          h(Radio, {
+            value: 'luna',
+            disabled: props.disabled,
+            softDisabled: props.softDisabled,
+            density: props.density,
+          }),
       },
     });
     const group = rootOf(screen);
@@ -1492,6 +1581,7 @@ describe('RioTextField', () => {
         required: true,
         disabled: true,
         readonly: true,
+        density: -2,
       },
       { leadingIcon: true, trailingIcon: true },
     ],
@@ -1603,6 +1693,7 @@ describe('RioSelect', () => {
         autocomplete: 'off',
         menuVariant: 'vibrant',
         instant: true,
+        density: -1,
       },
       { leadingIcon: true },
       false,
@@ -1902,7 +1993,7 @@ describe('RioListItem', () => {
   };
   test.each<[string, ListItemProps, ListProps]>([
     ['static', {}, {}],
-    ['a link', { href: '/inbox' }, {}],
+    ['a link, with a divider', { href: '/inbox', divider: 'inset' }, {}],
     ['a button, disabled', { action: true, disabled: true }, {}],
     ['an option, selected', { value: 'a' }, { selection: 'single', selected: 'a' }],
   ])('%s, with every part', async (_, props, listProps) => {
@@ -1916,6 +2007,7 @@ describe('RioListItem', () => {
                 value: props.value,
                 href: props.href,
                 disabled: props.disabled,
+                divider: props.divider,
                 onClick: props.action ? noop : undefined,
               },
               slots,
@@ -2010,8 +2102,17 @@ describe('RioTabs', () => {
     ['fixed primary tabs', {}],
     // Every prop away from its default
     [
-      'scrollable secondary tabs, icons alone, named',
-      { selected: 'a', variant: 'secondary', scrollable: true, iconOnly: true, label: 'Media' },
+      'scrollable secondary tabs, icons alone without tooltips, named, colored',
+      {
+        selected: 'a',
+        variant: 'secondary',
+        scrollable: true,
+        iconOnly: true,
+        tooltips: false,
+        label: 'Media',
+        color: 'tertiary',
+        density: -1,
+      },
     ],
     ['centered', { align: 'center' }],
   ])('%s', async (_, props) => {
@@ -2042,6 +2143,8 @@ describe('RioTab', () => {
       true,
     ],
     ['an icon alone', { value: 'b', label: 'Trips' }, { iconOnly: true }, true],
+    ['disabled', { value: 'b', label: 'Trips', disabled: true }, {}, false],
+    ['soft-disabled, selected', { value: 'a', label: 'Flights', softDisabled: true }, {}, false],
   ])('%s', async (_, props, tabsProps, icon) => {
     const screen = await render(
       defineComponent(
@@ -2056,6 +2159,7 @@ describe('RioTab', () => {
       props: () => ({ ...tabsProps, selected: 'a' }),
       onChange: noop,
       values: () => [props.value],
+      disabled: () => !!props.disabled,
     });
     const api = createTab({
       props: () => ({ ...props, locale: 'en-US' }),

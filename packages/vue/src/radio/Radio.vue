@@ -8,6 +8,7 @@ import {
   type RadioValue,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
@@ -26,7 +27,7 @@ interface Props extends RadioProps {
 }
 
 // `selected` is for a radio button outside a group, which only shows it, as in a list item.
-const { value, selected, color, disabled, softDisabled } = defineProps<Props>();
+const { value, selected, color, density, disabled, softDisabled } = defineProps<Props>();
 
 const group = inject(radioGroupKey, null);
 if (group && value === undefined) throw new Error('RioRadio in a RioRadioGroup needs a value.');
@@ -38,6 +39,7 @@ const radio = createRadio({
     ({
       selected: isSelected(),
       color,
+      density,
       disabled: disabled || group?.disabled() || undefined,
       softDisabled,
     }) satisfies Record<keyof RadioProps, unknown>,

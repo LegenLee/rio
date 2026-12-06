@@ -3,6 +3,7 @@ import {
   attachListItem,
   createListItem,
   type AccentColor,
+  type ListItemDivider,
   type ListItemDomHandle,
   type ListItemProps,
   type ListValue,
@@ -43,6 +44,12 @@ const props = defineProps<{
    * `'error'`, or a static color of the theme. Without it, the spec's, or the list's color.
    */
   color?: AccentColor;
+  /**
+   * A divider under the item: `'inset'`, or `divider` alone, 16px in from the start and 24px from
+   * the end; `'text'` from the text's start, lined up with the text after a leading icon or avatar,
+   * to the end; `'text-inset'` from the text's start to 24px from the end; or `'full'` across it
+   */
+  divider?: boolean | ListItemDivider;
   /** Listening for clicks makes the item a button. */
   onClick?: (event: MouseEvent) => void;
 }>();
@@ -77,6 +84,8 @@ const rest = computed(() => {
 
 const list = inject(listKey, noList);
 const multiline = ref(false);
+/** Where the text starts, as `attachListItem` measures it for a `'text-inset'` divider */
+const textStart = ref<number>();
 const item = createListItem({
   // `satisfies` fails the build if a prop added to ListItemProps is missing here.
   props: () =>
@@ -86,6 +95,7 @@ const item = createListItem({
       action: !!props.onClick,
       disabled: props.disabled,
       color: props.color,
+      divider: props.divider,
     }) satisfies Record<keyof ListItemProps, unknown>,
   list: () => list,
   key: useId(),
@@ -96,6 +106,7 @@ const item = createListItem({
     trailing: !!slots.trailing,
   }),
   multiline: () => multiline.value,
+  textStart: () => textStart.value,
 });
 
 const slotProps = computed(() => ({ selected: item.selected(), disabled: !!props.disabled }));
@@ -119,6 +130,8 @@ let handle: ListItemDomHandle | undefined;
 onMounted(() => {
   handle = attachListItem(root.value!, {
     onMultilineChange: (next) => (multiline.value = next),
+    measuresTextStart: item.measuresTextStart,
+    onTextStartChange: (next) => (textStart.value = next),
   });
 });
 onUpdated(() => handle?.sync());

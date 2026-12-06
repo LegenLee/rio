@@ -1,7 +1,8 @@
 /// <reference types="vite/client" />
 // The stylesheets each component imports: one that reads a variable a base stylesheet sets needs
 // that base stylesheet too. Without `base/direction.css`, `--rio-dir-sign` falls back to left to
-// right; without `base/accent.css`, an overlay opened inside a colored component takes its color.
+// right; without `base/accent.css`, an overlay opened inside a colored component takes its color;
+// without `base/density.css`, a density that isn't on the scale isn't taken as 0.
 import { expect, test } from 'vitest';
 
 const sheets = import.meta.glob<string>('../../styles/src/**/*.css', {
@@ -18,6 +19,7 @@ const sources = import.meta.glob<string>(['./**/*.{vue,ts}', '!./**/*.test.ts'],
 test.each([
   ['the direction', 'var(--rio-dir-sign', 'base/direction.css'],
   ['an accent', 'var(--rio-accent', 'base/accent.css'],
+  ['the density', 'var(--rio-density', 'base/density.css'],
 ])('a component importing a stylesheet that reads %s imports %s', (_, read, base) => {
   /** The stylesheets that read the variable, as components import them */
   const readers = Object.entries(sheets)

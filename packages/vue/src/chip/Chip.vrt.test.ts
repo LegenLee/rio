@@ -59,6 +59,38 @@ describe('chips', () => {
     await expect.element(gallery).toMatchScreenshot(`chips-${scheme}`);
   });
 
+  test.each(SCHEMES)('removable filter chips, %s', async (scheme) => {
+    const gallery = await renderGallery(scheme, () => [
+      [
+        h(FilterChip, { removable: true }, { ...check, ...close, ...label('Vegan') }),
+        h(
+          FilterChip,
+          { removable: true, selected: true },
+          { ...check, ...close, ...label('Selected') },
+        ),
+        h(
+          FilterChip,
+          { removable: true, elevated: true, selected: true },
+          { ...check, ...close, ...label('Elevated') },
+        ),
+        h(FilterChip, { removable: true, disabled: true }, { ...check, ...close, ...label('Off') }),
+      ],
+      [
+        h(
+          FilterChip,
+          { removable: true, selected: true, color: 'tertiary' },
+          { ...check, ...close, ...label('Tertiary') },
+        ),
+        h(
+          FilterChip,
+          { removable: true, selected: true, softDisabled: true },
+          { ...check, ...close, ...label('Soft') },
+        ),
+      ],
+    ]);
+    await expect.element(gallery).toMatchScreenshot(`chips-removable-${scheme}`);
+  });
+
   test('keyboard focus on a chip and on a remove button, and hover', async () => {
     const gallery = await renderGallery('light', () => [
       [

@@ -107,6 +107,7 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 - "Don't use Space/Enter for navigating tabs. Space/Enter is only used for completing actions."
 - "Limit badge content to four characters, including a "+"." "Once the user views the relevant content in the tab, the badge value should update or the badge should disappear entirely."
 - "Use caution when placing other swipeable content (such as interactive maps or list items) in the content area." "Don’t scroll tabs behind an app bar."
+- "Don't apply density to tabs by default — this lowers their targets below our best practice of 48x48 CSS pixels. Instead, give people a way to choose a higher density, like selecting a denser layout or changing the theme."
 
 ## In Rio
 
@@ -139,6 +140,9 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 | `scrollable` | `boolean`: each tab as wide as its label, the row scrolling          | `false`     |
 | `align`      | `'fill' \| 'center' \| 'start'`: how fixed tabs share the row, below | `'fill'`    |
 | `iconOnly`   | `boolean`: the icons alone, the labels naming the tabs               | `false`     |
+| `tooltips`   | `boolean`: with `iconOnly`, each tab's label in a tooltip            | `true`      |
+| `color`      | `AccentColor`: a color of the theme, below                           | —           |
+| `density`    | `Density`: 0 to -3, below                                            | —           |
 | `label`      | `string`: names the tab list                                         | —           |
 | `locale`     | `string`: for the badges' counts                                     | provided    |
 | `messages`   | `Partial<TabsMessages>`: what a small badge says                     | Rio's       |
@@ -147,13 +151,15 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 
 `RioTab`:
 
-| Prop    | Type                                                                 | Default |
-| ------- | -------------------------------------------------------------------- | ------- |
-| `value` | `string \| number`, required: identifies the tab and its panel       | —       |
-| `label` | `string`, required: its label, and its name                          | —       |
-| `badge` | `boolean \| number \| string`: a small badge, or a large one's count | —       |
+| Prop           | Type                                                                 | Default |
+| -------------- | -------------------------------------------------------------------- | ------- |
+| `value`        | `string \| number`, required: identifies the tab and its panel       | —       |
+| `label`        | `string`, required: its label, and its name                          | —       |
+| `badge`        | `boolean \| number \| string`: a small badge, or a large one's count | —       |
+| `disabled`     | `boolean`: native, not focusable, passed over by the keys            | `false` |
+| `softDisabled` | `boolean`: `aria-disabled`, still reached by the keys                | `false` |
 
-- The default slot is the icon. Events and attributes go to the tab, a `<button>`.
+- The default slot is the icon. Events and attributes go to the tab, a `<button>`, inside a tooltip's trigger too. `click` is emitted only for a tab that isn't disabled or soft-disabled.
 
 `RioTabPanel`: `value`, the tab it belongs to; the default slot is its content.
 
@@ -161,7 +167,7 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 
 - **The WAI-ARIA tabs pattern**: a `tablist` of `tab`s, each controlling its `tabpanel` (`aria-controls`, `aria-labelledby`), the selected tab `aria-selected`. The spec draws the tabs' roles only; Rio takes the pattern for them.
 - **`RioTabGroup` holds the selection and ties each tab to its panel** (Rio's choice), so the panels can sit anywhere under it, as under an app bar's tabs. A panel shows while its tab is selected, and is `hidden` otherwise; its content stays, with its scroll and what was typed in it. `RioTabs` on its own takes `v-model` and ties its tabs to nothing, for an app that draws its own panels.
-- **A press selects a tab.** With the keyboard, **the Tab key stops at the selected tab alone, and then at its panel**; **the arrow keys move the focus between the tabs**, wrapping around at the ends, the way the line goes right to left too, and Home and End go to the first and the last; **Space or Enter selects the focused tab**, as the spec has it. With none selected, the first tab in the row takes the stop.
+- **A press selects a tab.** With the keyboard, **the Tab key stops at the selected tab alone, and then at its panel**; **the arrow keys move the focus between the tabs**, wrapping around at the ends, the way the line goes right to left too, and Home and End go to the first and the last; **Space or Enter selects the focused tab**, as the spec has it. With none selected, the first tab in the row that isn't `disabled` takes the stop.
 
   > **Deviation from the spec.** The spec lets the Tab key move between the tabs too: "Users can also use arrow/tab to navigate through." Its first focus goes to the first tab: "On arrow/tab in a tab menu, the active indicator appears on the first interactive element". Rio keeps the WAI-ARIA tabs pattern's single stop instead: the Tab key lands on the selected tab, which is the first only when nothing else is selected, and goes from there to its panel, so the content is a key press away, however many tabs there are, and the arrow keys move between the tabs.
 
@@ -173,6 +179,13 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 - **The row is on surface, with the divider in outline variant**, 1px inside its bottom edge, under the indicator.
 - A tab's state layer and its content take their colors apart, as the tokens give them: an unselected primary tab's label is on surface while pressed, and its state layer primary.
 - With icons beside the labels, secondary tabs need room: four in a phone's width leave their labels none to spare. Use two or three there, or scrollable tabs.
+- **Icon-only tabs show their labels in plain tooltips** as they are hovered or focused (Rio's choice, as Compose's samples give them; `tooltips` turns them off). The label names the tab already, with a badge's text after it, so the tooltip doesn't describe it again, and is hidden from assistive technology.
+- **A disabled tab, as a button: `disabled` is native**, out of the Tab key's stop and passed over by the arrow keys, and **`softDisabled` stays among the tabs the keys reach**, `aria-disabled`; a press, Space, or Enter selects neither, and neither emits `click`. Its content, and while it is selected its indicator, take on-surface at the disabled opacity, without a state layer (Rio's choice: the spec's tokens give no disabled tab; a selected radio button or checkbox that is disabled dims the same way). A selected tab made `disabled` stays selected, its panel showing, and the Tab key stops at the first tab that isn't `disabled`. Its badge keeps its colors (Rio's choice: what it counts holds whether or not the tab can be chosen, and the spec gives no disabled badge).
+
+  > **Deviation from the spec.** The spec's arrow keys move to "the next available navigation destination". A `softDisabled` tab stays among the tabs they reach, as a soft-disabled button stays focusable; see [button.md](button.md) for the deviation note. `disabled` follows the spec.
+
+- **`color` takes a color of the theme in place of primary: the selected tab's content and state layer, a pressed tab's state layer, and the active indicator** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds. A name the theme doesn't have leaves the spec's colors. Secondary tabs, whose selected content is on surface, take it in the indicator.
+- **`density` takes 4px off the tabs' height per step**, from 48px to 36px (Rio's choice; section 9 of [foundations.md](../foundations.md)); a tab with its icon over its label goes from 64px to 56px, at `-2`, where it stops, so the icon, the label, and the indicator still fit. Each tab keeps a 48px target, which reaches past a shorter row; a scrollable row clips what reaches past it, so there a tab's target is as tall as the tab (Rio's choice). Without it, the tabs take `--rio-density` from around them.
 
 ### Motion
 
@@ -189,8 +202,6 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 
 - **The panels sliding** to the selected tab's, and **swiping** between them.
 - **Tabs that scroll off with the content** and come back as it scrolls up.
-- **Tooltips on icon-only tabs**, as Compose's samples give them.
-- A disabled tab, which the spec has no tokens for, and a `color`.
 
 ## Sources
 

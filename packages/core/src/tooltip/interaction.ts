@@ -16,8 +16,10 @@
 //   and Escape, close it too. The pointer resting on the element doesn't open it.
 //
 // The element gets `aria-describedby` pointing at the tooltip, or at a dialog's text, unless its
-// own name already says the same, as an icon button labeled with the tooltip's text does. A
-// persistent tooltip's element also gets `aria-expanded`.
+// own name already holds the text, as an icon button labeled with the tooltip's text does, or a tab
+// whose name adds its badge's count; `onRepeatsNameChange` reports that, for the adapter to hide a
+// plain tooltip from assistive technology. A persistent tooltip's element also gets
+// `aria-expanded`.
 
 import {
   attachAnchoredPosition,
@@ -35,6 +37,11 @@ export interface TooltipDomOptions {
   interactive: () => boolean;
   /** The tooltip opens or closes on its own. The adapter sets `open` to match. */
   onOpenChange: (open: boolean) => void;
+  /**
+   * Whether the element's name already holds the tooltip's text, so the tooltip doesn't describe
+   * it. The adapter passes it to `createTooltip`'s `repeatsName`.
+   */
+  onRepeatsNameChange?: (repeats: boolean) => void;
 }
 
 export interface TooltipDomHandle {
@@ -78,6 +85,21 @@ const nameOf = (element: HTMLElement) => {
       .trim();
   }
   return element.getAttribute('aria-label')?.trim() || textOf(element);
+};
+
+const WORD = /[\p{L}\p{N}]/u;
+/**
+ * Whether the name holds the text as whole words, as "Trips, 3" holds "Trips" and "Address book"
+ * doesn't hold "Add". An empty text says nothing the name doesn't.
+ */
+const holds = (name: string, text: string) => {
+  if (!text) return true;
+  for (let at = name.indexOf(text); at !== -1; at = name.indexOf(text, at + 1)) {
+    const before = name[at - 1];
+    const after = name[at + text.length];
+    if ((!before || !WORD.test(before)) && (!after || !WORD.test(after))) return true;
+  }
+  return false;
 };
 
 /** Adds or removes one id in a space-separated attribute, keeping the others. */
@@ -151,12 +173,18 @@ export function attachTooltip(
   // ARIA on the element, which belongs to the app: only the id Rio adds is taken away again.
   let described: { element: HTMLElement; id: string } | undefined;
   let expanded: HTMLElement | undefined;
+  let repeatsName = false;
   const updateAria = () => {
     const target = element();
     const text = options.interactive()
       ? root.querySelector<HTMLElement>('.rio-tooltip__supporting-text')
       : root;
-    const describe = !!target && !!text?.id && nameOf(target) !== textOf(text);
+    const repeats = !!target && !!text && holds(nameOf(target), textOf(text));
+    if (repeats !== repeatsName) {
+      repeatsName = repeats;
+      options.onRepeatsNameChange?.(repeats);
+    }
+    const describe = !!target && !!text?.id && !repeats;
     if (described && (!describe || described.element !== target || described.id !== text!.id)) {
       setToken(described.element, 'aria-describedby', described.id, false);
       described = undefined;
@@ -358,6 +386,7 @@ export function attachTooltip(
       trigger.removeEventListener('click', onClick);
       stopShow();
       stopHide();
+      if (repeatsName) options.onRepeatsNameChange?.(false);
       stopPress();
       if (described) setToken(described.element, 'aria-describedby', described.id, false);
       expanded?.removeAttribute('aria-expanded');

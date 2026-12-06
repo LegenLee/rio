@@ -9,6 +9,7 @@
 <script setup>
 import Actions from './demos/list/Actions.vue';
 import Basic from './demos/list/Basic.vue';
+import Dividers from './demos/list/Dividers.vue';
 import Selection from './demos/list/Selection.vue';
 </script>
 
@@ -34,6 +35,14 @@ import Selection from './demos/list/Selection.vue';
 
 ::: details Code
 <<< ./demos/list/Selection.vue
+:::
+
+### Dividers
+
+<Demo><Dividers /></Demo>
+
+::: details Code
+<<< ./demos/list/Dividers.vue
 :::
 
 ## Spec
@@ -77,6 +86,7 @@ import Selection from './demos/list/Selection.vue';
 - "The tallest element within a list item determines the list item's height." Elements are middle-aligned, and top-aligned "If a list is 88dp or larger, or contains three or more lines of text".
 - "When a list item is selected, the corner shape changes to highlight the active item": "Unselected corner radius: 4dp inner, 16dp outer. Selected corner radius: 16dp."
 - Gaps or dividers: "Use gaps for contained lists." "Limit dividers to uncontained or complex lists, only when a stronger visual separation is necessary."
+- The measurement table's dividers: "Padding above/below divider 0dp", "Divider full-width 100%", "Divider inset left padding 16dp", "Divider inset right padding 24dp". The 3-item list's measurement drawing shows no divider. The same table gives the trailing element 24dp of right padding, where the expressive list item's drawing gives 16dp. The [divider](divider.md)'s own table insets 16dp at the left and 0dp at the right.
 
 ### Accessibility
 
@@ -129,13 +139,14 @@ import Selection from './demos/list/Selection.vue';
 | `label`           | `string`: names the list; a list box's says what is chosen | —              |
 | `color`           | `AccentColor`: a color of the theme, below                 | —              |
 
-| `RioListItem` prop | Type                                                | Default |
-| ------------------ | --------------------------------------------------- | ------- |
-| `value`            | `string \| number`: the item's value in a selection | —       |
-| `href`             | `string`: makes the item a link                     | —       |
-| `disabled`         | `boolean`                                           | `false` |
-| `color`            | `AccentColor`: a color of the theme, below          | —       |
-| `@click`           | listening makes the item a button                   | —       |
+| `RioListItem` prop | Type                                                            | Default |
+| ------------------ | --------------------------------------------------------------- | ------- |
+| `value`            | `string \| number`: the item's value in a selection             | —       |
+| `href`             | `string`: makes the item a link                                 | —       |
+| `disabled`         | `boolean`                                                       | `false` |
+| `color`            | `AccentColor`: a color of the theme, below                      | —       |
+| `divider`          | `boolean \| 'inset' \| 'text' \| 'text-inset' \| 'full'`: below | —       |
+| `@click`           | listening makes the item a button                               | —       |
 
 - **`color` takes a color of the theme in place of secondary container and primary: a selected item's container and text, and the radio button, checkbox, or switch in it** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioList` it reaches every item inside, and an item's own `color` comes before it. In a selected item with a color, the control draws in the on-container color, as the spec's tokens draw a selected item's icons in on-secondary-container: the color itself on its container is a pairing the color roles advise against ("apply colors only in the intended pairs"). Without a color, the control keeps the spec's primary.
 
@@ -153,6 +164,7 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 
 - **The list is one tab stop**, as the spec's keys have it: Tab enters at the selected item, or else the first, and leaving the list brings the stop back there.
 - **The arrow keys** go through every item and every secondary action in order, and wrap around at the ends, as the spec's table has them: Down and Right forward, Up and Left back. Right to left, Right and Left swap, as in the chip set (Rio's choice). Home and End go to the first and the last (Rio's choice, from the WAI-ARIA list box pattern).
+- **Typing moves to the next item whose label starts with what was typed** (Rio's choice, from the WAI-ARIA list box pattern), in a list of options or of links and buttons, as the select and the menu do: letters typed together find the label they start, the same letter again goes on to the next, and a space while letters are being typed is part of the search, not a choice. Secondary actions are passed over, and a field of the app's in an item keeps its keys.
 - **Space and Enter** choose an option and turn a chosen one off, as a press does. Enter follows a link, and Space does too, as the spec has every item activate with either. A button takes both itself.
 - The arrow keys don't choose (Rio's choice: the spec's Space and Enter "select a list item not yet selected").
 - **Disabled items stay focusable** among the items, as disabled menu items do, and nothing they do happens (Rio's choice). A disabled link keeps no `href`.
@@ -164,6 +176,12 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 - **A press anywhere on a link or a button item acts**, the trailing element's empty space and text included; what takes the focus in the trailing element acts on its own.
 - **The corners spring** with the `fast-spatial` motion token, as the button's do: 4px, 12px under the pointer, 16px when focused, pressed, or selected. A segmented list's first item keeps 16px at the top and its last at the bottom. The hovered, focused, and pressed corners are Rio's choice, from Compose's tokens (`ListTokens.kt`): the spec page lists those shape tokens, but its table doesn't show their values.
 - The state layer and the ripple cover the whole item, and the focus ring sits 3px inside it.
+- **`divider` draws a divider under the item**, as the spec's anatomy has one among a list item's elements: 1px of outline variant along its bottom edge, as the [divider](divider.md)'s, over the item, which keeps its height, as the table's 0dp of padding above and below it has it. It runs straight to its ends, across the item's round corners.
+  - **`'inset'`, or `divider` alone, leaves 16px at the start and 24px at the end**, the list's measurement table.
+  - **`'text'` starts where the text starts**, so it lines up with the text after a leading icon or avatar, or 16px in without one, and runs to the item's end, as the divider's own table and its guidelines have inset dividers in a list "with anchoring elements such as icons or avatars" (Rio's choice).
+  - **`'text-inset'` starts where the text starts and ends 24px from the end** (Rio's choice). The list measures where its text starts (`attachListItem`), and follows a leading element that changes size; until the page runs, it reaches the end, as `'text'`.
+  - **`'full'` runs across the item.**
+  - It is decorative, and assistive technology passes over it, so a list box keeps only its options. While it starts from the text, the item clips what reaches past its edges. The guidelines prefer gaps: "Use gaps for contained lists." "Limit dividers to uncontained or complex lists, only when a stronger visual separation is necessary." A segmented list has its gaps already.
 - `20px` sizes the `svg` icons in the leading and trailing slots; avatars, images, and videos are the app's, at the sizes in the table above.
 
 ### Values and their sources
@@ -173,8 +191,6 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 ### Not yet
 
 - Expanding and collapsing items, dragging to reorder, and swiping.
-- Dividers between items: the spec keeps them for uncontained or complex lists, and prefers gaps.
-- Typing a letter to move to an item, as the WAI-ARIA list box pattern suggests.
 - The baseline list.
 
 ## Sources

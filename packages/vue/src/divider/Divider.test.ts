@@ -55,6 +55,15 @@ describe('RioDivider', () => {
     expect([dividers[2]!.left - box.left, box.right - dividers[2]!.right]).toEqual([0, 16]);
   });
 
+  test('--rio-divider-inset sets another inset, as to line up with text after an icon', async () => {
+    const { box, dividers } = await show(() => [
+      h(Divider, { inset: 'start', style: { '--rio-divider-inset': '72px' } }),
+      h(Divider, { inset: 'middle', style: { '--rio-divider-inset': '24px' } }),
+    ]);
+    expect([dividers[0]!.left - box.left, box.right - dividers[0]!.right]).toEqual([72, 0]);
+    expect([dividers[1]!.left - box.left, box.right - dividers[1]!.right]).toEqual([24, 24]);
+  });
+
   test('vertical, down a flex row; an app’s own role and orientation reach it', async () => {
     const { box, dividers, elements } = await show(
       () => [

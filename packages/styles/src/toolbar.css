@@ -9,6 +9,14 @@
  * scroll goes toward the end edge by `--rio-dir-sign` (`base/direction.css`).
  */
 
+/*
+ * A toolbar's buttons, and its overflow button, lay out for icon buttons at their default size: a
+ * density set around them stays outside (`base/density.css`). The rule adds no specificity.
+ */
+:where(.rio-toolbar) {
+  --rio-density: 0;
+}
+
 .rio-toolbar {
   --_container: var(--rio-color-surface-container);
   --_content: var(--rio-color-on-surface-variant);

@@ -64,6 +64,8 @@ export { default as RioTabGroup } from './tabs/TabGroup.vue';
 export { default as RioTabPanel } from './tabs/TabPanel.vue';
 export { default as RioTabs } from './tabs/Tabs.vue';
 export { default as RioTextField } from './text-field/TextField.vue';
+export { default as RioThemeProvider } from './theme/ThemeProvider.vue';
+export { themeKey } from './theme/context';
 export { default as RioTimeInput } from './time-picker/TimeInput.vue';
 export { default as RioTimePickerDialog } from './time-picker/TimePickerDialog.vue';
 export { default as RioTimeScroll } from './time-picker/TimeScroll.vue';

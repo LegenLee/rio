@@ -8,6 +8,7 @@ import {
   type SwitchProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
@@ -19,7 +20,7 @@ import { useRipple } from '../ripple/ripple';
 // `value`, `required`, or `aria-label`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-const { selected, color, disabled, softDisabled } = defineProps<SwitchProps>();
+const { selected, color, density, disabled, softDisabled } = defineProps<SwitchProps>();
 const emit = defineEmits<{ 'update:selected': [selected: boolean] }>();
 const slots = defineSlots<{
   /** Shown in the handle while the switch is on. Hidden from assistive technology. */
@@ -36,7 +37,10 @@ const onChange = (next: boolean) => {
 const sw = createSwitch({
   // `satisfies` fails the build if a prop added to SwitchProps is missing here.
   props: () =>
-    ({ selected, color, disabled, softDisabled }) satisfies Record<keyof SwitchProps, unknown>,
+    ({ selected, color, density, disabled, softDisabled }) satisfies Record<
+      keyof SwitchProps,
+      unknown
+    >,
   content: () => ({
     selectedIcon: !!slots['selected-icon'],
     unselectedIcon: !!slots['unselected-icon'],

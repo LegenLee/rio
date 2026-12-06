@@ -143,6 +143,7 @@ It starts as high as a single line, and grows as lines are added. The second sto
 | `supportingText`                   | `string`                                                     | —                    |
 | `error`                            | `boolean`                                                    | `false`              |
 | `color`                            | `AccentColor`: a color of the theme, below                   | —                    |
+| `density`                          | `Density`: 0 to -3, below                                    | —                    |
 | `errorText`                        | `string`: replaces the supporting text while `error` is set  | —                    |
 | `maxlength`                        | `number`: limits the input and shows a counter               | —                    |
 | `required`, `disabled`, `readonly` | `boolean`                                                    | `false`              |
@@ -151,8 +152,9 @@ It starts as high as a single line, and grows as lines are added. The second sto
 | `validationMessages`               | `boolean`: the browser's validation messages as the error    | `true`               |
 
 - **`color` takes a color of the theme in place of primary: the caret, and the label and the active indicator while focused** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The error state keeps error's colors.
+- **`density` takes 4px off the container's height per step**, 2px above the text and 2px below, from 56px to 44px (Rio's choice; section 9 of [foundations.md](../foundations.md)). A filled field with a label stops at 52px, `-1`, so the label and the text both fit (as MDC Web's filled text field, `$minimum-height-for-filled-label`), and a text area at 48px, as its container clips what reaches past it. The text keeps its size; presses just above and below a container shorter than 48px still reach it. Icon buttons in the icon places keep their size. Without it, the field takes `--rio-density` from around it.
 
-- Slots: `leading-icon` and `trailing-icon`. A trailing icon may be an icon button, such as a clear button; its icon then lines up where a plain icon would.
+- Slots: `leading-icon` and `trailing-icon`. Either may be an icon button, such as a clear button; its icon then lines up where a plain icon would, and the text and the resting label where they would beside one, as the button reaches 8px past its icon on either side.
 - **One component with a `variant`**, as with the button.
 - **A native `<input>`, or a `<textarea>` with `multiline`**, inside the container. `class` and `style` go to the root; every other attribute, such as `type`, `name`, `placeholder`, `autocomplete`, or `inputmode`, and every listener goes to the input.
 - **Single lines, text areas, and multi-line fields.** A text area keeps its height and scrolls. **With `grow`, it is the spec's multi-line field instead, which grows with its text** ("Multi-line text fields grow"): from `rows` lines, one by default, so that it starts as high as a single line, up to `maxRows`, past which it scrolls. It fits as the text is typed or set, and as the field's width or the fonts change (`attachTextField`), and has no corner to drag. The guidelines prefer text areas on the web, so `multiline` alone makes one: text areas "should be used instead of multi-line fields on the web". `grow` is for a compact layout, where the guidelines find a multi-line field "useful for compact layouts that need to accommodate large amounts of text", as a message box (Rio's choice). **The person can make a text area taller** by dragging the field's corner, never shorter than its `rows`. Material Web's text areas resize both ways; Rio's resize only vertically, since the layout sets the width. Turn it off with `resize: none` on `.rio-text-field__container`. Checked in Chromium; WebKit's resize corner doesn't answer the test driver's drag.
@@ -187,10 +189,6 @@ It starts as high as a single line, and grows as lines are added. The second sto
 - Colors, sizes, and type come from Material Web's component tokens (`_md-comp-filled-text-field.scss`, `_md-comp-outlined-text-field.scss`, Material 3 v34.0.21) and the spec page's measurements. The tokens give the outlined variant a 3px outline when focused, and the filled variant a 2px indicator.
 - The outline's gap is Material Web's: the outline in three pieces, the middle one as wide as the label at its top size, plus 4px at each side.
 
-### Not yet
-
-- Density.
-
 ## Sources
 
 - [M3 Text fields – Overview](https://m3.material.io/components/text-fields/overview)
@@ -200,3 +198,4 @@ It starts as high as a single line, and grows as lines are added. The second sto
 - [Material Web component tokens @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass) (`_md-comp-filled-text-field.scss`, `_md-comp-outlined-text-field.scss`)
 - [Material Web `md-outlined-field` and `md-filled-field` @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/field/internal), and [`md-filled-text-field` @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/textfield/internal): the outline's gap, error text replacing the supporting text, and the counter
 - [Compose Material3 `TextField.kt` and `OutlinedTextField.kt` @ 079e2e3](https://github.com/androidx/androidx/tree/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3): `TextField` and `OutlinedTextField` (public interface only)
+- [MDC Web `mdc-textfield/_variables.scss` @ 6ceadb8](https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-textfield/_variables.scss): `$minimum-height-for-filled-label`, 52px, where a dense filled field with a label stops

@@ -11,6 +11,7 @@ import {
 } from 'vue';
 import { iconsKey, type RioIcons } from '../icon/icons';
 import { localeKey, messagesKey } from '../locale/locale';
+import { themeKey } from '../theme/context';
 
 /** The theme: `@rio-m3e/tokens`' options, with the `color-scheme` written with it */
 export type RioThemeOptions = ThemeOptions;
@@ -65,6 +66,11 @@ export function createRio(options: RioOptions = {}): RioPlugin {
     },
     install(app) {
       app.provide(localeKey, toRef(options.locale));
+      // For a `RioThemeProvider` inside, which nests its own theme over it
+      app.provide(
+        themeKey,
+        computed(() => toValue(options.theme)),
+      );
       app.provide(
         iconsKey,
         computed(() => toValue(options.icons)),

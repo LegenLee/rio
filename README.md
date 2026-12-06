@@ -77,7 +77,12 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [x] Search (Is it really necessary?)
 - [x] Divider
 
-### v0.8 (Maybe?)
+### v0.8
+
+- [x] Density
+- [x] Theme provider (Vue)
+
+### v0.9 (Maybe?)
 
 - [ ] Fix & Refactor something I messed up
 - [ ] Listup unimplemented M3E components I missing

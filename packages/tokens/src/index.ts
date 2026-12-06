@@ -82,7 +82,9 @@ export {
 export {
   attachTheme,
   createThemeCss,
+  createThemeStyle,
   createThemeVariables,
+  nestThemeOptions,
   type ThemeColorScheme,
   type ThemeHandle,
   type ThemeOptions,

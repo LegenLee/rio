@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
 import type { MenuVariant } from '../menu/menu';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
@@ -35,6 +36,11 @@ export interface SelectProps {
    * colors, and `error` comes before it.
    */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3, as on the text field: each step takes 4px off the field's height; a filled
+   * select with a label stops at -1. Without it, the density around it (`--rio-density`).
+   */
+  density?: Density;
   /** Asks for a selection; the label ends with an asterisk. */
   required?: boolean;
   disabled?: boolean;
@@ -96,7 +102,7 @@ export interface SelectParts {
   root: () => PartAttrs;
   /** The field's box: the outline and the label over the container, as in a text field. */
   frame: () => PartAttrs;
-  /** The 56px box. Pressing anywhere on it opens the list. */
+  /** The 56px box, less with density. Pressing anywhere on it opens the list. */
   container: () => PartAttrs;
   outline: () => PartAttrs;
   outlineStart: () => PartAttrs;
@@ -276,7 +282,7 @@ export function createSelect(options: SelectOptions): SelectApi {
           'data-open': p.open ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': p.disabled ? '' : undefined,
-          style: partStyle(accentVars(p.color)),
+          style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
       frame: () => ({ class: 'rio-text-field__frame' }),

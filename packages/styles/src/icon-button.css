@@ -3,7 +3,8 @@
  * `rio-icon-button`, so it inherits the button's shapes (round, square, pressed, selected), shape
  * morphing, colors (the `standard` variant lives in `button.css` with the others), disabled rules,
  * state layer, ripple, and touch target. This file holds only what differs: the three widths, the
- * icon sizes, and no elevation.
+ * icon sizes, no elevation, and density (`base/density.css`), 4px off the height and the width a
+ * step, down to 24px, with the small sizes' corners kept under round.
  *
  * Values come from Material Web's component tokens (`_md-comp-icon-button-*.scss`, Material 3
  * v34.0.21). Every rule is `.rio-button.rio-icon-button`, so it beats `button.css` in any load
@@ -16,9 +17,22 @@
   --_padding: 8px;
   --_elevation: none;
   --_hover-elevation: none;
+  /* Density (`base/density.css`): 4px less height and width per step, down to 24px */
+  --_density: clamp(-3, var(--rio-density, 0), 0);
+  --_dense-height: max(24px, calc(var(--_height) + 4px * var(--_density)));
+  --_round: calc(var(--_dense-height) / 2);
 
-  inline-size: calc(var(--_icon-size) + 2 * var(--_padding));
+  inline-size: max(24px, calc(var(--_icon-size) + 2 * var(--_padding) + 4px * var(--_density)));
+  block-size: var(--_dense-height);
   padding: 0;
+}
+
+/* With density, the small sizes' corners stay apart from round: square, selected, and pressed stay
+   under half the height. */
+.rio-button.rio-icon-button:where([data-size='xsmall'], [data-size='small']) {
+  --_square: min(var(--rio-shape-corner-medium), calc(var(--_round) - 4px));
+  --_selected-round: min(var(--rio-shape-corner-medium), calc(var(--_round) - 4px));
+  --_pressed: min(var(--rio-shape-corner-small), calc(var(--_round) - 8px));
 }
 
 /* Sizes: icon size and the padding beside it for each width */

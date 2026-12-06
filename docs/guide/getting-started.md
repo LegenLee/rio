@@ -65,9 +65,32 @@ Each color variable holds a light and a dark value in `light-dark()`, so the `co
 
 Taller scripts, such as Korean, Japanese, Chinese, Arabic, or Thai, need taller lines than Latin. Without `languageHeight`, the theme takes the line heights for the script of the app's language, as [Languages](./languages.md) finds it; see [Foundations](../foundations.md#_5-3-language-height).
 
-Give a theme to one app per page: the theme is the page's root's, so a second app's would replace it, and unmounting either app takes it off.
+Give a theme to one app per page: the theme is the page's root's, so a second app's would replace it, and unmounting either app takes it off. For a part of the page in another theme, use `RioThemeProvider` below.
 
 What each token means, and where Rio's values come from, is in [Foundations](../foundations.md).
+
+### A theme for a part of the page
+
+`RioThemeProvider` gives what is inside it a theme of its own, over the app's: a section in a brand's colors, a preview of another source color, or a dark panel on a light page.
+
+```vue
+<RioThemeProvider :theme="{ sourceColor: '#006a6a' }">
+  <RioButton>In teal</RioButton>
+</RioThemeProvider>
+
+<RioThemeProvider :theme="{ sourceColor: '#006a6a', colorScheme: 'dark' }">
+  <div class="panel">Dark, on a light page</div>
+</RioThemeProvider>
+```
+
+- **`theme` takes the same options as `createRio`'s, over the theme around it**: what it leaves out, as the shapes, the typefaces, or the motion, stays the app's, or an outer provider's, and an option given as `undefined` counts as left out. Key colors, static colors, shape steps, and typefaces merge by name, so a provider can add a static color and keep the app's. A provider inside another nests over it.
+- **It needs a source color**, its own or the one around it; without one, it writes only its `colorScheme`. It knows only the options `createRio` and the providers around it give: over a theme the app writes itself, as with `createThemeCss`, a provider's source color brings the default shapes, typefaces, and motion back, unless it gives those too.
+- **Light or dark**: without its own `colorScheme`, the part follows the page's. With `'dark'` or `'light'`, the part takes that one, as a dark panel on a light page; give that panel its own background, as `var(--rio-color-surface)`, since the provider draws none.
+- **It lays out as if it weren't there** (`display: contents`): what is inside sits in the flex or grid around it. A menu, a dialog, or a tooltip opened from inside takes the part's theme too, as Rio's overlays stay where they are in the page.
+- Without its own `languageHeight`, its line heights follow the language there, a `RioLocaleProvider`'s or the app's.
+- The theme is written in the element's `style`, so a server render has it too. A theme changed later is written again. With server rendering, give the language, as [Languages](./languages.md) asks: the server can't find the page's, and the line heights it writes for the provider stay English's after the page loads.
+
+Without Vue, `nestThemeOptions(outer, inner)` in `@rio-m3e/tokens` nests one theme's options over another's, `createThemeStyle(theme)` gives an element's `style`, and `createThemeProvider` in `@rio-m3e/core` gives the element's part, with `@rio-m3e/styles/theme-provider.css`.
 
 ### Server rendering
 

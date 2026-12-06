@@ -9,7 +9,8 @@ import {
 import '@rio-m3e/styles/app-bar.css';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
-import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef, watch } from 'vue';
+import { appBarKey } from './context';
 
 interface Props extends AppBarProps {
   /** The headline's text. The `headline` slot takes its place, as for a logo. */
@@ -57,6 +58,9 @@ const slots = defineSlots<{
 }>();
 
 const targetScrolled = ref(false);
+// Tooltips inside show below their elements.
+provide(appBarKey, { inside: true });
+
 const bar = createAppBar({
   // `satisfies` fails the build if a prop added to AppBarProps is missing here.
   props: () =>

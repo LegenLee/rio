@@ -106,10 +106,12 @@ The soft-disabled switch stays focusable. Press Tab to reach it.
 | -------------- | ------------------------------------------ | ------- |
 | `selected`     | `boolean`, with `v-model:selected`         | `false` |
 | `color`        | `AccentColor`: a color of the theme, below | —       |
+| `density`      | `Density`: 0 to -3, below                  | —       |
 | `disabled`     | `boolean`                                  | `false` |
 | `softDisabled` | `boolean`                                  | `false` |
 
 - **`color` takes a color of the theme in place of primary, primary container, and on-primary while on** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. Off, it keeps its neutral colors.
+- **`density` shrinks the state circle around the handle**, 4px a step from 40px to 32px, at `-2`, where it stops, so it still shows round the pressed handle's 28px (Rio's choice; section 9 of [foundations.md](../foundations.md); MDC Web's switch shrinks only that circle too). The 52 × 32px track and the 48px target stay, so the switch lays out as before. Without it, the switch takes `--rio-density` from around it.
 
 - Event: `update:selected`.
 - Slots: `selected-icon` and `unselected-icon`. **Rio ships no icons**; apps bring their own. Each slot shows only in its state, and the handle grows to the icon size while one is showing. Fill only `selected-icon` for the spec's "icon on selected switch" configuration. The icons are hidden from assistive technology.
@@ -137,7 +139,7 @@ The soft-disabled switch stays focusable. Press Tab to reach it.
 
 ### Ripple and state layer
 
-- Presses land on the input, over the whole track, but the ripple and the state layer draw in the 40px circle around the handle. This uses `attachRipple(input, { surface })`: the surface draws and sets the ripple's size, and both elements get `data-pressed`, which the track reads with `:has()`.
+- Presses land on the input, over the whole track, but the ripple and the state layer draw in the 40px circle around the handle, or the smaller one density gives. This uses `attachRipple(input, { surface })`: the surface draws and sets the ripple's size, and both elements get `data-pressed`, which the track reads with `:has()`.
 
 ### Values and their sources
 

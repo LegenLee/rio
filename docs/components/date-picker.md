@@ -184,6 +184,7 @@ Type a date, or press the field or its calendar button.
 - The docked calendar shows the days of the months around at 38%, as the spec's anatomy has it; they can be chosen. The modal one leaves their cells empty.
 - The month and year lists replace the days, scrolled to the one shown; the arrow keys move in them. Months and years outside `min` and `max` can't be chosen; without them, the years run from 1900 to 2100, as in Compose, and further to take in the date chosen or shown, such as one typed before 1900 (Rio's choice: the field takes any date without `min` and `max`).
 - The modal headline is the date chosen so far, such as "Fri, Nov 27", announced as it changes, or "Selected date" while there is none.
+- **A density set around the calendar stays outside it**, docked or in a dialog (Rio's choice, as the spec's accessibility page says "Increasing density would negatively impact accessibility by limiting tappable/clickable targets"; section 9 of [foundations.md](../foundations.md)): its buttons and its text fields keep their sizes. The field a docked picker opens from takes the density around it, as a text field.
 
 ### Full-screen
 

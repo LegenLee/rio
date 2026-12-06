@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { formatMessage, type TextFieldMessages } from '../locale/messages';
 import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
@@ -47,6 +48,12 @@ export interface TextFieldProps {
    * static color of the theme. Without it, primary. `error` comes before it.
    */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3: each step takes 4px off the container's height, 2px above the text and 2px
+   * below; a filled field with a label stops at -1. Without it, the density around it
+   * (`--rio-density`).
+   */
+  density?: Density;
   /** The most characters the input takes. It also shows a counter below the field. */
   maxlength?: number;
   /** The input asks for a value; the label ends with an asterisk. */
@@ -116,7 +123,10 @@ export interface TextFieldParts {
    * outlined field reaches past the container, which a text area clips so it can be resized.
    */
   frame: () => PartAttrs;
-  /** The 56px box: the fill and the active indicator. A text area's can be made taller. */
+  /**
+   * The 56px box, less with density: the fill and the active indicator. A text area's can be made
+   * taller.
+   */
   container: () => PartAttrs;
   /** The outlined variant's outline, in three pieces around the gap the label rests in. */
   outline: () => PartAttrs;
@@ -335,7 +345,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           'data-grow': grows() ? '' : undefined,
           'data-error': invalid() ? '' : undefined,
           'data-disabled': p.disabled ? '' : undefined,
-          style: partStyle(accentVars(p.color)),
+          style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
       frame: () => ({ class: 'rio-text-field__frame' }),

@@ -3,7 +3,7 @@ import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, reactive, type VNode } from 'vue';
+import { defineComponent, h, reactive, ref, type VNode } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import List from './List.vue';
@@ -322,6 +322,59 @@ describe('RioList, selection', () => {
   });
 });
 
+describe('RioList, typing to find an item', () => {
+  const FRUIT = ['Apple', 'Apricot', 'Banana', 'Blueberry', 'Cherry', 'Passion fruit', 'Peach'];
+
+  test('a letter moves to the next item whose label starts with it, and repeating it cycles', async () => {
+    const { list } = await setup({ selection: 'single', label: 'Fruit' }, () =>
+      FRUIT.map((name) => h(ListItem, { value: name }, () => name)),
+    );
+    list.querySelector<HTMLElement>('[role="option"]')!.focus();
+    await userEvent.keyboard('b');
+    expect(focusedText()).toBe('Banana');
+    await userEvent.keyboard('b');
+    expect(focusedText()).toBe('Blueberry');
+    // A new search, past the moment letters add up; a capital finds it too.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await userEvent.keyboard('{Shift>}C{/Shift}');
+    expect(focusedText()).toBe('Cherry');
+  });
+
+  test('letters typed together find the label they start, a space among them too, without choosing', async () => {
+    const { state, list } = await setup({ selection: 'single', label: 'Fruit' }, () =>
+      FRUIT.map((name) => h(ListItem, { value: name }, () => name)),
+    );
+    list.querySelector<HTMLElement>('[role="option"]')!.focus();
+    await userEvent.keyboard('apr');
+    expect(focusedText()).toBe('Apricot');
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await userEvent.keyboard('passion f');
+    expect(focusedText()).toBe('Passion fruit');
+    expect(state.selected).toBeUndefined();
+    // Past the search, Space chooses.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await userEvent.keyboard(' ');
+    expect(state.selected).toBe('Passion fruit');
+  });
+
+  test('in a list of actions, from a secondary action too, to the items only', async () => {
+    const { list } = await setup({}, () => [
+      h(
+        ListItem,
+        { onClick: () => {} },
+        {
+          default: () => 'Inbox',
+          trailing: () => h(IconButton, { label: 'Sort', variant: 'standard' }, () => 'S'),
+        },
+      ),
+      h(ListItem, { href: '#sent' }, { default: () => 'Sent' }),
+    ]);
+    list.querySelector<HTMLElement>('.rio-icon-button')!.focus();
+    await userEvent.keyboard('s');
+    expect(focused()?.getAttribute('href')).toBe('#sent');
+  });
+});
+
 describe('RioListItem', () => {
   test('one, two, or three lines: 56, 72, and 88px, three aligned to the top', async () => {
     const { container } = await setup({}, () => [
@@ -396,6 +449,136 @@ describe('RioListItem', () => {
     await expect
       .element(screen.getByRole('button', { name: 'Alone' }))
       .toHaveAttribute('tabindex', '0');
+  });
+});
+
+describe('RioListItem, dividers', () => {
+  /**
+   * Where the item's divider shows, from its pseudo-element's box against the item's: an item
+   * whose divider starts from the text clips what runs past it.
+   */
+  const line = (item: HTMLElement) => {
+    const text = item.querySelector('.rio-list-item__text')!;
+    const style = getComputedStyle(text, '::after');
+    const box = item.getBoundingClientRect();
+    const left = parseFloat(style.left);
+    return {
+      start: Math.max(0, left),
+      end: Math.max(0, box.width - left - parseFloat(style.width)),
+      bottom: parseFloat(style.bottom),
+      thickness: parseFloat(style.borderBottomWidth),
+      color: style.borderBottomColor,
+    };
+  };
+  const leading = () => h('span', { style: { inlineSize: '40px', blockSize: '40px' } });
+  const items = (list: HTMLElement) => [...list.querySelectorAll<HTMLElement>('.rio-list-item')];
+
+  test('inset, or divider alone: 16px from the start and 24px from the end, as the list’s measurements', async () => {
+    const { list } = await setup({}, () => [
+      h(ListItem, { divider: 'inset' }, { default: () => 'Ali', leading }),
+      h(ListItem, { divider: true }, () => 'Sandra'),
+      h(ListItem, null, () => 'Trevor'),
+    ]);
+    const [ali, sandra, trevor] = items(list);
+    expect(line(ali!)).toMatchObject({ start: 16, end: 24, bottom: 0, thickness: 1 });
+    expect(sandra!.dataset.divider).toBe('inset');
+    expect(line(sandra!)).toMatchObject({ start: 16, end: 24 });
+    expect(trevor!.hasAttribute('data-divider')).toBe(false);
+    expect(
+      getComputedStyle(trevor!.querySelector('.rio-list-item__text')!, '::after').content,
+    ).toBe('none');
+    // The line is drawn over the item, which keeps its height, in outline variant.
+    expect(sandra!.getBoundingClientRect().height).toBe(56);
+    const probe = list.appendChild(document.createElement('span'));
+    probe.style.color = 'var(--rio-color-outline-variant)';
+    expect(line(ali!).color).toBe(getComputedStyle(probe).color);
+    probe.remove();
+  });
+
+  test('text: from the text after a leading avatar, or 16px in without one, to the item’s end', async () => {
+    const { list } = await setup({}, () => [
+      h(ListItem, { divider: 'text' }, { default: () => 'Ali', leading }),
+      h(ListItem, { divider: 'text' }, () => 'Sandra'),
+    ]);
+    const [ali, sandra] = items(list);
+    const text = ali!.querySelector('.rio-list-item__text')!.getBoundingClientRect();
+    // 16px of padding, the 40px avatar, and 12px between
+    expect(text.left - ali!.getBoundingClientRect().left).toBe(68);
+    expect(line(ali!)).toMatchObject({ start: 68, end: 0 });
+    expect(line(sandra!)).toMatchObject({ start: 16, end: 0 });
+    // It needs no measuring: the text places it.
+    expect(ali!.style.getPropertyValue('--rio-list-item-text-start')).toBe('');
+  });
+
+  test('text-inset: from the text to 24px from the end, as the leading element grows', async () => {
+    const size = ref(40);
+    const { list } = await setup({}, () => [
+      h(
+        ListItem,
+        { divider: 'text-inset' },
+        {
+          default: () => 'Ali',
+          leading: () => h('span', { style: { inlineSize: `${size.value}px`, blockSize: '40px' } }),
+        },
+      ),
+    ]);
+    const [ali] = items(list);
+    await vi.waitFor(() => expect(line(ali!)).toMatchObject({ start: 68, end: 24 }));
+    size.value = 56;
+    await vi.waitFor(() => expect(line(ali!)).toMatchObject({ start: 84, end: 24 }));
+  });
+
+  test('under a transform, as a scale, supporting text that wraps still makes three lines', async () => {
+    const { list } = await setup({}, () => [
+      h('div', { style: { transform: 'scale(0.5)', transformOrigin: '0 0' } }, [
+        h(ListItem, null, {
+          default: () => 'Photos',
+          supporting: () =>
+            'From the trip to the coast, sorted by the day they were taken, with notes',
+        }),
+      ]),
+    ]);
+    const [photos] = items(list);
+    await vi.waitFor(() => expect(photos!.dataset.lines).toBe('3'));
+  });
+
+  test('text-inset under a transform, as a scale, measures the text in the item’s own pixels', async () => {
+    const { list } = await setup({}, () => [
+      h('div', { style: { transform: 'scale(0.5)', transformOrigin: '0 0' } }, [
+        h(ListItem, { divider: 'text-inset' }, { default: () => 'Ali', leading }),
+      ]),
+    ]);
+    const [ali] = items(list);
+    await vi.waitFor(() =>
+      expect(ali!.style.getPropertyValue('--rio-list-item-text-start')).toBe('68px'),
+    );
+    expect(line(ali!)).toMatchObject({ start: 68 });
+  });
+
+  test('full across the item; right to left, from the text at the right', async () => {
+    const { list } = await setup({}, () => [
+      h(ListItem, { divider: 'full' }, { default: () => 'Ali', leading }),
+      h('div', { dir: 'rtl' }, [
+        h(ListItem, { divider: 'text' }, { default: () => 'Ali', leading }),
+        h(ListItem, { divider: 'text-inset' }, { default: () => 'Ali', leading }),
+        h(ListItem, { divider: 'inset' }, { default: () => 'Ali', leading }),
+      ]),
+    ]);
+    const [full, text, textInset, inset] = items(list);
+    expect(line(full!)).toMatchObject({ start: 0, end: 0 });
+    // Measured from the left: the text starts 68px from the right.
+    expect(line(text!)).toMatchObject({ start: 0, end: 68 });
+    await vi.waitFor(() => expect(line(textInset!)).toMatchObject({ start: 24, end: 68 }));
+    expect(line(inset!)).toMatchObject({ start: 24, end: 16 });
+  });
+
+  test('in an option, the same, and nothing more for assistive technology', async () => {
+    const { list } = await setup({ selection: 'single', label: 'Inbox' }, () => [
+      h(ListItem, { value: 'a', divider: 'text' }, { default: () => 'Ali', leading }),
+    ]);
+    const option = list.querySelector<HTMLElement>('[role="option"]')!;
+    expect(line(option)).toMatchObject({ start: 68, end: 0 });
+    await expect.element(option).toHaveAccessibleName('Ali');
   });
 });
 

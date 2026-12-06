@@ -405,7 +405,139 @@ describe('RioInputChip', () => {
   });
 });
 
-describe('RioInputChip, the focus ring', () => {
+describe('RioFilterChip, removable', () => {
+  const remove = { 'remove-icon': svg };
+  const setup = async (props: Record<string, unknown> = {}, slots = {}) => {
+    const onRemove = vi.fn();
+    const changes: boolean[] = [];
+    const screen = await render(FilterChip, {
+      props: { removable: true, ...props },
+      attrs: { onRemove, 'onUpdate:selected': (next: boolean) => changes.push(next) },
+      slots: { default: () => 'Vegan', ...remove, ...slots },
+    });
+    return { screen, onRemove, changes, root: screen.container.querySelector('.rio-chip')! };
+  };
+
+  test('its toggle and a remove button named after the label: each does its own', async () => {
+    const { screen, root, onRemove, changes } = await setup();
+    expect(root.tagName).toBe('SPAN');
+    expect(root.hasAttribute('data-removable')).toBe(true);
+    const toggle = screen.getByRole('button', { name: 'Vegan', exact: true });
+    await expect.element(toggle).toHaveAttribute('aria-pressed', 'false');
+    await userEvent.click(toggle);
+    expect(changes).toEqual([true]);
+    await userEvent.click(screen.getByRole('button', { name: 'Remove Vegan' }));
+    expect(onRemove).toHaveBeenCalledOnce();
+    expect(changes).toEqual([true]);
+  });
+
+  test('selected, it keeps the selected look, its icon, and a press on the toggle ripples', async () => {
+    const { root } = await setup({ selected: true }, { 'selected-icon': svg });
+    expect(root.getAttribute('data-selected')).toBe('true');
+    expect(root.querySelector('.rio-chip__action .rio-chip__icon')).not.toBeNull();
+    expect(root.querySelector('.rio-chip__state')!.hasAttribute('data-ripple')).toBe(true);
+  });
+
+  test('Backspace and Delete remove it, from the toggle or the remove button', async () => {
+    const { screen, onRemove } = await setup();
+    (screen.getByRole('button', { name: 'Vegan', exact: true }).element() as HTMLElement).focus();
+    await userEvent.keyboard('{Backspace}');
+    (screen.getByRole('button', { name: 'Remove Vegan' }).element() as HTMLElement).focus();
+    await userEvent.keyboard('{Delete}');
+    expect(onRemove).toHaveBeenCalledTimes(2);
+  });
+
+  test.each([
+    ['disabled', { disabled: true }],
+    ['soft-disabled', { softDisabled: true }],
+  ])('%s, nothing removes it', async (state, props) => {
+    const { screen, root, onRemove, changes } = await setup(props);
+    const toggle = screen.container.querySelector<HTMLButtonElement>('.rio-chip__action')!;
+    const remove = screen.container.querySelector<HTMLButtonElement>('.rio-chip__remove')!;
+    for (const button of [toggle, remove]) {
+      if (state === 'disabled') expect(button.disabled).toBe(true);
+      else expect(button.getAttribute('aria-disabled')).toBe('true');
+      await userEvent.click(button, { force: true });
+    }
+    if (state === 'soft-disabled') {
+      toggle.focus();
+      await userEvent.keyboard('{Delete}');
+      remove.focus();
+      await userEvent.keyboard('{Backspace}');
+    }
+    expect(onRemove).not.toHaveBeenCalled();
+    expect(changes).toEqual([]);
+    expect(root.hasAttribute('data-disabled')).toBe(true);
+  });
+
+  test('removable turned on and off, the chip changes its shape', async () => {
+    const own = reactive({ removable: false });
+    const screen = await render(() =>
+      h(FilterChip, { removable: own.removable }, { default: () => 'Vegan', 'remove-icon': svg }),
+    );
+    const root = () => screen.container.querySelector('.rio-chip')!;
+    expect(root().tagName).toBe('BUTTON');
+    own.removable = true;
+    await vi.waitFor(() => expect(root().tagName).toBe('SPAN'));
+    expect(root().querySelector('.rio-chip__remove')).not.toBeNull();
+    own.removable = false;
+    await vi.waitFor(() => expect(root().tagName).toBe('BUTTON'));
+    expect(screen.container.querySelector('.rio-chip__remove')).toBeNull();
+  });
+
+  test('selected with a color, the X takes the color’s on-container, as the label does', async () => {
+    withTheme();
+    const { root } = await setup({ selected: true, color: 'tertiary' });
+    const probe = root.appendChild(document.createElement('span'));
+    probe.style.color = 'var(--rio-color-on-tertiary-container)';
+    const expected = getComputedStyle(probe).color;
+    probe.remove();
+    expect(getComputedStyle(root.querySelector('.rio-chip__remove-icon')!).color).toBe(expected);
+    expect(getComputedStyle(root.querySelector('.rio-chip__label')!).color).toBe(expected);
+  });
+
+  test('laid out as an input chip: the remove icon 8px from the end, at least 88px wide', async () => {
+    const { root } = await setup({}, { default: () => 'A' });
+    expect(offsets(root, 'label').start).toBe(16);
+    const removeIcon = offsets(root, 'remove-icon');
+    expect([removeIcon.end, removeIcon.width]).toEqual([8, 18]);
+    expect(root.getBoundingClientRect().width).toBe(88);
+  });
+
+  test('a menu chip keeps its dropdown arrow, and no remove button', async () => {
+    const { screen, root } = await setup({ menu: true }, { 'dropdown-icon': svg });
+    expect(root.tagName).toBe('BUTTON');
+    expect(screen.container.querySelector('.rio-chip__remove')).toBeNull();
+  });
+
+  test('class and style dress the chip; every other attribute goes to the toggle', async () => {
+    const screen = await render(FilterChip, {
+      props: { removable: true },
+      attrs: { class: 'mine', style: 'margin: 3px', 'aria-describedby': 'hint' },
+      slots: { default: () => 'Vegan' },
+    });
+    const root = screen.container.querySelector('.rio-chip') as HTMLElement;
+    expect(root.classList.contains('mine')).toBe(true);
+    expect(root.style.margin).toBe('3px');
+    expect(root.querySelector('.rio-chip__action')!.getAttribute('aria-describedby')).toBe('hint');
+  });
+});
+
+describe('RioInputChip and a removable RioFilterChip, the focus ring', () => {
+  test('goes round a removable filter chip while its toggle has keyboard focus', async () => {
+    withTheme();
+    const screen = await render(() =>
+      h('div', { style: { padding: '40px' } }, [
+        h(FilterChip, { removable: true }, { default: () => 'Vegan', 'remove-icon': svg }),
+      ]),
+    );
+    const container = screen.container as HTMLElement;
+    await expectRingOnFocus(
+      container.querySelector('.rio-chip__action')!,
+      container.querySelector('.rio-chip')!,
+    );
+  });
+
   test('goes round the chip while its action has keyboard focus', async () => {
     withTheme();
     const screen = await render(() =>

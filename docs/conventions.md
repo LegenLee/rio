@@ -34,7 +34,7 @@ packages/
     state/state.ts          state-layer opacities, focus indicator
     typography/typography.ts
     prefix.ts
-    theme.ts                combines every token into CSS variables
+    theme.ts                combines every token into CSS variables; nests a theme for a part of the page over another, and writes it as an element's style
     index.ts
   core/src/
     primitives/             DOM behaviors shared across components
@@ -84,6 +84,9 @@ packages/
     accent/
       accent.ts             AccentColor, and accentVars, core's own: a component's `color` as the accent variables (see Core output)
       accent.test.ts
+    density/
+      density.ts            Density, DENSITIES, and densityVars, core's own: a component's `density` as `--rio-density` (see Core output)
+      density.test.ts
     app-bar/
       app-bar.ts            small and flexible app bars: props, parts, the headline's heading level
       interaction.ts        whether content is scrolled under it, hiding or collapsing on scroll, and the trailing buttons' room for their overflow menu (DOM, tested through the Vue component)
@@ -217,6 +220,9 @@ packages/
       text-field.ts         filled and outlined: props, parts, the label, errors, the browser's validation message, and the counter
       interaction.ts        a press on the field focuses the input; a growing field's fit to its text; the browser's validation messages and their announcements (DOM, tested through the Vue component)
       text-field.test.ts
+    theme-provider/
+      theme-provider.ts     the element without a box that holds a part of the page's theme in its style
+      theme-provider.test.ts
     time-picker/
       time.ts               HH:MM times, and a language's clock and its AM and PM
       time-picker.ts        the input and scroll pickers and the dialog: their parts, the dial's numbers, the scroll fields' props, and reading typed times
@@ -253,6 +259,7 @@ packages/
     base/                   CSS shared across components
       anchored-position.css pairs with core's primitives/anchored-position
       corner-morph.css      pairs with core's primitives/corner-morph
+      density.css           registers `--rio-density`, the density scale, as an integer
       direction.css         the line's direction from `dir`, as `--rio-dir-sign`, for the stylesheets that lay out or draw differently right to left
       focus-ring.css        the keyboard focus ring: on the focused element, or with `rio-focus-ring-target` on another that rings for it
       overflow.css          pairs with core's primitives/overflow: hides the items in the menu, and shows the menu's button
@@ -290,6 +297,7 @@ packages/
     switch.css
     tabs.css                primary and secondary, fixed and scrollable, and each tab's own indicator
     text-field.css
+    theme-provider.css      lays a part of the page's theme out as if it weren't there (`display: contents`)
     toolbar.css             sets the --rio-button-*-color variables button.css reads
     tooltip.css
   styles/unused/            kept for reference, not published (`files` ships only `src/`) nor imported
@@ -297,6 +305,7 @@ packages/
   vue/src/
     app-bar/
       AppBar.vue
+      context.ts            tells what is inside that it is in an app bar, as a tooltip there asks
     badge/
       Badge.vue             the anchor around the default slot, or the badge on its own
     bottom-sheet/
@@ -316,7 +325,7 @@ packages/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/
       AssistChip.vue
-      FilterChip.vue
+      FilterChip.vue        class and style on the root, other attributes on the toggle
       InputChip.vue         class and style on the root, other attributes on the chip's action
       SuggestionChip.vue
       ChipSet.vue           holds the selection and the tab stop, and gives the chips their keys
@@ -417,7 +426,10 @@ packages/
     text-field/
       TextField.vue         class and style on the root, other attributes on the input
     rio/
-      rio.ts                createRio: the theme and the language for the whole app
+      rio.ts                createRio: the theme and the language for the whole app, which it provides
+    theme/
+      ThemeProvider.vue     a theme for a part of the page, nested over the one around it
+      context.ts            what createRio and each provider give what is inside: the theme's options
     toolbar/
       Toolbar.vue           the toolbar, or with a FAB, the group of the two
       context.ts            what a toolbar provides to the FAB beside it
@@ -429,6 +441,9 @@ packages/
       vrt.ts                shared setup for the screenshot tests
       scroll.ts             a box whose content scrolls, for the components that move with it
     contract.test.ts        every component against core's skeletons (see Testing)
+    density.test.ts         each component's sizes at every step of the density scale, and where a density stops
+    density.vrt.test.ts     the density scale's four steps, a row each
+    accent.vrt.test.ts      the components that take a `color`, in tertiary and error beside the spec's
     menu/                   a component family keeps its parts together
       Menu.vue
       MenuItem.vue
@@ -485,6 +500,9 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
   - A stylesheet draws the roles the spec gives as primary or secondary through them, with the spec's role as the fallback: `var(--rio-accent, var(--rio-color-primary))` for the main color, `var(--rio-accent-container, var(--rio-color-secondary-container))` for a container. Neutral roles, as a surface container, and the disabled colors stay the spec's, and so does a role that tells one state from another, as an unselected standard toggle's icon, which would otherwise look selected. A name the theme doesn't have leaves the spec's colors, as its variable is undefined.
   - The elements inside inherit them, so a group's color reaches its buttons, and one with a `color` of its own sets them again. A variable a container sets for the components inside it, as the toolbar's `--rio-button-*-color`, comes after the accent in the fallback, so a component's own color wins over it. A variable the app sets on a component for its own color, as `--rio-progress-color`, comes before the accent: the app chose that color for that component. Such a container sets the four back to `initial` on itself, so an accent from outside it doesn't win over its colors: the nearer one wins.
   - `base/accent.css` sets the four back to `initial` in popovers and dialogs, so an overlay opened inside a colored component starts from the theme's colors. A component importing a stylesheet that reads them imports it too, as `vue/src/stylesheets.test.ts` checks.
+- **A component's `density` reaches the stylesheet as `--rio-density`.** `densityVars` (`density/density.ts`, not exported) gives it for the root's `style`, and nothing without a `density`, so the component takes the one around it: the elements inside inherit it, and an app sets it on any element for the components inside. `base/density.css` registers it as an integer, so another value is left out, and the element keeps the density around it; a component importing a stylesheet that reads it imports that too, as `vue/src/stylesheets.test.ts` checks.
+  - A stylesheet clamps it to its own range in a private variable, `--_density: clamp(-3, var(--rio-density, 0), 0)`, with -2 or -1 where what the component holds stops fitting, and works it into `calc()`, 4px a step: `calc(48px + 4px * var(--_density))`. What takes presses keeps 48px, through a `touch` part, an input sized on its own, or a pseudo-element behind the content.
+  - Dialogs, snackbars, date pickers' calendars, time pickers, and menus set it back to 0, in `:where()` in their own stylesheets, so a density from around them stops there and one set inside still wins; so do the places a component lays icon buttons out in at their default size, as a text field's icon places, an app bar, or a toolbar.
 - **State attributes are written by how many states they have.** Stylesheets select on these, so the spelling is part of the contract, and primitives follow it too.
   - Two states (on or off): present as `''`, or absent. `data-pressed`, `data-dragging`, `data-icon`, `data-ripple`, `data-corner-morph`.
   - Three states (doesn't apply, off, on): absent, `'false'`, or `'true'`, like `aria-pressed`. `data-selected` is absent on a button that isn't a toggle and `'false'` on a toggle that is off, which the filled toggle needs for its own off colors.

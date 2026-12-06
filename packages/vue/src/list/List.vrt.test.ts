@@ -1,5 +1,6 @@
 import { mdiBookmarkOutline, mdiChevronRight, mdiStar, mdiStarOutline } from '@mdi/js';
 import { describe, expect, test } from 'vitest';
+import type { ListItemProps } from '@rio-m3e/core';
 import { h } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import IconButton from '../icon-button/IconButton.vue';
@@ -74,6 +75,66 @@ describe('RioList', () => {
     ]);
     await expect.element(gallery).toMatchScreenshot(`list-${scheme}`);
   });
+
+  test.each(SCHEMES)(
+    'dividers: inset, from the text, from the text to 24px, and full, %s',
+    async (scheme) => {
+      const row = (
+        label: string,
+        divider: ListItemProps['divider'],
+        leadingIcon = mdiStarOutline,
+      ) =>
+        h(
+          ListItem,
+          { value: label, divider },
+          { default: () => label, leading: () => icon(leadingIcon) },
+        );
+      const gallery = await renderGallery(scheme, () => [
+        [
+          column([
+            h(List, {}, () => [
+              row('inset', 'inset'),
+              row('text', 'text'),
+              row('text-inset', 'text-inset'),
+              row('full', 'full'),
+              h(ListItem, { divider: 'text' }, { default: () => 'text, no leading element' }),
+              h(ListItem, null, { default: () => 'Last' }),
+            ]),
+          ]),
+          column([
+            // A selected item's round corners leave the line straight.
+            h(
+              List,
+              { selection: 'single', control: 'none', modelValue: 'b', label: 'Pick one' },
+              () => [
+                h(
+                  ListItem,
+                  { value: 'a', divider: 'text' },
+                  { default: () => 'Inbox', leading: () => icon(mdiStarOutline) },
+                ),
+                h(
+                  ListItem,
+                  { value: 'b', divider: 'text' },
+                  {
+                    default: () => 'Saved, selected',
+                    supporting: () => 'Two lines',
+                    leading: () => icon(mdiBookmarkOutline),
+                  },
+                ),
+                h(
+                  ListItem,
+                  { value: 'c', divider: 'full' },
+                  { default: () => 'Settings', leading: () => icon(mdiStarOutline) },
+                ),
+                h(ListItem, { value: 'd' }, { default: () => 'Last' }),
+              ],
+            ),
+          ]),
+        ],
+      ]);
+      await expect.element(gallery).toMatchScreenshot(`list-dividers-${scheme}`);
+    },
+  );
 
   test('selection controls, the list’s and in slots, and secondary actions', async () => {
     const control =

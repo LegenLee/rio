@@ -9,6 +9,14 @@
  * sit 4px apart and 4px from the container's edges.
  */
 
+/*
+ * A density set around the menu stays outside it: what is inside lays out at its default,
+ * unless it sets its own (`base/density.css`). The rule adds no specificity.
+ */
+:where(.rio-menu) {
+  --rio-density: 0;
+}
+
 .rio-menu {
   --_container: var(--rio-color-surface-container-low);
   --_content: var(--rio-color-on-surface);

@@ -1,5 +1,7 @@
 // By name: `accentVars` is the components' own, for their root parts.
 export type { AccentColor } from './accent/accent';
+// By name: `densityVars` is the components' own, for their root parts.
+export { DENSITIES, type Density } from './density/density';
 export * from './app-bar/app-bar';
 export * from './app-bar/interaction';
 export * from './badge/badge';
@@ -149,6 +151,7 @@ export * from './tabs/interaction';
 export * from './tabs/tabs';
 export * from './text-field/interaction';
 export * from './text-field/text-field';
+export * from './theme-provider/theme-provider';
 export * from './time-picker/interaction';
 export * from './time-picker/time';
 export * from './time-picker/time-picker';

@@ -164,6 +164,14 @@ export function createList(options: ListOptions): ListApi {
 /** What an item is, from its list and its props */
 export type ListItemKind = 'static' | 'link' | 'button' | 'option';
 
+/**
+ * A divider under a list item: `'inset'` 16px in from the start and 24px from the end, as the
+ * list's measurements give it; `'text'` from the text's start, after a leading element, to the
+ * item's end; `'text-inset'` from the text's start to 24px from the end; or `'full'` across it
+ */
+export const LIST_ITEM_DIVIDERS = ['inset', 'text', 'text-inset', 'full'] as const;
+export type ListItemDivider = (typeof LIST_ITEM_DIVIDERS)[number];
+
 export interface ListItemProps {
   /** Identifies the item in a list with a selection. */
   value?: ListValue;
@@ -179,6 +187,13 @@ export interface ListItemProps {
    * the spec's, or the list's color.
    */
   color?: AccentColor;
+  /**
+   * A divider under the item, decorative: `'inset'`, or `true`, 16px in from the start and 24px
+   * from the end; `'text'` from the text's start, which lines it up with the text after a leading
+   * icon or avatar, to the end; `'text-inset'` from the text's start to 24px from the end; or
+   * `'full'` across the item. None by default.
+   */
+  divider?: boolean | ListItemDivider;
 }
 
 /** Which of the item's content the adapter has */
@@ -201,6 +216,11 @@ export interface ListItemOptions {
   content: () => ListItemContent;
   /** Whether the supporting text runs over more than one line, as `attachListItem` reports it */
   multiline: () => boolean;
+  /**
+   * Where the text starts, in px from the item's start edge, as `attachListItem` reports it, for a
+   * `'text-inset'` divider's end
+   */
+  textStart?: () => number | undefined;
 }
 
 export interface ListItemParts {
@@ -273,6 +293,10 @@ export interface ListItemApi extends Record<ListItemWhen, () => boolean> {
   parts: ListItemParts;
   kind: () => ListItemKind;
   selected: () => boolean;
+  /** The divider under the item, `true` read as `'inset'`, or none */
+  divider: () => ListItemDivider | undefined;
+  /** Whether `attachListItem` measures where the text starts, for a `'text-inset'` divider */
+  measuresTextStart: () => boolean;
   /**
    * The selection control to draw in the leading or the trailing element: the list's, in its
    * position, when the adapter has no content there. Draw it with the item's `selected` and
@@ -305,6 +329,16 @@ export function createListItem(options: ListItemOptions): ListItemApi {
     const control = list().control();
     return control !== 'none' && list().controlPosition() === position ? control : undefined;
   };
+  const divider = (): ListItemDivider | undefined => {
+    const { divider } = props();
+    return divider === true ? 'inset' : divider || undefined;
+  };
+  const measuresTextStart = () => divider() === 'text-inset';
+  /** Where the text starts, for a `'text-inset'` divider's end, once measured */
+  const textStart = () => {
+    const start = measuresTextStart() ? options.textStart?.() : undefined;
+    return start === undefined ? undefined : `${start}px`;
+  };
   const lines = (): 1 | 2 | 3 => {
     const { overline, supporting } = options.content();
     if ((overline && supporting) || (supporting && options.multiline())) return 3;
@@ -320,6 +354,8 @@ export function createListItem(options: ListItemOptions): ListItemApi {
   };
 
   return {
+    divider,
+    measuresTextStart,
     acts: () => kind() === 'link' || kind() === 'button',
     showsLeading: () => options.content().leading || !!controlIn('leading'),
     showsOverline: () => options.content().overline,
@@ -348,7 +384,11 @@ export function createListItem(options: ListItemOptions): ListItemApi {
           'data-lines': String(lines()),
           'data-selected': selected() ? '' : undefined,
           'data-disabled': disabled ? '' : undefined,
-          style: partStyle(accentVars(props().color)),
+          'data-divider': divider(),
+          style: partStyle({
+            ...accentVars(props().color),
+            '--rio-list-item-text-start': textStart(),
+          }),
         };
       },
       action() {

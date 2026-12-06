@@ -150,14 +150,14 @@ A click opens it, and it stays until you interact with something else.
 
 ### Assistive technology
 
-- A plain tooltip, or a rich one without actions, has the role `tooltip`, and **the element is described by it** (`aria-describedby`), as in the WAI-ARIA tooltip pattern. **When the element's name already says the same, as an icon button labeled with the tooltip's text does, the description is left out**, so a screen reader doesn't read it twice.
+- A plain tooltip, or a rich one without actions, has the role `tooltip`, and **the element is described by it** (`aria-describedby`), as in the WAI-ARIA tooltip pattern. **When the element's name already holds the tooltip's text, as whole words, as an icon button labeled with it does, or a tab whose name adds its badge's count, the description is left out, and the tooltip is hidden from assistive technology** (`aria-hidden`; Rio's choice), so a screen reader doesn't read it twice, and doesn't find it among the tabs of a tab list.
 - **A rich tooltip with actions is a non-modal dialog**, named by its subhead, or else its text, and the element is described by its text. The WAI-ARIA tooltip pattern says "Tooltip widgets do not receive focus" and "A hover that contains focusable elements can be made using a non-modal dialog"; the spec asks for the role "Tooltip, or similar". Tab moves from the element to the tooltip's buttons, the spec's "Focus lands on button", and the keyboard's focus in the tooltip keeps it open. Focus a click left on one of its buttons doesn't.
 - A persistent tooltip's element has `aria-expanded`.
 - Rio adds these attributes to the app's element, and takes away only what it added. Whether the element's name repeats the text is checked when the tooltip renders; an element that changes its own name in between keeps the old answer until then.
 
 ### Placement and shape
 
-- **Plain shows 4px above the element, centered; rich shows 4px below it, start edges lined up** (Rio's reading of "bottom right": below, extending toward the end). Without room it flips to the other side, and it stays 8px inside the window. `offset` takes 8 for an element without a visible edge, such as text, and `side="bottom"` puts a plain tooltip below, as in an app bar.
+- **Plain shows 4px above the element, centered; rich shows 4px below it, start edges lined up** (Rio's reading of "bottom right": below, extending toward the end). Without room it flips to the other side, and it stays 8px inside the window. `offset` takes 8 for an element without a visible edge, such as text. **In a `RioAppBar`, a plain tooltip shows below its element by default**, as the spec has it ("If the element is in an app bar, the plain tooltip appears below the element at the same distance"); `side` still chooses.
 - Sizes the tokens leave out come from the M3 Design Kit: a plain tooltip is at most 200px wide, and a rich one at most 312px, with 4px between subhead and text and 12px from the text to the actions. The actions sit 4px in from the container's edge, as the kit draws them; Rio's text button has 16px of padding where the kit's has 12, so their labels sit 4px further in than the text.
 
 ### Motion
@@ -166,7 +166,6 @@ A click opens it, and it stays until you interact with something else.
 
 ### Not yet
 
-- Putting a plain tooltip below its element on its own when it is in an app bar; for now, `side="bottom"`.
 - Adjusting the position in 8dp increments, and the desktop's "centered below" option.
 
 ## Sources

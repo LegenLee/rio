@@ -13,7 +13,8 @@
  *   4px either side.
  * - An action under the message: the message 16px from the end, and the buttons at the end, 4px
  *   above the bottom edge.
- * - In the window: 12px from its edges, at most 600px wide, centered or at the start edge. Core
+ * - In the window: 12px from its edges, at most 600px wide, centered or at the start edge; across
+ *   a compact window, and in a wider one as wide as its message, up to 600px. Core
  *   lifts it over the FABs, toolbars, and navigation bars under its place (`--rio-snackbar-lift`),
  *   and keeps it to the width a navigation rail beside it leaves (`--rio-snackbar-clear-start` and
  *   `--rio-snackbar-clear-end`); `offset` (`--rio-snackbar-offset`, 12px by default) sets the space
@@ -23,6 +24,14 @@
  * - The action is the small text button, with its 16px padding. The focus ring is inverse primary,
  *   as the action is.
  */
+
+/*
+ * A density set around the snackbar stays outside it: what is inside lays out at its default,
+ * unless it sets its own (`base/density.css`). The rule adds no specificity.
+ */
+:where(.rio-snackbar) {
+  --rio-density: 0;
+}
 
 /* The host: in the top layer, at the bottom of the window, as wide as the snackbar */
 
@@ -59,6 +68,18 @@
 
 .rio-snackbar-host[data-align='start'] {
   margin-inline: var(--_margin) auto;
+}
+
+/* Wider than a compact window, it is as wide as its message, which wraps past 600px. */
+@media (width >= 600px) {
+  .rio-snackbar-host {
+    inline-size: fit-content;
+    max-inline-size: min(
+      600px,
+      100% - var(--rio-snackbar-clear-start, 0px) - var(--rio-snackbar-clear-end, 0px) - 2 *
+        var(--_margin)
+    );
+  }
 }
 
 /* Leaving, it takes no more presses: they reach the page under it. */

@@ -111,6 +111,7 @@ The menu's keyboard table, for web:
 | `supportingText`       | `string`                                                            | —            |
 | `error`                | `boolean`                                                           | `false`      |
 | `color`                | `AccentColor`: a color of the theme, below                          | —            |
+| `density`              | `Density`: 0 to -3, below                                           | —            |
 | `errorText`            | `string`: replaces the supporting text while `error` is set         | —            |
 | `required`, `disabled` | `boolean`                                                           | `false`      |
 | `name`                 | `string`: submits the selection with a form                         | —            |
@@ -119,6 +120,7 @@ The menu's keyboard table, for web:
 | `instant`              | `boolean`: opens and closes without the motion, as a menu's         | `false`      |
 
 - **`color` takes a color of the theme in place of primary in the field: the label, the active indicator, and the arrow while focused or open** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The list keeps a menu's colors, and the error state keeps error's.
+- **`density` takes 4px off the field's height per step**, as on the text field: from 56px to 44px, a filled select with a label stopping at 52px (Rio's choice; section 9 of [foundations.md](../foundations.md)). The list keeps a menu's size. Without it, the select takes `--rio-density` from around it.
 
 `RioSelectOption`:
 

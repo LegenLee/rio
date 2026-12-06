@@ -8,7 +8,17 @@ import {
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/tooltip.css';
-import { onBeforeUnmount, onMounted, onUpdated, useId, useTemplateRef, watch } from 'vue';
+import {
+  inject,
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  ref,
+  useId,
+  useTemplateRef,
+  watch,
+} from 'vue';
+import { appBarKey } from '../app-bar/context';
 import { keepPresses } from '../overlay/presses';
 
 interface Props extends Omit<TooltipProps, 'open'> {
@@ -35,6 +45,10 @@ const slots = defineSlots<{
 }>();
 
 const id = useId();
+// In an app bar, a plain tooltip shows below its element.
+const appBar = inject(appBarKey, null);
+/** Whether the element's name already holds the text, as `attachTooltip` finds */
+const repeatsName = ref(false);
 const tooltip = createTooltip({
   // `satisfies` fails the build if a prop added to TooltipProps is missing here.
   props: () =>
@@ -48,6 +62,8 @@ const tooltip = createTooltip({
     }) satisfies Record<keyof TooltipProps, unknown>,
   content: () => ({ subhead: !!subhead, actions: !!slots.actions }),
   ids: { root: `${id}-tooltip`, subhead: `${id}-subhead`, supportingText: `${id}-text` },
+  inAppBar: () => !!appBar,
+  repeatsName: () => repeatsName.value,
 });
 
 const trigger = useTemplateRef<HTMLElement>('trigger');
@@ -59,6 +75,7 @@ onMounted(() => {
     persistent: tooltip.persistent,
     interactive: tooltip.interactive,
     onOpenChange: (next) => (open.value = next),
+    onRepeatsNameChange: (next) => (repeatsName.value = next),
   });
   handle.sync(open.value);
 });

@@ -11,6 +11,7 @@ import {
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
@@ -47,6 +48,7 @@ const {
   error,
   errorText,
   color,
+  density,
   required,
   disabled,
   name,
@@ -98,6 +100,7 @@ const select = createSelect({
       error,
       errorText,
       color,
+      density,
       required,
       disabled,
       name,

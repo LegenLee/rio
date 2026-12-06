@@ -123,6 +123,51 @@ export function createThemeCss(options: ThemeOptions & { selector?: string }): s
   return `${selector} {\n${lines.join('\n')}\n}\n`;
 }
 
+/** The options that hold records, which a nested theme merges by name rather than replaces */
+const RECORDS = ['keyColors', 'staticColors', 'shapes', 'typefaces'] as const;
+
+/** The entries with a value: one given as `undefined` counts as left out. */
+const given = <T extends object>(record: T | undefined): Partial<T> =>
+  Object.fromEntries(
+    Object.entries(record ?? {}).filter(([, value]) => value !== undefined),
+  ) as Partial<T>;
+
+/**
+ * A theme nested in another, for a part of the page: the outer theme's options, with the inner
+ * ones over them; an inner option given as `undefined` counts as left out. Key colors, static
+ * colors, shape steps, and typefaces merge by name. The `color-scheme` is the inner theme's alone,
+ * so a part follows the page's light or dark unless it sets its own. Without a source color from
+ * either, the result has none.
+ */
+export function nestThemeOptions(
+  outer: Partial<ThemeOptions> | undefined,
+  inner: Partial<ThemeOptions> | undefined,
+): Partial<ThemeOptions> {
+  const { colorScheme: _, ...base } = outer ?? {};
+  const own = given(inner);
+  const nested: Partial<ThemeOptions> = { ...base, ...own };
+  for (const key of RECORDS) {
+    if (own[key]) Object.assign(nested, { [key]: { ...base[key], ...given(own[key]) } });
+  }
+  return nested;
+}
+
+/**
+ * The theme as an element's inline `style`, for a part of the page: the variables, and the
+ * `color-scheme` only when the options give one, so the part follows the page's light or dark
+ * otherwise. Without a source color, only the `color-scheme`; without either, nothing.
+ */
+export function createThemeStyle(options: Partial<ThemeOptions>): string | undefined {
+  const { colorScheme, sourceColor, ...rest } = options;
+  const declarations: string[] = [];
+  if (colorScheme) declarations.push(`color-scheme: ${colorScheme}`);
+  if (sourceColor !== undefined) {
+    const vars = createThemeVariables({ ...rest, sourceColor });
+    for (const [name, value] of Object.entries(vars)) declarations.push(`${name}: ${value}`);
+  }
+  return declarations.length ? declarations.join('; ') : undefined;
+}
+
 export interface ThemeHandle {
   /** Writes another theme in place of the one written, or takes it off without one. */
   update(options: ThemeOptions | undefined): void;

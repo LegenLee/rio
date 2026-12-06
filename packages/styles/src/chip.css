@@ -4,10 +4,11 @@
  * Material 3 v34.0.21) match.
  *
  * The root carries `data-type`, plus `data-selected`, `data-elevated`, `data-icon`, `data-avatar`,
- * `data-trailing`, `data-remove-only`, and `data-disabled`, as core's chip parts set them. The
- * state part draws the state layer and the ripple over the whole chip in its own color, so a press
- * can show the color it leads to. Type and state rules sit inside `:where()`, so the disabled rules
- * always win.
+ * `data-trailing`, `data-removable`, `data-remove-only`, and `data-disabled`, as core's chip parts
+ * set them. A removable filter chip lays out as an input chip: its toggle, then its remove button.
+ * The state part draws the state layer and the ripple over the whole chip in its own color, so a
+ * press can show the color it leads to. Type and state rules sit inside `:where()`, so the disabled
+ * rules always win.
  *
  * Colors: primary and secondary container, and on-secondary container, go through the accent
  * variables (`base/accent.css`), which a `color` prop sets on the chip or its set, with the spec's
@@ -28,6 +29,9 @@
   /* The spec's paddings from the container's edge; the border, always 1px, takes its share. */
   --_start: 16px;
   --_end: 16px;
+  /* Density (`base/density.css`): 4px less height per step, down to 24px */
+  --_density: clamp(-2, var(--rio-density, 0), 0);
+  --_height: calc(32px + 4px * var(--_density));
 
   position: relative;
   isolation: isolate;
@@ -35,7 +39,7 @@
   align-items: center;
   gap: 8px;
   box-sizing: border-box;
-  block-size: 32px;
+  block-size: var(--_height);
   margin: 0;
   padding-block: 0;
   padding-inline: calc(var(--_start) - 1px) calc(var(--_end) - 1px);
@@ -75,6 +79,11 @@
   --_end: 8px;
 }
 
+/* A removable filter chip's remove button sits 8px from the end too. */
+.rio-chip:where([data-removable]) {
+  --_end: 8px;
+}
+
 /* An unselected filter chip's press shows the selected chip's color, and the other way round. */
 .rio-chip:where([data-type='filter']) {
   --_pressed: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
@@ -86,6 +95,8 @@
 
 .rio-chip:where([data-avatar]) {
   --_start: 4px;
+  /* The 24px avatar keeps 1px around it, inside the border: it stops at -1. */
+  --_density: clamp(-1, var(--rio-density, 0), 0);
 }
 
 .rio-chip:where([data-trailing]) {
@@ -184,7 +195,7 @@
 
 /* Parts */
 
-/* The chip is 32px tall, below the spec's 48px minimum target. */
+/* The chip is 32px tall, or 24px with density, below the spec's 48px minimum target. */
 /* The state layer on ::before and the ripple on ::after, over the border too */
 .rio-chip__state {
   position: absolute;
@@ -252,13 +263,14 @@
   object-fit: cover;
 }
 
-/* The input chip's action holds the start of the chip, so a press there reaches it. With an action
-   of its own, the chip is at least 88px wide, so the remove button's 48px target leaves it room. */
-.rio-chip:where([data-type='input']) {
+/* The action of an input chip, or of a removable filter chip, holds the start of the chip, so a
+   press there reaches it. With an action of its own, the chip is at least 88px wide, so the remove
+   button's 48px target leaves it room. */
+.rio-chip:where([data-type='input'], [data-removable]) {
   padding-inline-start: 0;
 }
 
-.rio-chip:where([data-type='input']):not([data-remove-only]) {
+.rio-chip:where([data-type='input'], [data-removable]):not([data-remove-only]) {
   min-inline-size: 88px;
 }
 
@@ -301,7 +313,8 @@
 .rio-chip__remove::before {
   content: '';
   position: absolute;
-  inset: -3px;
+  /* A 24px circle, or as tall as the room inside a denser chip's border */
+  inset: max(-3px, calc((20px - var(--_height)) / 2));
   border-radius: inherit;
   background-color: currentColor;
   opacity: 0;
@@ -331,9 +344,10 @@
 .rio-chip-set[data-scroll] {
   flex-wrap: nowrap;
   overflow-x: auto;
-  /* Room for the focus rings, which the scrolling would cut off */
-  margin: -6px;
-  padding: 6px;
+  /* Room for the focus rings, which the scrolling would cut off, and above and below for the 48px
+     targets of the shortest chips */
+  margin: -12px -6px;
+  padding: 12px 6px;
   scrollbar-width: none;
 }
 

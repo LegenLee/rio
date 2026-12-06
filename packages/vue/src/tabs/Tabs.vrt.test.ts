@@ -20,10 +20,15 @@ const SHELVES = [
   ['grains', 'Grains', mdiBarley, true],
 ] as const;
 
-const tabs = (props: TabsProps, icons: boolean, selected: TabValue = 'vegetables') =>
+const tabs = (
+  props: TabsProps,
+  icons: boolean,
+  selected: TabValue = 'vegetables',
+  own: Record<string, Record<string, unknown>> = {},
+) =>
   h(Tabs, { label: 'Pantry', modelValue: selected, ...props, style: { inlineSize: '360px' } }, () =>
     SHELVES.map(([value, label, path, badge]) =>
-      h(Tab, { value, label, badge }, icons ? () => icon(path) : undefined),
+      h(Tab, { value, label, badge, ...own[value] }, icons ? () => icon(path) : undefined),
     ),
   );
 
@@ -69,6 +74,21 @@ describe('RioTabs', () => {
       ],
     ]);
     await expect.element(gallery).toMatchScreenshot(`variants-${scheme}`);
+  });
+
+  test.each(SCHEMES)('a color, and disabled tabs, %s', async (scheme) => {
+    const gallery = await renderGallery(scheme, () => [
+      [tabs({ color: 'tertiary' }, true), tabs({ color: 'tertiary', variant: 'secondary' }, false)],
+      [
+        // The selected tab disabled, and another soft-disabled
+        tabs({}, true, 'vegetables', {
+          vegetables: { disabled: true },
+          grains: { softDisabled: true },
+        }),
+        tabs({ variant: 'secondary' }, false, 'fruits', { fruits: { softDisabled: true } }),
+      ],
+    ]);
+    await expect.element(gallery).toMatchScreenshot(`colors-disabled-${scheme}`);
   });
 
   test('hovered, and focused from the keyboard', async () => {

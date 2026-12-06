@@ -26,6 +26,14 @@
  * slide beside the icon, and the label under it.
  */
 
+/*
+ * The rail's menu button and its other buttons lay out for icon buttons at their default size: a
+ * density set around them stays outside (`base/density.css`). The rule adds no specificity.
+ */
+:where(.rio-navigation-rail) {
+  --rio-density: 0;
+}
+
 /* The rail in the layout: its room, and the container behind the content */
 .rio-navigation-rail {
   display: flex;

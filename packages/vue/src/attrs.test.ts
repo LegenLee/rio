@@ -5,6 +5,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
 import Checkbox from './checkbox/Checkbox.vue';
+import FilterChip from './chip/FilterChip.vue';
 import InputChip from './chip/InputChip.vue';
 import Menu from './menu/Menu.vue';
 import MenuItem from './menu/MenuItem.vue';
@@ -86,6 +87,28 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'RioFilterChip',
+    {
+      vnode: ({ on }) =>
+        h(FilterChip, { ...app('aria-disabled'), softDisabled: on }, () => 'Vegan'),
+      target: '.rio-chip',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
+    'RioFilterChip, removable',
+    {
+      vnode: ({ on }) =>
+        h(
+          FilterChip,
+          { ...app('aria-disabled'), removable: true, softDisabled: on },
+          () => 'Vegan',
+        ),
+      target: '.rio-chip__action',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
     'RioRadio',
     {
       vnode: ({ on }) =>
@@ -136,6 +159,17 @@ const CASES: [string, Case][] = [
       set: ['aria-label', 'Travel'],
     },
   ],
+  [
+    'RioTab',
+    {
+      vnode: ({ on }) =>
+        h(Tabs, { label: 'Travel' }, () =>
+          h(Tab, { ...app('aria-disabled'), value: 'a', label: 'Flights', softDisabled: on }),
+        ),
+      target: '[role="tab"]',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
 ];
 
 describe.each(CASES)('%s', (_, { vnode, target, set, describedBy }) => {
@@ -150,7 +184,9 @@ describe.each(CASES)('%s', (_, { vnode, target, set, describedBy }) => {
     const { element } = await setup();
     expect(element().getAttribute('aria-describedby')).toBe('hint');
     expect(element().getAttribute(set[0])).toBe('false');
-    if (target === '[aria-haspopup="menu"]') expect(element().classList.contains('app')).toBe(true);
+    if (['[aria-haspopup="menu"]', '[role="tab"]', '.rio-chip'].includes(target)) {
+      expect(element().classList.contains('app')).toBe(true);
+    }
   });
 
   test('core’s own value wins while it has one, and gives the app’s back after', async () => {
