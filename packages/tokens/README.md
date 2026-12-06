@@ -17,7 +17,7 @@ theme.detach(); // takes it off
 - A theme takes `sourceColor`, `variant`, `contrast`, `keyColors`, `staticColors`, `colorScheme`, `motion`, `shapes`, `typefaces`, `languageHeight`, and `typescale` ([the theme's options](https://legenlee.github.io/rio/guide/getting-started#the-theme)).
 - `languageHeightOf(locale)` gives the line heights for the script of a language, taller for Korean, Chinese, Japanese, Arabic, or Thai than for Latin.
 
-What each token means, and where its value comes from, is in [Foundations](https://legenlee.github.io/rio/foundations).
+How to use the variables in an app's own styles, with `colorVar`, `typescaleVar`, `elevationVar`, and `shapeVar` for their names in TypeScript, is in [Color](https://legenlee.github.io/rio/guide/color), [Typography](https://legenlee.github.io/rio/guide/typography), [Elevation](https://legenlee.github.io/rio/guide/elevation), and [Shape](https://legenlee.github.io/rio/guide/shape). What each token means, and where its value comes from, is in [Foundations](https://legenlee.github.io/rio/foundations).
 
 ## License
 
