@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { createIconButton, type IconButtonProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
@@ -22,6 +23,7 @@ const {
   width,
   shape,
   color,
+  density,
   toggle,
   selected,
   disabled,
@@ -54,6 +56,7 @@ const item = useButtonGroupItem(
       width,
       shape,
       color,
+      density,
       toggle,
       selected,
       disabled,

@@ -9,6 +9,15 @@
  * change in standard groups is JavaScript (`attachButtonGroup` from `@rio-m3e/core`).
  */
 
+/*
+ * A group's buttons, which density doesn't make shorter, and its icon buttons, lay out for icon
+ * buttons at their default size: a density set around them stays outside (`base/density.css`). The
+ * rule adds no specificity.
+ */
+:where(.rio-button-group) {
+  --rio-density: 0;
+}
+
 .rio-button-group {
   /* Standard, small */
   --_between: 12px;

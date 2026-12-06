@@ -5,9 +5,9 @@
  * v34.0.21), which match the spec page. The ring and the dot are Material Web's: a 20px ring with
  * a 2px stroke, and a 10px dot that grows in when selected.
  *
- * The root lays out at the 48px target. It carries `data-selected` ('true' or 'false') and
- * `data-disabled`. The invisible input over it takes the presses; the ripple marks it and the
- * state circle with `data-pressed`.
+ * The root lays out at the 48px target, or in less room with density. It carries `data-selected`
+ * ('true' or 'false') and `data-disabled`. The invisible input over it, 48px across, takes the
+ * presses; the ripple marks it and the state circle with `data-pressed`.
  *
  * Colors: primary goes through the accent variables (`base/accent.css`), which a `color` prop sets
  * on the radio button or on its group, with primary as the fallback.
@@ -28,6 +28,9 @@
   --_state-layer: var(--rio-color-on-surface);
   --_state-layer-pressed: var(--rio-accent, var(--rio-color-primary));
 
+  /* Density (`base/density.css`): 4px less room and a 4px smaller state circle per step */
+  --_density: clamp(-3, var(--rio-density, 0), 0);
+
   position: relative;
   /* Keeps the input's z-index inside, rather than over what the page stacks above the
      radio button, such as a sticky app bar, where the input would take the presses. */
@@ -36,8 +39,8 @@
   flex: none;
   align-items: center;
   justify-content: center;
-  inline-size: 48px;
-  block-size: 48px;
+  inline-size: calc(48px + 4px * var(--_density));
+  block-size: calc(48px + 4px * var(--_density));
   vertical-align: middle;
   -webkit-tap-highlight-color: transparent;
 }
@@ -61,13 +64,15 @@
 
 .rio-radio__input {
   position: absolute;
-  inset: 0;
+  /* The 48px target, centered, past the room a density leaves. Physical, like `translate`: a
+     logical start would flip right to left and move the target off the radio button. */
+  top: 50%;
+  left: 50%;
   z-index: 1;
-  /* WebKit keeps a native radio at its own size between the insets; the size stretches it over
-     the target. */
-  inline-size: 100%;
-  block-size: 100%;
+  inline-size: 48px;
+  block-size: 48px;
   margin: 0;
+  translate: -50% -50%;
   opacity: 0;
   cursor: pointer;
 }
@@ -76,11 +81,11 @@
   cursor: default;
 }
 
-/* The 40px circle: the state layer on ::before, the ripple on ::after */
+/* The 40px circle, less with density: the state layer on ::before, the ripple on ::after */
 .rio-radio__state {
   position: absolute;
-  inline-size: 40px;
-  block-size: 40px;
+  inline-size: calc(40px + 4px * var(--_density));
+  block-size: calc(40px + 4px * var(--_density));
   border-radius: var(--rio-shape-corner-full);
   color: var(--_state-layer);
   pointer-events: none;

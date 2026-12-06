@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
@@ -15,13 +16,15 @@ export interface RadioGroupProps {
    * `'error'`, or a static color of the theme. A radio button's own `color` comes before it.
    */
   color?: AccentColor;
+  /** Density, 0 to -3, for the radio buttons inside, unless they set their own. */
+  density?: Density;
   /** Disables every radio button in the group, whatever its own `disabled`. Defaults to false. */
   disabled?: boolean;
 }
 
 export const radioGroupDefaults = {
   disabled: false,
-} satisfies Omit<Required<RadioGroupProps>, 'label' | 'color'>;
+} satisfies Omit<Required<RadioGroupProps>, 'label' | 'color' | 'density'>;
 
 export interface RadioGroupOptions {
   props: () => RadioGroupProps;
@@ -52,7 +55,10 @@ export function createRadioGroup(options: RadioGroupOptions): RadioGroupApi {
         class: 'rio-radio-group',
         role: 'radiogroup',
         'aria-label': options.props().label,
-        style: partStyle(accentVars(options.props().color)),
+        style: partStyle({
+          ...accentVars(options.props().color),
+          ...densityVars(options.props().density),
+        }),
       }),
     },
   };
@@ -66,6 +72,11 @@ export interface RadioProps {
    * static color of the theme. Without it, primary, or the group's color.
    */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3: each step takes 4px off the room it lays out in and its state circle, while
+   * the target stays 48px. Without it, its group's, or the density around it (`--rio-density`).
+   */
+  density?: Density;
   /** Native disabled: not focusable and not selectable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -79,7 +90,7 @@ export const radioDefaults = {
   selected: false,
   disabled: false,
   softDisabled: false,
-} satisfies Omit<Required<RadioProps>, 'color'>;
+} satisfies Omit<Required<RadioProps>, 'color' | 'density'>;
 
 export interface RadioOptions {
   props: () => RadioProps;
@@ -133,7 +144,7 @@ export function createRadio(options: RadioOptions): RadioApi {
         class: 'rio-radio',
         'data-selected': String(!!props().selected),
         'data-disabled': unavailable() ? '' : undefined,
-        style: partStyle(accentVars(props().color)),
+        style: partStyle({ ...accentVars(props().color), ...densityVars(props().density) }),
       }),
       input() {
         const p = props();

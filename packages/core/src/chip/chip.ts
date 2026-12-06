@@ -2,6 +2,7 @@
 // or a key asks for.
 
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
 import type { ChipMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
@@ -28,6 +29,11 @@ interface ChipCommonProps {
    * of a chip set around it.
    */
   color?: AccentColor;
+  /**
+   * Density, 0 to -2: each step takes 4px off the chip's height, down to 24px, while the target
+   * stays 48px. Without it, its set's, or the density around it (`--rio-density`).
+   */
+  density?: Density;
   /** Native disabled: not focusable and not pressable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -195,7 +201,7 @@ function createActionChip<E extends CancelableEvent>(
           'data-type': type,
           'data-elevated': p.elevated ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
-          style: partStyle(accentVars(p.color)),
+          style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
         if (isLink()) {
           const link = linkAttrs(p);
@@ -423,7 +429,7 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
   const marks = (): PartAttrs => {
     const p = props();
     return {
-      style: partStyle(accentVars(p.color)),
+      style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
       'data-type': 'filter',
       'data-selected': String(p.selected),
       'data-elevated': p.elevated ? '' : undefined,
@@ -686,7 +692,7 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
         const p = props();
         return {
           class: 'rio-chip rio-focus-ring-target',
-          style: partStyle(accentVars(p.color)),
+          style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
           'data-type': 'input',
           'data-icon': showsIcon() ? '' : undefined,
           'data-avatar': showsAvatar() ? '' : undefined,
@@ -752,13 +758,15 @@ export interface ChipSetProps {
    * `'tertiary'`, `'error'`, or a static color of the theme. A chip's own `color` comes before it.
    */
   color?: AccentColor;
+  /** Density, 0 to -2, for the chips inside, unless they set their own. */
+  density?: Density;
 }
 
 export const chipSetDefaults = {
   selection: 'none',
   required: false,
   scroll: false,
-} satisfies Omit<Required<ChipSetProps>, 'selected' | 'color'>;
+} satisfies Omit<Required<ChipSetProps>, 'selected' | 'color' | 'density'>;
 
 export interface ChipSetOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -810,7 +818,7 @@ export function createChipSet(options: ChipSetOptions): ChipSetApi {
         class: 'rio-chip-set',
         role: 'toolbar',
         'data-scroll': props().scroll ? '' : undefined,
-        style: partStyle(accentVars(props().color)),
+        style: partStyle({ ...accentVars(props().color), ...densityVars(props().density) }),
       }),
     },
     selection: () => props().selection,

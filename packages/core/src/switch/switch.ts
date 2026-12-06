@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
@@ -13,6 +14,11 @@ export interface SwitchProps {
    * `'error'`, or a static color of the theme. Without it, primary.
    */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3: each step takes 4px off the state circle around the handle; the track and the
+   * target keep their sizes. Without it, the density around it (`--rio-density`).
+   */
+  density?: Density;
   /** Native disabled: not focusable and not pressable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -27,7 +33,7 @@ export const switchDefaults = {
   selected: false,
   disabled: false,
   softDisabled: false,
-} satisfies Omit<Required<SwitchProps>, 'color'>;
+} satisfies Omit<Required<SwitchProps>, 'color' | 'density'>;
 
 /** What the adapter has to put in the switch, which only the adapter can see. */
 export interface SwitchContent {
@@ -124,7 +130,7 @@ export function createSwitch(options: SwitchOptions): SwitchApi {
           'data-selected': String(p.selected),
           'data-icon': showsIcon() ? '' : undefined,
           'data-disabled': blocked() ? '' : undefined,
-          style: partStyle(accentVars(p.color)),
+          style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
       input() {

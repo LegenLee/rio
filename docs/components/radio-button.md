@@ -82,6 +82,7 @@ A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
 | `modelValue`         | the selected radio button's `value`, with `v-model` | —            |
 | `label`              | `string`: names the group, typically its title      | —            |
 | `color`              | `AccentColor`: a color of the theme, below          | —            |
+| `density`            | `Density`: 0 to -3, below                           | —            |
 | `name`               | `string`: the name a form submits the value under   | a unique one |
 | `disabled`           | `boolean`: disables every radio button in the group | `false`      |
 
@@ -90,16 +91,18 @@ A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
 | `value`         | `string \| number`, required in a group     | —       |
 | `selected`      | `boolean`: outside a group, shows it        | `false` |
 | `color`         | `AccentColor`: a color of the theme, below  | —       |
+| `density`       | `Density`: 0 to -3, below                   | —       |
 | `disabled`      | `boolean`: native, not focusable            | `false` |
 | `softDisabled`  | `boolean`: `aria-disabled`, still focusable | `false` |
 
 - **`color` takes a color of the theme in place of primary, in the ring and the dot** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioRadioGroup` it reaches every radio button inside, and a radio button's own `color` comes before it.
+- **`density` makes the radio button denser** (Rio's choice; section 9 of [foundations.md](../foundations.md)): each step, `-1` to `-3`, takes 4px off the room it lays out in and off its state circle, from 48px and 40px down to 36px and 28px. The input, which takes the presses, stays 48px across. On `RioRadioGroup` it reaches every radio button inside, and a radio button's own `density` comes before it; without either, the radio button takes `--rio-density` from around it.
 
 - **`RioRadioGroup` holds the selection**, as a button group does: it is a `role="radiogroup"` named by `label` (or the app's `aria-labelledby`), and gives the radio buttons inside a shared `name`. A `RioRadio` in a group without a `value` throws an error. Outside a group, a radio button only shows `selected`, and nothing changes it: it is for drawing a list item's state ([list.md](list.md)).
 - **Native `<input type="radio">`s** sit invisible over each 48px target, with the ring drawn under them. The browser moves the tab stop and the arrow keys within the group, wraps around, skips disabled ones, and submits the selected value with a form.
 - **The app wraps each in a `<label>` with its text**, as with the checkbox and the switch. The group stacks what it holds; the labels' layout is the app's.
 - **Attributes**: on `RioRadio`, `class` and `style` go to the root; every other attribute and listener goes to the input.
-- **Each lays out at the 48px target**, with the ring in the middle, so a stacked group's targets don't overlap. The ring sits 14px in from the root's edge.
+- **Each lays out at the 48px target**, with the ring in the middle, so a stacked group's targets don't overlap. The ring sits 14px in from the root's edge. With density, the room is smaller, the ring sits 8px in at `-3`, and stacked targets overlap by up to 12px.
 - **The app owns the selection.** A change it turns down doesn't stick: every input shows the selection again once the change has been handled. A form's reset doesn't change it either; reset the selection in the app.
 - **Where engines differ from the spec's keyboard table, `attachRadioGroup` follows the table** (Rio's choice):
   - Shift+Tab into a group with nothing selected focuses the last radio button. Chromium and Firefox 160 focus the first, WebKit the last; when keyboard focus from after the group lands on the first, the group moves it on to the last.
@@ -114,10 +117,6 @@ A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
 ### Values and their sources
 
 - Sizes and colors come from Material Web's component tokens (`_md-comp-radio-button.scss`, Material 3 v34.0.21), which match the spec page. The ring and the dot are Material Web's: a 20px ring with a 2px stroke, and a 10px dot.
-
-### Not yet
-
-- Density.
 
 ## Sources
 

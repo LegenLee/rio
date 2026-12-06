@@ -247,6 +247,7 @@ The active item is the one whose submenu is open; its state layer is the hovered
 - **Sources disagree on the space between an item's elements**: the kit draws 8px, while the tokens and the spec page say 12px. Rio uses the token.
 - Not in the vertical menu's tokens, so Rio takes them from the baseline menu: a minimum width of 112px and a maximum of 280px, and a 1px surface-variant divider. The group label is label-large in on-surface-variant, in a 32px row, as Rio's choice.
 - Selecting changes an item's corners with the `fast-spatial` curve, in CSS. The item's top and bottom corners differ (first and last items), which the corner-morph primitive's start and end sides can't express.
+- **A density set around the menu stays outside it** (Rio's choice, as the spec's density guidance asks: "Don't increase density in UIs that involve focused tasks, such as selecting from a menu"; section 9 of [foundations.md](../foundations.md)): what an item holds, as a checkbox, keeps its size. The menu's own density, which its guidelines give on the web, is not yet in Rio.
 
 ### Motion
 

@@ -376,6 +376,7 @@ describe('RioIconButton', () => {
         shape: 'square',
         color: 'tertiary',
         type: 'reset',
+        density: -2,
       },
       false,
     ],
@@ -514,6 +515,7 @@ describe('RioSwitch', () => {
     ['off, with both icons', {}, both],
     ['disabled and on, with both icons', { disabled: true, selected: true }, both],
     ['soft-disabled', { softDisabled: true }, none],
+    ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
     const screen = await render(Switch, {
       props,
@@ -634,6 +636,7 @@ describe.each([
     ['a soft-disabled link', { href: '#here', softDisabled: true }, { icon: false }],
     ['disabled', { disabled: true }, { icon: true }],
     ['soft-disabled', { softDisabled: true }, { icon: false }],
+    ['dense', { density: -1 }, { icon: true }],
   ])('%s', async (_, props, content) => {
     const screen = await render(Chip, {
       props,
@@ -655,6 +658,7 @@ describe('RioFilterChip', () => {
     ['a menu chip, open', { menu: true, open: true, selected: true }, all],
     ['elevated and disabled', { elevated: true, disabled: true, selected: true }, none],
     ['soft-disabled, with a value', { softDisabled: true, value: 'a' }, all],
+    ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
     const screen = await render(FilterChip, {
       props,
@@ -730,6 +734,7 @@ describe('RioInputChip', () => {
     ['remove-only', { removeOnly: true }, { icon: false, avatar: false }],
     ['disabled', { disabled: true }, { icon: false, avatar: true }],
     ['soft-disabled', { softDisabled: true }, { icon: true, avatar: false }],
+    ['dense', { density: -2 }, { icon: false, avatar: false }],
   ])('%s', async (_, { locale = 'en', ...props }, content) => {
     const screen = await render(InputChip, {
       props: { ...props, locale },
@@ -770,6 +775,7 @@ describe('RioChipSet', () => {
       'scrolling, with a selection',
       { scroll: true, selection: 'multiple' as const, modelValue: ['a'] },
     ],
+    ['dense', { density: -2 as const }],
   ])('%s', async (_, props) => {
     const screen = await render(ChipSet, {
       props,
@@ -1482,6 +1488,7 @@ describe('RioCheckbox', () => {
       { selected: true, indeterminate: true, error: true, disabled: true },
     ],
     ['checked and soft-disabled', { selected: true, softDisabled: true }],
+    ['dense', { density: -3 }],
   ])('%s', async (_, props) => {
     const screen = await render(Checkbox, { props });
     expectSkeleton(rootOf(screen), checkboxSkeleton, createCheckbox({ props: () => props }));
@@ -1489,17 +1496,35 @@ describe('RioCheckbox', () => {
 });
 
 describe('RioRadioGroup and RioRadio', () => {
+  test('a dense group', async () => {
+    const screen = await render(RadioGroup, {
+      props: { label: 'Ringtone', density: -2 },
+      slots: { default: () => h(Radio, { value: 'luna' }) },
+    });
+    expectSkeleton(
+      rootOf(screen),
+      radioGroupSkeleton,
+      createRadioGroup({ props: () => ({ label: 'Ringtone', density: -2 }) }),
+    );
+  });
+
   test.each<[string, RadioProps]>([
     ['unselected', {}],
     // Every prop away from its default
     ['selected and disabled', { selected: true, disabled: true }],
     ['soft-disabled', { softDisabled: true }],
+    ['dense', { density: -1 }],
   ])('%s', async (_, props) => {
     const screen = await render(RadioGroup, {
       props: { label: 'Ringtone', modelValue: props.selected ? 'luna' : undefined },
       slots: {
         default: () =>
-          h(Radio, { value: 'luna', disabled: props.disabled, softDisabled: props.softDisabled }),
+          h(Radio, {
+            value: 'luna',
+            disabled: props.disabled,
+            softDisabled: props.softDisabled,
+            density: props.density,
+          }),
       },
     });
     const group = rootOf(screen);
@@ -1536,6 +1561,7 @@ describe('RioTextField', () => {
         required: true,
         disabled: true,
         readonly: true,
+        density: -2,
       },
       { leadingIcon: true, trailingIcon: true },
     ],
@@ -1647,6 +1673,7 @@ describe('RioSelect', () => {
         autocomplete: 'off',
         menuVariant: 'vibrant',
         instant: true,
+        density: -1,
       },
       { leadingIcon: true },
       false,
@@ -2064,6 +2091,7 @@ describe('RioTabs', () => {
         tooltips: false,
         label: 'Media',
         color: 'tertiary',
+        density: -1,
       },
     ],
     ['centered', { align: 'center' }],

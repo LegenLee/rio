@@ -14,6 +14,14 @@
  * window's sides.
  */
 
+/*
+ * The search bar's and the search view's buttons lay out for icon buttons at their default size: a
+ * density set around them stays outside (`base/density.css`). The rule adds no specificity.
+ */
+:where(.rio-search, .rio-search__view) {
+  --rio-density: 0;
+}
+
 .rio-search {
   display: block;
   min-inline-size: min(360px, 100%);

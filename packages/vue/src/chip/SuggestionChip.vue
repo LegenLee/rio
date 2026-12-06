@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { createSuggestionChip, type SuggestionChipProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
@@ -10,7 +11,8 @@ import { useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
 
-const { elevated, href, color, disabled, softDisabled } = defineProps<SuggestionChipProps>();
+const { elevated, href, color, density, disabled, softDisabled } =
+  defineProps<SuggestionChipProps>();
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 const slots = defineSlots<{
   /** The label. */
@@ -23,7 +25,7 @@ const item = useChipSetItem();
 const chip = createSuggestionChip({
   // `satisfies` fails the build if a prop added to SuggestionChipProps is missing here.
   props: () =>
-    ({ elevated, href, color, disabled, softDisabled }) satisfies Record<
+    ({ elevated, href, color, density, disabled, softDisabled }) satisfies Record<
       keyof SuggestionChipProps,
       unknown
     >,

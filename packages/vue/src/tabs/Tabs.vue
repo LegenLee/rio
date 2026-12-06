@@ -10,6 +10,7 @@ import {
   inDocumentOrder,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/tabs.css';
 import {
@@ -46,6 +47,7 @@ const {
   tooltips = undefined,
   label,
   color,
+  density,
   locale,
   messages,
 } = defineProps<Props>();
@@ -82,6 +84,7 @@ const tabs = createTabs({
       tooltips,
       label,
       color,
+      density,
     }) satisfies Record<keyof TabsProps, unknown>,
   onChange: (next) => (model.value = next),
   group: () => group,

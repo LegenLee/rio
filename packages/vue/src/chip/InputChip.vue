@@ -6,6 +6,7 @@ import {
   type InputChipProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
@@ -60,6 +61,7 @@ const chip = createInputChip({
     ({
       removeOnly: props.removeOnly,
       color: props.color,
+      density: props.density,
       disabled: props.disabled,
       softDisabled: props.softDisabled,
     }) satisfies Record<keyof InputChipProps, unknown>,

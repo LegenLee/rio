@@ -564,6 +564,54 @@ describe('RioTextField', () => {
     expect(document.activeElement).toBe(clear);
   });
 
+  test.each([false, true])(
+    'icon buttons in the icon places put the icon, the label, and the text where plain icons would, multiline %s',
+    async (multiline) => {
+      const field = (button: boolean) =>
+        h(
+          TextField,
+          { variant: 'outlined', label: 'Name', multiline, rows: 2 },
+          {
+            'leading-icon': () =>
+              button ? h(IconButton, { label: 'Find' }, () => icon(mdiMagnify)) : icon(mdiMagnify),
+            'trailing-icon': () =>
+              button ? h(IconButton, { label: 'Clear' }, () => icon(mdiClose)) : icon(mdiClose),
+          },
+        );
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: { ...theme, padding: '24px', inlineSize: '320px' } }, [
+              field(false),
+              field(true),
+            ]),
+        ),
+      );
+      /** Where each part starts or ends, from the container's start or end edge */
+      const places = (root: Element) => {
+        const box = root.querySelector('.rio-text-field__container')!.getBoundingClientRect();
+        const [leading, trailing] = [...root.querySelectorAll('svg')].map((svg) =>
+          svg.getBoundingClientRect(),
+        );
+        const label = root.querySelector('.rio-text-field__label')!.getBoundingClientRect();
+        const input = root.querySelector('.rio-text-field__input')!.getBoundingClientRect();
+        return {
+          label: label.left - box.left,
+          text: [input.left - box.left, box.right - input.right],
+          icons: [leading!.left - box.left, box.right - trailing!.right],
+        };
+      };
+      const [plain, buttons] = [...screen.container.querySelectorAll('.rio-text-field')].map(
+        places,
+      );
+      expect(buttons!.label).toBe(plain!.label);
+      expect(buttons!.text).toEqual(plain!.text);
+      expect(plain!.text[0]).toBe(plain!.label);
+      // A text area keeps its buttons' focus rings 1px further in.
+      expect(buttons!.icons).toEqual(multiline ? [13, 13] : plain!.icons);
+    },
+  );
+
   test('a press on anything in the field that takes the focus itself is left to it', async () => {
     const screen = await render(
       defineComponent(

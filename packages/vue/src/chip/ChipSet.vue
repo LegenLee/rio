@@ -7,6 +7,7 @@ import {
   type ChipSetSelected,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/chip.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef } from 'vue';
 import { chipSetKey } from './context';
@@ -18,7 +19,7 @@ interface Props extends Omit<ChipSetProps, 'selected'> {
 }
 
 // No defaults here: core fills them in.
-const { selection, required, scroll, color, modelValue } = defineProps<Props>();
+const { selection, required, scroll, color, density, modelValue } = defineProps<Props>();
 const emit = defineEmits<{ 'update:modelValue': [selected: ChipSetSelected] }>();
 defineSlots<{
   /** The chips. Filter chips with a `value` take their selection from the set, with `selection`. */
@@ -30,7 +31,7 @@ const tabStop = ref<string>();
 const set = createChipSet({
   // `satisfies` fails the build if a prop added to ChipSetProps is missing here.
   props: () =>
-    ({ selection, required, scroll, color, selected: modelValue }) satisfies Record<
+    ({ selection, required, scroll, color, density, selected: modelValue }) satisfies Record<
       keyof ChipSetProps,
       unknown
     >,

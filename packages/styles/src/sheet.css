@@ -9,6 +9,14 @@
  */
 
 /*
+ * A side sheet's header buttons lay out for icon buttons at their default size: a density set
+ * around them stays outside (`base/density.css`). The rule adds no specificity.
+ */
+:where(.rio-side-sheet__header) {
+  --rio-density: 0;
+}
+
+/*
  * A modal sheet's scrim fades in as it opens, and out as it closes. Closing, the sheet stays in the
  * top layer until both its motion and the fade are over, which reduced motion keeps.
  */

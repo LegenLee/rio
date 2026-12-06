@@ -538,6 +538,44 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 - Where Rio uses them: the adaptive dialog is full-screen in a compact window ([dialog.md](components/dialog.md)), and a docked toolbar spreads its items across a compact window ([toolbar.md](components/toolbar.md)).
 - **Height breakpoints are not in Rio**, as the spec gives them to Android only.
 
+## 9. Let people choose density
+
+### Spec
+
+- "The component density scale controls the internal spacing of individual components." "The density scale is numbered, starting at 0 for a component's default density. The scale moves to negative numbers (-1, -2, -3) as space decreases, creating higher density." "Higher density is typically applied by decreasing the top and bottom padding or overall height by 4dp." "Text size shouldn't change as the container size scales."
+- "Use caution when applying density to interaction targets. Accessible targets should retain a minimum of 48x48dp, even if the visual element, such as an icon, is smaller."
+- The components' pages: the segmented button's "Density is only applied to the height.", with a figure captioned "Each step down in density removes 4dp from the height"; the menu's "On web only, density levels control the spacing between elements. Increasing density decreases the top and bottom padding", from 0 to -3; and "Dense text fields enable people to scan and take action on large amounts of information." The checkbox, chips, icon buttons, radio buttons, switch, tabs, and text fields say "Avoid applying density by default" on their accessibility pages.
+
+### Recommendations
+
+- "People should be able to opt in to dense layouts and components." "To ensure density settings can be easily reverted, settings interactions must use default target sizes (48x48 CSS pixels)."
+- "Don't increase density in UIs that involve focused tasks, such as selecting from a menu." "Don't increase the density in components that alert a person of changes, such as snackbars or dialogs". The date pickers: "Increasing density would negatively impact accessibility by limiting tappable/clickable targets."
+- "Information density can be achieved through layout and design decisions without using component scaling", and "Density shouldn't automatically change across breakpoints or orientation unless a person changes it."
+
+### In Rio
+
+- **`density`** on the checkbox, the radio button and its group, the switch, the chips and the chip set, the icon button, the tabs, the text field, and the select: `0`, `-1`, `-2`, or `-3` (`Density` and `DENSITIES` in `@rio-m3e/core`). None is set by default, as the spec asks.
+- **Through `--rio-density`** (Rio's choice), which a component sets on itself from `density`, and the elements inside inherit. An app sets it on the document's root, or on a part of the page, for every component inside, as the person's choice of a denser layout; a component's own `density` comes before it, and a group's reaches the radio buttons or chips inside. `@rio-m3e/styles/base/density.css` registers it as an integer, so a value that isn't one is left out, and the element keeps the density around it, 0 at the root; past -3 it stops at -3.
+- **What shrinks, 4px a step** (Rio's choice: the spec gives the scale, and numbers only for the segmented button and the menu). Each component stops where what it holds would no longer fit:
+
+  | Component              | What shrinks                                                                                        | 0       | -3      |
+  | ---------------------- | --------------------------------------------------------------------------------------------------- | ------- | ------- |
+  | Checkbox, radio button | The room it lays out in, and the state circle                                                       | 48, 40  | 36, 28  |
+  | Switch                 | The state circle around the handle, down to 32px at -2; the 52 × 32 track stays                     | 40      | 32      |
+  | Chips                  | The height, down to 24px at -2; with an avatar, 28px at -1                                          | 32      | 24      |
+  | Icon button            | The height and the width, down to 24px                                                              | 40 (S)  | 28 (S)  |
+  | Tabs                   | The height; with the icon over the label, down to 56px at -2                                        | 48 (64) | 36 (56) |
+  | Text field, select     | The container, 2px above the text and 2px below; filled with a label, 52px at -1; a text area, 48px | 56      | 44      |
+
+- **The 48px target stays**, as the spec's targets section asks: the touch target parts, the inputs, and behind a text field's content, a pseudo-element keep it. In a denser row, targets reach over plain neighbors, and only a later element that is positioned too takes the press there, as beside an extra-small button. A scrollable tab row and a text area clip what reaches past them, so there the target is as tall as the tab, and a text area stops at 48px.
+- **Dialogs, snackbars, date pickers' calendars, and menus set it back to 0** for what is inside them (Rio's choice, after the spec's "don't increase density" for them), and so do time pickers, which the spec doesn't name (Rio's choice, as for the date pickers): a text field in a dialog keeps its height on a dense page, unless it sets its own `density`.
+- **So do the places other components lay icon buttons out in at their default size** (Rio's choice): a text field's icon places, an app bar, a search bar and view, a card header's trailing place, a side sheet's header, a navigation rail, a toolbar, and a button group, whose buttons density doesn't shorten.
+- Text and icons keep their sizes.
+
+#### Not yet
+
+- **Density on the menu and the connected button group** (the segmented button), the two components the spec gives numbers for, and on **buttons** and **lists**, which MDC Web, Material's M2 web library, made dense.
+
 ## Implementation status
 
 | Item                                               | Package                 | Status                                                                                                                                                                  |
@@ -561,6 +599,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 | Ripple (pressed)                                   | `core`, `styles`, `vue` | Done: `attachRipple`, `base/ripple.css`, `v-ripple`.                                                                                                                    |
 | Reduced motion                                     | `styles`                | Done: `base/reduced-motion.css`. Spatial motion is instant, and effects fades stay.                                                                                     |
 | Breakpoints                                        | `core`                  | Done: `BREAKPOINTS`, `BREAKPOINT_WIDTHS`, `breakpointQuery`. See section 8.                                                                                             |
+| Density                                            | `core`, `styles`, `vue` | Done: `density` on the components section 9 lists; `Density`, `DENSITIES`, `base/density.css`. See section 9.                                                           |
 
 ## Sources
 
@@ -580,6 +619,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 - [States – Applying states](https://m3.material.io/foundations/interaction/states/applying-states)
 - [Gestures](https://m3.material.io/foundations/interaction/gestures)
 - [Breakpoints – Overview](https://m3.material.io/foundations/layout/breakpoints/overview) (section 8)
+- [Grids & spacing – Density](https://m3.material.io/foundations/layout/grids-spacing/density), and the components' pages it names (section 9)
 
 ### Spec token values, generated per platform
 
@@ -593,6 +633,8 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 ### Implementation reference (not spec)
 
 - [Material Web `ripple/internal/ripple.ts` and `_ripple.scss` @ d872455](https://github.com/material-components/material-web/tree/d872455c4be56022da2095349b30ef46e0b55bc3/ripple/internal): Google's web ripple. Rio's `attachRipple` follows its behavior (touch delay, minimum press time, keyboard ripple, growth and fade timings) with its own code and structure.
+
+- [MDC Web `@material/density` @ 6ceadb8](https://github.com/material-components/material-components-web/tree/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-density): Material's M2 web library. Its components' density configs, 4px a step, and a filled text field's least height with a label, 52px, which Rio follows (section 9).
 
 ### Ported code (not spec)
 

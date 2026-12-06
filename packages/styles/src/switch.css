@@ -44,6 +44,10 @@
   --_track-width: 52px;
   --_track-height: 32px;
   --_outline-width: 2px;
+  /* Density (`base/density.css`): a 4px smaller state circle per step, down to 32px, so it still
+     shows round the pressed handle; the track stays */
+  --_density: clamp(-2, var(--rio-density, 0), 0);
+  --_state-size: calc(40px + 4px * var(--_density));
 
   /* The handle's center, measured from the track's starting edge */
   --rio-switch-handle-x-off: calc(var(--_track-height) / 2);
@@ -194,13 +198,14 @@
   cursor: default;
 }
 
-/* The 40px circle around the handle: the state layer on ::before, the ripple on ::after */
+/* The 40px circle around the handle, less with density: the state layer on ::before, the ripple on
+   ::after */
 .rio-switch .rio-switch__state {
   position: absolute;
-  inset-inline-start: calc(var(--_handle-x) - 20px - var(--_outline-width));
-  inset-block-start: calc(50% - 20px);
-  inline-size: 40px;
-  block-size: 40px;
+  inset-inline-start: calc(var(--_handle-x) - var(--_state-size) / 2 - var(--_outline-width));
+  inset-block-start: calc(50% - var(--_state-size) / 2);
+  inline-size: var(--_state-size);
+  block-size: var(--_state-size);
   border-radius: var(--rio-shape-corner-full);
   color: var(--_state-layer);
   pointer-events: none;

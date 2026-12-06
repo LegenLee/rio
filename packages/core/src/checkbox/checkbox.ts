@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
@@ -19,6 +20,11 @@ export interface CheckboxProps {
    * static color of the theme. Without it, primary. `error` comes before it.
    */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3: each step takes 4px off the room it lays out in and its state circle, while
+   * the target stays 48px. Without it, the density around it (`--rio-density`).
+   */
+  density?: Density;
   /** Native disabled: not focusable and not pressable. This is the spec's behavior. */
   disabled?: boolean;
   /**
@@ -34,7 +40,7 @@ export const checkboxDefaults = {
   error: false,
   disabled: false,
   softDisabled: false,
-} satisfies Omit<Required<CheckboxProps>, 'color'>;
+} satisfies Omit<Required<CheckboxProps>, 'color' | 'density'>;
 
 export interface CheckboxOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -94,7 +100,7 @@ export function createCheckbox(options: CheckboxOptions): CheckboxApi {
           'data-indeterminate': p.indeterminate ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': unavailable() ? '' : undefined,
-          style: partStyle(accentVars(p.color)),
+          style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
       input() {

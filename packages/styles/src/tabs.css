@@ -70,12 +70,14 @@
   --_layer-active: var(--rio-accent, var(--rio-color-primary));
   --_layer-pressed: var(--rio-accent, var(--rio-color-primary));
   --_indicator: var(--rio-accent, var(--rio-color-primary));
+  /* Density (`base/density.css`): 4px less height per step */
+  --_density: clamp(-3, var(--rio-density, 0), 0);
 
   display: flex;
   justify-content: center;
   box-sizing: border-box;
   min-inline-size: 0;
-  min-block-size: 48px;
+  min-block-size: calc(48px + 4px * var(--_density));
   margin: 0;
   padding: 0 16px;
   border: 0;
@@ -120,12 +122,18 @@
   color: var(--_layer-pressed);
 }
 
+/* An icon over its label keeps room for both and the indicator: it stops at 56px. */
 .rio-tab[data-layout='stacked'] {
-  min-block-size: 64px;
+  min-block-size: max(56px, calc(64px + 4px * var(--_density)));
 }
 
 .rio-tabs[data-scrollable] .rio-tab {
   min-inline-size: 90px;
+}
+
+/* A scrolling row clips what reaches past it: a tab's target stays as tall as the tab. */
+.rio-tabs[data-scrollable] .rio-tab__touch {
+  block-size: 100%;
 }
 
 /*

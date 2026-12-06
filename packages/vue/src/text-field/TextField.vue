@@ -10,6 +10,7 @@ import {
   type TextFieldValidation,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/text-field.css';
 import {
@@ -49,6 +50,7 @@ const {
   error,
   errorText,
   color,
+  density,
   maxlength,
   required,
   disabled,
@@ -98,6 +100,7 @@ const field = createTextField({
       error,
       errorText,
       color,
+      density,
       maxlength,
       required,
       disabled,

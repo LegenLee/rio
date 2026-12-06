@@ -17,6 +17,14 @@
  *   is left, and the headline's copy fades in beside the buttons, as small bar's headline.
  */
 
+/*
+ * The app bar's buttons lay out for icon buttons at their default size: a density set around them
+ * stays outside (`base/density.css`). The rule adds no specificity.
+ */
+:where(.rio-app-bar) {
+  --rio-density: 0;
+}
+
 .rio-app-bar {
   --_container: var(--rio-color-surface);
   --_headline-font: var(--rio-typescale-title-large);

@@ -11,6 +11,7 @@
 //   sit, and ties each tab to its panel by id. A tab list on its own holds its own.
 
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import type { TabsMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { createBadgedName } from '../utils/badged-name';
@@ -125,6 +126,11 @@ export interface TabsProps {
    * `'error'`, or a static color of the theme.
    */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3: each step takes 4px off the tabs' height, a tab with its icon over its label
+   * down to 56px. Without it, the density around it (`--rio-density`).
+   */
+  density?: Density;
 }
 
 export const tabsDefaults = {
@@ -133,7 +139,7 @@ export const tabsDefaults = {
   align: 'fill',
   iconOnly: false,
   tooltips: true,
-} satisfies Omit<Required<TabsProps>, 'selected' | 'label' | 'color'>;
+} satisfies Omit<Required<TabsProps>, 'selected' | 'label' | 'color' | 'density'>;
 
 export interface TabsOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -206,7 +212,7 @@ export function createTabs(options: TabsOptions): TabsApi {
           'data-variant': p.variant,
           'data-scrollable': p.scrollable ? '' : undefined,
           'data-align': p.scrollable ? undefined : p.align,
-          style: partStyle(accentVars(p.color)),
+          style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
       list: () => ({ class: 'rio-tabs__list', role: 'tablist', 'aria-label': props().label }),
@@ -294,6 +300,8 @@ export interface TabOptions<E extends CancelableEvent = MouseEvent> {
 export interface TabParts {
   /** The `tab`, a button */
   root: () => PartAttrs;
+  /** Extends a tab that density makes shorter to the 48px target. */
+  touch: () => PartAttrs;
   /** The icon, the label, and an inline badge, which the primary indicator is as wide as */
   content: () => PartAttrs;
   /** Holds the icon, with the badge on it while the icon is over its label or alone */
@@ -312,6 +320,7 @@ export const tabSkeleton: PartNode<keyof TabParts, TabWhen> = {
   part: 'root',
   tag: 'button',
   children: [
+    { part: 'touch', tag: 'span' },
     {
       part: 'content',
       tag: 'span',
@@ -390,6 +399,7 @@ export function createTab<E extends CancelableEvent = MouseEvent>(
           'data-focus-ring': 'inner',
         };
       },
+      touch: () => ({ class: 'rio-tab__touch rio-touch-target', 'aria-hidden': 'true' }),
       content: () => ({ class: 'rio-tab__content' }),
       // The icon only decorates; the label names the tab.
       icon: () => ({ class: 'rio-tab__icon', 'aria-hidden': 'true' }),

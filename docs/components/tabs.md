@@ -107,6 +107,7 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 - "Don't use Space/Enter for navigating tabs. Space/Enter is only used for completing actions."
 - "Limit badge content to four characters, including a "+"." "Once the user views the relevant content in the tab, the badge value should update or the badge should disappear entirely."
 - "Use caution when placing other swipeable content (such as interactive maps or list items) in the content area." "Don’t scroll tabs behind an app bar."
+- "Don't apply density to tabs by default — this lowers their targets below our best practice of 48x48 CSS pixels. Instead, give people a way to choose a higher density, like selecting a denser layout or changing the theme."
 
 ## In Rio
 
@@ -141,6 +142,7 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 | `iconOnly`   | `boolean`: the icons alone, the labels naming the tabs               | `false`     |
 | `tooltips`   | `boolean`: with `iconOnly`, each tab's label in a tooltip            | `true`      |
 | `color`      | `AccentColor`: a color of the theme, below                           | —           |
+| `density`    | `Density`: 0 to -3, below                                            | —           |
 | `label`      | `string`: names the tab list                                         | —           |
 | `locale`     | `string`: for the badges' counts                                     | provided    |
 | `messages`   | `Partial<TabsMessages>`: what a small badge says                     | Rio's       |
@@ -183,6 +185,7 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
   > **Deviation from the spec.** The spec's arrow keys move to "the next available navigation destination". A `softDisabled` tab stays among the tabs they reach, as a soft-disabled button stays focusable; see [button.md](button.md) for the deviation note. `disabled` follows the spec.
 
 - **`color` takes a color of the theme in place of primary: the selected tab's content and state layer, a pressed tab's state layer, and the active indicator** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds. A name the theme doesn't have leaves the spec's colors. Secondary tabs, whose selected content is on surface, take it in the indicator.
+- **`density` takes 4px off the tabs' height per step**, from 48px to 36px (Rio's choice; section 9 of [foundations.md](../foundations.md)); a tab with its icon over its label goes from 64px to 56px, at `-2`, where it stops, so the icon, the label, and the indicator still fit. Each tab keeps a 48px target, which reaches past a shorter row; a scrollable row clips what reaches past it, so there a tab's target is as tall as the tab (Rio's choice). Without it, the tabs take `--rio-density` from around them.
 
 ### Motion
 

@@ -230,6 +230,7 @@ async function archive(conversation: Conversation) {
   > **Deviation from the spec.** The focus indicator's color is secondary, for every component's ring ([foundations.md](../foundations.md), the state tokens). On the snackbar's inverse surface, secondary barely shows, so the ring takes the action's inverse primary.
 
 - In forced colors, the snackbar gets a 1px border.
+- **A density set around the snackbar stays outside it** (Rio's choice, as the spec recommends: "Don't increase the density in components that alert a person of changes, such as snackbars or dialogs"; section 9 of [foundations.md](../foundations.md)): its action and close buttons keep their sizes.
 
 ### Motion
 

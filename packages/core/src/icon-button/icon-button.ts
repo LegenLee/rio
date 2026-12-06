@@ -6,8 +6,10 @@ import {
   type ButtonSize,
   type ButtonVariant,
 } from '../button/button';
+import { densityVars, type Density } from '../density/density';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
+import { partStyle } from '../utils/style';
 
 export const ICON_BUTTON_VARIANTS = ['filled', 'tonal', 'outlined', 'standard'] as const;
 export type IconButtonVariant = (typeof ICON_BUTTON_VARIANTS)[number];
@@ -32,6 +34,11 @@ export interface IconButtonProps {
   shape?: ButtonShape;
   /** The theme color its accent takes, in place of the spec's, as on the button. */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3: each step takes 4px off its height and its width, down to 24px, while the
+   * target stays 48px. Without it, the density around it (`--rio-density`).
+   */
+  density?: Density;
   /** Makes it a toggle button, which reports `selected` changes. All four variants can toggle. */
   toggle?: boolean;
   /** Whether a toggle button is on. */
@@ -58,7 +65,7 @@ export const iconButtonDefaults = {
   disabled: false,
   softDisabled: false,
   type: 'button',
-} satisfies Omit<Required<IconButtonProps>, 'label' | 'color' | 'value' | 'href'>;
+} satisfies Omit<Required<IconButtonProps>, 'label' | 'color' | 'value' | 'href' | 'density'>;
 
 /** What the adapter has to put in the icon button, which only the adapter can see. */
 export interface IconButtonContent {
@@ -133,9 +140,12 @@ export function createIconButton<E extends CancelableEvent = MouseEvent>(
       root() {
         const p = props();
         const root = button.parts.root();
+        const density = partStyle(densityVars(p.density));
         return {
           ...root,
           class: `${root.class} rio-icon-button`,
+          // The button's own style, then the density
+          style: root.style && density ? `${root.style}; ${density}` : (root.style ?? density),
           'aria-label': p.label,
           'data-width': p.width,
           'data-variant': p.variant,

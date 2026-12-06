@@ -6,6 +6,7 @@ import {
   type FilterChipProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
@@ -30,6 +31,7 @@ const {
   open,
   removable,
   color,
+  density,
   disabled,
   softDisabled,
   locale,
@@ -99,6 +101,7 @@ const chip = createFilterChip({
       open,
       removable,
       color,
+      density,
       disabled,
       softDisabled,
     }) satisfies Record<keyof FilterChipProps, unknown>,

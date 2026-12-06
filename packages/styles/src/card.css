@@ -15,6 +15,15 @@
  * Variant rules sit inside `:where()`, so an app's single class overrides them.
  */
 
+/*
+ * A card header's trailing element and its pull toward the edge lay out for icon buttons at their
+ * default size: a density set around them stays outside (`base/density.css`). The rule adds no
+ * specificity.
+ */
+:where(.rio-card__trailing) {
+  --rio-density: 0;
+}
+
 .rio-card {
   --_container: var(--rio-color-surface-container-highest);
   --_elevation: var(--rio-elevation-level0);

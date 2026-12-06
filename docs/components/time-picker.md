@@ -194,6 +194,7 @@ import ScrollDialog from './demos/time-picker/ScrollDialog.vue';
 - The dial is a group named Hour or Minute. Its numbers are buttons, as the spec's table has them, named as it has them too; the selected one is pressed (`aria-pressed`; Rio's choice: the spec's table doesn't say how the selected number is marked). All 60 minutes are buttons; the dial shows the fives.
 - The mode button switches between the picker and the text input, with the time chosen so far. What doesn't read as a time is left behind.
 - **`layout: 'auto'`** puts the dial below the fields, and beside them where the window is less than 560px tall (Rio's choice of where).
+- **A density set around the picker stays outside it** (Rio's choice, as for the date pickers, which the spec keeps from density; section 9 of [foundations.md](../foundations.md)): its fields and buttons keep their sizes.
 
 ### Languages
 

@@ -1,9 +1,11 @@
 <script setup lang="ts">
 import { createTab, mergePartAttrs, type TabProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
+import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/tabs.css';
 import { h, inject, onBeforeUnmount, useTemplateRef, type FunctionalComponent } from 'vue';
 import Badge from '../badge/Badge.vue';
@@ -70,6 +72,7 @@ onBeforeUnmount(() => unregister?.());
       :style="$attrs.style"
       @click="tab.handleClick"
     >
+      <span v-bind="tab.parts.touch()" />
       <span v-bind="tab.parts.content()">
         <span v-if="tab.showsIcon()" v-bind="tab.parts.icon()">
           <Badge v-if="tab.badgeOnIcon()" :value="tab.badgeValue()" :locale="locale"
