@@ -10,10 +10,14 @@ export interface TabsVueContext extends TabsContext {
   locale: Ref<string>;
   messages: ComputedRef<TabsMessages>;
   /**
-   * Counts a tab in, with its element for its place among the others, for the Tab key's stop
-   * while none is selected; returns its removal.
+   * Counts a tab in, with its element for its place among the others, and whether it is
+   * `disabled`, which the Tab key's stop passes over; returns its removal.
    */
-  register: (value: () => TabValue, element: () => HTMLElement | null) => () => void;
+  register: (
+    value: () => TabValue,
+    element: () => HTMLElement | null,
+    disabled: () => boolean,
+  ) => () => void;
 }
 
 export const tabsKey: InjectionKey<TabsVueContext> = Symbol('RioTabs');

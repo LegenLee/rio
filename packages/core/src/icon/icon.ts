@@ -20,12 +20,12 @@ import type { PartAttrs, PartNode } from '../parts';
  * select or a menu chip's list, or a date picker's month and year list (`dropdown`); the date
  * picker's previous and next month; its switches to the text input (`edit`) and back to the
  * calendar; the time picker's switches to the text input (`keyboard`), back to the dial (`clock`),
- * and back to the scroll fields (`swipe`); an input chip's remove button; a split button's menu
- * button (`menu`); a selected filter chip's checkmark (`check`); an item's arrow to its submenu
- * (`submenu`); a full-screen dialog's, a snackbar's, and a FAB menu's close button (`close`), which
- * also clears a search's query; a navigation rail's menu button, which expands the rail
- * (`expand-rail`) and collapses it (`collapse-rail`); the button that opens an overflow menu
- * (`more`); and a search's icon (`search`) and its view's back button (`back`).
+ * and back to the scroll fields (`swipe`); an input chip's or a removable filter chip's remove
+ * button; a split button's menu button (`menu`); a selected filter chip's checkmark (`check`); an
+ * item's arrow to its submenu (`submenu`); a full-screen dialog's, a snackbar's, and a FAB menu's
+ * close button (`close`), which also clears a search's query; a navigation rail's menu button,
+ * which expands the rail (`expand-rail`) and collapses it (`collapse-rail`); the button that opens
+ * an overflow menu (`more`); and a search's icon (`search`) and its view's back button (`back`).
  */
 export const ICON_ALIASES = [
   'dropdown',

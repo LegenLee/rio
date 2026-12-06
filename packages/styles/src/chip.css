@@ -4,10 +4,11 @@
  * Material 3 v34.0.21) match.
  *
  * The root carries `data-type`, plus `data-selected`, `data-elevated`, `data-icon`, `data-avatar`,
- * `data-trailing`, `data-remove-only`, and `data-disabled`, as core's chip parts set them. The
- * state part draws the state layer and the ripple over the whole chip in its own color, so a press
- * can show the color it leads to. Type and state rules sit inside `:where()`, so the disabled rules
- * always win.
+ * `data-trailing`, `data-removable`, `data-remove-only`, and `data-disabled`, as core's chip parts
+ * set them. A removable filter chip lays out as an input chip: its toggle, then its remove button.
+ * The state part draws the state layer and the ripple over the whole chip in its own color, so a
+ * press can show the color it leads to. Type and state rules sit inside `:where()`, so the disabled
+ * rules always win.
  *
  * Colors: primary and secondary container, and on-secondary container, go through the accent
  * variables (`base/accent.css`), which a `color` prop sets on the chip or its set, with the spec's
@@ -72,6 +73,11 @@
 .rio-chip:where([data-type='input']) {
   --_leading: var(--rio-color-on-surface-variant);
   /* The remove button sits 8px from the end. */
+  --_end: 8px;
+}
+
+/* A removable filter chip's remove button sits 8px from the end too. */
+.rio-chip:where([data-removable]) {
   --_end: 8px;
 }
 
@@ -252,13 +258,14 @@
   object-fit: cover;
 }
 
-/* The input chip's action holds the start of the chip, so a press there reaches it. With an action
-   of its own, the chip is at least 88px wide, so the remove button's 48px target leaves it room. */
-.rio-chip:where([data-type='input']) {
+/* The action of an input chip, or of a removable filter chip, holds the start of the chip, so a
+   press there reaches it. With an action of its own, the chip is at least 88px wide, so the remove
+   button's 48px target leaves it room. */
+.rio-chip:where([data-type='input'], [data-removable]) {
   padding-inline-start: 0;
 }
 
-.rio-chip:where([data-type='input']):not([data-remove-only]) {
+.rio-chip:where([data-type='input'], [data-removable]):not([data-remove-only]) {
   min-inline-size: 88px;
 }
 

@@ -31,7 +31,8 @@ export interface TabsDomHandle {
   detach(): void;
 }
 
-const TAB = '[role="tab"]';
+/** The tabs the keys move between: a disabled one can't take the focus. */
+const TAB = '[role="tab"]:not(:disabled)';
 
 /** An indicator's ends, from the tab list's start, in px */
 interface Span {
@@ -138,7 +139,7 @@ export function attachTabs(
   resizes.observe(root);
 
   const sync = () => {
-    const selected = list.querySelector<HTMLElement>(`${TAB}[aria-selected="true"]`);
+    const selected = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
     if (selected === current) return;
     const previous = current;
     current = selected;

@@ -123,6 +123,7 @@ import {
   createFilterChip,
   createInputChip,
   createSuggestionChip,
+  filterChipRemovableSkeleton,
   filterChipSkeleton,
   inputChipRemoveOnlySkeleton,
   inputChipSkeleton,
@@ -675,6 +676,49 @@ describe('RioFilterChip', () => {
     // Which icon fills the icon part is core's call too.
     const icon = findPart(rootOf(screen), filterChipSkeleton, 'icon', api);
     if (icon) expect(icon.textContent).toBe(api.showsSelectedIcon() ? '✓' : 'i');
+  });
+
+  test.each<[string, FilterChipProps, FilterChipContent]>([
+    ['removable', { removable: true }, all],
+    ['removable, selected, in Korean', { removable: true, selected: true }, all],
+    ['removable and disabled', { removable: true, disabled: true }, none],
+    ['removable, a menu chip, which keeps its arrow', { removable: true, menu: true }, all],
+  ])('%s', async (name, props, content) => {
+    const locale = name.includes('Korean') ? 'ko' : 'en';
+    const screen = await render(FilterChip, {
+      props: { ...props, locale },
+      slots: {
+        default: () => 'Wi-Fi',
+        'remove-icon': () => h('svg'),
+        ...(content.icon ? { icon: () => 'i' } : {}),
+        ...(content.selectedIcon ? { 'selected-icon': () => '✓' } : {}),
+        ...(content.dropdownIcon ? { 'dropdown-icon': () => '▾' } : {}),
+      },
+    });
+    const root = rootOf(screen);
+    // The ids come from Vue's `useId`; the API is built with the ones rendered.
+    const id = root.querySelector('.rio-chip__label')!.id.replace(/-label$/, '') || 'none';
+    const api = createFilterChip({
+      props: () => props,
+      content: () => content,
+      onClick: noop,
+      onChange: noop,
+      onOpenChange: noop,
+      messages: () => messagesFor(locale).chip,
+      ids: {
+        label: `${id}-label`,
+        removeBefore: `${id}-remove-before`,
+        removeAfter: `${id}-remove-after`,
+      },
+      onRemove: noop,
+    });
+    expectSkeleton(root, api.removable() ? filterChipRemovableSkeleton : filterChipSkeleton, api);
+    if (api.removable()) {
+      const before = findPart(root, filterChipRemovableSkeleton, 'removeBefore', api);
+      if (before) expect(before.textContent).toBe(api.removeText().before);
+      const after = findPart(root, filterChipRemovableSkeleton, 'removeAfter', api);
+      if (after) expect(after.textContent).toBe(api.removeText().after);
+    }
   });
 });
 
@@ -2011,8 +2055,16 @@ describe('RioTabs', () => {
     ['fixed primary tabs', {}],
     // Every prop away from its default
     [
-      'scrollable secondary tabs, icons alone, named',
-      { selected: 'a', variant: 'secondary', scrollable: true, iconOnly: true, label: 'Media' },
+      'scrollable secondary tabs, icons alone without tooltips, named, colored',
+      {
+        selected: 'a',
+        variant: 'secondary',
+        scrollable: true,
+        iconOnly: true,
+        tooltips: false,
+        label: 'Media',
+        color: 'tertiary',
+      },
     ],
     ['centered', { align: 'center' }],
   ])('%s', async (_, props) => {
@@ -2043,6 +2095,8 @@ describe('RioTab', () => {
       true,
     ],
     ['an icon alone', { value: 'b', label: 'Trips' }, { iconOnly: true }, true],
+    ['disabled', { value: 'b', label: 'Trips', disabled: true }, {}, false],
+    ['soft-disabled, selected', { value: 'a', label: 'Flights', softDisabled: true }, {}, false],
   ])('%s', async (_, props, tabsProps, icon) => {
     const screen = await render(
       defineComponent(
@@ -2057,6 +2111,7 @@ describe('RioTab', () => {
       props: () => ({ ...tabsProps, selected: 'a' }),
       onChange: noop,
       values: () => [props.value],
+      disabled: () => !!props.disabled,
     });
     const api = createTab({
       props: () => ({ ...props, locale: 'en-US' }),

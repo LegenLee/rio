@@ -4,7 +4,7 @@ import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { createApp, defineComponent, h, nextTick, ref } from 'vue';
+import { createApp, defineComponent, h, nextTick, reactive, ref } from 'vue';
 import RioIcon from '../icon/Icon.vue';
 import Tab from './Tab.vue';
 import TabGroup from './TabGroup.vue';
@@ -464,5 +464,138 @@ describe('RioTabs', () => {
     await nextTick();
     await nextTick();
     expect(indicator(tab('Explore')).style.width).toBe('');
+  });
+});
+
+describe('RioTabs, disabled tabs, color, and tooltips', () => {
+  const contentColor = (element: HTMLElement) =>
+    getComputedStyle(element.querySelector('.rio-tab__label')!).color;
+  /** On-surface at the disabled opacity, as the page computes it */
+  const disabledColor = (inside: HTMLElement) => {
+    const probe = inside.appendChild(document.createElement('span'));
+    probe.style.color =
+      'color-mix(in srgb, var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%), transparent)';
+    const color = getComputedStyle(probe).color;
+    probe.remove();
+    return color;
+  };
+
+  test('disabled: natively, out of the keys’ reach and the Tab key’s stop, and not chosen', async () => {
+    // A selection no tab has: the stop goes to the first tab that takes the focus.
+    const { tab, selected } = await setup({
+      selected: 'none',
+      tabs: { flights: { disabled: true } },
+    });
+    expect((tab('Flights') as HTMLButtonElement).disabled).toBe(true);
+    // The Tab key's stop goes to the first tab that takes the focus.
+    expect(tab('Trips').tabIndex).toBe(0);
+    tab('Trips').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(tab('Explore'));
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(tab('Trips'));
+    await userEvent.keyboard('{End}');
+    expect(document.activeElement).toBe(tab('Explore'));
+    await userEvent.keyboard('{Home}');
+    expect(document.activeElement).toBe(tab('Trips'));
+    await userEvent.click(tab('Flights'), { force: true });
+    expect(selected.value).toBe('none');
+  });
+
+  test('the selected tab disabled: still selected, its panel showing, its indicator dimmed, the stop on the next', async () => {
+    const { screen, tab } = await setup({ panels: true, tabs: { flights: { disabled: true } } });
+    expect(tab('Flights').getAttribute('aria-selected')).toBe('true');
+    expect(tab('Flights').tabIndex).toBe(-1);
+    expect(tab('Trips').tabIndex).toBe(0);
+    expect(screen.getByText('Flights content').element()).toBeVisible();
+    const indicator = tab('Flights').querySelector('.rio-tab__indicator')!;
+    expect(getComputedStyle(indicator).backgroundColor).toBe(disabledColor(tab('Flights')));
+  });
+
+  test('a tab disabled or enabled again moves the stop', async () => {
+    const own = reactive({ flights: { disabled: true } });
+    const { tab } = await setup({ selected: 'none', tabs: own });
+    expect(tab('Trips').tabIndex).toBe(0);
+    own.flights.disabled = false;
+    await vi.waitFor(() => expect(tab('Flights').tabIndex).toBe(0));
+    expect(tab('Trips').tabIndex).toBe(-1);
+  });
+
+  test('soft-disabled: the keys reach it, but it isn’t chosen; its content at the disabled opacity', async () => {
+    const { tab, selected } = await setup({ tabs: { trips: { softDisabled: true } } });
+    expect(tab('Trips').getAttribute('aria-disabled')).toBe('true');
+    tab('Flights').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(tab('Trips'));
+    await userEvent.keyboard('{Enter}');
+    await userEvent.keyboard(' ');
+    await userEvent.click(tab('Trips'), { force: true });
+    expect(selected.value).toBe('flights');
+    expect(contentColor(tab('Trips'))).toBe(disabledColor(tab('Trips')));
+  });
+
+  test('a selected secondary tab soft-disabled takes the disabled color too', async () => {
+    const { tab } = await setup({
+      props: { variant: 'secondary' },
+      tabs: { flights: { softDisabled: true } },
+    });
+    expect(tab('Flights').getAttribute('aria-selected')).toBe('true');
+    await vi.waitFor(() =>
+      expect(contentColor(tab('Flights'))).toBe(disabledColor(tab('Flights'))),
+    );
+  });
+
+  test('the app’s attributes and listeners go to the tab, and a blocked tab reports no click', async () => {
+    const clicks: string[] = [];
+    const { tab } = await setup({
+      tabs: {
+        flights: { class: 'app', 'data-testid': 'mine', onClick: () => clicks.push('flights') },
+        trips: { softDisabled: true, onClick: () => clicks.push('trips') },
+      },
+    });
+    expect(tab('Flights').classList.contains('app')).toBe(true);
+    expect(tab('Flights').classList.contains('rio-tab')).toBe(true);
+    expect(tab('Flights').dataset.testid).toBe('mine');
+    await userEvent.click(tab('Flights'));
+    await userEvent.click(tab('Trips'), { force: true });
+    expect(clicks).toEqual(['flights']);
+  });
+
+  test('color takes the selected tab’s content and the indicator', async () => {
+    const { tab } = await setup({ props: { color: 'tertiary' } });
+    const flights = tab('Flights');
+    expect(contentColor(flights)).toBe(rgb(scheme.tertiary));
+    expect(getComputedStyle(flights.querySelector('.rio-tab__indicator')!).backgroundColor).toBe(
+      rgb(scheme.tertiary),
+    );
+  });
+
+  test('icon-only tabs show their labels in tooltips, which a name with a badge holds too', async () => {
+    const { tab } = await setup({
+      icons: true,
+      props: { iconOnly: true },
+      tabs: { trips: { badge: 3 } },
+    });
+    const tooltip = tab('Trips')
+      .closest('.rio-tooltip-trigger')!
+      .querySelector<HTMLElement>('.rio-tooltip')!;
+    expect(tooltip.textContent?.trim()).toBe('Trips');
+    await userEvent.hover(tab('Trips'));
+    await vi.waitFor(() => expect(tooltip.matches(':popover-open')).toBe(true));
+    // The tooltip says what the name says, so it doesn't describe the tab again, and is hidden from
+    // assistive technology.
+    expect(tab('Trips').getAttribute('aria-label')).toMatch(/^Trips, /);
+    expect(tab('Trips').hasAttribute('aria-describedby')).toBe(false);
+    expect(tooltip.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  test('tooltips off, no tooltips', async () => {
+    const off = await setup({ icons: true, props: { iconOnly: true, tooltips: false } });
+    expect(off.tab('Trips').closest('.rio-tooltip-trigger')).toBeNull();
+  });
+
+  test('with labels showing, no tooltips', async () => {
+    const labeled = await setup({ icons: true });
+    expect(labeled.tab('Trips').closest('.rio-tooltip-trigger')).toBeNull();
   });
 });

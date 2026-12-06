@@ -147,6 +147,20 @@ describe('RioChipSet', () => {
     expect(document.activeElement).toBe(button('Two'));
   });
 
+  test('the arrow keys reach a removable filter chip’s remove button too', async () => {
+    const { button, screen } = await setup(() => [
+      h(FilterChip, { removable: true }, { default: () => 'Vegan', 'remove-icon': svg }),
+      h(AssistChip, null, () => 'Two'),
+    ]);
+    const remove = screen.getByRole('button', { name: 'Remove Vegan' }).element() as HTMLElement;
+    expect(remove.tabIndex).toBe(-1);
+    button('Vegan').focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(remove);
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement).toBe(button('Two'));
+  });
+
   describe('removing chips', () => {
     const people = async () => {
       const list = reactive(['Ada', 'Bo', 'Cy']);
@@ -168,6 +182,23 @@ describe('RioChipSet', () => {
       await userEvent.keyboard('{Backspace}');
       await vi.waitFor(() => expect(list).toEqual(['Ada', 'Cy']));
       await vi.waitFor(() => expect(document.activeElement).toBe(button('Cy')));
+    });
+
+    test('Delete on a removable filter chip removes it too, the focus going to the chip in its place', async () => {
+      const list = reactive(['Vegan', 'Spicy', 'Local']);
+      const { button } = await setup(() =>
+        list.map((name) =>
+          h(
+            FilterChip,
+            { key: name, removable: true, onRemove: () => list.splice(list.indexOf(name), 1) },
+            { default: () => name, 'remove-icon': svg },
+          ),
+        ),
+      );
+      button('Spicy').focus();
+      await userEvent.keyboard('{Delete}');
+      await vi.waitFor(() => expect(list).toEqual(['Vegan', 'Local']));
+      await vi.waitFor(() => expect(document.activeElement).toBe(button('Local')));
     });
 
     test('removing the last chip moves the focus to the one before', async () => {

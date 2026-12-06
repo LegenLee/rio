@@ -19,7 +19,10 @@ export interface TooltipProps {
   persistent?: boolean;
   /** Whether the tooltip is shown. */
   open?: boolean;
-  /** The side of its element it shows on. Defaults to `'top'` for plain, `'bottom'` for rich. */
+  /**
+   * The side of its element it shows on. Defaults to `'top'` for plain, or `'bottom'` in an app
+   * bar, and `'bottom'` for rich.
+   */
   side?: AnchoredSide;
   /** Which edges line up with the element's. Defaults to `'center'` for plain, `'start'` for rich. */
   align?: AnchoredAlign;
@@ -51,6 +54,14 @@ export interface TooltipOptions {
   content?: () => TooltipContent;
   /** Ids for the parts that others refer to, unique in the document. The adapter makes them. */
   ids: { root: string; subhead: string; supportingText: string };
+  /** Whether its element is in an app bar, where a plain tooltip shows below it by default */
+  inAppBar?: () => boolean;
+  /**
+   * Whether the element's name already holds the tooltip's text, from `attachTooltip`'s
+   * `onRepeatsNameChange`, which the adapter keeps: a plain tooltip, or a rich one without actions,
+   * is then hidden from assistive technology.
+   */
+  repeatsName?: () => boolean;
 }
 
 export interface TooltipParts {
@@ -134,6 +145,8 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
               ? ids.subhead
               : ids.supportingText
             : undefined,
+          // Saying again what the element's name says, it would only be read twice.
+          'aria-hidden': !dialog && options.repeatsName?.() ? 'true' : undefined,
           'data-variant': p.variant,
         };
       },
@@ -148,7 +161,7 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
     placement() {
       const p = props();
       return {
-        side: p.side ?? (rich() ? 'bottom' : 'top'),
+        side: p.side ?? (rich() || options.inAppBar?.() ? 'bottom' : 'top'),
         align: p.align ?? (rich() ? 'start' : 'center'),
         offset: p.offset,
       };

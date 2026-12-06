@@ -116,6 +116,29 @@ describe('RioAppBar', () => {
       expect(button.left + button.width / 2 - box(bar).left).toBe(28);
     });
 
+    test('a plain tooltip in the bar shows below its element, 4px away, with room above', async () => {
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: { inlineSize: '600px', paddingBlockStart: '200px', ...theme } }, [
+              h(
+                AppBar,
+                { headline: 'Inbox' },
+                { leading: () => h(Tooltip, { text: 'Go back' }, back) },
+              ),
+            ]),
+        ),
+      );
+      const bar = (screen.container as HTMLElement).querySelector<HTMLElement>('.rio-app-bar')!;
+      const button = bar.querySelector<HTMLElement>('.rio-icon-button')!;
+      const tooltip = button
+        .closest('.rio-tooltip-trigger')!
+        .querySelector<HTMLElement>('.rio-tooltip')!;
+      await userEvent.hover(button);
+      await vi.waitFor(() => expect(tooltip.matches(':popover-open')).toBe(true));
+      await vi.waitFor(() => expect(box(tooltip).top - box(button).bottom).toBe(4));
+    });
+
     test.each([
       ['medium-flexible', 112, 136, '28px'],
       ['large-flexible', 120, 152, '36px'],

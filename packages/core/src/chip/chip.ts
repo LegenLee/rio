@@ -66,6 +66,11 @@ export interface FilterChipProps extends ChipCommonProps {
   menu?: boolean;
   /** Whether the menu a `menu` chip opens is open. */
   open?: boolean;
+  /**
+   * A remove button at the end, beside the chip's own toggle. Not on a `menu` chip, whose trailing
+   * icon is its dropdown arrow.
+   */
+  removable?: boolean;
 }
 
 export interface InputChipProps extends ChipCommonProps {
@@ -82,6 +87,7 @@ export const chipDefaults = {
   selected: false,
   menu: false,
   open: false,
+  removable: false,
   removeOnly: false,
   disabled: false,
   softDisabled: false,
@@ -269,10 +275,27 @@ export interface FilterChipOptions<
   onChange: (selected: boolean) => void;
   /** Called after an unblocked click on a `menu` chip, with the requested `open`. */
   onOpenChange: (open: boolean) => void;
+  /**
+   * A `removable` chip's remove button's name, in the chip's language. A `removable` chip needs it,
+   * and `ids`: without them, the remove button is named by nothing.
+   */
+  messages?: () => ChipMessages;
+  /** A `removable` chip's ids: the label, which names the remove button too, and its own words */
+  ids?: { label: string; removeBefore: string; removeAfter: string };
+  /**
+   * A `removable` chip: the person asks to remove it, by its remove button, Backspace, or Delete.
+   */
+  onRemove?: () => void;
 }
 
 export interface FilterChipParts {
+  /**
+   * The chip: a `<button>`, or a `removable` chip's `<span>`, holding its action and its remove
+   * button
+   */
   root: () => PartAttrs;
+  /** A `removable` chip's toggle, a `<button>` */
+  action: () => PartAttrs;
   touch: () => PartAttrs;
   state: () => PartAttrs;
   /** Holds the selected icon while selected and there is one, otherwise the leading icon. */
@@ -280,9 +303,19 @@ export interface FilterChipParts {
   label: () => PartAttrs;
   /** Holds a `menu` chip's dropdown icon, which turns over while the menu is open. */
   trailing: () => PartAttrs;
+  /** A `removable` chip's remove button, named after the label (`removeBefore`, `removeAfter`) */
+  remove: () => PartAttrs;
+  removeTouch: () => PartAttrs;
+  /** Holds the app's remove icon. */
+  removeIcon: () => PartAttrs;
+  /** Hidden; hold the remove button's words before and after the label (`removeText`). */
+  removeBefore: () => PartAttrs;
+  removeAfter: () => PartAttrs;
 }
 
-export const filterChipSkeleton: PartNode<keyof FilterChipParts, 'showsIcon' | 'showsTrailing'> = {
+type FilterChipWhen = 'showsIcon' | 'showsTrailing' | 'showsRemoveBefore' | 'showsRemoveAfter';
+
+export const filterChipSkeleton: PartNode<keyof FilterChipParts, FilterChipWhen> = {
   part: 'root',
   tag: 'button',
   children: [
@@ -294,6 +327,37 @@ export const filterChipSkeleton: PartNode<keyof FilterChipParts, 'showsIcon' | '
   ],
 };
 
+/**
+ * The same chip, `removable`: its toggle and its remove button, as an input chip's, while
+ * `removable()`
+ */
+export const filterChipRemovableSkeleton: PartNode<keyof FilterChipParts, FilterChipWhen> = {
+  part: 'root',
+  tag: 'span',
+  children: [
+    { part: 'state', tag: 'span' },
+    {
+      part: 'action',
+      tag: 'button',
+      children: [
+        { part: 'touch', tag: 'span' },
+        { part: 'icon', tag: 'span', when: 'showsIcon', content: true },
+        { part: 'label', tag: 'span', content: true },
+      ],
+    },
+    {
+      part: 'remove',
+      tag: 'button',
+      children: [
+        { part: 'removeTouch', tag: 'span' },
+        { part: 'removeIcon', tag: 'span', content: true },
+      ],
+    },
+    { part: 'removeBefore', tag: 'span', when: 'showsRemoveBefore', content: true },
+    { part: 'removeAfter', tag: 'span', when: 'showsRemoveAfter', content: true },
+  ],
+};
+
 export interface FilterChipApi<E extends CancelableEvent = MouseEvent> {
   parts: FilterChipParts;
   /** Whether the icon part renders: the selected icon while selected, or the leading icon. */
@@ -302,9 +366,25 @@ export interface FilterChipApi<E extends CancelableEvent = MouseEvent> {
   showsSelectedIcon: () => boolean;
   /** Whether the trailing part renders: a `menu` chip with a dropdown icon. */
   showsTrailing: () => boolean;
+  /**
+   * Whether it has a remove button, as `filterChipRemovableSkeleton` lays out: `removable`, and
+   * not a `menu` chip
+   */
+  removable: () => boolean;
+  showsRemoveBefore: () => boolean;
+  showsRemoveAfter: () => boolean;
+  /** The remove button's words around the label, as the parts that hold them show them. */
+  removeText: () => { before: string; after: string };
   blocked: () => boolean;
-  /** Attach to the root element's `click`. */
+  /** Attach to the toggle's `click`: the root, or a `removable` chip's action. */
   handleClick: (event: E) => void;
+  /** Attach to the remove button's `click`. */
+  handleRemoveClick: (event: E) => void;
+  /**
+   * Attach to the root's `keydown`: on a `removable` chip, Backspace and Delete remove it. With
+   * Alt, Ctrl, or Meta, or once handled, they are left alone.
+   */
+  handleKeydown: (event: InputChipKeyEvent) => void;
 }
 
 export function createFilterChip<E extends CancelableEvent = MouseEvent>(
@@ -316,40 +396,68 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
   const showsSelectedIcon = () => props().selected && content().selectedIcon;
   const showsIcon = () => showsSelectedIcon() || (!props().selected && content().icon);
   const showsTrailing = () => props().menu && content().dropdownIcon;
+  const removable = () => props().removable && !props().menu;
+  const ids = options.ids ?? { label: '', removeBefore: '', removeAfter: '' };
+  const remove = removeButton(props, {
+    messages: () => options.messages?.() ?? { remove: '' },
+    ids,
+    onRemove: () => options.onRemove?.(),
+    key: options.key,
+    tabStop: options.tabStop,
+    only: () => false,
+  });
+  /** The toggle's own attributes: on the root, or on a `removable` chip's action */
+  const toggle = (): PartAttrs => {
+    const p = props();
+    return {
+      type: 'button',
+      ...disabledAttrs(p),
+      // A menu chip is a menu button; its selection shows, and its label says the filter.
+      'aria-pressed': p.menu ? undefined : String(p.selected),
+      'aria-haspopup': p.menu ? 'menu' : undefined,
+      'aria-expanded': p.menu ? String(p.open) : undefined,
+      tabindex: p.disabled ? undefined : tabindexOf(options.tabStop?.()),
+      'data-chip-focus': focusMark(options.key?.(), !p.disabled),
+    };
+  };
+  const marks = (): PartAttrs => {
+    const p = props();
+    return {
+      style: partStyle(accentVars(p.color)),
+      'data-type': 'filter',
+      'data-selected': String(p.selected),
+      'data-elevated': p.elevated ? '' : undefined,
+      'data-icon': showsIcon() ? '' : undefined,
+      'data-trailing': showsTrailing() ? '' : undefined,
+      'data-disabled': isBlocked(p) ? '' : undefined,
+    };
+  };
 
   return {
     parts: {
-      root() {
-        const p = props();
-        const key = options.key?.();
-        return {
-          class: 'rio-chip rio-focus-ring',
-          type: 'button',
-          ...disabledAttrs(p),
-          // A menu chip is a menu button; its selection shows, and its label says the filter.
-          'aria-pressed': p.menu ? undefined : String(p.selected),
-          'aria-haspopup': p.menu ? 'menu' : undefined,
-          'aria-expanded': p.menu ? String(p.open) : undefined,
-          tabindex: p.disabled ? undefined : tabindexOf(options.tabStop?.()),
-          style: partStyle(accentVars(p.color)),
-          'data-type': 'filter',
-          'data-selected': String(p.selected),
-          'data-elevated': p.elevated ? '' : undefined,
-          'data-icon': showsIcon() ? '' : undefined,
-          'data-trailing': showsTrailing() ? '' : undefined,
-          'data-disabled': isBlocked(p) ? '' : undefined,
-          'data-chip-focus': focusMark(key, !p.disabled),
-        };
-      },
+      root: () =>
+        removable()
+          ? { class: 'rio-chip rio-focus-ring-target', ...marks(), 'data-removable': '' }
+          : { class: 'rio-chip rio-focus-ring', ...toggle(), ...marks() },
+      action: () => ({ class: 'rio-chip__action', ...toggle() }),
       touch: () => ({ class: 'rio-chip__touch rio-touch-target', 'aria-hidden': 'true' }),
       state: statePart,
       icon: () => ({ class: 'rio-chip__icon', 'aria-hidden': 'true' }),
-      label: () => ({ class: 'rio-chip__label' }),
+      label: () => ({ class: 'rio-chip__label', id: (removable() && ids.label) || undefined }),
       trailing: () => ({ class: 'rio-chip__trailing', 'aria-hidden': 'true' }),
+      ...remove.parts,
     },
     showsIcon,
     showsSelectedIcon,
     showsTrailing,
+    removable,
+    showsRemoveBefore: remove.showsRemoveBefore,
+    showsRemoveAfter: remove.showsRemoveAfter,
+    removeText: remove.removeText,
+    handleRemoveClick: remove.handleRemoveClick,
+    handleKeydown(event) {
+      if (removable()) remove.handleKeydown(event);
+    },
     blocked: () => isBlocked(props()),
     handleClick(event) {
       const p = props();
@@ -493,12 +601,81 @@ const splitAroundLabel = (message: string) => {
   return { before: message.slice(0, at).trim(), after: message.slice(at + 7).trim() };
 };
 
+/**
+ * A chip's remove button, which input chips and removable filter chips share: its parts, its
+ * name after the label, and what asks to remove the chip
+ */
+function removeButton(
+  props: () => { disabled: boolean; softDisabled: boolean },
+  options: ChipSetMembership & {
+    messages: () => ChipMessages;
+    ids: { label: string; removeBefore: string; removeAfter: string };
+    onRemove: () => void;
+    /** Whether the remove button is the chip's one focusable element */
+    only: () => boolean;
+  },
+) {
+  const removeText = () => splitAroundLabel(options.messages().remove);
+  const blocked = () => isBlocked(props());
+  return {
+    parts: {
+      remove() {
+        const p = props();
+        const { before, after } = removeText();
+        const tabStop = options.tabStop?.();
+        return {
+          class: 'rio-chip__remove rio-focus-ring',
+          type: 'button',
+          ...disabledAttrs(p),
+          'aria-labelledby':
+            [
+              before ? options.ids.removeBefore : '',
+              options.ids.label,
+              after ? options.ids.removeAfter : '',
+            ]
+              .filter(Boolean)
+              .join(' ') || undefined,
+          // In a set, the arrow keys reach the remove button of a chip with an action of its own.
+          tabindex: p.disabled
+            ? undefined
+            : options.only()
+              ? tabindexOf(tabStop)
+              : tabStop === undefined
+                ? undefined
+                : '-1',
+          'data-chip-focus': focusMark(options.key?.(), !p.disabled),
+        };
+      },
+      removeTouch: () => ({ class: 'rio-chip__touch rio-touch-target', 'aria-hidden': 'true' }),
+      removeIcon: () => ({ class: 'rio-chip__remove-icon', 'aria-hidden': 'true' }),
+      removeBefore: () => ({ id: options.ids.removeBefore || undefined, hidden: '' }),
+      removeAfter: () => ({ id: options.ids.removeAfter || undefined, hidden: '' }),
+    },
+    removeText,
+    showsRemoveBefore: () => removeText().before !== '',
+    showsRemoveAfter: () => removeText().after !== '',
+    handleRemoveClick(event: CancelableEvent) {
+      if (blocked()) {
+        event.preventDefault();
+        return;
+      }
+      options.onRemove();
+    },
+    handleKeydown(event: InputChipKeyEvent) {
+      if (event.defaultPrevented || (event.key !== 'Backspace' && event.key !== 'Delete')) return;
+      if (hasModifier(event)) return;
+      event.preventDefault();
+      if (!blocked()) options.onRemove();
+    },
+  };
+}
+
 export function createInputChip<E extends CancelableEvent = MouseEvent>(
   options: InputChipOptions<E>,
 ): InputChipApi<E> {
   const props = () => resolveProps(chipDefaults, options.props());
   const content = () => options.content?.() ?? { icon: false, avatar: false };
-  const removeText = () => splitAroundLabel(options.messages().remove);
+  const remove = removeButton(props, { ...options, only: () => props().removeOnly });
   const showsAvatar = () => content().avatar;
   const showsIcon = () => !showsAvatar() && content().icon;
   const blocked = () => isBlocked(props());
@@ -534,43 +711,14 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
       icon: () => ({ class: 'rio-chip__icon', 'aria-hidden': 'true' }),
       avatar: () => ({ class: 'rio-chip__avatar', 'aria-hidden': 'true' }),
       label: () => ({ class: 'rio-chip__label', id: options.ids.label }),
-      remove() {
-        const p = props();
-        const { before, after } = removeText();
-        const tabStop = options.tabStop?.();
-        return {
-          class: 'rio-chip__remove rio-focus-ring',
-          type: 'button',
-          ...disabledAttrs(p),
-          'aria-labelledby': [
-            before ? options.ids.removeBefore : '',
-            options.ids.label,
-            after ? options.ids.removeAfter : '',
-          ]
-            .filter(Boolean)
-            .join(' '),
-          // In a set, the arrow keys reach the remove button of a chip with an action of its own.
-          tabindex: p.disabled
-            ? undefined
-            : p.removeOnly
-              ? tabindexOf(tabStop)
-              : tabStop === undefined
-                ? undefined
-                : '-1',
-          'data-chip-focus': focusMark(options.key?.(), !p.disabled),
-        };
-      },
-      removeTouch: () => ({ class: 'rio-chip__touch rio-touch-target', 'aria-hidden': 'true' }),
-      removeIcon: () => ({ class: 'rio-chip__remove-icon', 'aria-hidden': 'true' }),
-      removeBefore: () => ({ id: options.ids.removeBefore, hidden: '' }),
-      removeAfter: () => ({ id: options.ids.removeAfter, hidden: '' }),
+      ...remove.parts,
     },
     isAction: () => !props().removeOnly,
     showsIcon,
     showsAvatar,
-    showsRemoveBefore: () => removeText().before !== '',
-    showsRemoveAfter: () => removeText().after !== '',
-    removeText,
+    showsRemoveBefore: remove.showsRemoveBefore,
+    showsRemoveAfter: remove.showsRemoveAfter,
+    removeText: remove.removeText,
     blocked,
     handleClick(event) {
       if (blocked()) {
@@ -580,19 +728,8 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
       if (props().removeOnly) options.onRemove();
       else options.onClick(event);
     },
-    handleRemoveClick(event) {
-      if (blocked()) {
-        event.preventDefault();
-        return;
-      }
-      options.onRemove();
-    },
-    handleKeydown(event) {
-      if (event.defaultPrevented || (event.key !== 'Backspace' && event.key !== 'Delete')) return;
-      if (hasModifier(event)) return;
-      event.preventDefault();
-      if (!blocked()) options.onRemove();
-    },
+    handleRemoveClick: remove.handleRemoveClick,
+    handleKeydown: remove.handleKeydown,
   };
 }
 

@@ -297,6 +297,7 @@ packages/
   vue/src/
     app-bar/
       AppBar.vue
+      context.ts            tells what is inside that it is in an app bar, as a tooltip there asks
     badge/
       Badge.vue             the anchor around the default slot, or the badge on its own
     bottom-sheet/
@@ -316,7 +317,7 @@ packages/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/
       AssistChip.vue
-      FilterChip.vue
+      FilterChip.vue        class and style on the root, other attributes on the toggle
       InputChip.vue         class and style on the root, other attributes on the chip's action
       SuggestionChip.vue
       ChipSet.vue           holds the selection and the tab stop, and gives the chips their keys

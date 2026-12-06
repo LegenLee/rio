@@ -94,7 +94,10 @@ export interface TimePickerMessages {
   invalidMinute: string;
 }
 
-/** An input chip's remove button. `{label}` stands for the chip's label. */
+/**
+ * An input chip's or a removable filter chip's remove button. `{label}` stands for the chip's
+ * label.
+ */
 export interface ChipMessages {
   remove: string;
 }

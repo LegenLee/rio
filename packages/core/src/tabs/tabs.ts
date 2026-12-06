@@ -10,10 +10,13 @@
 // - A tab group (`createTabGroup`) holds the selection for a tab list and its panels wherever they
 //   sit, and ties each tab to its panel by id. A tab list on its own holds its own.
 
+import { accentVars, type AccentColor } from '../accent/accent';
 import type { TabsMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { createBadgedName } from '../utils/badged-name';
+import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
+import { partStyle } from '../utils/style';
 
 /** Identifies a tab, and its panel: the selected one's is the selection. */
 export type TabValue = string | number;
@@ -109,8 +112,19 @@ export interface TabsProps {
   align?: TabsAlign;
   /** Shows the tabs' icons alone; their labels name them. Defaults to false. */
   iconOnly?: boolean;
+  /**
+   * With `iconOnly`, each tab shows its label in a plain tooltip, as it is hovered or focused.
+   * Defaults to true.
+   */
+  tooltips?: boolean;
   /** Names the tab list, as "Media" */
   label?: string;
+  /**
+   * The theme color its tabs take in place of primary, in the selected tab's content and state
+   * layer, a pressed tab's state layer, and the active indicator: `'secondary'`, `'tertiary'`,
+   * `'error'`, or a static color of the theme.
+   */
+  color?: AccentColor;
 }
 
 export const tabsDefaults = {
@@ -118,7 +132,8 @@ export const tabsDefaults = {
   scrollable: false,
   align: 'fill',
   iconOnly: false,
-} satisfies Omit<Required<TabsProps>, 'selected' | 'label'>;
+  tooltips: true,
+} satisfies Omit<Required<TabsProps>, 'selected' | 'label' | 'color'>;
 
 export interface TabsOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -128,10 +143,12 @@ export interface TabsOptions {
   /** The tab group the list is in, which holds the selection, and ties the tabs to their panels */
   group?: () => TabGroupApi | undefined;
   /**
-   * The values of the tabs the adapter has, in their order, so that a list with none selected
-   * still takes the Tab key's stop, at its first tab
+   * The values of the tabs the adapter has, in their order, so that a list with none selected still
+   * takes the Tab key's stop, at its first that isn't `disabled`
    */
   values?: () => readonly TabValue[];
+  /** Whether the tab with this value is `disabled`, which the Tab key's stop passes over */
+  disabled?: (value: TabValue) => boolean;
 }
 
 /** The tab list's markup, part by part. `tabsSkeleton` says how the adapter nests them. */
@@ -158,13 +175,15 @@ export interface TabsApi {
   choose: (value: TabValue) => void;
   /**
    * Whether the tab with this value takes the Tab key's stop: the selected one, or with none
-   * selected, the first
+   * selected, or the selected one `disabled`, the first that isn't
    */
   tabStop: (value: TabValue) => boolean;
   /** The ids of the tab with this value and of its panel, in a tab group */
   ids: (value: TabValue) => TabIds | undefined;
   variant: () => TabsVariant;
   iconOnly: () => boolean;
+  /** Whether a tab with its icon alone shows its label in a tooltip */
+  tooltips: () => boolean;
   /** Whether the row scrolls (`scrollable`) */
   scrollable: () => boolean;
 }
@@ -187,6 +206,7 @@ export function createTabs(options: TabsOptions): TabsApi {
           'data-variant': p.variant,
           'data-scrollable': p.scrollable ? '' : undefined,
           'data-align': p.scrollable ? undefined : p.align,
+          style: partStyle(accentVars(p.color)),
         };
       },
       list: () => ({ class: 'rio-tabs__list', role: 'tablist', 'aria-label': props().label }),
@@ -200,7 +220,7 @@ export function createTabs(options: TabsOptions): TabsApi {
       else options.onChange(value);
     },
     tabStop(value) {
-      const values = options.values?.() ?? [];
+      const values = (options.values?.() ?? []).filter((each) => !options.disabled?.(each));
       const current = selected();
       if (current !== undefined && values.includes(current)) return value === current;
       return value === values[0];
@@ -208,6 +228,7 @@ export function createTabs(options: TabsOptions): TabsApi {
     ids: (value) => group()?.ids(value),
     variant: () => props().variant,
     iconOnly: () => props().iconOnly,
+    tooltips: () => props().tooltips,
     scrollable: () => props().scrollable,
   };
 }
@@ -226,7 +247,19 @@ export interface TabProps {
   badge?: boolean | number | string;
   /** The language a badge's count is written in. The adapter resolves it. */
   locale?: string;
+  /** Native disabled: it can't take the focus or be selected, and the keys pass over it. */
+  disabled?: boolean;
+  /**
+   * Disabled but still focusable, among the tabs the keys reach, so it stays discoverable: it
+   * can't be selected.
+   */
+  softDisabled?: boolean;
 }
+
+export const tabDefaults = {
+  disabled: false,
+  softDisabled: false,
+} satisfies Pick<Required<TabProps>, 'disabled' | 'softDisabled'>;
 
 /** What the adapter has to put in the tab, which only the adapter can see. */
 export interface TabContent {
@@ -237,7 +270,7 @@ export interface TabContent {
 /** What a tab list gives the tabs inside it */
 export type TabsContext = Pick<
   TabsApi,
-  'isSelected' | 'choose' | 'tabStop' | 'ids' | 'variant' | 'iconOnly'
+  'isSelected' | 'choose' | 'tabStop' | 'ids' | 'variant' | 'iconOnly' | 'tooltips'
 >;
 
 /**
@@ -246,13 +279,15 @@ export type TabsContext = Pick<
  */
 export type TabLayout = 'text' | 'stacked' | 'inline' | 'icon';
 
-export interface TabOptions {
+export interface TabOptions<E extends CancelableEvent = MouseEvent> {
   props: () => TabProps;
   /** The tab list the tab is in */
   tabs: () => TabsContext | undefined;
   /** Returns what content the adapter has. Without it, the tab has no icon. */
   content?: () => TabContent;
   messages: () => TabsMessages;
+  /** Called for a click that isn't blocked, with the event `handleClick` got. */
+  onClick?: (event: E) => void;
 }
 
 /** A tab's markup, part by part. `tabSkeleton` says how the adapter nests them. */
@@ -304,12 +339,21 @@ export interface TabApi<E extends CancelableEvent = MouseEvent> extends Record<
   badgeOnIcon: () => boolean;
   /** What a large badge shows, or `undefined` for a small one */
   badgeValue: () => number | string | undefined;
-  /** Attach to the root's `click`: selects the tab. */
+  /**
+   * Whether the adapter wraps the tab in a plain tooltip of its label: with its icon alone, in a
+   * list with `tooltips`
+   */
+  showsTooltip: () => boolean;
+  /** Whether it can't be selected now: disabled or soft-disabled */
+  blocked: () => boolean;
+  /** Attach to the root's `click`: selects the tab and reports the click, unless it is blocked. */
   handleClick: (event: E) => void;
 }
 
-export function createTab<E extends CancelableEvent = MouseEvent>(options: TabOptions): TabApi<E> {
-  const props = () => options.props();
+export function createTab<E extends CancelableEvent = MouseEvent>(
+  options: TabOptions<E>,
+): TabApi<E> {
+  const props = () => resolveProps(tabDefaults, options.props());
   const tabs = () => options.tabs();
   const selected = () => !!tabs()?.isSelected(props().value);
   const layout = (): TabLayout => {
@@ -339,8 +383,10 @@ export function createTab<E extends CancelableEvent = MouseEvent>(options: TabOp
           'aria-label': name(),
           // One stop for the Tab key: the arrow keys move between the tabs (`attachTabs`).
           tabindex: tabs()?.tabStop(value) ? '0' : '-1',
+          ...disabledAttrs(props()),
           'data-layout': layout(),
           'data-selected': isSelected ? '' : undefined,
+          'data-disabled': isBlocked(props()) ? '' : undefined,
           'data-focus-ring': 'inner',
         };
       },
@@ -364,8 +410,15 @@ export function createTab<E extends CancelableEvent = MouseEvent>(options: TabOp
     badgeOnIcon,
     showsInlineBadge: () => showsBadge() && !badgeOnIcon(),
     badgeValue,
-    handleClick() {
+    showsTooltip: () => layout() === 'icon' && !!tabs()?.tooltips(),
+    blocked: () => isBlocked(props()),
+    handleClick(event) {
+      if (isBlocked(props())) {
+        event.preventDefault();
+        return;
+      }
       tabs()?.choose(props().value);
+      options.onClick?.(event);
     },
   };
 }

@@ -12,6 +12,7 @@ import Disabled from './demos/chip/Disabled.vue';
 import Filter from './demos/chip/Filter.vue';
 import Input from './demos/chip/Input.vue';
 import Menu from './demos/chip/Menu.vue';
+import Removable from './demos/chip/Removable.vue';
 import Single from './demos/chip/Single.vue';
 import Suggestion from './demos/chip/Suggestion.vue';
 </script>
@@ -40,6 +41,16 @@ Tab into the set once, then move between the chips with the arrow keys.
 
 ::: details Code
 <<< ./demos/chip/Single.vue
+:::
+
+### Filter, removable
+
+Press a chip's X, or focus its toggle and press Backspace or Delete, to remove it.
+
+<Demo><Removable /></Demo>
+
+::: details Code
+<<< ./demos/chip/Removable.vue
 :::
 
 ### Filter with a menu
@@ -179,23 +190,24 @@ The soft-disabled chip stays focusable.
 </RioChipSet>
 ```
 
-| Component           | Props                                                                                                                      | Events                                    | Slots                                                     |
-| ------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- | --------------------------------------------------------- |
-| `RioAssistChip`     | `elevated`, `href`, `disabled`, `softDisabled`, `color`                                                                    | `click`                                   | default (label), `icon`                                   |
-| `RioSuggestionChip` | `elevated`, `href`, `disabled`, `softDisabled`, `color`                                                                    | `click`                                   | default (label), `icon`                                   |
-| `RioFilterChip`     | `selected` (`v-model:selected`), `value`, `elevated`, `menu`, `open` (`v-model:open`), `disabled`, `softDisabled`, `color` | `click`, `update:selected`, `update:open` | default (label), `icon`, `selected-icon`, `dropdown-icon` |
-| `RioInputChip`      | `removeOnly`, `disabled`, `softDisabled`, `locale`, `messages`, `color`                                                    | `click`, `remove`                         | default (label), `icon`, `avatar`, `remove-icon`          |
-| `RioChipSet`        | `selection` (`'none' \| 'single' \| 'multiple'`), `required`, `modelValue` (`v-model`), `scroll`, `color`                  | `update:modelValue`                       | default (the chips)                                       |
+| Component           | Props                                                                                                                                                         | Events                                              | Slots                                                                    |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------ |
+| `RioAssistChip`     | `elevated`, `href`, `disabled`, `softDisabled`, `color`                                                                                                       | `click`                                             | default (label), `icon`                                                  |
+| `RioSuggestionChip` | `elevated`, `href`, `disabled`, `softDisabled`, `color`                                                                                                       | `click`                                             | default (label), `icon`                                                  |
+| `RioFilterChip`     | `selected` (`v-model:selected`), `value`, `elevated`, `menu`, `open` (`v-model:open`), `removable`, `disabled`, `softDisabled`, `locale`, `messages`, `color` | `click`, `update:selected`, `update:open`, `remove` | default (label), `icon`, `selected-icon`, `dropdown-icon`, `remove-icon` |
+| `RioInputChip`      | `removeOnly`, `disabled`, `softDisabled`, `locale`, `messages`, `color`                                                                                       | `click`, `remove`                                   | default (label), `icon`, `avatar`, `remove-icon`                         |
+| `RioChipSet`        | `selection` (`'none' \| 'single' \| 'multiple'`), `required`, `modelValue` (`v-model`), `scroll`, `color`                                                     | `update:modelValue`                                 | default (the chips)                                                      |
 
 - **`color` takes a color of the theme in place of primary and secondary container: an assist or suggestion chip's icon, and a selected filter chip's container and content** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioChipSet` it reaches every chip inside, and a chip's own `color` comes before it.
 
 - Every boolean defaults to `false`, and `selection` to `'none'`: the spec's defaults, flat and unselected.
-- **Rio ships no icons**: the filter chip's checkmark (`selected-icon`), the input chip's X (`remove-icon`), and a menu chip's dropdown arrow (`dropdown-icon`) are the app's, as the select's arrow is: in the slots, or registered once for the app as `check`, `remove`, and `dropdown` (see [Icons](../guide/icons.md)). Without either, the chip still works, but shows no checkmark, and its remove button no X; give them, as the examples do.
+- **Rio ships no icons**: the filter chip's checkmark (`selected-icon`), a remove button's X (`remove-icon`), on an input chip or a removable filter chip, and a menu chip's dropdown arrow (`dropdown-icon`) are the app's, as the select's arrow is: in the slots, or registered once for the app as `check`, `remove`, and `dropdown` (see [Icons](../guide/icons.md)). Without either, the chip still works, but shows no checkmark, and its remove button no X; give them, as the examples do.
 
 ### The chips
 
 - **Assist and suggestion chips** are buttons, or links with `href`, as `RioButton` is: disabled, a link keeps no `href`. `type` is always `button`, so a chip in a form doesn't submit it.
 - **Filter chips** are toggle buttons (`aria-pressed`). While selected, the `selected-icon` slot takes the leading icon's place, as the spec appends a checkmark, or the app's registered `check`; without either, a selected chip shows no icon. A selected chip has no outline.
+- **A removable filter chip** (`removable`) has a remove button at its end, as the spec's anatomy gives a filter chip's trailing icon to "open a menu or remove the chip": its toggle and the remove button sit side by side as an input chip's action and remove button do, with the same name, X, measurements, and `remove` event, and the chip is at least 88px wide. A press on the toggle selects the chip; the remove button asks to remove it, and so do Backspace and Delete, as on an input chip (Rio's choice: the spec's key table gives them to input chips). `remove` only asks: the app takes the chip out of its list, and its value out of the set's `v-model`. `class` and `style` go to the chip, and every other attribute to the toggle. A menu chip keeps its dropdown arrow, and no remove button (Rio's choice: the anatomy gives the chip one trailing icon, for one or the other).
 - **A menu filter chip** (`menu`) is a menu button (`aria-haspopup="menu"`, `aria-expanded`): a press asks to open or close the menu (`v-model:open`) instead of selecting the chip, and the dropdown icon turns over while open. The app anchors a `RioMenu` to the chip and sets `selected` when a filter applies (Rio's choice).
 - **Input chips** hold the chip's action, a button for whatever a press on the chip does (`click`), and a remove button. The remove button is named after the label: "Remove Ada" in English, "Ada 삭제" in Korean (`messages` replaces it). Its X is 18px, with its own state layer in a 24px circle around it (Rio's choice) and a 48px target. `remove` asks the app to remove the chip: the chip is the app's, and the app takes it out of its list.
   - **Backspace or Delete** on either button asks to remove it too, unless the event was already handled.
@@ -228,7 +240,6 @@ The soft-disabled chip stays focusable.
 
 - **A text field of input chips**, which turns what the person types into chips and selects a chip with Backspace before removing it. The selected input chip's colors in the tokens belong to it.
 - **Dragging chips** to reorder them, and the dragged state.
-- **Removable filter chips** (a trailing X on a filter chip).
 - **Editing input chips** in place.
 
 ## Sources

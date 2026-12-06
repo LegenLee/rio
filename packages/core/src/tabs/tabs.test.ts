@@ -64,7 +64,11 @@ describe('createTabs', () => {
       'data-variant': 'primary',
       'data-scrollable': undefined,
       'data-align': 'fill',
+      style: undefined,
     });
+    expect(tabs.tooltips()).toBe(true);
+    expect(tabsOf({ tooltips: false }).tabs.tooltips()).toBe(false);
+    expect(tabsOf({ color: 'tertiary' }).tabs.parts.root().style).toContain('--rio-accent:');
     expect(tabs.parts.list()).toEqual({
       class: 'rio-tabs__list',
       role: 'tablist',
@@ -102,6 +106,22 @@ describe('createTabs', () => {
       false,
       false,
     ]);
+  });
+
+  test('the Tab key passes over a disabled tab, selected or first', () => {
+    const stops = (selected: TabValue | undefined, disabled: TabValue[]) => {
+      const tabs = createTabs({
+        props: () => ({ selected }),
+        onChange: () => {},
+        values: () => ['a', 'b', 'c'],
+        disabled: (value) => disabled.includes(value),
+      });
+      return ['a', 'b', 'c'].map((v) => tabs.tabStop(v));
+    };
+    expect(stops(undefined, ['a'])).toEqual([false, true, false]);
+    expect(stops('b', ['b'])).toEqual([true, false, false]);
+    expect(stops('b', ['a', 'b'])).toEqual([false, false, true]);
+    expect(stops(undefined, ['a', 'b', 'c'])).toEqual([false, false, false]);
   });
 
   test('in a group, the group holds the selection and gives the ids', () => {
@@ -190,10 +210,54 @@ describe('createTab', () => {
     expect(tabOf({ badge: false }).tab.showsBadge()).toBe(false);
   });
 
-  test('a press selects it', () => {
-    const { tab, onChange } = tabOf({ value: 'c' }, { selected: 'a' });
-    tab.handleClick(click());
+  test('a press selects it, and reports the click, unless it is blocked', () => {
+    const { tabs, onChange } = tabsOf({ selected: 'a' });
+    const onClick = vi.fn();
+    const tabWith = (props: Partial<TabProps>) =>
+      createTab({
+        props: () => ({ value: 'c', label: 'Explore', ...props }),
+        tabs: () => tabs,
+        messages,
+        onClick,
+      });
+    const event = click();
+    tabWith({}).handleClick(event);
     expect(onChange).toHaveBeenCalledWith('c');
+    expect(onClick).toHaveBeenCalledWith(event);
+    tabWith({ softDisabled: true }).handleClick(click());
+    tabWith({ disabled: true }).handleClick(click());
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('disabled natively, or soft-disabled and focusable: a press selects neither', () => {
+    const disabled = tabOf({ value: 'c', disabled: true }, { selected: 'a' });
+    expect(disabled.tab.parts.root()).toMatchObject({
+      disabled: '',
+      'aria-disabled': undefined,
+      'data-disabled': '',
+    });
+    disabled.tab.handleClick(click());
+    expect(disabled.onChange).not.toHaveBeenCalled();
+    const soft = tabOf({ value: 'c', softDisabled: true }, { selected: 'a' });
+    expect(soft.tab.parts.root()).toMatchObject({
+      disabled: undefined,
+      'aria-disabled': 'true',
+      'data-disabled': '',
+    });
+    soft.tab.handleClick(click());
+    expect(soft.onChange).not.toHaveBeenCalled();
+    expect([disabled.tab.blocked(), soft.tab.blocked(), tabOf().tab.blocked()]).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
+  test('a tab with its icon alone shows its label in a tooltip, while the list has tooltips', () => {
+    const icon = { icon: true };
+    expect(tabOf({}, { iconOnly: true }, icon).tab.showsTooltip()).toBe(true);
+    expect(tabOf({}, { iconOnly: true, tooltips: false }, icon).tab.showsTooltip()).toBe(false);
+    expect(tabOf({}, {}, icon).tab.showsTooltip()).toBe(false);
   });
 
   test('in a group, tied to its panel', () => {

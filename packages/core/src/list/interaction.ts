@@ -12,6 +12,9 @@
 //   option's leading and trailing elements, such as a checkbox that shows its state. Each gets its
 //   `tabindex` back when it no longer is one, and on detaching.
 // - Space or Enter on an option chooses it, and Space on a link follows it, as a click does.
+// - Typing moves the focus to the next item whose label starts with what was typed, as in the
+//   WAI-ARIA list box pattern (`createTypeahead`); a space while letters are being typed is part
+//   of the search. Secondary actions are passed over.
 // - When the item with the focus goes away, the focus goes to the item that takes its place, or
 //   the one before it if it was the last.
 //
@@ -25,6 +28,7 @@
 import { isRtl } from '../primitives/direction/direction';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import { hasModifier } from '../utils/keyboard';
+import { createTypeahead } from '../utils/typeahead';
 
 export interface ListDomOptions {
   /** The key of the item the tab stop is on, as the adapter has it. */
@@ -155,12 +159,37 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     });
   };
 
+  const search = createTypeahead();
+  /** Moves the focus to the next item whose label starts with what was typed. */
+  const typeahead = (event: KeyboardEvent, target: HTMLElement) => {
+    const all = primaries();
+    const labels = all.map(
+      (primary) =>
+        primary.closest('.rio-list-item')?.querySelector('.rio-list-item__label')?.textContent ??
+        '',
+    );
+    const own = target.closest<HTMLElement>('.rio-list-item');
+    const current = own ? all.indexOf(primaryOf(own)!) : -1;
+    event.preventDefault();
+    all[search.find(event.key, labels, current)]?.focus();
+  };
+
   const onKeydown = (event: KeyboardEvent) => {
-    if (event.defaultPrevented || hasModifier(event) || event.shiftKey) return;
+    if (event.defaultPrevented || hasModifier(event)) return;
     const target = event.target as HTMLElement;
     const all = stops();
     const index = all.indexOf(target);
     if (index < 0) return;
+    // A character, or a space while letters are being typed; not in a field of the app's
+    const typed =
+      event.key.length === 1 &&
+      (event.key !== ' ' || search.typing()) &&
+      !target.matches('input, textarea, [contenteditable]:not([contenteditable="false"])');
+    if (typed) {
+      typeahead(event, target);
+      return;
+    }
+    if (event.shiftKey) return;
     if (event.key === ' ' || event.key === 'Enter') {
       // Options and links: a click chooses or follows. Buttons do it themselves.
       const option = target.getAttribute('role') === 'option';

@@ -86,13 +86,30 @@ describe('RioSnackbarHost', () => {
     expect(messageOf(host())).toBe('Archived');
     expect(document.activeElement).toBe(trigger());
     await settled(host());
-    // 600px wide at most, 12px above the window's bottom edge, centered
+    // As wide as its message, 12px above the window's bottom edge, centered
     const box = rect(host());
-    expect(box.width).toBe(600);
+    const message = rect(host().querySelector('.rio-snackbar__supporting-text')!);
+    // The container's 16px before the message and 8px after it
+    expect(box.width).toBeCloseTo(message.width + 24, 0);
+    expect(box.width).toBeLessThan(200);
     expect(window.innerHeight - box.bottom).toBe(12);
-    expect(box.left).toBe((document.documentElement.clientWidth - 600) / 2);
+    expect(box.left).toBeCloseTo((document.documentElement.clientWidth - box.width) / 2, 0);
     // A line of text: 48px high
     expect(rect(host().querySelector('.rio-snackbar')!).height).toBe(48);
+  });
+
+  test('a longer message widens it, up to 600px, past which it wraps', async () => {
+    const { snackbar, host, isOpen } = await setup();
+    void snackbar.show({
+      message:
+        'Your photos from the trip to the coast have been backed up, and the album is ready to share with the family.',
+    });
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    await settled(host());
+    const box = rect(host());
+    expect(box.width).toBe(600);
+    expect(box.left).toBe((document.documentElement.clientWidth - 600) / 2);
+    expect(rect(host().querySelector('.rio-snackbar')!).height).toBe(68);
   });
 
   test('a compact window: the width less 12px each side; two lines are 68px high', async () => {

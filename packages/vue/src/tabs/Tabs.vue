@@ -9,6 +9,7 @@ import {
   type TabValue,
   inDocumentOrder,
 } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/tabs.css';
 import {
@@ -36,7 +37,18 @@ interface Props extends Omit<TabsProps, 'selected'> {
 }
 
 // No defaults here: core fills them in.
-const { variant, scrollable, align, iconOnly, label, locale, messages } = defineProps<Props>();
+const {
+  variant,
+  scrollable,
+  align,
+  iconOnly,
+  // Absent, Vue would make it false; core's default is true.
+  tooltips = undefined,
+  label,
+  color,
+  locale,
+  messages,
+} = defineProps<Props>();
 /** The selected tab's value, with `v-model`, for a tab list outside a `RioTabGroup` */
 const model = defineModel<TabValue | undefined>();
 defineSlots<{
@@ -48,12 +60,13 @@ const group = inject(tabGroupKey, undefined);
 interface Registered {
   value: () => TabValue;
   element: () => HTMLElement | null;
+  disabled: () => boolean;
 }
 /** The tabs, as they register */
 const registered = shallowRef<Registered[]>([]);
 /**
- * The tabs' values in the page's order, once each has its element; until then, as they registered,
- * as on a server
+ * The tabs' values, in the page's order, once each has its element; until then, as they
+ * registered, as on a server
  */
 const values = () =>
   inDocumentOrder(registered.value, (tab) => tab.element()).map((tab) => tab.value());
@@ -66,11 +79,14 @@ const tabs = createTabs({
       scrollable,
       align,
       iconOnly,
+      tooltips,
       label,
+      color,
     }) satisfies Record<keyof TabsProps, unknown>,
   onChange: (next) => (model.value = next),
   group: () => group,
   values,
+  disabled: (value) => registered.value.some((tab) => tab.value() === value && tab.disabled()),
 });
 
 const resolvedLocale = useLocale(() => locale);
@@ -82,10 +98,11 @@ provide(tabsKey, {
   ids: tabs.ids,
   variant: tabs.variant,
   iconOnly: tabs.iconOnly,
+  tooltips: tabs.tooltips,
   locale: resolvedLocale,
   messages: text,
-  register(value, element) {
-    const tab = { value, element };
+  register(value, element, disabled) {
+    const tab = { value, element, disabled };
     registered.value = [...registered.value, tab];
     return () => (registered.value = registered.value.filter((other) => other !== tab));
   },

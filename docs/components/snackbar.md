@@ -211,7 +211,7 @@ async function archive(conversation: Conversation) {
 
 ### Placement and shape
 
-- **At the bottom of the window, 12px from its edges, at most 600px wide** (Rio's choice: Compose's `Snackbar` padding and its container's maximum width, in code that isn't public): across a compact window, and 600px wide in a wider one, centered or at the start edge (`align`). The spec's "scale horizontally to accommodate longer text strings" leaves the width open. The window's bottom safe area is kept clear too.
+- **At the bottom of the window, 12px from its edges, at most 600px wide** (Rio's choice: Compose's `Snackbar` padding and its container's maximum width, in code that isn't public): across a compact window, and in a wider one as wide as its message, up to 600px, past which it wraps (Rio's choice, after the spec's "snackbars should scale horizontally to accommodate longer text strings": Compose's container fills the room up to 600dp); centered or at the start edge (`align`). The window's bottom safe area is kept clear too.
 - **It sits above the FABs, toolbars, and navigation bars under its place that stay put on the screen**, as the spec asks ("Snackbars should appear above FABs", nudged up past "docked toolbars", and "Avoid placing a snackbar in front of ... navigation"), and as Compose's `Scaffold` puts it above the FAB or the bottom bar. Rio has no scaffold, so the host measures: each of them that overlaps the snackbar's width and reaches up into its place lifts it above its top, and then the one above that, as a FAB over a docked toolbar does in a compact window. A FAB beside its place, as at the end of a wider window with the snackbar centered, leaves it where it is. The FAB doesn't move, as the spec asks.
 - **What stays put** is fixed or sticky, or inside something that is, or has nothing around it that scrolls, the document included, as a navigation bar in the last row of a column as high as the window. One that scrolls with the page doesn't count (Rio's choice): it may be gone from under the snackbar a moment later.
 - **Beside a navigation rail that stays put, it keeps to the width the rail leaves**, centered in it or at its start, as a Compose app's `Scaffold`, and its snackbar host, sits in the content beside the rail (Rio's choice: the rail runs the window's height, so lifting the snackbar wouldn't clear it).
@@ -236,10 +236,6 @@ async function archive(conversation: Conversation) {
 - **Showing, the snackbar fades in on `fast-effects` and grows from 80% on `fast-spatial`; leaving, it fades out and shrinks back** (Rio's choice: the spec gives no motion, and this is Compose's `SnackbarHost`'s, in code that isn't public). Under reduced motion it doesn't grow or shrink; the fades stay.
 - Where the browser can't animate leaving the top layer, it leaves at once.
 - While it leaves, presses go through it, to the page under it.
-
-### Not yet
-
-- A snackbar width that grows with its text in wider windows, toward the spec's 40 to 60 characters.
 
 ## Sources
 

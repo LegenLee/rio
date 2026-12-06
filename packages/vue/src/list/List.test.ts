@@ -322,6 +322,59 @@ describe('RioList, selection', () => {
   });
 });
 
+describe('RioList, typing to find an item', () => {
+  const FRUIT = ['Apple', 'Apricot', 'Banana', 'Blueberry', 'Cherry', 'Passion fruit', 'Peach'];
+
+  test('a letter moves to the next item whose label starts with it, and repeating it cycles', async () => {
+    const { list } = await setup({ selection: 'single', label: 'Fruit' }, () =>
+      FRUIT.map((name) => h(ListItem, { value: name }, () => name)),
+    );
+    list.querySelector<HTMLElement>('[role="option"]')!.focus();
+    await userEvent.keyboard('b');
+    expect(focusedText()).toBe('Banana');
+    await userEvent.keyboard('b');
+    expect(focusedText()).toBe('Blueberry');
+    // A new search, past the moment letters add up; a capital finds it too.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await userEvent.keyboard('{Shift>}C{/Shift}');
+    expect(focusedText()).toBe('Cherry');
+  });
+
+  test('letters typed together find the label they start, a space among them too, without choosing', async () => {
+    const { state, list } = await setup({ selection: 'single', label: 'Fruit' }, () =>
+      FRUIT.map((name) => h(ListItem, { value: name }, () => name)),
+    );
+    list.querySelector<HTMLElement>('[role="option"]')!.focus();
+    await userEvent.keyboard('apr');
+    expect(focusedText()).toBe('Apricot');
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await userEvent.keyboard('passion f');
+    expect(focusedText()).toBe('Passion fruit');
+    expect(state.selected).toBeUndefined();
+    // Past the search, Space chooses.
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    await userEvent.keyboard(' ');
+    expect(state.selected).toBe('Passion fruit');
+  });
+
+  test('in a list of actions, from a secondary action too, to the items only', async () => {
+    const { list } = await setup({}, () => [
+      h(
+        ListItem,
+        { onClick: () => {} },
+        {
+          default: () => 'Inbox',
+          trailing: () => h(IconButton, { label: 'Sort', variant: 'standard' }, () => 'S'),
+        },
+      ),
+      h(ListItem, { href: '#sent' }, { default: () => 'Sent' }),
+    ]);
+    list.querySelector<HTMLElement>('.rio-icon-button')!.focus();
+    await userEvent.keyboard('s');
+    expect(focused()?.getAttribute('href')).toBe('#sent');
+  });
+});
+
 describe('RioListItem', () => {
   test('one, two, or three lines: 56, 72, and 88px, three aligned to the top', async () => {
     const { container } = await setup({}, () => [

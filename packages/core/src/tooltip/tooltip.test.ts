@@ -13,6 +13,7 @@ describe('createTooltip', () => {
       id: 't',
       role: 'tooltip',
       'aria-labelledby': undefined,
+      'aria-hidden': undefined,
       'data-variant': 'plain',
     });
     expect(tooltip.parts.trigger()).toEqual({ class: 'rio-tooltip-trigger' });
@@ -21,6 +22,26 @@ describe('createTooltip', () => {
       id: 't-text',
     });
     expect(tooltip.placement()).toEqual({ side: 'top', align: 'center', offset: 4 });
+  });
+
+  test('in an app bar, a plain tooltip shows below its element, unless it says otherwise', () => {
+    const inBar = (props: TooltipProps = {}) =>
+      createTooltip({ props: () => props, ids, inAppBar: () => true }).placement();
+    expect(inBar()).toEqual({ side: 'bottom', align: 'center', offset: 4 });
+    expect(inBar({ side: 'top' }).side).toBe('top');
+  });
+
+  test("repeating its element's name, a tooltip is hidden from assistive technology, a dialog not", () => {
+    const repeating = (props: TooltipProps, content?: TooltipContent) =>
+      createTooltip({
+        props: () => props,
+        content: content && (() => content),
+        ids,
+        repeatsName: () => true,
+      }).parts.root()['aria-hidden'];
+    expect(repeating({})).toBe('true');
+    expect(repeating({ variant: 'rich' }, { subhead: true, actions: false })).toBe('true');
+    expect(repeating({ variant: 'rich' }, { subhead: true, actions: true })).toBeUndefined();
   });
 
   test('a rich tooltip shows below its element, start edges lined up', () => {
