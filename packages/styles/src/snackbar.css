@@ -8,7 +8,8 @@
  * - The container inverse surface, elevation level 3, corner extra small; the message body medium
  *   on inverse surface; the action inverse primary; the close icon inverse on surface.
  * - The message 14px above and below, so a line is 48px high and two are 68px; 16px before it,
- *   and 8px after the action.
+ *   and 8px after the action. Without the close button, the message keeps 8px after it: before the
+ *   action, or with the container's 8px, 16px from the end when it is alone.
  * - The close button's icon sits 12px from the end and from the action: the 40px icon button, with
  *   4px either side.
  * - An action under the message: the message 16px from the end, and the buttons at the end, 4px
@@ -145,6 +146,11 @@
   min-inline-size: 0;
   padding-block: 14px;
   overflow-wrap: break-word;
+}
+
+/* Without the close button, the message keeps 8px after it, before the action or the end. */
+.rio-snackbar:not([data-dismissible]) .rio-snackbar__supporting-text {
+  padding-inline-end: 8px;
 }
 
 .rio-snackbar__actions {

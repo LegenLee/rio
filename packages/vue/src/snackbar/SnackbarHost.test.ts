@@ -75,6 +75,12 @@ const settled = (host: HTMLElement) =>
 const rect = (element: Element) => element.getBoundingClientRect();
 const messageOf = (host: HTMLElement) =>
   host.querySelector('.rio-snackbar__supporting-text')?.textContent?.trim();
+/** The message's text itself, without the space around it */
+const messageRect = (host: HTMLElement) => {
+  const text = document.createRange();
+  text.selectNodeContents(host.querySelector('.rio-snackbar__supporting-text')!);
+  return text.getBoundingClientRect();
+};
 
 describe('RioSnackbarHost', () => {
   test('shows at the bottom of the window, centered, without taking the focus', async () => {
@@ -88,14 +94,32 @@ describe('RioSnackbarHost', () => {
     await settled(host());
     // As wide as its message, 12px above the window's bottom edge, centered
     const box = rect(host());
-    const message = rect(host().querySelector('.rio-snackbar__supporting-text')!);
-    // The container's 16px before the message and 8px after it
-    expect(box.width).toBeCloseTo(message.width + 24, 0);
+    const message = messageRect(host());
+    // 16px before the message and 16px after it
+    expect(message.left - box.left).toBeCloseTo(16, 0);
+    expect(box.right - message.right).toBeCloseTo(16, 0);
     expect(box.width).toBeLessThan(200);
     expect(window.innerHeight - box.bottom).toBe(12);
     expect(box.left).toBeCloseTo((document.documentElement.clientWidth - box.width) / 2, 0);
     // A line of text: 48px high
     expect(rect(host().querySelector('.rio-snackbar')!).height).toBe(48);
+  });
+
+  test('the message keeps 8px before the action, and none before the close button', async () => {
+    const { snackbar, host, isOpen, button } = await setup();
+    void snackbar.show({ message: 'Archived', action: 'Undo' });
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    await settled(host());
+    expect(rect(button('Undo')).left - messageRect(host()).right).toBeCloseTo(8, 0);
+    // The action 8px from the end
+    expect(rect(host()).right - rect(button('Undo')).right).toBeCloseTo(8, 0);
+    snackbar.dismiss();
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
+
+    void snackbar.show({ message: 'Archived', action: 'Undo', dismissible: true });
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    await settled(host());
+    expect(rect(button('Undo')).left - messageRect(host()).right).toBeCloseTo(0, 0);
   });
 
   test('a longer message widens it, up to 600px, past which it wraps', async () => {
