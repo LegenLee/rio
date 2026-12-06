@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.8.2] - 2026-12-07
+
 ### Changed
 
 - vue-tsc now checks the values of the attributes Rio's components pass on, in any app, with `strictTemplates` or without: `:aria-expanded="String(open)"` fails, where it passed before; pass the boolean, as `aria-expanded` takes a boolean, or `'true'` or `'false'`.
@@ -362,3 +364,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.7.0]: https://github.com/LegenLee/rio/releases/tag/v0.7.0
 [0.8.0]: https://github.com/LegenLee/rio/releases/tag/v0.8.0
 [0.8.1]: https://github.com/LegenLee/rio/releases/tag/v0.8.1
+[0.8.2]: https://github.com/LegenLee/rio/releases/tag/v0.8.2
