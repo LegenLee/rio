@@ -15,12 +15,15 @@ import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/switch.css';
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
+import type { ControlAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole switch; every other attribute, such as `id`, `name`,
 // `value`, `required`, or `aria-label`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-const { selected, color, density, disabled, softDisabled } = defineProps<SwitchProps>();
+const { selected, color, density, disabled, softDisabled } = defineProps<
+  SwitchProps & /* @vue-ignore */ ControlAttrs
+>();
 const emit = defineEmits<{ 'update:selected': [selected: boolean] }>();
 const slots = defineSlots<{
   /** Shown in the handle while the switch is on. Hidden from assistive technology. */

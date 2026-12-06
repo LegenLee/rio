@@ -29,30 +29,34 @@ import Radio from '../radio/Radio.vue';
 import { useRipple } from '../ripple/ripple';
 import Switch from '../switch/Switch.vue';
 import { listKey, noList } from './context';
+import type { ActionAttrs } from '../attrs/attrs';
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-  /** Identifies the item in a list with `selection`. */
-  value?: ListValue;
-  /** Makes the item a link to this address. */
-  href?: string;
-  /** Disabled items stay focusable among the list's items, and nothing they do happens. */
-  disabled?: boolean;
-  /**
-   * The theme color it takes while selected, and its control: `'secondary'`, `'tertiary'`,
-   * `'error'`, or a static color of the theme. Without it, the spec's, or the list's color.
-   */
-  color?: AccentColor;
-  /**
-   * A divider under the item: `'inset'`, or `divider` alone, 16px in from the start and 24px from
-   * the end; `'text'` from the text's start, lined up with the text after a leading icon or avatar,
-   * to the end; `'text-inset'` from the text's start to 24px from the end; or `'full'` across it
-   */
-  divider?: boolean | ListItemDivider;
-  /** Listening for clicks makes the item a button. */
-  onClick?: (event: MouseEvent) => void;
-}>();
+const props = defineProps<
+  {
+    /** Identifies the item in a list with `selection`. */
+    value?: ListValue;
+    /** Makes the item a link to this address. */
+    href?: string;
+    /** Disabled items stay focusable among the list's items, and nothing they do happens. */
+    disabled?: boolean;
+    /**
+     * The theme color it takes while selected, and its control: `'secondary'`, `'tertiary'`,
+     * `'error'`, or a static color of the theme. Without it, the spec's, or the list's color.
+     */
+    color?: AccentColor;
+    /**
+     * A divider under the item: `'inset'`, or `divider` alone, 16px in from the start and 24px from
+     * the end; `'text'` from the text's start, lined up with the text after a leading icon or
+     * avatar, to the end; `'text-inset'` from the text's start to 24px from the end; or `'full'`
+     * across it
+     */
+    divider?: boolean | ListItemDivider;
+    /** Listening for clicks makes the item a button. */
+    onClick?: (event: MouseEvent) => void;
+  } & /* @vue-ignore */ ActionAttrs
+>();
 const slots = defineSlots<{
   /** The label */
   default?: () => unknown;

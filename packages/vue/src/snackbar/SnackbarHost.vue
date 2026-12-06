@@ -26,6 +26,7 @@ import {
 import { keepPresses } from '../overlay/presses';
 import Snackbar from './Snackbar.vue';
 import { snackbarKey, type SnackbarController } from './snackbar';
+import type { ElementAttrs } from '../attrs/attrs';
 
 interface Props extends Omit<SnackbarHostProps, 'anchor'> {
   /**
@@ -43,7 +44,9 @@ interface Props extends Omit<SnackbarHostProps, 'anchor'> {
 defineOptions({ inheritAttrs: false });
 
 // No defaults here: core fills them in.
-const { align, offset, anchor, shortcut, locale, messages } = defineProps<Props>();
+const { align, offset, anchor, shortcut, locale, messages } = defineProps<
+  Props & /* @vue-ignore */ ElementAttrs
+>();
 defineSlots<{
   /** The app's content: `useSnackbar()` inside it shows snackbars here. */
   default?: () => unknown;

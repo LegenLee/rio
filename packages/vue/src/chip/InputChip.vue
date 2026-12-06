@@ -17,6 +17,7 @@ import { useLocale, useMessages } from '../locale/locale';
 import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
 import RioIcon from '../icon/Icon.vue';
+import type { ActionAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole chip; every other attribute, such as `aria-describedby`,
 // and every listener belongs to the chip's action, or to the chip on a `removeOnly` one.
@@ -28,7 +29,7 @@ const props = defineProps<
     locale?: string;
     /** Replaces the remove button's name. */
     messages?: Partial<ChipMessages>;
-  }
+  } & /* @vue-ignore */ ActionAttrs
 >();
 const emit = defineEmits<{
   click: [event: MouseEvent];

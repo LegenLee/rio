@@ -11,11 +11,12 @@ import { useButtonGroupItem } from '../button-group/context';
 import { useOverflowItem } from '../overflow/overflow';
 import { vRipple } from '../ripple/ripple';
 import { vCornerMorph } from '../corner-morph/corner-morph';
+import type { ActionAttrs } from '../attrs/attrs';
 
 // No defaults here: core fills them in, after a surrounding button group has filled in its size
 // and shape.
 const { variant, size, shape, color, toggle, selected, disabled, softDisabled, type, value, href } =
-  defineProps<ButtonProps>();
+  defineProps<ButtonProps & /* @vue-ignore */ ActionAttrs>();
 const emit = defineEmits<{
   click: [event: MouseEvent];
   'update:selected': [selected: boolean];

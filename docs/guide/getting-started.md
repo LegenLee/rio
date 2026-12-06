@@ -161,6 +161,21 @@ const wifi = ref(true);
 
 Each component has a page with live examples, its API, and how it follows the spec: [Button](../components/button.md), [Button group](../components/button-group.md), [Icon button](../components/icon-button.md), [Split button](../components/split-button.md), and [Switch](../components/switch.md).
 
+### Type-checking templates
+
+The components are typed for vue-tsc, `strictTemplates` included. `v-model` takes its value's type from the ref it binds, as `ref<'day' | 'week'>()`. The attributes and listeners a component passes on to an element of its own, as `aria-label`, `id`, `name`, or `@focus`, are typed with it, and vue-tsc checks their values: `:aria-expanded` takes a boolean, or `'true'` or `'false'`, not any string.
+
+vue-tsc checks a `data-*` attribute by its camelCased name, which no component declares. Under `strictTemplates`, let them through in the tsconfig vue-tsc checks the app with (`tsconfig.app.json` in a create-vue app):
+
+```json
+{
+  "vueCompilerOptions": {
+    "strictTemplates": true,
+    "dataAttributes": ["data-*"]
+  }
+}
+```
+
 ## Adding transitions
 
 The button, the icon button, the switch, and the split button's two buttons find out that their spring targets changed through a `transition` that their stylesheets set. If your CSS sets `transition` on one of them, end the list with `var(--rio-spring-targets)`, or the springs stop moving:

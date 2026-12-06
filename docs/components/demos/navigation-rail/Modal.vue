@@ -51,7 +51,7 @@ const hidden = ref(false);
         v-if="hidden"
         label="Navigation menu"
         variant="standard"
-        :aria-expanded="String(expanded)"
+        :aria-expanded="expanded"
         @click="expanded = true"
       >
         <RioIcon :icon="{ type: 'svg', path: mdiMenu }" />

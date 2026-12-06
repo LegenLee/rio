@@ -23,6 +23,7 @@ import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
 import type { ToolbarFabContext } from './context';
 import FabPlace from './FabPlace.vue';
+import type { ElementAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the outermost element: the toolbar, or with a FAB, the group of the
 // two. Every other attribute, as `aria-label`, and every listener belong to the toolbar. Without a
@@ -52,7 +53,7 @@ const {
   expanded = undefined,
   collapseOnScroll,
   scrollTarget,
-} = defineProps<Props>();
+} = defineProps<Props & /* @vue-ignore */ ElementAttrs>();
 const slots = defineSlots<{
   /**
    * The items: buttons, icon buttons, text fields, or anything else. With `overflow`, the buttons

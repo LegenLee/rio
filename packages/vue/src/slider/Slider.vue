@@ -21,6 +21,7 @@ import {
   useTemplateRef,
 } from 'vue';
 import { useLocale } from '../locale/locale';
+import type { ControlAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole slider; every other attribute, such as `id`, `name`,
 // `form`, or `aria-label`, and every listener belongs to the input.
@@ -30,7 +31,7 @@ const props = defineProps<
   Omit<SliderProps, 'value'> & {
     /** The value, with `v-model`. */
     modelValue?: number;
-  }
+  } & /* @vue-ignore */ ControlAttrs
 >();
 defineEmits<{ 'update:modelValue': [value: number] }>();
 const model = useModel(props, 'modelValue');

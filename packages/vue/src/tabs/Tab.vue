@@ -13,12 +13,13 @@ import { useLocale, useMessages } from '../locale/locale';
 import { vRipple } from '../ripple/ripple';
 import Tooltip from '../tooltip/Tooltip.vue';
 import { tabsKey } from './context';
+import type { ActionAttrs } from '../attrs/attrs';
 
 // The tab is a button inside a tooltip's trigger while it shows its icon alone: every attribute and
 // listener goes to the button.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<Omit<TabProps, 'locale'>>();
+const props = defineProps<Omit<TabProps, 'locale'> & /* @vue-ignore */ ActionAttrs>();
 const emit = defineEmits<{
   /** A click that isn't blocked: not on a disabled or soft-disabled tab */
   click: [event: MouseEvent];

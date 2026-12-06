@@ -25,6 +25,7 @@ import {
 import { useComposingInput } from '../ime/composing';
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import type { FieldAttrs } from '../attrs/attrs';
 
 export interface Props<T extends string | number> extends Omit<TextFieldProps, 'value'> {
   /**
@@ -68,7 +69,7 @@ const {
   locale,
   messages,
   modelValue,
-} = defineProps<Props<T>>();
+} = defineProps<Props<T> & /* @vue-ignore */ FieldAttrs>();
 defineEmits<{ 'update:modelValue': [value: T] }>();
 const model = useValueModel(() => modelValue);
 const slots = defineSlots<{

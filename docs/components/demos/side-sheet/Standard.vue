@@ -20,7 +20,7 @@ const save = () => {
   <!-- The sheet at the end of a row, after the content, which makes room for it -->
   <div class="layout">
     <main class="content">
-      <RioButton variant="tonal" :aria-expanded="String(open)" @click="toggle">Filters</RioButton>
+      <RioButton variant="tonal" :aria-expanded="open" @click="toggle">Filters</RioButton>
       <p>{{ applied.length ? applied.join(', ') : 'All brands' }}</p>
     </main>
     <RioSideSheet v-model:open="open" headline="Filters">

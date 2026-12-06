@@ -13,14 +13,16 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/checkbox.css';
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
+import type { ControlAttrs } from '../attrs/attrs';
 import { useRipple } from '../ripple/ripple';
 
 // `class` and `style` dress the whole checkbox; every other attribute, such as `id`, `name`,
 // `value`, or `aria-label`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-const { selected, indeterminate, error, color, density, disabled, softDisabled } =
-  defineProps<CheckboxProps>();
+const { selected, indeterminate, error, color, density, disabled, softDisabled } = defineProps<
+  CheckboxProps & /* @vue-ignore */ ControlAttrs
+>();
 const emit = defineEmits<{ 'update:selected': [selected: boolean] }>();
 
 const checkbox = createCheckbox({

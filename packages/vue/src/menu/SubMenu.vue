@@ -27,6 +27,7 @@ import { vRipple } from '../ripple/ripple';
 import { menuContextOf, menuKey } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
+import type { ElementAttrs } from '../attrs/attrs';
 
 // The item and the submenu render side by side, so attributes given to the component go to the item.
 defineOptions({ inheritAttrs: false });
@@ -38,7 +39,9 @@ interface Props extends Omit<SubMenuProps, 'selected'> {
 }
 
 // No defaults here: core fills them in.
-const { label, disabled, selection, modelValue } = defineProps<Props>();
+const { label, disabled, selection, modelValue } = defineProps<
+  Props & /* @vue-ignore */ ElementAttrs
+>();
 const emit = defineEmits<{
   'update:modelValue': [selected: MenuSelected];
 }>();
