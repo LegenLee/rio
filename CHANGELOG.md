@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.8.0] - 2026-12-06
+
 ### Added
 
 - **A theme for a part of the page**: `RioThemeProvider` gives what is inside it a theme of its own, `theme`, with `createRio`'s options, nested over the one around it: what it leaves out, or gives as `undefined`, stays the app's, or an outer provider's, and key colors, static colors, shape steps, and typefaces merge by name. The part follows the page's light or dark unless its `colorScheme` sets its own, and its line heights follow the language there. It lays out as if it weren't there (`display: contents`), overlays opened inside take its theme, and the theme is in the element's `style`, for a server render too. `createRio` provides its theme to it (`themeKey`). In `@rio-m3e/tokens`: `nestThemeOptions` and `createThemeStyle`; in `@rio-m3e/core`: `createThemeProvider` and `themeProviderSkeleton`; in `@rio-m3e/styles`: `theme-provider.css`.
@@ -344,3 +346,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.6.2]: https://github.com/LegenLee/rio/releases/tag/v0.6.2
 [0.6.3]: https://github.com/LegenLee/rio/releases/tag/v0.6.3
 [0.7.0]: https://github.com/LegenLee/rio/releases/tag/v0.7.0
+[0.8.0]: https://github.com/LegenLee/rio/releases/tag/v0.8.0
