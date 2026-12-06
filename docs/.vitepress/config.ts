@@ -29,6 +29,10 @@ export default defineConfig({
           { text: 'Without a bundler', link: '/guide/without-a-bundler' },
           { text: 'Languages', link: '/guide/languages' },
           { text: 'Icons', link: '/guide/icons' },
+          { text: 'Color', link: '/guide/color' },
+          { text: 'Typography', link: '/guide/typography' },
+          { text: 'Elevation', link: '/guide/elevation' },
+          { text: 'Shape', link: '/guide/shape' },
         ],
       },
       {

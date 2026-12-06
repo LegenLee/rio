@@ -67,7 +67,7 @@ Taller scripts, such as Korean, Japanese, Chinese, Arabic, or Thai, need taller 
 
 Give a theme to one app per page: the theme is the page's root's, so a second app's would replace it, and unmounting either app takes it off. For a part of the page in another theme, use `RioThemeProvider` below.
 
-What each token means, and where Rio's values come from, is in [Foundations](../foundations.md).
+To use the theme in the app's own styles, see [Color](./color.md), [Typography](./typography.md), [Elevation](./elevation.md), and [Shape](./shape.md). What each token means, and where Rio's values come from, is in [Foundations](../foundations.md).
 
 ### A theme for a part of the page
 

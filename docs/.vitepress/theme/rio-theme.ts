@@ -21,6 +21,9 @@ export const DEFAULT_THEME: Readonly<DocsTheme> = {
  */
 export const docsTheme = reactive<DocsTheme>({ ...DEFAULT_THEME });
 
+/** The static colors the Color guide's examples use, the same as getting started's */
+const STATIC_COLORS = { success: '#2e7d32' };
+
 /**
  * Writes the theme as a <style> element, and writes it again as `docsTheme` changes. It renders
  * during SSR, so the first paint already has Rio's colors, before any JavaScript runs.
@@ -31,7 +34,9 @@ export const RioTheme = defineComponent({
     // No `color-scheme`: it would override VitePress's light and dark setting. VitePress sets
     // `color-scheme` on the root, and every color variable is a light-dark() pair, so that
     // setting picks the side.
-    const css = computed(() => createThemeCss({ ...docsTheme, colorScheme: false }));
+    const css = computed(() =>
+      createThemeCss({ ...docsTheme, staticColors: STATIC_COLORS, colorScheme: false }),
+    );
     // innerHTML, not a text child: SSR would escape quotes in a text child, such as those around a
     // font family name, and CSS inside <style> doesn't decode entities.
     return () => h('style', { innerHTML: css.value });
