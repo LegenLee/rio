@@ -15,7 +15,9 @@
 // - When the item with the focus goes away, the focus goes to the item that takes its place, or
 //   the one before it if it was the last.
 //
-// An item (`attachListItem`) reports whether its supporting text wraps onto more lines.
+// An item (`attachListItem`) reports whether its supporting text wraps onto more lines, and, for a
+// divider that ends 24px from its end, where its text starts, as the leading element's size moves
+// it.
 //
 // The elements the keys move to carry `data-list-focus` with their item's key, which core's item
 // parts write.
@@ -219,10 +221,17 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
 export interface ListItemDomOptions {
   /** The supporting text wraps onto more lines, or no longer does. */
   onMultilineChange: (multiline: boolean) => void;
+  /** Whether to measure where the text starts, from `createListItem`'s `measuresTextStart` */
+  measuresTextStart?: () => boolean;
+  /**
+   * Where the text starts, in px from the item's start edge, as it changes, while it is measured;
+   * none once it isn't, or once detached. The adapter keeps it for `createListItem`'s `textStart`.
+   */
+  onTextStartChange?: (start: number | undefined) => void;
 }
 
 export interface ListItemDomHandle {
-  /** Measures the supporting text again. Call it after each render. */
+  /** Measures the supporting text, and where the text starts, again. Call it after each render. */
   sync(): void;
   detach(): void;
 }
@@ -230,14 +239,34 @@ export interface ListItemDomHandle {
 export function attachListItem(root: HTMLElement, options: ListItemDomOptions): ListItemDomHandle {
   let multiline = false;
   let observed: Element | null = null;
+  let textStart: number | undefined;
+  let observedText: Element | null = null;
+  /** Where the text starts from the item's start edge, moving with the leading element's size */
+  const measureText = () => {
+    const text = options.measuresTextStart?.()
+      ? root.querySelector<HTMLElement>('.rio-list-item__text')
+      : null;
+    let next: number | undefined;
+    // From the layout's offsets, which a transform on the way, as a scale, doesn't change. The
+    // item is positioned, so it is the text's offset parent.
+    if (text && text.offsetParent === root) {
+      next = isRtl(root)
+        ? root.clientWidth - (text.offsetLeft + text.offsetWidth)
+        : text.offsetLeft;
+    }
+    if (next === textStart) return;
+    textStart = next;
+    options.onTextStartChange?.(next);
+  };
+  // The text takes the room the leading element leaves, so its size changes as that moves it.
+  const texts = new ResizeObserver(measureText);
   const measure = () => {
     const supporting = root.querySelector<HTMLElement>('.rio-list-item__supporting');
     const lineHeight = supporting ? parseFloat(getComputedStyle(supporting).lineHeight) : NaN;
-    // More than one line: taller than a line and a half
+    // More than one line: taller than a line and a half, in the layout's pixels, which a transform
+    // on the way, as a scale, doesn't change
     const next =
-      !!supporting &&
-      Number.isFinite(lineHeight) &&
-      supporting.getBoundingClientRect().height > lineHeight * 1.5;
+      !!supporting && Number.isFinite(lineHeight) && supporting.offsetHeight > lineHeight * 1.5;
     if (next === multiline) return;
     multiline = next;
     options.onMultilineChange(next);
@@ -251,10 +280,21 @@ export function attachListItem(root: HTMLElement, options: ListItemDomOptions): 
       observed = supporting;
     }
     measure();
+    const text = options.measuresTextStart?.() ? root.querySelector('.rio-list-item__text') : null;
+    if (text !== observedText) {
+      if (observedText) texts.unobserve(observedText);
+      if (text) texts.observe(text);
+      observedText = text;
+    }
+    measureText();
   };
   sync();
   return {
     sync,
-    detach: () => resize.disconnect(),
+    detach() {
+      resize.disconnect();
+      texts.disconnect();
+      if (textStart !== undefined) options.onTextStartChange?.(undefined);
+    },
   };
 }

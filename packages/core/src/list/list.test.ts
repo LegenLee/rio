@@ -156,13 +156,45 @@ describe('createListItem', () => {
       'data-lines': '1',
       'data-selected': undefined,
       'data-disabled': undefined,
+      'data-divider': undefined,
     });
     expect(item.parts.leading()).toEqual({ class: 'rio-list-item__leading' });
+    // A divider under it, when asked; `true` is the inset one.
+    for (const [divider, shown] of [
+      [true, 'inset'],
+      ['inset', 'inset'],
+      ['text', 'text'],
+      ['text-inset', 'text-inset'],
+      ['full', 'full'],
+      [false, undefined],
+    ] as const) {
+      const { item: one } = itemSetup({ divider });
+      expect([one.divider(), one.parts.root()['data-divider']]).toEqual([shown, shown]);
+      expect(one.measuresTextStart()).toBe(divider === 'text-inset');
+    }
     expect([item.showsLeading(), item.showsTrailing(), item.showsSupporting()]).toEqual([
       true,
       true,
       false,
     ]);
+  });
+
+  test('a divider 24px from the end, from the text, renders where the text starts, once measured', () => {
+    const item = (divider: ListItemProps['divider'], start?: number) => {
+      const { list } = listSetup({}, 'k1');
+      return createListItem({
+        props: () => ({ divider }),
+        list: () => list,
+        key: 'k1',
+        content: () => none,
+        multiline: () => false,
+        textStart: () => start,
+      });
+    };
+    expect(item('text-inset', 68).parts.root().style).toBe('--rio-list-item-text-start: 68px');
+    expect(item('text-inset').parts.root().style).toBeUndefined();
+    // The others don't need it.
+    expect(item('text', 68).parts.root().style).toBeUndefined();
   });
 
   test('an option: selected or not, the tab stop or not', () => {

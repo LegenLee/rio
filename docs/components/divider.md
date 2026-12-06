@@ -108,6 +108,8 @@ Down a row: full height between the text and the media, and inset at both ends a
 - **`inset="start"` leaves 16px at the start, and `inset="middle"` 16px at both ends**, the measurement table's inset and middle-inset margins. The table's left margin is the start (Rio's choice): right to left, `inset="start"` leaves its 16px at the right, as the guidelines align inset dividers "with the leading edge of the screen".
 - **Sources disagree on the inset**: the guidelines say "Inset dividers are equally indented from both sides of the screen by default", and Material Web's `inset` is indented at both ends. The measurement table's inset has a 16dp left margin and a 0dp right one, and calls the one indented at both ends the middle inset. Rio follows the table, in its names too: `start` and `middle`. Neither is the default, which is full width.
 - **No inset at the end alone**, which the spec doesn't list. Material Web has one, `inset-end`.
+- **`--rio-divider-inset` sets another inset** in place of the 16px, as one that lines up with text after an icon (Rio's choice: the table gives only 16dp), as `style="--rio-divider-inset: 72px"`; it applies to `start` and `middle`, and down a vertical divider too.
+- **Between a list's items, the list item draws its own** with `divider` ([Lists](list.md)), inset as the list's measurements give it, or lined up with its text by itself: a `RioList` is a `<ul>`, which holds only its items.
 - **The table's last three rows are left out** (Rio's choice): 4dp between a divider and supporting text, an 8dp right margin, and an 8dp bottom margin, with nothing to show what they measure. The space around a divider is its container's.
 
 ### Vertical
@@ -125,11 +127,6 @@ Down a row: full height between the text and the media, and inset at both ends a
 
 - **The menu keeps its own divider**, `RioMenuDivider` ([menu.md](menu.md)): a separator between a menu's items, 1px on surface variant, after the baseline menu.
 - **A card can hold dividers** in its default slot ([card.md](card.md)), between its blocks.
-
-### Not yet
-
-- **Insets of other sizes**, as one that lines up with the text after a list item's icon or avatar: the table gives only 16dp.
-- **Dividers between a list's items** ([Lists](list.md)): a `RioList` is a `<ul>`, which holds only its items.
 
 ## Sources
 

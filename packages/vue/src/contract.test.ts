@@ -1902,7 +1902,7 @@ describe('RioListItem', () => {
   };
   test.each<[string, ListItemProps, ListProps]>([
     ['static', {}, {}],
-    ['a link', { href: '/inbox' }, {}],
+    ['a link, with a divider', { href: '/inbox', divider: 'inset' }, {}],
     ['a button, disabled', { action: true, disabled: true }, {}],
     ['an option, selected', { value: 'a' }, { selection: 'single', selected: 'a' }],
   ])('%s, with every part', async (_, props, listProps) => {
@@ -1916,6 +1916,7 @@ describe('RioListItem', () => {
                 value: props.value,
                 href: props.href,
                 disabled: props.disabled,
+                divider: props.divider,
                 onClick: props.action ? noop : undefined,
               },
               slots,

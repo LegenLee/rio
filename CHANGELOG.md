@@ -6,6 +6,11 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- **Dividers in lists**: `RioListItem`'s `divider` draws a 1px line of outline variant along the item's bottom edge, over it, straight across its round corners: `'inset'`, or `divider` alone, 16px from the start and 24px from the end, as the list's measurements give it; `'text'` from where the text starts, so it lines up with the text after a leading icon or avatar, or 16px in without one, to the item's end; `'text-inset'` from the text to 24px from the end, which the list measures as the leading element changes size; `'full'` across the item. It is decorative, so a list box keeps only its options. In `@rio-m3e/core`: `divider` in `ListItemProps`, `LIST_ITEM_DIVIDERS` and `ListItemDivider`, `textStart` in `createListItem`'s options and `divider()` and `measuresTextStart()` on its API, whose root renders `data-divider` and `--rio-list-item-text-start`, and `measuresTextStart` and `onTextStartChange` in `attachListItem`'s options; in `@rio-m3e/styles`: `list.css`.
+- **Dividers inset by other amounts**: `--rio-divider-inset` sets `RioDivider`'s inset in place of 16px, at the start or at both ends, across or down; in `@rio-m3e/styles`: `divider.css`.
+
 ## [0.7.0] - 2026-12-06
 
 ### Added

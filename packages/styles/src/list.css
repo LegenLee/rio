@@ -163,6 +163,44 @@
   min-inline-size: 0;
 }
 
+/*
+ * A divider under the item (`data-divider`), 1px of outline variant along its bottom edge, as the
+ * divider's, straight across the round corners. Inset, 16px from the start and 24px from the end,
+ * as the list's measurements give it; full, across.
+ */
+.rio-list-item[data-divider] .rio-list-item__text::after {
+  content: '';
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline: 16px 24px;
+  border-block-end: 1px solid var(--rio-color-outline-variant);
+  pointer-events: none;
+}
+
+.rio-list-item[data-divider='full'] .rio-list-item__text::after {
+  inset-inline: 0;
+}
+
+/*
+ * From the text: with neither inline inset set, it starts where it would sit in the text, so it
+ * lines up with the text after a leading icon or avatar, or 16px in without one. As wide as the
+ * item, it runs past the item's end, which clips it there; 24px from the end, it is as wide as the
+ * room from the text's start, as `attachListItem` measures it, less 24px, and until then reaches
+ * the end.
+ */
+.rio-list-item:is([data-divider='text'], [data-divider='text-inset']) {
+  clip-path: inset(0);
+}
+
+.rio-list-item:is([data-divider='text'], [data-divider='text-inset']) .rio-list-item__text::after {
+  inset-inline: auto;
+  inline-size: 100%;
+}
+
+.rio-list-item[data-divider='text-inset'] .rio-list-item__text::after {
+  inline-size: calc(100% - var(--rio-list-item-text-start, 0px) - 24px);
+}
+
 .rio-list-item__overline {
   color: var(--rio-color-on-surface-variant);
   font: var(--rio-typescale-label-small);
