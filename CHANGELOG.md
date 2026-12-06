@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.8.3] - 2026-12-07
+
 ### Fixed
 
 - Without the close button, a snackbar's message didn't keep the 8px after it that Compose's `Snackbar` keeps. Alone, it had 8px after it, against 16px before it, which showed where the snackbar is as wide as its message; beside an action, it ran up to the action. It sits 16px from the end alone now, and 8px from the action.
@@ -369,3 +371,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.8.0]: https://github.com/LegenLee/rio/releases/tag/v0.8.0
 [0.8.1]: https://github.com/LegenLee/rio/releases/tag/v0.8.1
 [0.8.2]: https://github.com/LegenLee/rio/releases/tag/v0.8.2
+[0.8.3]: https://github.com/LegenLee/rio/releases/tag/v0.8.3
