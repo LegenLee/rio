@@ -14,6 +14,7 @@ import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
+import type { ElementAttrs } from '../attrs/attrs';
 
 interface Props extends Omit<SideSheetProps, 'open'> {
   /** Names the sheet. Without it, give the sheet an `aria-label`. */
@@ -25,7 +26,9 @@ interface Props extends Omit<SideSheetProps, 'open'> {
 }
 
 // No defaults here: core fills them in.
-const { modal, backButton, headline, locale, messages } = defineProps<Props>();
+const { modal, backButton, headline, locale, messages } = defineProps<
+  Props & /* @vue-ignore */ ElementAttrs
+>();
 /** Whether the sheet is shown, with `v-model:open`. */
 const open = defineModel<boolean>('open', { default: false });
 const emit = defineEmits<{

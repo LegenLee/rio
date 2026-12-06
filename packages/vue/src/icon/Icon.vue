@@ -4,13 +4,16 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/icon.css';
 import { computed } from 'vue';
 import { useIcons, type RioIconValue } from './icons';
+import type { ElementAttrs } from '../attrs/attrs';
 
-const props = defineProps<{
-  /** The icon, or a name the app's `resolve` turns into one (`createRio`'s `icons`) */
-  icon?: RioIconValue | string;
-  /** One of the icons the app gave for what Rio's components draw on their own, in its place */
-  alias?: IconAlias;
-}>();
+const props = defineProps<
+  {
+    /** The icon, or a name the app's `resolve` turns into one (`createRio`'s `icons`) */
+    icon?: RioIconValue | string;
+    /** One of the icons the app gave for what Rio's components draw on their own, in its place */
+    alias?: IconAlias;
+  } & /* @vue-ignore */ ElementAttrs
+>();
 
 const icons = useIcons();
 const value = computed(() => iconOf(icons?.value, { icon: props.icon, alias: props.alias }));

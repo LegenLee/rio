@@ -16,6 +16,7 @@ import '@rio-m3e/styles/radio.css';
 import { inject, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { radioGroupKey } from './context';
+import type { ControlAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole radio button; every other attribute, such as `id` or
 // `aria-label`, and every listener belongs to the input.
@@ -27,7 +28,9 @@ interface Props extends RadioProps {
 }
 
 // `selected` is for a radio button outside a group, which only shows it, as in a list item.
-const { value, selected, color, density, disabled, softDisabled } = defineProps<Props>();
+const { value, selected, color, density, disabled, softDisabled } = defineProps<
+  Props & /* @vue-ignore */ ControlAttrs
+>();
 
 const group = inject(radioGroupKey, null);
 if (group && value === undefined) throw new Error('RioRadio in a RioRadioGroup needs a value.');

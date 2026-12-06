@@ -33,6 +33,7 @@ import { type ModelModifiers, useValueModel } from '../model/model';
 import AfterOptions from './AfterOptions.vue';
 import { selectKey, type SelectOptionEntry } from './context';
 import RioIcon from '../icon/Icon.vue';
+import type { ElementAttrs } from '../attrs/attrs';
 
 export interface Props<T extends SelectSelected> extends Omit<SelectProps, 'selected' | 'open'> {
   /** The selected value, or with `multiple`, the selected values, with `v-model`. */
@@ -62,7 +63,7 @@ const {
   menuVariant,
   instant,
   modelValue,
-} = defineProps<Props<T>>();
+} = defineProps<Props<T> & /* @vue-ignore */ ElementAttrs>();
 defineEmits<{ 'update:modelValue': [value: T] }>();
 const model = useValueModel(() => modelValue);
 /** Whether the list is open, with `v-model:open`. The select keeps it when it isn't bound. */

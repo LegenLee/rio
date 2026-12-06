@@ -14,29 +14,32 @@ import Badge from '../badge/Badge.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { useRipple } from '../ripple/ripple';
 import { navigationBarKey } from './context';
+import type { ActionAttrs } from '../attrs/attrs';
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<{
-  /** Identifies the destination: the active one's is the bar's `v-model`. */
-  value?: NavigationBarValue;
-  /** The destination's name, under the icon or beside it */
-  label: string;
-  /** Makes the item a link to this address. */
-  href?: string;
-  /**
-   * A badge on the icon: `true` for a small one, a dot, or a count or a short label for a large
-   * one. Its text is read after the destination's name.
-   */
-  badge?: boolean | number | string;
-  /**
-   * The theme color it takes while active: `'primary'`, `'tertiary'`, `'error'`, or a static color
-   * of the theme. Without it, the spec's, or the bar's color.
-   */
-  color?: AccentColor;
-  /** The app's own click, after the item has chosen its destination */
-  onClick?: (event: MouseEvent) => void;
-}>();
+const props = defineProps<
+  {
+    /** Identifies the destination: the active one's is the bar's `v-model`. */
+    value?: NavigationBarValue;
+    /** The destination's name, under the icon or beside it */
+    label: string;
+    /** Makes the item a link to this address. */
+    href?: string;
+    /**
+     * A badge on the icon: `true` for a small one, a dot, or a count or a short label for a large
+     * one. Its text is read after the destination's name.
+     */
+    badge?: boolean | number | string;
+    /**
+     * The theme color it takes while active: `'primary'`, `'tertiary'`, `'error'`, or a static
+     * color of the theme. Without it, the spec's, or the bar's color.
+     */
+    color?: AccentColor;
+    /** The app's own click, after the item has chosen its destination */
+    onClick?: (event: MouseEvent) => void;
+  } & /* @vue-ignore */ ActionAttrs
+>();
 const slots = defineSlots<{
   /** The icon, outlined, for an inactive destination */
   default?: () => unknown;

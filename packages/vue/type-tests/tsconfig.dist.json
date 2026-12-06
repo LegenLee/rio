@@ -1,9 +1,15 @@
 {
-  // The same file against the built declarations, as an app installs them: run after `pnpm build`.
+  // The same files against the built declarations, as an app installs them: run after `pnpm build`.
   // Checking them too keeps a declaration that names a type it can't reach from passing as `any`.
+  // The app's own options leave fallthrough attributes off: the declarations carry them.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "customConditions": [],
     "skipLibCheck": false
+  },
+  "vueCompilerOptions": {
+    "strictTemplates": true,
+    "fallthroughAttributes": false,
+    "dataAttributes": ["data-*"]
   }
 }

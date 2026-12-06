@@ -10,9 +10,11 @@ import '@rio-m3e/styles/chip.css';
 import { useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
+import type { ActionAttrs } from '../attrs/attrs';
 
-const { elevated, href, color, density, disabled, softDisabled } =
-  defineProps<SuggestionChipProps>();
+const { elevated, href, color, density, disabled, softDisabled } = defineProps<
+  SuggestionChipProps & /* @vue-ignore */ ActionAttrs
+>();
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 const slots = defineSlots<{
   /** The label. */

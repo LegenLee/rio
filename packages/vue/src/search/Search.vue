@@ -26,6 +26,7 @@ import { useComposingInput } from '../ime/composing';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
+import type { FieldAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole search; every other attribute, such as `name` or
 // `autocomplete`, and every listener belongs to the view's input.
@@ -42,7 +43,9 @@ interface Props extends Omit<SearchProps, 'open' | 'value'> {
 }
 
 // No defaults here: core fills them in.
-const { placeholder, layout, disabled, locale, messages } = defineProps<Props>();
+const { placeholder, layout, disabled, locale, messages } = defineProps<
+  Props & /* @vue-ignore */ FieldAttrs
+>();
 /** The query, with `v-model` */
 const model = defineModel<string>({ default: '' });
 /** Whether the search view is open, with `v-model:open` */

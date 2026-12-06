@@ -30,8 +30,6 @@ const text = useMessages(
   () => undefined,
 );
 const open = ref(false);
-/** What the button says of the menu it opens, which the icon button passes on to its element */
-const opensMenu = computed(() => ({ 'aria-haspopup': 'menu', 'aria-expanded': open.value }));
 // The host measures the button, and the menu opens from it.
 const indicator = useTemplateRef<{ $el: HTMLElement }>('indicator');
 watchEffect(() => (host.indicator.value = indicator.value?.$el ?? null));
@@ -62,7 +60,8 @@ const onSelect = (next: MenuValue | MenuValue[] | undefined) => {
         ref="indicator"
         :label="text.more"
         :variant="host.indicatorVariant()"
-        v-bind="opensMenu"
+        aria-haspopup="menu"
+        :aria-expanded="open"
         @click="open = !open"
       >
         <slot name="icon"><RioIcon alias="more" /></slot>

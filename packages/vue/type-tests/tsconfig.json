@@ -1,6 +1,12 @@
 {
-  // An app's view of the components, checked as an app with `strictTemplates` checks its own
+  // An app's view of the components, checked as an app with `strictTemplates` checks its own. The
+  // components compile as Rio builds them, with their fallthrough attributes in their types.
   "extends": "../../../tsconfig.base.json",
   "include": ["./*.vue"],
-  "vueCompilerOptions": { "strictTemplates": true }
+  "vueCompilerOptions": {
+    "strictTemplates": true,
+    "fallthroughAttributes": true,
+    // As the guide has an app let `data-*` attributes through
+    "dataAttributes": ["data-*"]
+  }
 }

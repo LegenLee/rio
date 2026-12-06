@@ -18,6 +18,7 @@ import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
+import type { ActionAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole chip; every other attribute and listener belongs to the
 // chip's toggle: the chip, or a `removable` chip's action.
@@ -44,7 +45,7 @@ const {
     locale?: string;
     /** Replaces the remove button's name. */
     messages?: Partial<ChipMessages>;
-  }
+  } & /* @vue-ignore */ ActionAttrs
 >();
 const emit = defineEmits<{
   click: [event: MouseEvent];

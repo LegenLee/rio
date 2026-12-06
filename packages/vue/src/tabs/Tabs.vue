@@ -26,6 +26,7 @@ import {
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { tabGroupKey, tabsKey } from './context';
+import type { ElementAttrs } from '../attrs/attrs';
 
 export interface Props<T extends TabValue> extends Omit<TabsProps, 'selected'> {
   /** The selected tab's value, with `v-model`, for a tab list outside a `RioTabGroup` */
@@ -56,7 +57,7 @@ const {
   locale,
   messages,
   modelValue,
-} = defineProps<Props<T>>();
+} = defineProps<Props<T> & /* @vue-ignore */ ElementAttrs>();
 defineEmits<{ 'update:modelValue': [value: T] }>();
 const model = useValueModel(() => modelValue);
 defineSlots<{

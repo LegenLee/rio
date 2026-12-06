@@ -5,6 +5,7 @@ import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/card.css';
 import { onBeforeUnmount, useTemplateRef, watch } from 'vue';
 import { vRipple } from '../ripple/ripple';
+import type { ActionAttrs } from '../attrs/attrs';
 
 interface Props extends CardProps {
   /**
@@ -15,7 +16,7 @@ interface Props extends CardProps {
 }
 
 // No defaults here: core fills them in.
-const { variant, href, disabled, onClick } = defineProps<Props>();
+const { variant, href, disabled, onClick } = defineProps<Props & /* @vue-ignore */ ActionAttrs>();
 defineSlots<{
   /** The content: the card's blocks (`RioCardMedia`, `RioCardHeader`, ...), or anything else */
   default?: () => unknown;

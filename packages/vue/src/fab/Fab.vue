@@ -8,6 +8,7 @@ import '@rio-m3e/styles/fab.css';
 import { inject, onBeforeUnmount, onUpdated, ref, useTemplateRef, watch } from 'vue';
 import { vRipple } from '../ripple/ripple';
 import { toolbarFabKey } from '../toolbar/context';
+import type { ActionAttrs } from '../attrs/attrs';
 
 interface Props extends FabProps {
   /** The element whose scrolling shrinks the FAB, with `shrinkOnScroll`. Defaults to the window. */
@@ -16,7 +17,7 @@ interface Props extends FabProps {
 
 // No defaults here: core fills them in.
 const { label, size, variant, color, extended, shrinkOnScroll, type, href, scrollTarget } =
-  defineProps<Props>();
+  defineProps<Props & /* @vue-ignore */ ActionAttrs>();
 const emit = defineEmits<{ click: [event: MouseEvent] }>();
 const slots = defineSlots<{
   /** The icon. Hidden from assistive technology; `label` names the FAB. */
