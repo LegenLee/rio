@@ -599,6 +599,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 | Ripple (pressed)                                   | `core`, `styles`, `vue` | Done: `attachRipple`, `base/ripple.css`, `v-ripple`.                                                                                                                    |
 | Reduced motion                                     | `styles`                | Done: `base/reduced-motion.css`. Spatial motion is instant, and effects fades stay.                                                                                     |
 | Breakpoints                                        | `core`                  | Done: `BREAKPOINTS`, `BREAKPOINT_WIDTHS`, `breakpointQuery`. See section 8.                                                                                             |
+| A theme for a part of the page                     | `tokens`, `core`, `vue` | Done: `nestThemeOptions`, `createThemeStyle`, `createThemeProvider`, `theme-provider.css`, `RioThemeProvider`. See the guide's Getting started.                         |
 | Density                                            | `core`, `styles`, `vue` | Done: `density` on the components section 9 lists; `Density`, `DENSITIES`, `base/density.css`. See section 9.                                                           |
 
 ## Sources

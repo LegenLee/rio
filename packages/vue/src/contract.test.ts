@@ -211,7 +211,11 @@ import {
   type TooltipContent,
   type ToolbarProps,
   type TooltipProps,
+  createThemeProvider,
+  resolveLocale,
+  themeProviderSkeleton,
 } from '@rio-m3e/core';
+import { createThemeStyle, languageHeightOf } from '@rio-m3e/tokens';
 import { expectSkeleton, findPart } from '@rio-m3e/testing';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { render } from 'vitest-browser-vue';
@@ -234,6 +238,7 @@ import DateRangeCalendar from './date-picker/DateRangeCalendar.vue';
 import DateRangePickerDialog from './date-picker/DateRangePickerDialog.vue';
 import BottomSheet from './bottom-sheet/BottomSheet.vue';
 import Dialog from './dialog/Dialog.vue';
+import ThemeProvider from './theme/ThemeProvider.vue';
 import Divider from './divider/Divider.vue';
 import Badge from './badge/Badge.vue';
 import Fab from './fab/Fab.vue';
@@ -942,6 +947,21 @@ describe('RioDivider', () => {
   ])('%s', async (_, props) => {
     const screen = await render(Divider, { props });
     expectSkeleton(rootOf(screen), dividerSkeleton, createDivider({ props: () => props }));
+  });
+});
+
+describe('RioThemeProvider', () => {
+  test('a theme of its own, with a color-scheme', async () => {
+    const theme = { sourceColor: '#006a6a', colorScheme: 'dark' as const };
+    const screen = await render(ThemeProvider, {
+      props: { theme },
+      slots: { default: () => 'Content' },
+    });
+    const api = createThemeProvider({
+      style: () =>
+        createThemeStyle({ ...theme, languageHeight: languageHeightOf(resolveLocale(undefined)) }),
+    });
+    expectSkeleton(rootOf(screen), themeProviderSkeleton, api);
   });
 });
 

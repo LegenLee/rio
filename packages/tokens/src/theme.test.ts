@@ -4,7 +4,13 @@ import { ELEVATION_LEVELS } from './elevation/elevation';
 import { MOTION_TOKENS, SPATIAL_MOTION_TOKENS, createMotionVariables } from './motion/motion';
 import { SHAPE_CORNERS } from './shape/shape';
 import { createStateVariables } from './state/state';
-import { attachTheme, createThemeCss, createThemeVariables } from './theme';
+import {
+  attachTheme,
+  createThemeCss,
+  createThemeStyle,
+  createThemeVariables,
+  nestThemeOptions,
+} from './theme';
 import { createTypographyVariables } from './typography/typography';
 
 const options = { sourceColor: '#6750a4' };
@@ -93,6 +99,82 @@ describe('createThemeCss', () => {
     const css = createThemeCss({ ...options, colorScheme: false });
     expect(css).not.toContain('color-scheme');
     expect(css.startsWith(':root {\n  --rio-')).toBe(true);
+  });
+});
+
+describe('nestThemeOptions', () => {
+  test('the inner options over the outer ones; records merge by name', () => {
+    const outer = {
+      sourceColor: '#6750a4',
+      motion: 'standard' as const,
+      shapes: { medium: 14 },
+      staticColors: { success: '#2e7d32' },
+      keyColors: { tertiary: '#7d5260' },
+      typefaces: { brand: 'Inter' },
+    };
+    expect(
+      nestThemeOptions(outer, {
+        sourceColor: '#006a6a',
+        shapes: { large: 20 },
+        staticColors: { warning: '#f9a825' },
+        keyColors: { tertiary: '#4a6a00' },
+      }),
+    ).toEqual({
+      sourceColor: '#006a6a',
+      motion: 'standard',
+      shapes: { medium: 14, large: 20 },
+      staticColors: { success: '#2e7d32', warning: '#f9a825' },
+      keyColors: { tertiary: '#4a6a00' },
+      typefaces: { brand: 'Inter' },
+    });
+  });
+
+  test('the color-scheme is the inner one’s alone', () => {
+    const outer = { sourceColor: '#6750a4', colorScheme: 'light dark' as const };
+    expect(nestThemeOptions(outer, {})).toEqual({ sourceColor: '#6750a4' });
+    expect(nestThemeOptions(outer, { colorScheme: 'dark' })).toEqual({
+      sourceColor: '#6750a4',
+      colorScheme: 'dark',
+    });
+  });
+
+  test('an inner option given as undefined, or a record’s entry, leaves the outer one', () => {
+    const outer = { sourceColor: '#6750a4', motion: 'standard' as const, shapes: { medium: 16 } };
+    expect(
+      nestThemeOptions(outer, { sourceColor: '#006a6a', motion: undefined, shapes: undefined }),
+    ).toEqual({ sourceColor: '#006a6a', motion: 'standard', shapes: { medium: 16 } });
+    expect(nestThemeOptions(outer, { shapes: { medium: undefined, large: 20 } }).shapes).toEqual({
+      medium: 16,
+      large: 20,
+    });
+  });
+
+  test('either one alone, or neither', () => {
+    expect(nestThemeOptions(undefined, { sourceColor: '#006a6a' })).toEqual({
+      sourceColor: '#006a6a',
+    });
+    expect(nestThemeOptions(options, undefined)).toEqual(options);
+    expect(nestThemeOptions(undefined, undefined)).toEqual({});
+  });
+});
+
+describe('createThemeStyle', () => {
+  test('every variable as declarations, without a color-scheme unless given', () => {
+    const style = createThemeStyle(options)!;
+    const vars = createThemeVariables(options);
+    expect(style.split('; ')).toHaveLength(Object.keys(vars).length);
+    expect(style.startsWith('--rio-')).toBe(true);
+    expect(style).toContain(`--rio-color-primary: ${vars['--rio-color-primary']}`);
+    expect(
+      createThemeStyle({ ...options, colorScheme: 'dark' })!.startsWith(
+        'color-scheme: dark; --rio-',
+      ),
+    ).toBe(true);
+  });
+
+  test('without a source color, only the color-scheme, or nothing', () => {
+    expect(createThemeStyle({ colorScheme: 'light' })).toBe('color-scheme: light');
+    expect(createThemeStyle({ motion: 'standard' })).toBeUndefined();
   });
 });
 

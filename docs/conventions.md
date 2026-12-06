@@ -34,7 +34,7 @@ packages/
     state/state.ts          state-layer opacities, focus indicator
     typography/typography.ts
     prefix.ts
-    theme.ts                combines every token into CSS variables
+    theme.ts                combines every token into CSS variables; nests a theme for a part of the page over another, and writes it as an element's style
     index.ts
   core/src/
     primitives/             DOM behaviors shared across components
@@ -220,6 +220,9 @@ packages/
       text-field.ts         filled and outlined: props, parts, the label, errors, the browser's validation message, and the counter
       interaction.ts        a press on the field focuses the input; a growing field's fit to its text; the browser's validation messages and their announcements (DOM, tested through the Vue component)
       text-field.test.ts
+    theme-provider/
+      theme-provider.ts     the element without a box that holds a part of the page's theme in its style
+      theme-provider.test.ts
     time-picker/
       time.ts               HH:MM times, and a language's clock and its AM and PM
       time-picker.ts        the input and scroll pickers and the dialog: their parts, the dial's numbers, the scroll fields' props, and reading typed times
@@ -294,6 +297,7 @@ packages/
     switch.css
     tabs.css                primary and secondary, fixed and scrollable, and each tab's own indicator
     text-field.css
+    theme-provider.css      lays a part of the page's theme out as if it weren't there (`display: contents`)
     toolbar.css             sets the --rio-button-*-color variables button.css reads
     tooltip.css
   styles/unused/            kept for reference, not published (`files` ships only `src/`) nor imported
@@ -422,7 +426,10 @@ packages/
     text-field/
       TextField.vue         class and style on the root, other attributes on the input
     rio/
-      rio.ts                createRio: the theme and the language for the whole app
+      rio.ts                createRio: the theme and the language for the whole app, which it provides
+    theme/
+      ThemeProvider.vue     a theme for a part of the page, nested over the one around it
+      context.ts            what createRio and each provider give what is inside: the theme's options
     toolbar/
       Toolbar.vue           the toolbar, or with a FAB, the group of the two
       context.ts            what a toolbar provides to the FAB beside it

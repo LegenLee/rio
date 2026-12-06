@@ -151,6 +151,7 @@ export * from './tabs/interaction';
 export * from './tabs/tabs';
 export * from './text-field/interaction';
 export * from './text-field/text-field';
+export * from './theme-provider/theme-provider';
 export * from './time-picker/interaction';
 export * from './time-picker/time';
 export * from './time-picker/time-picker';
