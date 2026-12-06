@@ -317,8 +317,9 @@ describe('RioSnackbarHost', () => {
     test('beside a navigation rail: in the width it leaves, centered or at its start', async () => {
       const width = document.documentElement.clientWidth;
       const centered = await shell({}, { rail: true });
+      // The width follows the message: rounding in the layout can leave it a fraction of a pixel off.
       await vi.waitFor(() =>
-        expect(rect(centered).left).toBe(96 + (width - 96 - rect(centered).width) / 2),
+        expect(rect(centered).left).toBeCloseTo(96 + (width - 96 - rect(centered).width) / 2, 1),
       );
       document.body.replaceChildren();
       const start = await shell({ align: 'start' }, { rail: true });
