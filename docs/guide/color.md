@@ -70,6 +70,8 @@ Each variable holds a light and a dark value in `light-dark()`, and the `color-s
 
 `color-scheme` also changes the browser's own parts in the element, such as scrollbars and form controls. In script, a variable reads as its `light-dark()` pair; to get the color on screen, read a property that uses it, such as `getComputedStyle(element).color`.
 
+In Vue, `RioThemeProvider` with `colorScheme: 'dark'` does the same for what is inside it, and can give that part a theme of its own as well, as another source color or a static color of its own. It draws no background, so give the part one, as above ([Getting started](./getting-started.md#a-theme-for-a-part-of-the-page)).
+
 ## Static colors
 
 A color that keeps its meaning whatever the source color, as green for success, comes from the theme's `staticColors`. Each writes the four variables of an accent color, named after it:
