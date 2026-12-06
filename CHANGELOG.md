@@ -6,6 +6,10 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Fixed
+
+- Without the close button, a snackbar's message didn't keep the 8px after it that Compose's `Snackbar` keeps. Alone, it had 8px after it, against 16px before it, which showed where the snackbar is as wide as its message; beside an action, it ran up to the action. It sits 16px from the end alone now, and 8px from the action.
+
 ## [0.8.2] - 2026-12-07
 
 ### Changed
