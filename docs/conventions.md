@@ -543,10 +543,6 @@ How an adapter turns `core`'s API into components.
 
 ### Vue models
 
-::: warning Draft, under review
-These rules are new. The Vue adapter follows them, but they may still change, and they need a review before they settle.
-:::
-
 Which state a Vue component binds, and under which name:
 
 - **`v-model`, without an argument, binds the component's value: what the person enters or chooses with it.** A text field's text, a slider's number, a date, a time, a selection, the active tab or destination, and whether a switch, a checkbox, a toggle button, or a filter chip is on. The prop is `modelValue` and the event `update:modelValue`, whatever core calls the value (`selected`, `active`, `value`). A component has one value at most; one without, as a dialog or a split button, has no `v-model`.
