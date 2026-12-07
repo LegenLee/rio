@@ -62,6 +62,7 @@ export { default as RioSwitch } from './switch/Switch.vue';
 export { default as RioTab } from './tabs/Tab.vue';
 export { default as RioTabGroup } from './tabs/TabGroup.vue';
 export { default as RioTabPanel } from './tabs/TabPanel.vue';
+export { default as RioTabPanels } from './tabs/TabPanels.vue';
 export { default as RioTabs } from './tabs/Tabs.vue';
 export { default as RioTextField } from './text-field/TextField.vue';
 export { default as RioThemeProvider } from './theme/ThemeProvider.vue';

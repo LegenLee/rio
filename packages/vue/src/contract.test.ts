@@ -85,10 +85,13 @@ import {
   createTab,
   createTabGroup,
   createTabPanel,
+  createTabPanels,
   createTabs,
   tabPanelSkeleton,
+  tabPanelsSkeleton,
   tabSkeleton,
   tabsSkeleton,
+  type TabPanelsProps,
   type TabProps,
   type TabsProps,
   createFabMenuItem,
@@ -287,6 +290,7 @@ import TimeScroll from './time-picker/TimeScroll.vue';
 import Tab from './tabs/Tab.vue';
 import TabGroup from './tabs/TabGroup.vue';
 import TabPanel from './tabs/TabPanel.vue';
+import TabPanels from './tabs/TabPanels.vue';
 import Tabs from './tabs/Tabs.vue';
 import Toolbar from './toolbar/Toolbar.vue';
 import AppBar from './app-bar/AppBar.vue';
@@ -2389,6 +2393,44 @@ describe('RioTab', () => {
     for (const [i, value] of ['a', 'b'].entries()) {
       const api = createTabPanel({ props: () => ({ value }), group: () => ids });
       expectSkeleton(panels[i]!, tabPanelSkeleton, api);
+    }
+  });
+
+  test.each<[string, TabPanelsProps]>([
+    ['the panels in their box, side by side', {}],
+    // Every prop away from its default
+    ['the panels in a box that takes no swipes', { swipeable: false }],
+  ])('%s', async (_, props) => {
+    const screen = await render(TabGroup, {
+      props: { modelValue: 'b' },
+      slots: {
+        default: () => [
+          h(Tabs, null, () => [
+            h(Tab, { value: 'a', label: 'A' }),
+            h(Tab, { value: 'b', label: 'B' }),
+          ]),
+          h(TabPanels, props, () => [
+            h(TabPanel, { value: 'a' }, () => 'Content'),
+            h(TabPanel, { value: 'b' }, () => 'Other'),
+          ]),
+        ],
+      },
+    });
+    const box = screen.container.querySelector<HTMLElement>('.rio-tab-panels')!;
+    const height = parseFloat(box.style.getPropertyValue('--rio-tab-panels-height'));
+    expect(height).toBeGreaterThan(0);
+    const api = createTabPanels({ props: () => props, height: () => height });
+    expectSkeleton(box, tabPanelsSkeleton, api);
+    const tab = screen.container.querySelector<HTMLElement>('[role="tab"]')!;
+    const group = tab.id.slice(0, tab.id.indexOf('-tab-'));
+    const ids = createTabGroup({ props: () => ({ selected: 'b' }), onChange: noop, id: group });
+    for (const [i, value] of ['a', 'b'].entries()) {
+      const panel = createTabPanel({
+        props: () => ({ value }),
+        group: () => ids,
+        inBox: () => true,
+      });
+      expectSkeleton(box.children[i]!, tabPanelSkeleton, panel);
     }
   });
 });

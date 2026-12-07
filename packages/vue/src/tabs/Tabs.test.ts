@@ -9,6 +9,7 @@ import RioIcon from '../icon/Icon.vue';
 import Tab from './Tab.vue';
 import TabGroup from './TabGroup.vue';
 import TabPanel from './TabPanel.vue';
+import TabPanels from './TabPanels.vue';
 import Tabs from './Tabs.vue';
 
 const SOURCE = '#6750a4';
@@ -34,6 +35,8 @@ interface Setup {
   style?: Record<string, string>;
   /** In a group, with a panel for each tab */
   panels?: boolean;
+  /** In a group, with the panels in a `RioTabPanels` of these props, 40, 120, and 80px tall */
+  box?: Record<string, unknown>;
   width?: string;
 }
 
@@ -76,16 +79,38 @@ const setup = async (options: Setup = {}) => {
                     ),
                   ],
                 )
-              : h(
-                  Tabs,
-                  {
-                    label: 'Travel',
-                    ...options.props,
-                    modelValue: selected.value,
-                    'onUpdate:modelValue': bind['onUpdate:modelValue'],
-                  },
-                  tabs,
-                ),
+              : options.box
+                ? h(
+                    TabGroup,
+                    {
+                      modelValue: selected.value,
+                      'onUpdate:modelValue': (next: TabValue | undefined) =>
+                        (selected.value = next),
+                    },
+                    () => [
+                      h(Tabs, { label: 'Travel', ...options.props }, tabs),
+                      h(TabPanels, options.box, () =>
+                        TRAVEL.map(([value, label], i) =>
+                          h(TabPanel, { value }, () =>
+                            h('div', { style: { blockSize: `${[40, 120, 80][i]}px` } }, [
+                              `${label} content`,
+                              h('button', null, `${label} action`),
+                            ]),
+                          ),
+                        ),
+                      ),
+                    ],
+                  )
+                : h(
+                    Tabs,
+                    {
+                      label: 'Travel',
+                      ...options.props,
+                      modelValue: selected.value,
+                      'onUpdate:modelValue': bind['onUpdate:modelValue'],
+                    },
+                    tabs,
+                  ),
             h('button', null, 'After'),
           ],
         ),
@@ -597,5 +622,172 @@ describe('RioTabs, disabled tabs, color, and tooltips', () => {
   test('with labels showing, no tooltips', async () => {
     const labeled = await setup({ icons: true });
     expect(labeled.tab('Trips').closest('.rio-tooltip-trigger')).toBeNull();
+  });
+});
+
+describe('RioTabPanels', () => {
+  /** The panels' box, and its panels */
+  const boxOf = () => document.querySelector<HTMLElement>('.rio-tab-panels')!;
+  const panelsOf = () => [...boxOf().querySelectorAll<HTMLElement>('[role="tabpanel"]')];
+  /** No springs: the indicator lands at once. */
+  const NO_SPRINGS = {
+    '--rio-motion-default-spatial-stiffness': 'none',
+    '--rio-motion-slow-spatial-stiffness': 'none',
+  };
+  /** Puts a finger on the panels: what scrolls them now is the person's. */
+  const touch = (box: HTMLElement) => {
+    box.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch' }),
+    );
+    box.dispatchEvent(new Event('touchstart'));
+  };
+  /** Scrolls the panels to `panels` from the first, as a finger would, and waits for the frame */
+  const drag = async (box: HTMLElement, panels: number) => {
+    box.scrollLeft = panels * box.clientWidth;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  };
+
+  test('side by side, the others out of reach, the box as tall as the selected one', async () => {
+    const { tab } = await setup({ box: {} });
+    const box = boxOf();
+    const [flights, trips, explore] = panelsOf();
+    const rect = (element: Element) => element.getBoundingClientRect();
+    expect(rect(trips!).left).toBe(rect(flights!).right);
+    expect(rect(flights!).width).toBe(rect(box).width);
+    // Shown as they slide, so not hidden: inert
+    expect([flights!.inert, trips!.inert, explore!.inert]).toEqual([false, true, true]);
+    expect(trips!.hidden).toBe(false);
+    await vi.waitFor(() => expect(rect(box).height).toBe(40));
+    expect(getComputedStyle(box).scrollSnapType).toBe('x mandatory');
+
+    await userEvent.click(tab('Trips'));
+    await vi.waitFor(() => expect(box.scrollLeft).toBe(box.clientWidth));
+    expect([flights!.inert, trips!.inert]).toEqual([true, false]);
+    await vi.waitFor(() => expect(rect(box).height).toBe(120));
+    // A panel's height follows its content.
+    const more = trips!.appendChild(document.createElement('div'));
+    more.style.blockSize = '40px';
+    await vi.waitFor(() => expect(rect(box).height).toBe(160));
+  });
+
+  test('a swipe: the indicator follows, the tab most in view shows as selected, and resting selects it', async () => {
+    const { tab, indicator, selected } = await setup({ box: {}, style: NO_SPRINGS });
+    const box = boxOf();
+    const flights = tab('Flights');
+    const trips = tab('Trips');
+    const rest = (element: HTMLElement) => element.getBoundingClientRect();
+    const from = rest(indicator(flights));
+    const to = rest(indicator(trips));
+    // Snapping would take the panels straight to one: off, while the finger holds them
+    box.style.scrollSnapType = 'none';
+    touch(box);
+    await drag(box, 0.3);
+    // Drawn on the tab showing as selected, part way, the leading end ahead: stretched
+    const drawn = rest(indicator(flights));
+    const leading = (drawn.right - from.right) / (to.right - from.right);
+    const trailing = (drawn.left - from.left) / (to.left - from.left);
+    expect(leading).toBeCloseTo(Math.sin((0.3 * Math.PI) / 2), 1);
+    expect(trailing).toBeCloseTo(1 - Math.cos((0.3 * Math.PI) / 2), 1);
+    expect(flights.hasAttribute('data-selected')).toBe(true);
+
+    await drag(box, 0.7);
+    // Past halfway, the next tab shows as selected; the selection waits for the panels to rest.
+    await vi.waitFor(() => expect(trips.hasAttribute('data-selected')).toBe(true));
+    expect(flights.hasAttribute('data-selected')).toBe(false);
+    expect(trips.getAttribute('aria-selected')).toBe('false');
+    expect(selected.value).toBe('flights');
+    expect(rest(indicator(trips)).left).toBeLessThan(to.left);
+
+    // Let go: the panels snap to the nearest, and it is selected.
+    box.dispatchEvent(new Event('touchend'));
+    box.style.removeProperty('scroll-snap-type');
+    box.scrollLeft = box.clientWidth;
+    await vi.waitFor(() => expect(selected.value).toBe('trips'));
+    expect(trips.getAttribute('aria-selected')).toBe('true');
+    expect(box.scrollLeft).toBe(box.clientWidth);
+    await vi.waitFor(() => expect(indicator(trips).style.width).toBe(''));
+    expect(rest(indicator(trips))).toEqual(to);
+  });
+
+  test('a swipe back to where it started selects nothing new', async () => {
+    const { tab, selected } = await setup({ box: {}, style: NO_SPRINGS });
+    const box = boxOf();
+    box.style.scrollSnapType = 'none';
+    touch(box);
+    await drag(box, 0.4);
+    box.dispatchEvent(new Event('touchend'));
+    box.style.removeProperty('scroll-snap-type');
+    box.scrollLeft = 0;
+    await vi.waitFor(() => expect(box.scrollLeft).toBe(0));
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(selected.value).toBe('flights');
+    expect(tab('Flights').hasAttribute('data-selected')).toBe(true);
+  });
+
+  test('not swipeable: no sideways scroll for the person, and still sliding to the selected one', async () => {
+    const { tab } = await setup({ box: { swipeable: false } });
+    const box = boxOf();
+    expect(getComputedStyle(box).overflowX).toBe('hidden');
+    await userEvent.click(tab('Explore'));
+    await vi.waitFor(() => expect(box.scrollLeft).toBe(2 * box.clientWidth));
+  });
+
+  test('the arrow keys in a panel move the focus, not the panels', async () => {
+    const { selected } = await setup({ box: {} });
+    const box = boxOf();
+    const [flights] = panelsOf();
+    flights!.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(box.scrollLeft).toBe(0);
+    expect(selected.value).toBe('flights');
+  });
+
+  test('a panel three or more away comes from the one beside it', async () => {
+    const selected = ref<TabValue>('a');
+    const values = ['a', 'b', 'c', 'd', 'e'];
+    await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { width: '300px', ...theme } }, [
+            h(
+              TabGroup,
+              {
+                modelValue: selected.value,
+                'onUpdate:modelValue': (next: TabValue) => (selected.value = next),
+              },
+              () => [
+                h(Tabs, { label: 'Letters', scrollable: true }, () =>
+                  values.map((value) => h(Tab, { value, label: value.toUpperCase() })),
+                ),
+                h(TabPanels, null, () =>
+                  values.map((value) => h(TabPanel, { value }, () => `Panel ${value}`)),
+                ),
+              ],
+            ),
+          ]),
+      ),
+    );
+    const box = boxOf();
+    const width = box.clientWidth;
+    selected.value = 'e';
+    await nextTick();
+    // At once beside it, then sliding the last panel's width
+    expect(box.scrollLeft).toBe(3 * width);
+    await vi.waitFor(() => expect(box.scrollLeft).toBe(4 * width));
+    // Two away, it slides past the one between.
+    selected.value = 'c';
+    await nextTick();
+    expect(box.scrollLeft).toBeGreaterThan(3 * width);
+    await vi.waitFor(() => expect(box.scrollLeft).toBe(2 * width));
+  });
+
+  test('right to left, the panels run to the left', async () => {
+    const { tab } = await setup({ box: {}, dir: 'rtl' });
+    const box = boxOf();
+    const [flights, trips] = panelsOf();
+    expect(trips!.getBoundingClientRect().right).toBe(flights!.getBoundingClientRect().left);
+    await userEvent.click(tab('Trips'));
+    await vi.waitFor(() => expect(box.scrollLeft).toBe(-box.clientWidth));
   });
 });

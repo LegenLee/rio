@@ -18,7 +18,7 @@ Adapters own state. `core` only reports what should change, and the adapter deci
 
 - **The component APIs keep nothing between calls.** Whatever a component needs to remember, such as whether the date picker opened from the keyboard, is state the adapter holds, which `core` asks to change through `onChange`, `on<State>Change`, or `onStateChange`.
   - One exception: `createSnackbarQueue` keeps the snackbars asked for, each with its promise's resolver and its signal's abort listener, which settle and stop only from the queue. Every adapter would keep the same, so `core` keeps it, and reports each change at the front (`onChange`).
-- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. What it measures goes the same way, rendered as attributes or as custom properties in a part's `style`: a growing text field's height, a docked search view's place, a FAB menu's room, the lengths a floating toolbar holds as it collapses into its FAB, whether items have gone into an overflow menu, the widths of the actions behind an item that swipes. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple` and the overflow menu's `data-overflowed`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, ones undone within the same task, such as a size set for measuring, and where a motion starts or ends, held until the render of what it reported, as the length a collapsing toolbar moves from, or where a swiped item comes to rest. Detaching reports what it measured as gone, and never takes off what a part renders.
+- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. What it measures goes the same way, rendered as attributes or as custom properties in a part's `style`: a growing text field's height, a docked search view's place, a FAB menu's room, the lengths a floating toolbar holds as it collapses into its FAB, whether items have gone into an overflow menu, the widths of the actions behind an item that swipes. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple` and the overflow menu's `data-overflowed`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, ones undone within the same task, such as a size set for measuring, and where a motion starts or ends, held until the render of what it reported, as the length a collapsing toolbar moves from, or where a swiped item comes to rest. A value that changes every frame may also go from one DOM behavior to another through the adapter without a render, as the tab panels' place in a swipe goes to the tab list's indicator. Detaching reports what it measured as gone, and never takes off what a part renders.
 
 ## Folder layout
 
@@ -78,7 +78,7 @@ packages/
         goldens.test.ts     the port against the original's output
         __goldens__/        that output, as JSON (see Goldens)
       snap-scroll/
-        snap-scroll.ts      a scroller whose items snap one at a time: the item nearest, who moved it, when it rests, for scroll field and the modal date picker's months
+        snap-scroll.ts      a scroller whose items snap one at a time: the item nearest, who moved it, when it rests, for scroll field, the modal date picker's months, and tab panels
       spring/
         spring.ts           spring math and driver, used by other primitives
       spring-property/
@@ -219,8 +219,8 @@ packages/
       handle.ts             the handle's springs and drag (DOM, tested through the Vue component)
       switch.test.ts
     tabs/
-      tabs.ts               the tab list, its tabs, their panels, and the group that ties them: props, parts, the selection, and the ids
-      interaction.ts        the arrow keys, the indicator's two springs, and a scrollable row's scrolling (DOM, tested through the Vue components)
+      tabs.ts               the tab list, its tabs, their panels, the panels' box, and the group that ties them: props, parts, the selection, the panel most in view, and the ids
+      interaction.ts        the arrow keys, the indicator's two springs and its following a swipe, a scrollable row's scrolling, and the panels' box on a snap scroller (DOM, tested through the Vue components)
       tabs.test.ts
     text-field/
       text-field.ts         filled and outlined: props, parts, the label, errors, the browser's validation message, and the counter
@@ -433,9 +433,10 @@ packages/
       Switch.vue            a native checkbox; class and style on the root, other attributes on the input
       Switch.vrt.test.ts    screenshot test (see Visual regression)
     tabs/
-      TabGroup.vue          holds the selection and ties a tab list to its panels; renders nothing of its own
+      TabGroup.vue          holds the selection and ties a tab list to its panels; renders nothing of its own; passes a swipe across the panels to the tab list
       Tabs.vue              class and style on the row, other attributes on the tab list
       Tab.vue
+      TabPanels.vue         the panels side by side, which slide and swipe
       TabPanel.vue
       context.ts            what a group provides to its tab list and panels, and a tab list to its tabs
       Tabs.test.ts

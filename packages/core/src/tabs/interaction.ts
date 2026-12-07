@@ -12,22 +12,56 @@
 //   one, so it stretches on the way and gathers as it lands. Turned
 //   back part way, it goes on from where it is. Under reduced motion, or without the theme's
 //   springs, it moves at once.
+// - While a swipe moves the panels (`attachTabPanels`), the indicator follows them, on the tab that
+//   shows as selected (`follow`): part way from one tab to the next as the panels are from one
+//   panel to the next, its leading end on a sine and its trailing end on one less a cosine, as MDC
+//   Android's elastic indicator follows its pager, so it stretches on the way. Let go, it goes on
+//   from there to the selected tab, as above.
 // - A scrollable row brings the selected tab to its middle as far as it can scroll, smoothly unless
 //   motion is reduced, and at once as it first shows: as it is attached, or later as it gets its
 //   size, for a row hidden at first, as in a closed dialog.
+//
+// The panels' box (`attachTabPanels`) lays the panels side by side on a snap scroller
+// (`primitives/snap-scroll`), which the browser scrolls with a finger, a pen, or a trackpad:
+// - The selected panel comes into view: at once as it is attached, or as the box changes size, and
+//   smoothly, unless motion is reduced, as the selection changes. One three or more panels away
+//   comes from the one beside it, as Compose's `animateScrollToPage` does.
+// - As a swipe moves them, the panel most in view is reported (`onInViewChange`), for its tab to
+//   show as selected, and where they are every frame (`onPositionChange`), as the two panels they
+//   are between and how far, for the indicator. Once they rest on another panel, it is selected
+//   (`onSelect`).
+// - The arrow keys along the row don't move them, as the browser would with the focus in a panel:
+//   the tabs do. An element inside that scrolls sideways, or takes the keys, keeps them.
+// - The box is as tall as the selected panel, which it measures as it changes size
+//   (`onHeightChange`); a taller panel beside it is cut short while a swipe shows it.
 
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
+import { isRtl } from '../primitives/direction/direction';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
+import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { createSpring, readSpringParams } from '../primitives/spring/spring';
+import { hasModifier } from '../utils/keyboard';
 
 export interface TabsDomOptions {
   /** Whether the row scrolls (`createTabs`'s `scrollable`) */
   scrollable: () => boolean;
 }
 
+/** Where a swipe has the panels: `fraction` of the way from one tab's panel to another's */
+export interface TabsBetween {
+  from: HTMLElement;
+  to: HTMLElement;
+  fraction: number;
+}
+
 export interface TabsDomHandle {
   /** Follows the selected tab after each render: moves the indicator, and scrolls to it. */
   sync(): void;
+  /**
+   * Draws the indicator where a swipe has the panels, every frame, or with none, lets go: then it
+   * goes on to the selected tab, once that has rendered.
+   */
+  follow(between: TabsBetween | undefined): void;
   detach(): void;
 }
 
@@ -60,18 +94,34 @@ export function attachTabs(
     return { left: box.left - start, right: box.right - start };
   };
 
+  /** Where an indicator sits on its own, without what a motion draws on it */
+  const restingSpanOf = (indicator: HTMLElement): Span => {
+    const { width, translate } = indicator.style;
+    indicator.style.removeProperty('width');
+    indicator.style.removeProperty('translate');
+    const span = spanOf(indicator);
+    indicator.style.width = width;
+    indicator.style.translate = translate;
+    return span;
+  };
+  /** Draws an indicator at `span`, away from where it sits on its own, `rest` */
+  const paint = (indicator: HTMLElement, span: Span, rest: Span) => {
+    // The indicator is centered where it sits: it keeps its middle, and moves from there.
+    indicator.style.width = `${span.right - span.left}px`;
+    indicator.style.translate = `${(span.left + span.right) / 2 - (rest.left + rest.right) / 2}px 0`;
+  };
+  const clear = (indicator: HTMLElement | undefined) => {
+    indicator?.style.removeProperty('width');
+    indicator?.style.removeProperty('translate');
+  };
+
   const draw = () => {
     if (!moving || !goal) return;
-    const left = ends.left.value;
-    const right = ends.right.value;
-    // The indicator is centered where it sits: it keeps its middle, and moves from there.
-    moving.style.width = `${right - left}px`;
-    moving.style.translate = `${(left + right) / 2 - (goal.left + goal.right) / 2}px 0`;
+    paint(moving, { left: ends.left.value, right: ends.right.value }, goal);
   };
   const land = () => {
     if (ends.left.moving || ends.right.moving) return;
-    moving?.style.removeProperty('width');
-    moving?.style.removeProperty('translate');
+    clear(moving);
     moving = undefined;
     goal = undefined;
   };
@@ -87,18 +137,21 @@ export function attachTabs(
     return indicator?.isConnected ? spanOf(indicator) : undefined;
   };
 
-  const move = (from: HTMLElement, to: HTMLElement) => {
-    const start = now(from);
+  /** The one moving stops where it is. */
+  const stop = () => {
+    if (!moving) return;
+    ends.left.stop();
+    ends.right.stop();
+    clear(moving);
+    moving = undefined;
+  };
+
+  /** Slides the indicator to a tab, from where it is now */
+  const move = (from: HTMLElement, to: HTMLElement) => slide(now(from), to);
+  /** Slides the indicator to a tab from `start`, the new one taking over from there */
+  const slide = (start: Span | undefined, to: HTMLElement) => {
     const indicator = indicatorOf(to);
-    // The one moving stops where it is, and the new one takes over from there.
-    if (moving) {
-      ends.left.stop();
-      ends.right.stop();
-      const previous = moving;
-      moving = undefined;
-      previous.style.removeProperty('width');
-      previous.style.removeProperty('translate');
-    }
+    stop();
     if (!start || !indicator) return;
     const lead = readSpringParams(list, 'default-spatial');
     const trail = readSpringParams(list, 'slow-spatial');
@@ -138,8 +191,58 @@ export function attachTabs(
   });
   resizes.observe(root);
 
+  const selectedTab = () => list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+
+  /** Where a swipe has the indicator, drawn on the tab that shows as selected, until it lets go */
+  let followed: { drawn: HTMLElement; span: Span } | undefined;
+  /** The frame the indicator goes on to the selected tab, once a swipe let go */
+  let release: number | undefined;
+
+  const follow = (between: TabsBetween | undefined) => {
+    if (release !== undefined) cancelAnimationFrame(release);
+    release = undefined;
+    if (!between) {
+      if (!followed) return;
+      // Let go: once the selection the panels rest at has rendered, it goes on from there.
+      release = requestAnimationFrame(() => {
+        release = undefined;
+        const start = followed?.span;
+        clear(followed?.drawn);
+        followed = undefined;
+        const selected = selectedTab();
+        current = selected;
+        if (!selected) return;
+        slide(start, selected);
+        reveal(selected, true);
+      });
+      return;
+    }
+    const from = indicatorOf(between.from);
+    const to = indicatorOf(between.to);
+    const shown = list.querySelector('[role="tab"][data-selected]');
+    const drawn = shown && indicatorOf(shown);
+    if (!from || !to || !drawn) return;
+    stop();
+    const a = restingSpanOf(from);
+    const b = restingSpanOf(to);
+    const f = Math.min(Math.max(between.fraction, 0), 1);
+    // The end on the way leads: it goes on a sine, and the other on one less a cosine.
+    const lead = Math.sin((f * Math.PI) / 2);
+    const trail = 1 - Math.cos((f * Math.PI) / 2);
+    const forward = b.left + b.right > a.left + a.right;
+    const span = {
+      left: a.left + (b.left - a.left) * (forward ? trail : lead),
+      right: a.right + (b.right - a.right) * (forward ? lead : trail),
+    };
+    if (followed && followed.drawn !== drawn) clear(followed.drawn);
+    paint(drawn, span, restingSpanOf(drawn));
+    followed = { drawn, span };
+  };
+
   const sync = () => {
-    const selected = list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+    // A swipe has the indicator until it lets go.
+    if (followed || release !== undefined) return;
+    const selected = selectedTab();
     if (selected === current) return;
     const previous = current;
     current = selected;
@@ -151,14 +254,175 @@ export function attachTabs(
 
   return {
     sync,
+    follow,
     detach() {
       list.removeEventListener('keydown', onKeydown);
       resizes.disconnect();
-      ends.left.stop();
-      ends.right.stop();
-      moving?.style.removeProperty('width');
-      moving?.style.removeProperty('translate');
-      moving = undefined;
+      stop();
+      if (release !== undefined) cancelAnimationFrame(release);
+      release = undefined;
+      clear(followed?.drawn);
+      followed = undefined;
+    },
+  };
+}
+
+export interface TabPanelsDomOptions {
+  /** The selected panel's place among the panels, as the adapter has it, or -1 */
+  selected: () => number;
+  /** A swipe brought the panels to rest at another one: select it. */
+  onSelect: (index: number) => void;
+  /** As a swipe moves the panels, the one most in view; none once they rest */
+  onInViewChange: (index: number | undefined) => void;
+  /**
+   * Every frame a swipe moves the panels, where they are, as `fraction` of the way from the panel
+   * at `from` to the one at `to`; none once they rest
+   */
+  onPositionChange: (position: TabPanelsPosition | undefined) => void;
+  /** The selected panel's height, in px, as it changes; none once detached */
+  onHeightChange: (height: number | undefined) => void;
+}
+
+/** Where a swipe has the panels: `fraction` of the way from one panel's place to the next's */
+export interface TabPanelsPosition {
+  from: number;
+  to: number;
+  fraction: number;
+}
+
+export interface TabPanelsDomHandle {
+  /** Brings the selected panel into view, and measures it. Call it after each render. */
+  sync(): void;
+  detach(): void;
+}
+
+/** A panel this many or more away comes from the one beside it. */
+const FAR = 3;
+
+/** Whether an element scrolls sideways, so the arrow keys move it */
+const scrollsSideways = (element: Element) =>
+  element.scrollWidth > element.clientWidth &&
+  /auto|scroll/.test(getComputedStyle(element).overflowX);
+
+export function attachTabPanels(
+  root: HTMLElement,
+  options: TabPanelsDomOptions,
+): TabPanelsDomHandle {
+  /** The panel last brought into view for the selection */
+  let placed = -1;
+  /** Whether the person moved the panels since they last rested */
+  let swiped = false;
+  /** The selected panel's height, as reported */
+  let height: number | undefined;
+
+  const snap = attachSnapScroll(root, {
+    axis: 'x',
+    onIndexChange(index, byPerson) {
+      if (byPerson) options.onInViewChange(index);
+    },
+    onSettle() {
+      if (!swiped) return;
+      swiped = false;
+      const index = snap.index ?? placed;
+      placed = index;
+      if (index !== options.selected()) options.onSelect(index);
+      options.onInViewChange(undefined);
+      options.onPositionChange(undefined);
+    },
+    onResize: () => place(true),
+  });
+
+  /** Where the panels are, in panels from the first */
+  const position = () => {
+    const length = snap.itemLength();
+    return length ? (root.scrollLeft * (isRtl(root) ? -1 : 1)) / length : 0;
+  };
+  const onScroll = () => {
+    if (snap.driver !== 'person') return;
+    swiped = true;
+    const last = snap.count() - 1;
+    if (last < 0) return;
+    const at = Math.min(Math.max(position(), 0), last);
+    const from = Math.floor(at);
+    options.onPositionChange({ from, to: Math.min(from + 1, last), fraction: at - from });
+  };
+  // A trackpad's sideways scroll comes as wheel events: the person's.
+  const onWheel = (event: WheelEvent) => {
+    if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) snap.personScrolls();
+  };
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.defaultPrevented || hasModifier(event)) return;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    const target = event.target as Element;
+    if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'))
+      return;
+    for (let el: Element | null = target; el && el !== root; el = el.parentElement) {
+      if (scrollsSideways(el)) return;
+    }
+    // The browser would scroll the panels: the tabs move between them.
+    event.preventDefault();
+  };
+  root.addEventListener('scroll', onScroll, { passive: true });
+  root.addEventListener('wheel', onWheel, { passive: true });
+  root.addEventListener('keydown', onKeydown);
+
+  const measure = () => {
+    const panel = root.children[options.selected()] as HTMLElement | undefined;
+    const next = panel ? panel.offsetHeight : undefined;
+    if (next === height) return;
+    height = next;
+    options.onHeightChange(next);
+  };
+  const sizes = new ResizeObserver(measure);
+  const observed = new Set<Element>();
+  const observe = () => {
+    for (const panel of root.children) {
+      if (observed.has(panel)) continue;
+      observed.add(panel);
+      sizes.observe(panel);
+    }
+    for (const panel of observed) {
+      if (panel.parentElement === root) continue;
+      observed.delete(panel);
+      sizes.unobserve(panel);
+    }
+  };
+
+  /** Brings the selected panel into view: at once, or as it changed, smoothly */
+  const place = (atOnce = false) => {
+    const index = options.selected();
+    if (index < 0 || !snap.itemLength()) return;
+    // A finger on the panels leads.
+    if (snap.moving && snap.driver === 'person') return;
+    if (index === placed && !atOnce) return;
+    const from = snap.index ?? placed;
+    const smooth = !atOnce && placed >= 0 && !prefersReducedMotion();
+    placed = index;
+    if (smooth && Math.abs(index - from) >= FAR)
+      snap.scrollTo(index - Math.sign(index - from), false);
+    snap.scrollTo(index, smooth);
+  };
+
+  const sync = () => {
+    observe();
+    measure();
+    place();
+  };
+  sync();
+
+  return {
+    sync,
+    detach() {
+      snap.detach();
+      sizes.disconnect();
+      root.removeEventListener('scroll', onScroll);
+      root.removeEventListener('wheel', onWheel);
+      root.removeEventListener('keydown', onKeydown);
+      if (swiped) {
+        options.onInViewChange(undefined);
+        options.onPositionChange(undefined);
+      }
+      if (height !== undefined) options.onHeightChange(undefined);
     },
   };
 }

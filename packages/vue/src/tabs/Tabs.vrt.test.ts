@@ -6,11 +6,14 @@ import {
   mdiHistory,
 } from '@mdi/js';
 import type { TabsProps, TabValue } from '@rio-m3e/core';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { h } from 'vue';
 import { icon, keyboardFocus, renderGallery, SCHEMES } from '../test/vrt';
 import Tab from './Tab.vue';
+import TabGroup from './TabGroup.vue';
+import TabPanel from './TabPanel.vue';
+import TabPanels from './TabPanels.vue';
 import Tabs from './Tabs.vue';
 
 /** Three tabs, a large badge on the first and a small one on the last */
@@ -101,5 +104,52 @@ describe('RioTabs', () => {
     expect(all[1]!.matches(':focus-visible')).toBe(true);
     await userEvent.hover(all[5]!);
     await expect.element(gallery).toMatchScreenshot('interaction');
+  });
+
+  test.each(SCHEMES)('a swipe across the panels, part way, %s', async (scheme) => {
+    const panel = (value: string, label: string, color: string) =>
+      h(TabPanel, { value }, () =>
+        h(
+          'div',
+          {
+            style: {
+              blockSize: '96px',
+              padding: '16px',
+              background: `var(--rio-color-${color})`,
+              font: 'var(--rio-typescale-body-large)',
+            },
+          },
+          `${label} panel`,
+        ),
+      );
+    const gallery = await renderGallery(scheme, () => [
+      [
+        h('div', { style: { inlineSize: '360px' } }, [
+          h(TabGroup, { modelValue: 'vegetables' }, () => [
+            tabs({}, true),
+            h(TabPanels, null, () => [
+              panel('vegetables', 'Vegetables', 'primary-container'),
+              panel('fruits', 'Fruits', 'secondary-container'),
+              panel('grains', 'Grains', 'tertiary-container'),
+            ]),
+          ]),
+        ]),
+      ],
+    ]);
+    const box = gallery.element().querySelector<HTMLElement>('.rio-tab-panels')!;
+    await vi.waitFor(() =>
+      expect(box.style.getPropertyValue('--rio-tab-panels-height')).not.toBe(''),
+    );
+    // A finger holds the panels 60% of the way to the second: past halfway, its tab shows as
+    // selected, and the indicator stretches toward it.
+    box.style.scrollSnapType = 'none';
+    box.dispatchEvent(
+      new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, pointerType: 'touch' }),
+    );
+    box.dispatchEvent(new Event('touchstart'));
+    box.scrollLeft = 0.6 * box.clientWidth;
+    const fruits = gallery.element().querySelectorAll<HTMLElement>('[role="tab"]')[1]!;
+    await vi.waitFor(() => expect(fruits.hasAttribute('data-selected')).toBe(true));
+    await expect.element(gallery).toMatchScreenshot(`panels-swiped-${scheme}`);
   });
 });
