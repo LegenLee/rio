@@ -120,9 +120,10 @@
  * Swiping (`base/swipe.css`): a card with actions behind it sits in the swipe's root, which takes
  * its place in the layout, and fills it. Each side's actions show on a container of their own,
  * surface container, rounded as the card at their edge and running under the card as far as its
- * corners, so those show it as the card moves, and none of it shows while it rests. An outlined
- * card's has the outline. What is in it sits at the top, 8px in, at its own width. (Rio's, after
- * the spec's video of a card swiped to reveal its action.)
+ * corners, so those show it as the card moves, and none of it shows while it rests. Under the card,
+ * only what its rounded corners leave uncovered shows, so no band of it shows through a card fading
+ * away. An outlined card's has the outline. What is in it sits at the top, 8px in, at its own
+ * width.
  */
 .rio-card-swipe {
   display: flex;
@@ -154,6 +155,36 @@
   inline-size: max(0px, min(-1000 * var(--_swipe-offset), var(--_corner) - var(--_swipe-offset)));
   border-start-end-radius: var(--_corner);
   border-end-end-radius: var(--_corner);
+}
+
+/*
+ * The strip under the card, its corner wide, is masked but for the two wedges outside the card's
+ * rounded corners: a gradient hides the strip, and a tile at each of its ends shows the wedge. Both
+ * face the card the way the line goes, through `--rio-dir-sign` (`base/direction.css`).
+ */
+.rio-card-swipe__actions[data-swipe-actions] {
+  --_toward-card: calc(-90deg * var(--rio-dir-sign, 1));
+  --_card-side: calc(50% + 50% * var(--rio-dir-sign, 1));
+
+  mask:
+    linear-gradient(var(--_toward-card), transparent var(--_corner), #000 var(--_corner)),
+    radial-gradient(
+        circle at var(--_card-side) 100%,
+        transparent calc(var(--_corner) - 0.5px),
+        #000 var(--_corner)
+      )
+      var(--_card-side) 0 / var(--_corner) var(--_corner) no-repeat,
+    radial-gradient(
+        circle at var(--_card-side) 0,
+        transparent calc(var(--_corner) - 0.5px),
+        #000 var(--_corner)
+      )
+      var(--_card-side) 100% / var(--_corner) var(--_corner) no-repeat;
+}
+
+.rio-card-swipe__actions[data-swipe-actions='end'] {
+  --_toward-card: calc(90deg * var(--rio-dir-sign, 1));
+  --_card-side: calc(50% - 50% * var(--rio-dir-sign, 1));
 }
 
 .rio-card-swipe[data-variant='outlined'] > .rio-card-swipe__actions {

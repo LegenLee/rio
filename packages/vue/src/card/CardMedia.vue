@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createCardMedia } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/card.css';
 
 defineSlots<{
