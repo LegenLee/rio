@@ -7,8 +7,10 @@
 <script setup lang="ts">
 import {
   RioButtonGroup,
+  RioCard,
   RioChipSet,
   RioList,
+  RioListItem,
   RioNavigationBar,
   RioNavigationRail,
   RioRadioGroup,
@@ -31,6 +33,8 @@ const off = ref(false);
 // A value that can be cleared reports `undefined`: the ref takes it.
 const maybe = ref<'a' | 'b'>();
 const time = ref<string>();
+// The side whose actions are open behind an item that swipes: none once they close
+const side = ref<'start' | 'end'>();
 </script>
 
 <template>
@@ -59,6 +63,8 @@ const time = ref<string>();
   <RioList v-model="maybe" selection="single" />
   <RioList v-model="choice" selection="single" required />
   <RioList v-model="texts" selection="multiple" />
+  <RioCard v-model:revealed="side" />
+  <RioListItem v-model:revealed="side" />
   <!-- @vue-expect-error -->
   <RioButtonGroup v-model="choice" selection="single" />
   <!-- @vue-expect-error -->
@@ -71,4 +77,6 @@ const time = ref<string>();
   <RioNavigationRail v-model="off" label="Main" />
   <!-- @vue-expect-error -->
   <RioSelect v-model="off" label="Size" />
+  <!-- @vue-expect-error -->
+  <RioCard v-model:revealed="off" />
 </template>
