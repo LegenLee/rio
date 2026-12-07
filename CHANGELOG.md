@@ -6,6 +6,14 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- **Swiping between months in the modal date picker**, as the spec asks ("To navigate across months, swipe horizontally"): the calendar lays the month shown between the months before and after it, out of reach until shown, and a swipe or a trackpad scrolls them one month at a time, snapping, turning to the month they rest on, the focus with it. The header and the weekdays stay where they are, the header naming the month more than half in view. The arrows slide the months over too, every press counting however quick, and at once under reduced motion; the keys move into another month at once. The docked picker turns with its arrows only, as the spec has it. In `@rio-m3e/core`: `attachMonthPages`, with `MonthPagesDomOptions` and `MonthPagesDomHandle`; `inView` in `CalendarProps`; `pages`, `inViewAt`, `showsGrid`, and `showsPages` on `createCalendar`'s API, and its `weekdays`, `weekdayLabel`, and `pages` parts; `weeks`, `showsDay`, and the `grid`, `cell`, and `day` parts take a month; in `@rio-m3e/styles`: the months side by side in `date-picker.css`.
+
+### Changed
+
+- The modal date picker's calendar lays its weekdays in a row above the months, hidden from assistive technology, as the range picker does, and each month's grid holds only its weeks; the docked calendar keeps them in its grid's head.
+
 ## [0.8.3] - 2026-12-07
 
 ### Fixed

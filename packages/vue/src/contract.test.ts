@@ -1819,6 +1819,7 @@ describe('the date pickers’ calendar', () => {
   test.each([
     ['docked, the days', 'docked' as const, 'days' as const],
     ['docked, the months', 'docked' as const, 'months' as const],
+    ['modal, the days, the months around it side by side', 'modal' as const, 'days' as const],
     ['modal, the years', 'modal' as const, 'years' as const],
   ])('%s', async (_, variant, view) => {
     const props = {
@@ -1843,11 +1844,26 @@ describe('the date pickers’ calendar', () => {
     });
     const root = rootOf(screen);
     expectSkeleton(root, calendarSkeleton, api);
-    // The days carry the attributes core gives each.
+    // Modal, a grid for each month side by side, with the attributes core gives it
+    const grids = [...root.querySelectorAll<HTMLElement>('[role="grid"]')];
+    if (variant === 'modal' && view === 'days') {
+      expect(api.pages()).toEqual(['2026-11', '2026-12']);
+      expect(grids.map((grid) => grid.getAttribute('aria-label'))).toEqual([
+        'November 2026',
+        'December 2026',
+      ]);
+      for (const [i, page] of api.pages().entries()) {
+        for (const [name, value] of Object.entries(api.parts.grid(page))) {
+          expect(grids[i]!.getAttribute(name), `${page} ${name}`).toBe(value ?? null);
+        }
+      }
+    }
+    // The days carry the attributes core gives each, in their month's grid.
     if (view === 'days') {
       for (const date of ['2026-11-27', '2026-11-01', '2026-12-01']) {
         const day = root.querySelector(`[data-date="${date}"]`)!;
-        for (const [name, value] of Object.entries(api.parts.day(date))) {
+        const month = variant === 'modal' ? date.slice(0, 7) : undefined;
+        for (const [name, value] of Object.entries(api.parts.day(date, month))) {
           if (name === 'class') continue;
           expect(day.getAttribute(name), `${date} ${name}`).toBe(value ?? null);
         }

@@ -53,7 +53,7 @@ const setup = async ({ value, props = {} }: Setup = {}) => {
   const input = container.querySelector<HTMLInputElement>('.rio-text-field__input')!;
   const menu = () => container.querySelector<HTMLElement>('.rio-date-picker__menu');
   const isOpen = () => !!menu()?.matches(':popover-open');
-  const grid = () => container.querySelector<HTMLElement>('[role="grid"]');
+  const grid = () => container.querySelector<HTMLElement>('[role="grid"]:not([inert])');
   const day = (date: string) =>
     container.querySelector<HTMLElement>(`[data-date="${date}"]:not([data-outside])`)!;
   const form = container.querySelector('form')!;
@@ -414,10 +414,123 @@ describe('RioDatePicker, modal', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Choose year, November 2026' }));
     await userEvent.click(container.querySelector<HTMLElement>('[data-year="2028"]')!);
     await vi.waitFor(() =>
-      expect(container.querySelector('[role="grid"]')!.getAttribute('aria-label')).toBe(
-        'November 2028',
-      ),
+      expect(
+        container.querySelector('[role="grid"]:not([inert])')!.getAttribute('aria-label'),
+      ).toBe('November 2028'),
     );
+  });
+});
+
+describe('RioDatePicker, modal: the months side by side', () => {
+  const open = async (props: Record<string, unknown> = {}) => {
+    const opened = await setup({ value: '2026-11-27', props: { variant: 'modal', ...props } });
+    await userEvent.click(opened.screen.getByRole('button', { name: 'Choose date' }));
+    const dialog = opened.container.querySelector('dialog')!;
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    const pages = dialog.querySelector<HTMLElement>('.rio-date-picker__pages')!;
+    const label = () => dialog.querySelector('.rio-date-picker__menu-button')!.textContent!.trim();
+    const shown = () =>
+      dialog.querySelector('[role="grid"]:not([inert])')!.getAttribute('aria-label');
+    return { ...opened, dialog, pages, label, shown };
+  };
+
+  test('the months before and after lie beside the one shown, out of reach; the weekdays stay above', async () => {
+    const { dialog, pages } = await open();
+    const grids = [...pages.querySelectorAll<HTMLElement>('[role="grid"]')];
+    expect(grids.map((grid) => grid.getAttribute('aria-label'))).toEqual([
+      'October 2026',
+      'November 2026',
+      'December 2026',
+    ]);
+    expect(grids.map((grid) => grid.inert)).toEqual([true, false, true]);
+    expect(pages.scrollLeft).toBe(pages.clientWidth);
+    const weekdays = dialog.querySelector('.rio-date-picker__weekdays')!;
+    expect(weekdays.getAttribute('aria-hidden')).toBe('true');
+    expect(weekdays.textContent!.replace(/\s/g, '')).toBe('SMTWTFS');
+  });
+
+  test('swiped to the next month, it turns there, and the focus goes with it', async () => {
+    const { pages, label, shown } = await open();
+    // As a swipe leaves it: at rest a month on
+    pages.scrollTo({ left: 2 * pages.clientWidth, behavior: 'instant' });
+    await vi.waitFor(() => expect(shown()).toBe('December 2026'));
+    expect(label()).toBe('December 2026');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-12-27'));
+    // The new month in view, between its own neighbors
+    expect(pages.scrollLeft).toBe(pages.clientWidth);
+  });
+
+  test('as the months move, the header names the one most in view', async () => {
+    const { pages, label, shown } = await open();
+    // Held part way, as a finger holds it
+    pages.style.scrollSnapType = 'none';
+    pages.dispatchEvent(new TouchEvent('touchstart'));
+    pages.scrollTo({ left: 1.6 * pages.clientWidth, behavior: 'instant' });
+    await vi.waitFor(() => expect(label()).toBe('December 2026'));
+    pages.scrollTo({ left: 1.3 * pages.clientWidth, behavior: 'instant' });
+    await vi.waitFor(() => expect(label()).toBe('November 2026'));
+    expect(shown()).toBe('November 2026');
+  });
+
+  test('the arrows slide the months over, and turn as they rest', async () => {
+    const { pages, screen, shown } = await open();
+    const width = pages.clientWidth;
+    const seen: number[] = [];
+    pages.addEventListener('scroll', () => seen.push(pages.scrollLeft));
+    await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    await vi.waitFor(() => expect(shown()).toBe('December 2026'));
+    // Part way on its way
+    expect(seen.some((left) => left > width + 1 && left < 2 * width - 1)).toBe(true);
+    expect(pages.scrollLeft).toBe(width);
+  });
+
+  test('every press of an arrow counts, however quick', async () => {
+    const { pages, screen, shown } = await open();
+    const next = screen.getByRole('button', { name: 'Next month' });
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await userEvent.click(next);
+    await vi.waitFor(() => expect(shown()).toBe('February 2027'));
+    await vi.waitFor(() => expect(pages.scrollLeft).toBe(pages.clientWidth));
+    // At rest there: no turn left over
+    await new Promise((resolve) => setTimeout(resolve, 600));
+    expect(shown()).toBe('February 2027');
+  });
+
+  test('under reduced motion, the arrows turn at once', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      addEventListener: () => {},
+      removeEventListener: () => {},
+      addListener: () => {},
+      removeListener: () => {},
+    }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const { pages, screen, shown } = await open();
+    const seen: number[] = [];
+    pages.addEventListener('scroll', () => seen.push(pages.scrollLeft));
+    await userEvent.click(screen.getByRole('button', { name: 'Next month' }));
+    await vi.waitFor(() => expect(shown()).toBe('December 2026'));
+    expect(seen.every((left) => Math.abs(left - pages.clientWidth) < 1)).toBe(true);
+  });
+
+  test('the keys move into another month at once', async () => {
+    const { pages, shown } = await open();
+    await userEvent.keyboard('{PageDown}');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-12-27'));
+    expect(shown()).toBe('December 2026');
+    expect(pages.scrollLeft).toBe(pages.clientWidth);
+  });
+
+  test('at the earliest month, none lies before it', async () => {
+    const { pages, screen } = await open({ min: '2026-11-05' });
+    expect(pages.children).toHaveLength(2);
+    expect(pages.scrollLeft).toBe(0);
+    const previous = screen.getByRole('button', { name: 'Previous month' }).element();
+    expect((previous as HTMLButtonElement).disabled).toBe(true);
   });
 });
 
@@ -602,7 +715,9 @@ describe('RioDatePickerDialog, full-screen', () => {
     await page.viewport(1280, 720);
     await vi.waitFor(() => expect(dialog.hasAttribute('data-full-screen')).toBe(false));
     await vi.waitFor(() => expect(focusedDate()).toBe('2027-02-27'));
-    expect(dialog.querySelector('[role="grid"]')!.getAttribute('aria-label')).toBe('February 2027');
+    expect(dialog.querySelector('[role="grid"]:not([inert])')!.getAttribute('aria-label')).toBe(
+      'February 2027',
+    );
   });
 
   test('the bar going away as the window widens, with the focus on Save, the focus goes to the date', async () => {

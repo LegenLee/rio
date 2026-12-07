@@ -60,9 +60,15 @@ export interface CalendarProps {
   firstDayOfWeek?: number;
   /**
    * `'docked'` has a month menu and a year menu, each with its arrows, and shows the days of the
-   * months around. `'modal'` has one button for the month and year, which opens a grid of years.
+   * months around. `'modal'` has one button for the month and year, which opens a grid of years,
+   * and lays the months around beside the one shown, to swipe to.
    */
   variant?: DatePickerVariant;
+  /**
+   * While the modal's months move, the month most in view, `YYYY-MM`, as `attachMonthPages`
+   * reports it: the header names it. Defaults to `month`.
+   */
+  inView?: string;
 }
 
 export interface CalendarOptions {
@@ -97,14 +103,26 @@ export interface CalendarParts {
   nextYear: () => PartAttrs;
   /** Holds the dropdown icon in a menu button. It turns over while its list is shown. */
   dropdownIcon: () => PartAttrs;
-  /** The month's days: a `<table role="grid">` */
-  grid: () => PartAttrs;
-  /** A weekday's heading: its narrow name, with the full one in `abbr` */
+  /**
+   * A month's days: a `<table role="grid">`, the month shown's by default. Modal: the months beside
+   * it are out of reach (`inert`) until they are the one shown.
+   */
+  grid: (month?: string) => PartAttrs;
+  /** Docked: a weekday's heading in the grid, its narrow name, with the full one in `abbr` */
   weekday: (day: number) => PartAttrs;
-  /** A day's cell, a `<td>`. Docked shows the days of the months around; modal leaves them empty. */
-  cell: (date: string) => PartAttrs;
+  /** Modal: the weekdays, above the months, hidden from assistive technology */
+  weekdays: () => PartAttrs;
+  /** Modal: a weekday's narrow name in `weekdays` */
+  weekdayLabel: () => PartAttrs;
+  /** Modal: the months side by side, `pages()`'s grids, which scroll one at a time */
+  pages: () => PartAttrs;
+  /**
+   * A day's cell in a month's grid, a `<td>`. Docked shows the days of the months around; modal
+   * leaves them empty.
+   */
+  cell: (date: string, month?: string) => PartAttrs;
   /** The `<button>` in a day's cell, holding `dayText(date)` */
-  day: (date: string) => PartAttrs;
+  day: (date: string, month?: string) => PartAttrs;
   /** Docked: the list of months; modal: the grid of years */
   list: () => PartAttrs;
   /** A month in the docked list, 1 to 12 */
@@ -112,19 +130,26 @@ export interface CalendarParts {
   yearOption: (year: number) => PartAttrs;
 }
 
-type CalendarWhen = 'showsDays' | 'showsList';
+type CalendarWhen = 'showsDays' | 'showsGrid' | 'showsPages' | 'showsList';
 
 /**
  * The calendar's markup. The header holds icon buttons (`iconButtonSkeleton`) around the menu
- * buttons; the grid holds a `<thead>` row of `weekday` cells and six `<tr>` of `cell`s, each with a
- * `day` button where `showsDay`; the list holds `monthOption`s or `yearOption`s.
+ * buttons. Docked, the grid holds a `<thead>` row of `weekday` cells and six `<tr>` of `cell`s,
+ * each with a `day` button where `showsDay`. Modal, the weekdays hold a `weekdayLabel` for each
+ * day, and the pages a grid for each of `pages()`, six `<tr>` of its `cell`s in a `<tbody>`. The
+ * list holds `monthOption`s or `yearOption`s.
  */
-export const calendarSkeleton: PartNode<'root' | 'header' | 'grid' | 'list', CalendarWhen> = {
+export const calendarSkeleton: PartNode<
+  'root' | 'header' | 'grid' | 'weekdays' | 'pages' | 'list',
+  CalendarWhen
+> = {
   part: 'root',
   tag: 'div',
   children: [
     { part: 'header', tag: 'div', content: true },
-    { part: 'grid', tag: 'table', when: 'showsDays', content: true },
+    { part: 'grid', tag: 'table', when: 'showsGrid', content: true },
+    { part: 'weekdays', tag: 'div', when: 'showsPages', content: true },
+    { part: 'pages', tag: 'div', when: 'showsPages', content: true },
     { part: 'list', tag: 'div', when: 'showsList', content: true },
   ],
 };
@@ -135,15 +160,31 @@ export interface CalendarApi extends Record<CalendarWhen, () => boolean> {
   /** The weekdays in the order shown, 1 (Monday) to 7 (Sunday) */
   weekdays: () => number[];
   weekdayText: (day: number) => string;
-  /** Six weeks of dates, from the week the month starts in */
-  weeks: () => string[][];
-  /** Whether a day's cell shows its date: docked shows the months around, modal doesn't. */
-  showsDay: (date: string) => boolean;
+  /**
+   * The months the modal lays side by side, `YYYY-MM`: the one shown, and the one before and after
+   * it that can be reached. Docked, the one shown.
+   */
+  pages: () => string[];
+  /**
+   * The month `offset` months from the one shown, for `inView` as `attachMonthPages` reports it,
+   * or none for the one shown
+   */
+  inViewAt: (offset: number) => string | undefined;
+  /** Six weeks of dates, from the week a month starts in, the month shown's by default */
+  weeks: (month?: string) => string[][];
+  /**
+   * Whether a day's cell in a month's grid shows its date: docked shows the months around, modal
+   * doesn't.
+   */
+  showsDay: (date: string, month?: string) => boolean;
   /** The day's number, as the language writes numbers: 27, not 27일 */
   dayText: (date: string) => string;
   /** Docked: the short month, such as Nov */
   monthText: () => string;
-  /** Docked: the year, as a number; modal: the month and year, such as November 2026 */
+  /**
+   * Docked: the year, as a number; modal: the month and year, such as November 2026, of the month
+   * most in view while the months move
+   */
   yearText: () => string;
   /** A year in the list, as a number */
   yearOptionText: (year: number) => string;
@@ -181,7 +222,11 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
 
   const isDisabled = (date: string) =>
     outOfRange(date, props().min, props().max) || !!options.isDateDisabled?.(date);
-  const inMonth = (date: string) => monthOf(date) === props().month;
+  /** A grid's month: the one given, or the month shown */
+  const pageMonth = (month?: string) => month ?? props().month;
+  const inMonth = (date: string, month?: string) => monthOf(date) === pageMonth(month);
+  const isShown = (month?: string) => pageMonth(month) === props().month;
+  const paged = () => variant() === 'modal' && view() === 'days';
   const yearRange = (): [number, number] => {
     const { min, max, selected, focused, month } = props();
     const [first, last] = monthBounds(min, max, [selected, focused, firstOfMonth(month)]);
@@ -255,28 +300,34 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
       previousYear: () => navButton(messages().previousYear, -12),
       nextYear: () => navButton(messages().nextYear, 12),
       dropdownIcon: () => ({ class: 'rio-date-picker__dropdown-icon', 'aria-hidden': 'true' }),
-      grid: () => ({
+      grid: (month) => ({
         class: 'rio-date-picker__grid',
         role: 'grid',
-        'aria-label': formatMonthYear(),
+        'aria-label': monthYearName(pageMonth(month), locale()),
+        // The months beside the one shown come into view under a swipe; out of reach till shown.
+        inert: isShown(month) ? undefined : '',
+        'data-current': paged() && isShown(month) ? '' : undefined,
       }),
       weekday: (day) => ({
         class: 'rio-date-picker__weekday',
         scope: 'col',
         abbr: weekdayName(day, 'long', locale()),
       }),
-      cell: (date) => ({
+      weekdays: () => ({ class: 'rio-date-picker__weekdays', 'aria-hidden': 'true' }),
+      weekdayLabel: () => ({ class: 'rio-date-picker__weekday' }),
+      pages: () => ({ class: 'rio-date-picker__pages' }),
+      cell: (date, month) => ({
         class: 'rio-date-picker__cell',
-        'aria-selected': date === props().selected && inMonth(date) ? 'true' : undefined,
+        'aria-selected': date === props().selected && inMonth(date, month) ? 'true' : undefined,
       }),
-      day: (date) => {
+      day: (date, month) => {
         const p = props();
-        const shown = inMonth(date);
+        const shown = inMonth(date, month);
         return {
           class: 'rio-date-picker__day rio-state-layer rio-focus-ring',
           type: 'button',
-          // One date at a time takes the focus; the arrow keys move it.
-          tabindex: date === p.focused && shown ? '0' : '-1',
+          // One date at a time takes the focus, in the month shown; the arrow keys move it.
+          tabindex: date === p.focused && shown && isShown(month) ? '0' : '-1',
           'aria-label': dayName(date, locale()),
           'aria-current': date === today() ? 'date' : undefined,
           'aria-disabled': isDisabled(date) ? 'true' : undefined,
@@ -316,11 +367,26 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     },
     view,
     showsDays: () => view() === 'days',
+    showsGrid: () => view() === 'days' && !paged(),
+    showsPages: paged,
     showsList: () => view() !== 'days',
+    pages() {
+      const { month } = props();
+      if (!paged()) return [month];
+      const around = [-1, 1].map((by) => monthOf(addMonths(firstOfMonth(month), by)));
+      return [
+        ...(monthReachable(around[0]!) ? [around[0]!] : []),
+        month,
+        ...(monthReachable(around[1]!) ? [around[1]!] : []),
+      ];
+    },
     weekdays: () => weekdaysFrom(props().firstDayOfWeek ?? firstDayOfWeek(locale())),
     weekdayText: (day) => weekdayName(day, 'narrow', locale()),
-    weeks: () => monthGrid(props().month, props().firstDayOfWeek ?? firstDayOfWeek(locale())),
-    showsDay: (date) => variant() === 'docked' || inMonth(date),
+    inViewAt: (offset) =>
+      offset ? monthOf(addMonths(firstOfMonth(props().month), offset)) : undefined,
+    weeks: (month) =>
+      monthGrid(pageMonth(month), props().firstDayOfWeek ?? firstDayOfWeek(locale())),
+    showsDay: (date, month) => variant() === 'docked' || inMonth(date, month),
     dayText: (date) => formatNumber(Number(date.slice(8)), locale()),
     monthText: () => formatDate(firstOfMonth(props().month), locale(), { month: 'short' }),
     yearText: () =>
@@ -364,8 +430,9 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     focusDate,
   };
 
+  /** The month and year in the header: of the month most in view, while the months move */
   function formatMonthYear() {
-    return monthYearName(props().month, locale());
+    return monthYearName(props().inView ?? props().month, locale());
   }
   function formatMonthLong() {
     return formatDate(firstOfMonth(props().month), locale(), { month: 'long' });

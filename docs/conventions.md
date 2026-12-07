@@ -75,6 +75,8 @@ packages/
         path.ts             cubicsPath: cubics as SVG path data (Rio's own)
         goldens.test.ts     the port against the original's output
         __goldens__/        that output, as JSON (see Goldens)
+      snap-scroll/
+        snap-scroll.ts      a scroller whose items snap one at a time: the item nearest, who moved it, when it rests, for scroll field and the modal date picker's months
       spring/
         spring.ts           spring math and driver, used by other primitives
       spring-property/
@@ -120,7 +122,7 @@ packages/
       calendar-shared.ts    what the month calendar and the range calendar share: limits, names, the months a list of them renders, keys (internal)
       date-picker.ts        the calendar, the field's reading, and the docked and modal pickers' parts
       date-range-picker.ts  the range calendar, its window of months, and the range dialog's parts
-      interaction.ts        the calendars' keys and focus; the range calendar's months as they scroll; the dialogs' focus as they open, switch modes, and re-render (`attachDatePickerDialog`); the docked calendar's popover (DOM, tested through the Vue components)
+      interaction.ts        the calendars' keys and focus; the modal calendar's months side by side, which a swipe turns (`attachMonthPages`); the range calendar's months as they scroll; the dialogs' focus as they open, switch modes, and re-render (`attachDatePickerDialog`); the docked calendar's popover (DOM, tested through the Vue components)
       date.test.ts
       date-picker.test.ts
       date-range-picker.test.ts
@@ -181,7 +183,7 @@ packages/
       radio.test.ts
     scroll-field/
       scroll-field.ts       props, parts, keys, the values it takes, and the text typed for them
-      interaction.ts        the native scroll and its snapping, and typing (DOM, tested through the Vue component)
+      interaction.ts        the native scroll and its snapping (`primitives/snap-scroll`), the wheel's steps, and typing (DOM, tested through the Vue component)
       scroll-field.test.ts
     search/
       search.ts             the search bar and its view: props, parts, the layout, and what the status announces
