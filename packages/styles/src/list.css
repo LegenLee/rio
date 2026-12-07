@@ -261,6 +261,12 @@
   --_radius: var(--rio-shape-corner-large);
 }
 
+/* Swiped, and while its actions are open, its corners round, as Compose's RevealListTokens, hovered
+   or not. */
+.rio-list-item[data-swipe]:not([data-disabled]):is([data-swiping], [data-revealed]) {
+  --_radius: var(--rio-shape-corner-large);
+}
+
 .rio-list-item:not([data-ripple], [data-disabled]):is(:active, [data-pressed])::before {
   opacity: var(--rio-state-pressed-state-layer-opacity);
 }

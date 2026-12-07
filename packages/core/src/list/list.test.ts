@@ -213,6 +213,10 @@ describe('createListItem', () => {
     expect([item.showsSwipeStart(), item.showsSwipeEnd()]).toEqual([false, true]);
     const open = itemSetup({ revealed: 'end' }, {}, { swipeEnd: true }).item;
     expect(open.parts.swipeEnd().inert).toBeUndefined();
+    expect(open.parts.root()['data-revealed']).toBe('end');
+    expect(item.parts.root()['data-revealed']).toBeUndefined();
+    const away = itemSetup({ swipe: 'dismiss', revealed: 'end' }, {}, { swipeEnd: true }).item;
+    expect(away.parts.root()['data-revealed']).toBeUndefined();
     // It rests where its open side's actions end, as measured.
     const { list } = listSetup();
     const measured = createListItem({
