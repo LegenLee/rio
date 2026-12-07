@@ -1,0 +1,36 @@
+/*
+ * Moving items by a drag (`primitives/reorder` in `@rio-m3e/core`). The reorder writes the items'
+ * `transform` while they move; this puts the one picked up over the others, and keeps what would
+ * get in a drag's way out of it.
+ *
+ * - The items of a reorderable root (`data-reorderable`) select no text and show no callout on a
+ *   long press, which picks them up; a field in one still selects and edits its own.
+ * - A handle (`data-reorder-handle`) leaves its touches to the drag, which it starts at once.
+ * - The item picked up (`data-reorder-dragged`) is over the others until it has glided into its
+ *   place; while a drag goes on (`data-reordering`), the pointer grabs.
+ */
+
+[data-reorderable] > * {
+  -webkit-touch-callout: none;
+  user-select: none;
+}
+
+[data-reorderable] > * :is(input, textarea, [contenteditable]:not([contenteditable='false'])) {
+  -webkit-touch-callout: default;
+  user-select: text;
+}
+
+[data-reorder-handle] {
+  touch-action: none;
+  cursor: grab;
+}
+
+[data-reordering],
+[data-reordering] * {
+  cursor: grabbing;
+}
+
+[data-reorder-dragged] {
+  position: relative;
+  z-index: 1;
+}

@@ -60,6 +60,7 @@ describe('the app’s icons', () => {
       'more',
       'search',
       'back',
+      'reorder',
     ]);
   });
 });

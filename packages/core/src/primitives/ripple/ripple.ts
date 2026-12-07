@@ -2,7 +2,9 @@
 // `::after` (see `@rio-m3e/styles/base/ripple.css`), so it composes with the state layer on `::before`.
 //
 // Behavior follows Material Web's ripple, Google's web implementation: a touch delay so scrolling
-// doesn't ripple, a minimum visible time, and a centered ripple for keyboard activation.
+// doesn't ripple, a minimum visible time, and a centered ripple for keyboard activation. A press
+// ends as the pointer goes to another element's capture, as when a swipe around the element takes
+// it over.
 
 import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 
@@ -151,6 +153,7 @@ export function attachRipple(element: HTMLElement, options: RippleOptions = {}):
   element.addEventListener('pointerup', onPointerUp);
   element.addEventListener('pointerleave', onPointerLeave);
   element.addEventListener('pointercancel', onCancel);
+  element.addEventListener('lostpointercapture', onCancel);
   element.addEventListener('contextmenu', onCancel);
   element.addEventListener('click', onClick);
 
@@ -165,6 +168,7 @@ export function attachRipple(element: HTMLElement, options: RippleOptions = {}):
       element.removeEventListener('pointerup', onPointerUp);
       element.removeEventListener('pointerleave', onPointerLeave);
       element.removeEventListener('pointercancel', onCancel);
+      element.removeEventListener('lostpointercapture', onCancel);
       element.removeEventListener('contextmenu', onCancel);
       element.removeEventListener('click', onClick);
     },

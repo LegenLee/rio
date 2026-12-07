@@ -22,6 +22,7 @@ import {
   createCardContent,
   createCardHeader,
   createCardMedia,
+  type CardSwipeContent,
   type CardHeaderContent,
   type HeadingLevel,
   type CardProps,
@@ -204,6 +205,8 @@ import {
   type SplitButtonContent,
   type SplitButtonProps,
   type SubMenuProps,
+  type SwipeMode,
+  type SwipeWidths,
   type SwitchContent,
   type SwitchProps,
   type TextFieldContent,
@@ -213,6 +216,7 @@ import {
   type TooltipProps,
   createThemeProvider,
   resolveLocale,
+  SWIPE_SIDES,
   themeProviderSkeleton,
 } from '@rio-m3e/core';
 import { createThemeStyle, languageHeightOf } from '@rio-m3e/tokens';
@@ -893,6 +897,23 @@ describe('RioScrollField', () => {
   });
 });
 
+/**
+ * The widths of the actions behind an item's sides, measured as `attachSwipe` measures them, for
+ * where it rests: none when a swipe only takes it away
+ */
+const swipeWidthsIn = (root: Element, mode: SwipeMode = 'reveal') => {
+  const widths: SwipeWidths = {};
+  if (mode === 'dismiss') return widths;
+  for (const side of SWIPE_SIDES) {
+    const actions = root.querySelector<HTMLElement>(`[data-swipe-actions="${side}"]`);
+    if (!actions) continue;
+    actions.style.inlineSize = 'max-content';
+    widths[side] = actions.offsetWidth;
+    actions.style.inlineSize = '';
+  }
+  return widths;
+};
+
 describe('RioCard', () => {
   test.each<[string, CardProps, boolean]>([
     ['a filled container', {}, false],
@@ -907,6 +928,39 @@ describe('RioCard', () => {
     const api = createCard({ props: () => props, listeners: () => ({ action }) });
     expect(rootOf(screen).localName).toBe(api.tag());
     expectSkeleton(rootOf(screen), api.skeleton(), api);
+  });
+
+  test.each<[string, CardProps, CardSwipeContent]>([
+    ['with an action behind its start', {}, { swipeStart: true, swipeEnd: false }],
+    [
+      'a link swiped away, with what that does behind both sides',
+      { href: '#trip', swipe: 'dismiss', revealed: 'end' },
+      { swipeStart: true, swipeEnd: true },
+    ],
+    [
+      'a button with its end’s action open',
+      { swipe: 'reveal-dismiss', revealed: 'end' },
+      { swipeStart: false, swipeEnd: true },
+    ],
+  ])('%s', async (_, props, content) => {
+    const action = props.href === undefined && props.swipe === 'reveal-dismiss';
+    const screen = await render(Card, {
+      props: { ...props, ...(action ? { onClick: noop } : {}) },
+      slots: {
+        default: () => 'Paris',
+        ...(content.swipeStart ? { 'swipe-start': () => h('button', null, 'Save') } : {}),
+        ...(content.swipeEnd ? { 'swipe-end': () => h('button', null, 'Share') } : {}),
+      },
+    });
+    const widths = swipeWidthsIn(rootOf(screen), props.swipe);
+    const api = createCard({
+      props: () => props,
+      listeners: () => ({ action }),
+      content: () => content,
+      swipeWidths: () => widths,
+    });
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
+    expect(findPart(rootOf(screen), api.skeleton(), 'root', api)!.localName).toBe(api.tag());
   });
 
   test.each<[string, CardHeaderContent, HeadingLevel | undefined]>([
@@ -1986,6 +2040,7 @@ describe('RioList', () => {
       { selection: 'single', variant: 'segmented', label: 'Size' },
     ],
     ['any number', { selection: 'multiple', selected: ['a'] }],
+    ['reorderable', { reorderable: true }],
   ])('%s', async (_, { selected, ...props }) => {
     const screen = await render(List, {
       props: { ...props, modelValue: selected },
@@ -2004,7 +2059,15 @@ describe('RioList', () => {
 });
 
 describe('RioListItem', () => {
-  const content = { leading: true, overline: true, supporting: true, trailing: true };
+  const content = {
+    leading: true,
+    overline: true,
+    supporting: true,
+    trailing: true,
+    swipeStart: false,
+    swipeEnd: false,
+    handle: false,
+  };
   const slots = {
     default: () => 'Label',
     leading: () => 'L',
@@ -2057,6 +2120,118 @@ describe('RioListItem', () => {
           : listItemSkeleton;
     expectSkeleton(root, skeleton, api);
     expect(root.querySelector('.rio-list-item__label')!.textContent).toBe('Label');
+  });
+
+  test.each<[string, ListItemProps, ListProps]>([
+    ['a link, with actions behind both sides', { href: '/inbox' }, {}],
+    [
+      'static, swiped away for its end’s action, open, with a divider from the text',
+      { swipe: 'reveal-dismiss', revealed: 'end', divider: 'text' },
+      {},
+    ],
+    // An option holds no controls, so it doesn't swipe.
+    ['an option', { value: 'a' }, { selection: 'single' }],
+  ])('%s', async (_, props, listProps) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(List, { ...listProps }, () =>
+            h(
+              ListItem,
+              {
+                value: props.value,
+                href: props.href,
+                divider: props.divider,
+                swipe: props.swipe,
+                revealed: props.revealed,
+              },
+              {
+                default: () => 'Label',
+                'swipe-start': () => h('button', null, 'Pin'),
+                'swipe-end': () => h('button', null, 'Archive'),
+              },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-list-item')!;
+    const key =
+      root.querySelector<HTMLElement>('[data-list-focus]')?.dataset.listFocus ??
+      root.dataset.listFocus ??
+      'static';
+    const list = createList({ props: () => listProps, tabStop: () => key, onChange: noop });
+    const api = createListItem({
+      props: () => props,
+      list: () => list,
+      key,
+      content: () => ({
+        leading: false,
+        overline: false,
+        supporting: false,
+        trailing: false,
+        swipeStart: true,
+        swipeEnd: true,
+        handle: false,
+      }),
+      multiline: () => false,
+      // A divider from the text on an item that swipes ends by where the text starts, as measured.
+      textStart: () =>
+        parseFloat(root.style.getPropertyValue('--rio-list-item-text-start')) || undefined,
+      swipeWidths: () => swipeWidthsIn(root, props.swipe),
+    });
+    const skeleton =
+      api.kind() === 'link'
+        ? listItemActionSkeleton('a')
+        : api.kind() === 'button'
+          ? listItemActionSkeleton('button')
+          : listItemSkeleton;
+    expectSkeleton(root, skeleton, api);
+  });
+
+  test.each<[string, ListItemProps, boolean]>([
+    ['in a reorderable list, its handle the registered icon', { handle: true }, false],
+    ['in a reorderable list, a link, its handle the app’s', { href: '/inbox' }, true],
+  ])('%s', async (_, props, own) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(List, { reorderable: true }, () =>
+            h(
+              ListItem,
+              { href: props.href, handle: props.handle },
+              { default: () => 'Label', ...(own ? { handle: () => h('svg') } : {}) },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-list-item')!;
+    const key = root.querySelector<HTMLElement>('[data-list-focus]')?.dataset.listFocus ?? 'static';
+    const list = createList({
+      props: () => ({ reorderable: true }),
+      tabStop: () => key,
+      onChange: noop,
+    });
+    const api = createListItem({
+      props: () => props,
+      list: () => list,
+      key,
+      content: () => ({
+        leading: false,
+        overline: false,
+        supporting: false,
+        trailing: false,
+        swipeStart: false,
+        swipeEnd: false,
+        handle: own,
+      }),
+      multiline: () => false,
+    });
+    expect(api.showsHandle()).toBe(true);
+    expectSkeleton(
+      root,
+      api.kind() === 'link' ? listItemActionSkeleton('a') : listItemSkeleton,
+      api,
+    );
   });
 });
 

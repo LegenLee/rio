@@ -1,14 +1,16 @@
+import type { SwipeSide } from '@rio-m3e/core';
 import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, ref, type VNode } from 'vue';
+import { defineComponent, h, reactive, ref, type VNode } from 'vue';
 import Button from '../button/Button.vue';
 import Card from './Card.vue';
 import CardActions from './CardActions.vue';
 import CardContent from './CardContent.vue';
 import CardHeader from './CardHeader.vue';
 import CardMedia from './CardMedia.vue';
+import { NO_SPRINGS, swipe } from '../test/swipe';
 
 const SOURCE = '#6750a4';
 const theme = createThemeVariables({ sourceColor: SOURCE });
@@ -303,5 +305,159 @@ describe('RioCard', () => {
     const [card] = cards();
     expect(card!.querySelector('.rio-card__headline')!.textContent).toBe('Slot headline');
     expect(card!.querySelector('.rio-card__subhead')!.textContent).toBe('Slot subhead');
+  });
+});
+
+describe('RioCard, swiped', () => {
+  /**
+   * A card with a 40px button behind its start, its `revealed` in the app's state, in a page
+   * without springs, so a swipe goes to its stop at once
+   */
+  const swipeable = async (
+    props: Record<string, unknown> = {},
+    sides: ('start' | 'end')[] = ['start'],
+    dir = 'ltr',
+  ) => {
+    const state = reactive({ revealed: props.revealed as SwipeSide | undefined, presses: 0 });
+    const onDismiss = vi.fn();
+    const action = (label: string) => () =>
+      h(
+        'button',
+        {
+          type: 'button',
+          style: { inlineSize: '40px', blockSize: '40px' },
+          onClick: () => state.presses++,
+        },
+        label,
+      );
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { dir, style: { ...theme, ...INSTANT, ...NO_SPRINGS, inlineSize: '280px' } }, [
+            h(
+              Card,
+              {
+                ...props,
+                revealed: state.revealed,
+                'onUpdate:revealed': (side: SwipeSide | undefined) => (state.revealed = side),
+                onDismiss,
+              },
+              {
+                default: () => h(CardContent, null, () => 'Paris, in the spring'),
+                ...(sides.includes('start') ? { 'swipe-start': action('Save') } : {}),
+                ...(sides.includes('end') ? { 'swipe-end': action('Share') } : {}),
+              },
+            ),
+          ]),
+      ),
+    );
+    const wrapper = () => document.querySelector<HTMLElement>('.rio-card-swipe')!;
+    const card = () => document.querySelector<HTMLElement>('.rio-card')!;
+    const actions = (side = 'start') =>
+      document.querySelector<HTMLElement>(`[data-swipe-actions="${side}"]`)!;
+    return { screen, state, onDismiss, wrapper, card, actions };
+  };
+  /** How far the card has moved from its place, toward the right */
+  const moved = (card: HTMLElement) => rect(card).left - rect(card.parentElement!).left;
+
+  test('a swipe toward the end reveals the action behind its start, which takes presses then', async () => {
+    const { state, wrapper, card, actions } = await swipeable();
+    // Resting, the card fills the element around it, and nothing behind it shows.
+    expect(rect(wrapper())).toEqual(rect(card()));
+    expect(rect(actions()).width).toBe(0);
+    expect(actions().inert).toBe(true);
+
+    await swipe(card(), 100);
+    // The button and 8px on each side
+    expect(state.revealed).toBe('start');
+    await vi.waitFor(() => expect(moved(card())).toBe(56));
+    expect(actions().inert).toBe(false);
+    // Resting, it is where the card's parts have it: the swipe holds nothing of its own.
+    expect(wrapper().style.getPropertyValue('--rio-swipe-rest')).toBe('56px');
+    expect(wrapper().style.getPropertyValue('--rio-swipe-offset')).toBe('');
+    // On surface container, under the card's corners too, rounded as the card at its edge
+    expect(rect(actions()).width).toBe(56 + 12);
+    expect(style(actions()).backgroundColor).toBe(rgb(scheme.surfaceContainer));
+    expect(style(actions()).borderTopLeftRadius).toBe('12px');
+    const save = actions().querySelector('button')!;
+    expect(rect(save).top - rect(card()).top).toBe(8);
+    // Pressed right away: only the swipe's own click is swallowed.
+    await userEvent.click(save);
+    expect(state.presses).toBe(1);
+  });
+
+  test('swiped back, or closed by the app, the card is back in its place', async () => {
+    const { state, card, actions } = await swipeable({ revealed: 'start' });
+    await vi.waitFor(() => expect(moved(card())).toBe(56));
+    await swipe(card(), -60);
+    expect(state.revealed).toBeUndefined();
+    await vi.waitFor(() => expect(moved(card())).toBe(0));
+    expect(actions().inert).toBe(true);
+
+    state.revealed = 'start';
+    await vi.waitFor(() => expect(moved(card())).toBe(56));
+    state.revealed = undefined;
+    await vi.waitFor(() => expect(moved(card())).toBe(0));
+    expect(rect(actions()).width).toBe(0);
+  });
+
+  test('`swipe="dismiss"`: past halfway it is swiped away, and back if the app keeps it', async () => {
+    const { onDismiss, card, actions } = await swipeable({ swipe: 'dismiss' }, ['end']);
+    // What shows there only says what the swipe does.
+    expect(actions('end').inert).toBe(true);
+    await swipe(card(), -100);
+    expect(onDismiss).not.toHaveBeenCalled();
+    await vi.waitFor(() => expect(moved(card())).toBe(0));
+
+    await swipe(card(), -180);
+    expect(onDismiss).toHaveBeenCalledWith('end');
+    await vi.waitFor(() => expect(moved(card())).toBe(0));
+    expect(style(card()).opacity).toBe('1');
+  });
+
+  test('mid-swipe away, the card fades over the second half of the way', async () => {
+    const { card } = await swipeable({ swipe: 'dismiss' });
+    const { release } = await swipe(card(), 210, { release: false });
+    // 210px of 280: 70px into the 140px from halfway
+    expect(Number(style(card()).opacity)).toBeCloseTo(0.5, 2);
+    release();
+  });
+
+  test('a swipe is no press; a press is no swipe', async () => {
+    const onClick = vi.fn();
+    const { card } = await swipeable({ onClick });
+    await swipe(card(), 100);
+    card().click();
+    expect(onClick).not.toHaveBeenCalled();
+    card().click();
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  test('disabled, it doesn’t swipe', async () => {
+    const { state, card } = await swipeable({ onClick: vi.fn(), disabled: true });
+    await swipe(card(), 100);
+    expect(state.revealed).toBeUndefined();
+    expect(moved(card())).toBe(0);
+  });
+
+  test('`class` and `style` go to the element around the card, the rest to the card', async () => {
+    const { wrapper, card } = await swipeable({
+      class: 'trip',
+      style: { marginBlockStart: '4px' },
+      'aria-label': 'Trip',
+      onClick: vi.fn(),
+    });
+    expect(wrapper().classList.contains('trip')).toBe(true);
+    expect(wrapper().style.marginBlockStart).toBe('4px');
+    expect(card().classList.contains('trip')).toBe(false);
+    expect(card().getAttribute('aria-label')).toBe('Trip');
+    expect(card().getAttribute('role')).toBe('button');
+  });
+
+  test('right to left, a swipe to the left reveals the action behind its start', async () => {
+    const { state, card } = await swipeable({}, ['start'], 'rtl');
+    await swipe(card(), -100);
+    expect(state.revealed).toBe('start');
+    await vi.waitFor(() => expect(moved(card())).toBe(-56));
   });
 });

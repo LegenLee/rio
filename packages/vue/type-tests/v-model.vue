@@ -11,6 +11,7 @@ import {
   RioButton,
   RioButtonGroup,
   RioCheckbox,
+  RioCard,
   RioChipSet,
   RioDatePicker,
   RioDateRangePickerDialog,
@@ -20,6 +21,7 @@ import {
   RioIconButton,
   RioList,
   RioMenu,
+  RioListItem,
   RioNavigationBar,
   RioNavigationRail,
   RioRadioGroup,
@@ -53,6 +55,8 @@ const range = ref<[number, number]>([0, 1]);
 const maybe = ref<'a' | 'b'>();
 const time = ref<string>();
 const date = ref<string>();
+// The side whose actions are open behind an item that swipes: none once they close
+const side = ref<'start' | 'end'>();
 </script>
 
 <template>
@@ -112,6 +116,8 @@ const date = ref<string>();
   <RioList v-model="maybe" selection="single" />
   <RioList v-model="choice" selection="single" required />
   <RioList v-model="texts" selection="multiple" />
+  <RioCard v-model:revealed="side" />
+  <RioListItem v-model:revealed="side" />
   <!-- @vue-expect-error -->
   <RioButtonGroup v-model="choice" selection="single" />
   <!-- @vue-expect-error -->
@@ -128,4 +134,6 @@ const date = ref<string>();
   <RioMenu v-model="off" />
   <!-- @vue-expect-error -->
   <RioSwitch v-model="choice" />
+  <!-- @vue-expect-error -->
+  <RioCard v-model:revealed="off" />
 </template>

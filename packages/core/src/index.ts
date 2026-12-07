@@ -126,6 +126,7 @@ export {
 export { featuresFromSvgPath } from './primitives/shapes/svg-path-parser';
 export * from './primitives/spring-property/spring-property';
 export * from './primitives/spring/spring';
+export * from './primitives/swipe/swipe';
 export * from './progress/interaction';
 export * from './progress/progress';
 export * from './radio/interaction';

@@ -19,6 +19,9 @@ const none: ListItemContent = {
   overline: false,
   supporting: false,
   trailing: false,
+  swipeStart: false,
+  swipeEnd: false,
+  handle: false,
 };
 
 const itemSetup = (
@@ -195,6 +198,86 @@ describe('createListItem', () => {
     expect(item('text-inset').parts.root().style).toBeUndefined();
     // The others don't need it.
     expect(item('text', 68).parts.root().style).toBeUndefined();
+  });
+
+  test('with actions behind it, it swipes, unless it is an option', () => {
+    const { item } = itemSetup({ href: '/inbox' }, {}, { swipeEnd: true });
+    expect([item.swipes(), item.swipe()]).toEqual([true, 'reveal']);
+    expect(item.parts.root()).toMatchObject({ 'data-swipe': 'reveal', 'data-swipe-surface': '' });
+    expect(item.parts.surface()).toEqual({ class: 'rio-list-item__surface' });
+    // Out of reach until open
+    expect(item.parts.swipeEnd()).toEqual({
+      class: 'rio-list-item__swipe',
+      'data-swipe-actions': 'end',
+      inert: '',
+    });
+    expect([item.showsSwipeStart(), item.showsSwipeEnd()]).toEqual([false, true]);
+    const open = itemSetup({ revealed: 'end' }, {}, { swipeEnd: true }).item;
+    expect(open.parts.swipeEnd().inert).toBeUndefined();
+    expect(open.parts.root()['data-revealed']).toBe('end');
+    expect(item.parts.root()['data-revealed']).toBeUndefined();
+    const away = itemSetup({ swipe: 'dismiss', revealed: 'end' }, {}, { swipeEnd: true }).item;
+    expect(away.parts.root()['data-revealed']).toBeUndefined();
+    // It rests where its open side's actions end, as measured.
+    const { list } = listSetup();
+    const measured = createListItem({
+      props: () => ({ revealed: 'end' }),
+      list: () => list,
+      key: 'k1',
+      content: () => ({ ...none, swipeEnd: true }),
+      multiline: () => false,
+      swipeWidths: () => ({ end: 100 }),
+    });
+    expect(measured.parts.root().style).toBe('--rio-swipe-rest: -100px');
+    const both = itemSetup({ swipe: 'reveal-dismiss' }, {}, { swipeStart: true });
+    expect(both.item.parts.root()['data-swipe']).toBe('reveal-dismiss');
+    // A divider from the text can't be clipped at the item's end, which moves.
+    expect(itemSetup({ divider: 'text' }, {}, { swipeEnd: true }).item.measuresTextStart()).toBe(
+      true,
+    );
+
+    const option = itemSetup({ value: 'a' }, { selection: 'single' }, { swipeEnd: true }).item;
+    expect([option.swipes(), option.showsSwipeEnd()]).toEqual([false, false]);
+    expect(option.parts.root()['data-swipe']).toBeUndefined();
+    expect(itemSetup().item.swipes()).toBe(false);
+  });
+
+  test('reorderable: the list says so, and its items show their handles', () => {
+    const { list } = listSetup({ reorderable: true });
+    expect(list.reorderable()).toBe(true);
+    expect(list.parts.root()['data-reorderable']).toBe('');
+    expect(listSetup().list.parts.root()['data-reorderable']).toBeUndefined();
+    const item = (props: ListItemProps, handle: boolean, reorderable = true) =>
+      createListItem({
+        props: () => props,
+        list: () => listSetup({ reorderable }).list,
+        key: 'k1',
+        content: () => ({ ...none, handle }),
+        multiline: () => false,
+      });
+    expect(item({ handle: true }, false).showsHandle()).toBe(true);
+    expect(item({}, true).showsHandle()).toBe(true);
+    expect(item({}, false).showsHandle()).toBe(false);
+    expect(item({ handle: true }, true, false).showsHandle()).toBe(false);
+    // It takes no focus, and assistive technology passes over it: the keys move the item.
+    expect(item({ handle: true }, false).parts.handle()).toEqual({
+      class: 'rio-list-item__handle',
+      'data-reorder-handle': '',
+      'aria-hidden': 'true',
+    });
+  });
+
+  test('a move is told in the list’s language, its numbers too', () => {
+    const moved = (locale?: string) =>
+      createList({
+        props: () => ({ reorderable: true, locale }),
+        tabStop: () => undefined,
+        onChange: () => {},
+        messages: () => ({ moved: 'Moved to position {position} of {count}' }),
+      }).movedText(3, 12);
+    expect(moved()).toBe('Moved to position 3 of 12');
+    expect(moved('ar-EG')).toBe('Moved to position ٣ of ١٢');
+    expect(listSetup().list.movedText(1, 2)).toBeUndefined();
   });
 
   test('an option: selected or not, the tab stop or not', () => {
