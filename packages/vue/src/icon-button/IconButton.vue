@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createIconButton, type IconButtonProps } from '@rio-m3e/core';
+import { createIconButton, iconButtonDefaults, type IconButtonProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
@@ -26,17 +26,15 @@ const {
   color,
   density,
   toggle,
-  selected,
   disabled,
   softDisabled,
   type,
   value,
   href,
-} = defineProps<IconButtonProps & /* @vue-ignore */ ActionAttrs>();
-const emit = defineEmits<{
-  click: [event: MouseEvent];
-  'update:selected': [selected: boolean];
-}>();
+} = defineProps<Omit<IconButtonProps, 'selected'> & /* @vue-ignore */ ActionAttrs>();
+/** Whether a toggle button is on, with `v-model`. The button keeps it when it isn't bound. */
+const selected = defineModel<boolean>({ default: iconButtonDefaults.selected });
+const emit = defineEmits<{ click: [event: MouseEvent] }>();
 const slots = defineSlots<{
   /** The icon. Hidden from assistive technology; `label` names the button. */
   default?: () => unknown;
@@ -59,14 +57,14 @@ const item = useButtonGroupItem(
       color,
       density,
       toggle,
-      selected,
+      selected: selected.value,
       disabled,
       softDisabled,
       type,
       value,
       href,
     }) satisfies Record<keyof IconButtonProps, unknown>,
-  (next) => emit('update:selected', next),
+  (next) => (selected.value = next),
 );
 const button = createIconButton({
   props: item.props,

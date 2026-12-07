@@ -18,11 +18,11 @@ const tools = [
     <RioIconButton
       v-for="item in tools"
       :key="item.value"
-      :selected="tool === item.value"
+      :model-value="tool === item.value"
       :label="item.label"
       variant="tonal"
       toggle
-      @update:selected="tool = item.value"
+      @update:model-value="tool = item.value"
     >
       <RioIcon :icon="{ type: 'svg', path: item.path }" />
     </RioIconButton>

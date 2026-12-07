@@ -2,6 +2,7 @@
 import {
   attachFabMenu,
   createFabMenu,
+  fabMenuDefaults,
   type FabMenuDomHandle,
   type FabMenuProps,
 } from '@rio-m3e/core';
@@ -20,7 +21,7 @@ type Props = Omit<FabMenuProps, 'open'>;
 // No defaults here: core fills them in.
 const { label, size, variant, color } = defineProps<Props>();
 /** Whether the items show, with `v-model:open` */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: fabMenuDefaults.open });
 defineSlots<{
   /** `RioFabMenuItem`s, two to six */
   default?: () => unknown;

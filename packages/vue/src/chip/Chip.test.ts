@@ -145,8 +145,8 @@ describe('RioFilterChip', () => {
             FilterChip,
             {
               ...props,
-              selected: state.selected,
-              'onUpdate:selected': (next: boolean) => {
+              modelValue: state.selected,
+              'onUpdate:modelValue': (next: boolean) => {
                 state.changes.push(next);
                 if (!keep) state.selected = next;
               },
@@ -174,6 +174,16 @@ describe('RioFilterChip', () => {
     expect(button.getAttribute('aria-pressed')).toBe('false');
   });
 
+  test('without v-model, it keeps its state, and reports each change', async () => {
+    const screen = await render(FilterChip, { slots: { default: () => 'Wi-Fi' } });
+    const button = screen.getByRole('button', { name: 'Wi-Fi' });
+    await button.click();
+    await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
+    await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.emitted('update:modelValue')).toEqual([[true], [false]]);
+  });
+
   test('Space and Enter toggle it, as a button', async () => {
     const { button, state } = await setup();
     button.focus();
@@ -198,7 +208,7 @@ describe('RioFilterChip', () => {
         () => () =>
           h('div', [
             h(FilterChip, null, () => 'Off'),
-            h(FilterChip, { selected: true }, () => 'On'),
+            h(FilterChip, { modelValue: true }, () => 'On'),
           ]),
       ),
     );
@@ -238,7 +248,7 @@ describe('RioFilterChip', () => {
               ref: chip,
               menu: true,
               open: state.open,
-              selected: state.size !== '',
+              modelValue: state.size !== '',
               'onUpdate:open': (next: boolean) => (state.open = next),
             },
             { default: () => state.size || 'Size', 'dropdown-icon': svg },
@@ -412,7 +422,7 @@ describe('RioFilterChip, removable', () => {
     const changes: boolean[] = [];
     const screen = await render(FilterChip, {
       props: { removable: true, ...props },
-      attrs: { onRemove, 'onUpdate:selected': (next: boolean) => changes.push(next) },
+      attrs: { onRemove, 'onUpdate:modelValue': (next: boolean) => changes.push(next) },
       slots: { default: () => 'Vegan', ...remove, ...slots },
     });
     return { screen, onRemove, changes, root: screen.container.querySelector('.rio-chip')! };
@@ -432,7 +442,7 @@ describe('RioFilterChip, removable', () => {
   });
 
   test('selected, it keeps the selected look, its icon, and a press on the toggle ripples', async () => {
-    const { root } = await setup({ selected: true }, { 'selected-icon': svg });
+    const { root } = await setup({ modelValue: true }, { 'selected-icon': svg });
     expect(root.getAttribute('data-selected')).toBe('true');
     expect(root.querySelector('.rio-chip__action .rio-chip__icon')).not.toBeNull();
     expect(root.querySelector('.rio-chip__state')!.hasAttribute('data-ripple')).toBe(true);
@@ -487,7 +497,7 @@ describe('RioFilterChip, removable', () => {
 
   test('selected with a color, the X takes the color’s on-container, as the label does', async () => {
     withTheme();
-    const { root } = await setup({ selected: true, color: 'tertiary' });
+    const { root } = await setup({ modelValue: true, color: 'tertiary' });
     const probe = root.appendChild(document.createElement('span'));
     probe.style.color = 'var(--rio-color-on-tertiary-container)';
     const expected = getComputedStyle(probe).color;

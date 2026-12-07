@@ -132,7 +132,7 @@ interface Case {
 const CASES: Case[] = [
   {
     name: 'RioCheckbox, checked: the box, and the checkmark on it',
-    render: (color) => h(Checkbox, { selected: true, color }),
+    render: (color) => h(Checkbox, { modelValue: true, color }),
     read: (root) => [
       background(root.querySelector('.rio-checkbox__container'), '::before'),
       background(root.querySelector('.rio-checkbox__icon'), '::before'),
@@ -150,7 +150,7 @@ const CASES: Case[] = [
   },
   {
     name: 'RioSwitch, on: the track and the handle',
-    render: (color) => h(Switch, { selected: true, color, 'aria-label': 'Wi-Fi' }),
+    render: (color) => h(Switch, { modelValue: true, color, 'aria-label': 'Wi-Fi' }),
     read: (root) => [
       background(root.querySelector('.rio-switch')),
       background(root.querySelector('.rio-switch__handle')),
@@ -230,7 +230,7 @@ const CASES: Case[] = [
   },
   {
     name: 'RioFilterChip, selected: the container and the label',
-    render: (color) => h(FilterChip, { selected: true, color }, () => 'Shoes'),
+    render: (color) => h(FilterChip, { modelValue: true, color }, () => 'Shoes'),
     read: (root) => {
       const chip = root.querySelector('.rio-chip')!;
       return [background(chip), getComputedStyle(chip).color];
@@ -351,9 +351,9 @@ describe('the states and groups around the color', () => {
     const read = (root: HTMLElement) => [
       background(root.querySelector('.rio-checkbox__container'), '::before'),
     ];
-    const error = () => h(Checkbox, { selected: true, error: true });
+    const error = () => h(Checkbox, { modelValue: true, error: true });
     expect(
-      await paint(() => h(Checkbox, { selected: true, error: true, color: 'tertiary' }), read),
+      await paint(() => h(Checkbox, { modelValue: true, error: true, color: 'tertiary' }), read),
     ).toEqual(await paint(error, read));
   });
 
@@ -365,7 +365,8 @@ describe('the states and groups around the color', () => {
 
   test("a chip set's color reaches its chips; a list's, its items", async () => {
     const chip = await paint(
-      () => h(ChipSet, { color: 'tertiary' }, () => [h(FilterChip, { selected: true }, () => 'A')]),
+      () =>
+        h(ChipSet, { color: 'tertiary' }, () => [h(FilterChip, { modelValue: true }, () => 'A')]),
       (root) => [background(root.querySelector('.rio-chip'))],
     );
     expect(chip).toEqual([ROLES.tertiary!.container]);
@@ -424,7 +425,7 @@ describe('the states and groups around the color', () => {
 
   test("the app's own style sits beside the color's", async () => {
     const colors = await paint(
-      () => h(Checkbox, { selected: true, color: 'error', style: 'margin: 4px' }),
+      () => h(Checkbox, { modelValue: true, color: 'error', style: 'margin: 4px' }),
       (root) => {
         const checkbox = root.querySelector<HTMLElement>('.rio-checkbox')!;
         return [

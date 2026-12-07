@@ -8,13 +8,13 @@ const bookmarked = ref(false);
 </script>
 
 <template>
-  <RioIconButton v-model:selected="favorite" label="Add to favorites" toggle variant="standard">
+  <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
     <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
     <template #selected-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiHeart }" />
     </template>
   </RioIconButton>
-  <RioIconButton v-model:selected="bookmarked" label="Bookmark" toggle variant="tonal">
+  <RioIconButton v-model="bookmarked" label="Bookmark" toggle variant="tonal">
     <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
     <template #selected-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiBookmark }" />

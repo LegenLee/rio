@@ -107,7 +107,7 @@ const cases: [string, () => VNode, string, string[]][] = [
   ],
   [
     'a selected filter chip’s checkmark',
-    () => h(FilterChip, { selected: true }, () => 'Shoes'),
+    () => h(FilterChip, { modelValue: true }, () => 'Shoes'),
     '.rio-chip__icon',
     ['check'],
   ],

@@ -34,7 +34,7 @@ describe('RioIconButton', () => {
         h(IconButton, { label: 'Favorite', variant, toggle: true }, favorite),
       ),
       ICON_BUTTON_VARIANTS.map((variant) =>
-        h(IconButton, { label: 'Favorite', variant, toggle: true, selected: true }, favorite),
+        h(IconButton, { label: 'Favorite', variant, toggle: true, modelValue: true }, favorite),
       ),
       ICON_BUTTON_VARIANTS.map((variant) =>
         h(IconButton, { label: 'Search', variant, disabled: true }, search),
@@ -54,7 +54,7 @@ describe('RioIconButton', () => {
       ICON_BUTTON_VARIANTS.map((variant) =>
         h(
           IconButton,
-          { label: 'Favorite', variant, color: 'error', toggle: true, selected: true },
+          { label: 'Favorite', variant, color: 'error', toggle: true, modelValue: true },
           favorite,
         ),
       ),

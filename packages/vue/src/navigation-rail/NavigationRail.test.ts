@@ -311,6 +311,14 @@ describe('RioNavigationRail, destinations', () => {
     expect(action('Inbox').querySelector('.filled')).toBeNull();
   });
 
+  test('without v-model, it keeps the active destination', async () => {
+    const screen = await render(NavigationRail, { slots: { default: items } });
+    const sent = screen.getByRole('button', { name: 'Sent' });
+    await sent.click();
+    await expect.element(sent).toHaveAttribute('aria-current', 'page');
+    expect(screen.emitted('update:modelValue')).toEqual([['sent']]);
+  });
+
   test('a link with `href`, in a navigation landmark, as a list', async () => {
     const { screen } = await setup({ props: { label: 'Main' } });
     await expect

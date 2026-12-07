@@ -37,7 +37,7 @@ interface GroupItemProps {
 export function useButtonGroupItem<P extends GroupItemProps>(
   /** Returns the button's own props. A function, so destructured props stay reactive. */
   props: () => P,
-  /** Reports a change of `selected` when no group owns it, usually by emitting `update:selected`. */
+  /** Reports a change of `selected` when no group owns it, to the button's own `v-model`. */
   emitChange: (selected: boolean) => void,
 ) {
   const group = inject(buttonGroupKey, null);

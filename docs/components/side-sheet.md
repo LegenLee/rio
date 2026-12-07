@@ -111,7 +111,7 @@ Over the page, above a scrim. The close button, Escape, or a click on the scrim 
 
 ```vue
 <RioSideSheet v-model:open="open" headline="Filters">
-  <label><RioCheckbox v-model:selected="inStock" />In stock</label>
+  <label><RioCheckbox v-model="inStock" />In stock</label>
   <template #actions>
     <RioButton @click="save">Save</RioButton>
     <RioButton variant="outlined" @click="open = false">Cancel</RioButton>

@@ -55,8 +55,9 @@ describe('RioIconButton', () => {
     await expect.element(button).toHaveAttribute('aria-pressed', 'false');
     await expect.element(button).toHaveTextContent('♡');
     await button.click();
-    expect(screen.emitted('update:selected')).toEqual([[true]]);
-    await screen.rerender({ selected: true });
+    expect(screen.emitted('update:modelValue')).toEqual([[true]]);
+    // Without v-model, it keeps its state.
+    await expect.element(button).toHaveAttribute('aria-pressed', 'true');
     await expect.element(button).toHaveTextContent('♥');
   });
 
@@ -81,7 +82,7 @@ describe('RioIconButton', () => {
 
   test('as a link: an <a> named by its label, which keeps the unselected icon', async () => {
     const screen = await render(IconButton, {
-      props: { label: 'Favorites', href: '/favorites', toggle: true, selected: true },
+      props: { label: 'Favorites', href: '/favorites', toggle: true, modelValue: true },
       slots: { default: () => '♡', 'selected-icon': () => '♥' },
     });
     const link = screen.getByRole('link', { name: 'Favorites' });
@@ -143,7 +144,7 @@ describe('RioIconButton', () => {
       expect(await iconColor({})).toBe(rgb(scheme.error));
       // Without a container, the icon's color is what tells a selected toggle from one that isn't.
       expect(await iconColor({ toggle: true })).toBe(rgb(scheme.onSurfaceVariant));
-      expect(await iconColor({ toggle: true, selected: true })).toBe(rgb(scheme.error));
+      expect(await iconColor({ toggle: true, modelValue: true })).toBe(rgb(scheme.error));
     });
   });
 });

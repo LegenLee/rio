@@ -31,16 +31,16 @@ describe('chips', () => {
       ],
       [
         h(FilterChip, null, { ...check, ...label('Filter') }),
-        h(FilterChip, { selected: true }, { ...check, ...label('Selected') }),
+        h(FilterChip, { modelValue: true }, { ...check, ...label('Selected') }),
         h(FilterChip, { elevated: true }, { ...check, ...label('Elevated') }),
-        h(FilterChip, { elevated: true, selected: true }, { ...check, ...label('Elevated, on') }),
+        h(FilterChip, { elevated: true, modelValue: true }, { ...check, ...label('Elevated, on') }),
         h(FilterChip, { menu: true }, { ...dropdown, ...label('Menu') }),
         h(
           FilterChip,
-          { menu: true, open: true, selected: true },
+          { menu: true, open: true, modelValue: true },
           { ...dropdown, ...label('Open') },
         ),
-        h(FilterChip, { disabled: true, selected: true }, { ...check, ...label('Disabled') }),
+        h(FilterChip, { disabled: true, modelValue: true }, { ...check, ...label('Disabled') }),
       ],
       [
         h(InputChip, null, { ...close, ...label('Input') }),
@@ -65,12 +65,12 @@ describe('chips', () => {
         h(FilterChip, { removable: true }, { ...check, ...close, ...label('Vegan') }),
         h(
           FilterChip,
-          { removable: true, selected: true },
+          { removable: true, modelValue: true },
           { ...check, ...close, ...label('Selected') },
         ),
         h(
           FilterChip,
-          { removable: true, elevated: true, selected: true },
+          { removable: true, elevated: true, modelValue: true },
           { ...check, ...close, ...label('Elevated') },
         ),
         h(FilterChip, { removable: true, disabled: true }, { ...check, ...close, ...label('Off') }),
@@ -78,12 +78,12 @@ describe('chips', () => {
       [
         h(
           FilterChip,
-          { removable: true, selected: true, color: 'tertiary' },
+          { removable: true, modelValue: true, color: 'tertiary' },
           { ...check, ...close, ...label('Tertiary') },
         ),
         h(
           FilterChip,
-          { removable: true, selected: true, softDisabled: true },
+          { removable: true, modelValue: true, softDisabled: true },
           { ...check, ...close, ...label('Soft') },
         ),
       ],
@@ -95,7 +95,7 @@ describe('chips', () => {
     const gallery = await renderGallery('light', () => [
       [
         h(ChipSet, { 'aria-label': 'Filters' }, () => [
-          h(FilterChip, { selected: true }, { ...check, ...label('Focused') }),
+          h(FilterChip, { modelValue: true }, { ...check, ...label('Focused') }),
           h(FilterChip, null, { ...check, ...label('Hovered') }),
         ]),
         h(InputChip, null, { ...close, ...label('Remove focused') }),

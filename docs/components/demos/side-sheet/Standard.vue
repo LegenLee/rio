@@ -25,7 +25,7 @@ const save = () => {
     </main>
     <RioSideSheet v-model:open="open" headline="Filters">
       <label v-for="brand in BRANDS" :key="brand" class="row">
-        <RioCheckbox v-model:selected="picked[brand]" />{{ brand }}
+        <RioCheckbox v-model="picked[brand]" />{{ brand }}
       </label>
       <template #actions>
         <RioButton @click="save">Save</RioButton>

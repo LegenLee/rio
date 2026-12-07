@@ -8,8 +8,8 @@ const newsletter = ref(false);
 
 <template>
   <!-- The app wraps each checkbox in its label, so a click on the text checks it too. -->
-  <label class="row"><RioCheckbox v-model:selected="updates" />Product updates</label>
-  <label class="row"><RioCheckbox v-model:selected="newsletter" />Newsletter</label>
+  <label class="row"><RioCheckbox v-model="updates" />Product updates</label>
+  <label class="row"><RioCheckbox v-model="newsletter" />Newsletter</label>
 </template>
 
 <style scoped>

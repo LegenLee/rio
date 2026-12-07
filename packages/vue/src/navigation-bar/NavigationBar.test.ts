@@ -330,6 +330,14 @@ describe('RioNavigationBar, destinations', () => {
     expect(action('Home').querySelector('.filled')).toBeNull();
   });
 
+  test('without v-model, it keeps the active destination', async () => {
+    const screen = await render(NavigationBar, { slots: { default: items } });
+    const browse = screen.getByRole('button', { name: 'Browse' });
+    await browse.click();
+    await expect.element(browse).toHaveAttribute('aria-current', 'page');
+    expect(screen.emitted('update:modelValue')).toEqual([['browse']]);
+  });
+
   test('a link with `href`, in a navigation landmark, as a list', async () => {
     const { screen } = await setup({ props: { label: 'Main' } });
     await expect

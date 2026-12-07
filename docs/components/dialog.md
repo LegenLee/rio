@@ -203,7 +203,7 @@ Anatomy: container, header, icon (close affordance), headline (optional), text b
 
 ### Opening and closing
 
-- The app owns `open`. Rio opens the `<dialog>` with `showModal()`: it sits in the top layer above a scrim, and the rest of the page is inert.
+- `open` is the app's while it binds it, and the dialog's own otherwise (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)). Rio opens the `<dialog>` with `showModal()`: it sits in the top layer above a scrim, and the rest of the page is inert.
 - **Escape and a click on the scrim ask to close**, and so do a full-screen dialog's close button and an adaptive one's Cancel button. `cancel` fires first; the dialog closes unless a listener calls `preventDefault()`, as a dialog with unsaved changes might. The spec's "Basic dialogs require a person to take action before it will close" leaves the scrim open to reading; Compose (`DialogProperties.dismissOnClickOutside`, `true` by default) and Material Web close on it, and Rio does too.
 - A click on the scrim while a menu or another dialog opened from this one is open closes only that one. A press that starts in the dialog and ends on the scrim, as selecting text may, doesn't count.
 - Buttons close the dialog through the app, by setting `open`. A `<form method="dialog">` inside closes it too, and `open` follows.

@@ -13,6 +13,9 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Changed
 
 - The modal date picker's calendar lays its weekdays in a row above the months, hidden from assistive technology, as the range picker does, and each month's grid holds only its weeks; the docked calendar keeps them in its grid's head.
+- **BREAKING**: `RioSwitch`, `RioCheckbox`, `RioFilterChip`, and a toggle `RioButton` or `RioIconButton` bind whether they are on with `v-model`, in place of `v-model:selected`, as each component's value is bound: the prop is `modelValue` and the event `update:modelValue`, so `:selected` and `@update:selected` become `:model-value` and `@update:model-value`. `RioRadio` outside a group keeps `selected`, which it only shows. A list item still hands its slots `{ selected }`, for a checkbox's or a switch's `model-value`, or a radio button's `selected`.
+- Every model of the Vue components works the same way now, as Vue's `defineModel` does: without a binding, the component keeps the state itself and reports each change; bound with the prop and its event, the state is the app's, and a change the app turns down doesn't stick; with the prop alone, the prop sets it, and what the person changes shows until the prop changes again. `v-model` on `RioButtonGroup`, `RioChipSet`, `RioList`, `RioMenu`, `RioSubMenu`, `RioNavigationBar`, and `RioNavigationRail`, `v-model:open` on `RioMenu`, `RioSplitButton`, and `RioFilterChip`, and the toggles above changed nothing until the app passed a change back. An event never repeats the value the model has, but for a press on an indeterminate checkbox, which reports checked whatever the value was.
+- `RioMenu` and `RioSubMenu` take their values' type from the ref `v-model` binds, as the other components with a selection do.
 
 ## [0.8.3] - 2026-12-07
 

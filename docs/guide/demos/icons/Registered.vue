@@ -27,7 +27,7 @@ const people = ref(['Ada Lovelace', 'Grace Hopper']);
   <RioDatePicker v-model="departure" label="Departure" />
   <RioSplitButton menu-label="More save options">Save</RioSplitButton>
   <RioChipSet aria-label="Filters and recipients">
-    <RioFilterChip v-model:selected="inStock">In stock</RioFilterChip>
+    <RioFilterChip v-model="inStock">In stock</RioFilterChip>
     <RioInputChip
       v-for="person in people"
       :key="person"

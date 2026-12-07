@@ -224,7 +224,7 @@ describe('RioToolbar', () => {
       h(IconButton, { label: 'Italic', variant: 'tonal', toggle: true }, () =>
         icon(mdiFormatItalic),
       ),
-      h(IconButton, { label: 'Underline', variant: 'tonal', toggle: true, selected: true }, () =>
+      h(IconButton, { label: 'Underline', variant: 'tonal', toggle: true, modelValue: true }, () =>
         icon(mdiFormatUnderline),
       ),
     ];

@@ -135,14 +135,14 @@ const wifi = ref(true);
 <template>
   <RioButton variant="tonal">저장</RioButton>
 
-  <RioIconButton v-model:selected="favorite" label="즐겨찾기에 추가" toggle variant="standard">
+  <RioIconButton v-model="favorite" label="즐겨찾기에 추가" toggle variant="standard">
     <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
     <template #selected-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiHeart }" />
     </template>
   </RioIconButton>
 
-  <label><RioSwitch v-model:selected="wifi" /> Wi-Fi</label>
+  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
 </template>
 ```
 

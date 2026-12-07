@@ -2,6 +2,7 @@
 import {
   attachDialog,
   createDialog,
+  dialogDefaults,
   type DialogCancelEvent,
   type DialogMessages,
   type DialogOverflow,
@@ -30,7 +31,7 @@ interface Props extends Omit<DialogProps, 'open'> {
 // No defaults here: core fills them in.
 const { variant, role, headline, locale, messages } = defineProps<Props>();
 /** Whether the dialog is shown, with `v-model:open`. */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: dialogDefaults.open });
 const emit = defineEmits<{
   /**
    * Escape, a click on the scrim, or the close or Cancel button asks to close. `preventDefault()`

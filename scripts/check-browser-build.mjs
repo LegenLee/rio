@@ -22,7 +22,7 @@ const TYPES = { '.js': 'text/javascript', '.css': 'text/css', '.html': 'text/htm
 const body = `
 <div id="app">
   <rio-button variant="filled" @click="count++">Pressed {{ count }}</rio-button>
-  <rio-switch v-model:selected="on" aria-label="Wi-Fi"></rio-switch>
+  <rio-switch v-model="on" aria-label="Wi-Fi"></rio-switch>
   <rio-text-field v-model="name" label="Name"></rio-text-field>
   <output id="state">{{ count }} {{ on }} {{ name }}</output>
 </div>`;

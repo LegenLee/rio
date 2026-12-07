@@ -11,8 +11,9 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/slider.css';
-import { nextTick, onBeforeUnmount, onMounted, onUpdated, useModel, useTemplateRef } from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
+import { type ModelModifiers, useValueModel } from '../model/model';
 
 // The app's attributes, such as `aria-label` or `aria-labelledby`, which name the group, go to the
 // root, as Vue passes them on.
@@ -22,10 +23,12 @@ const props = defineProps<
     modelValue?: [number, number];
     /** Replaces the inputs' names for assistive technology. */
     messages?: Partial<SliderMessages>;
+    /** The modifiers given to `v-model` */
+    modelModifiers?: ModelModifiers;
   }
 >();
 defineEmits<{ 'update:modelValue': [value: [number, number]] }>();
-const model = useModel(props, 'modelValue');
+const model = useValueModel(() => props.modelValue);
 
 const locale = useLocale(() => props.locale);
 const messages = useMessages('slider', locale, () => props.messages);

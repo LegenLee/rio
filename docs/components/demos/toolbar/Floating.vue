@@ -20,13 +20,13 @@ const format = reactive({ bold: true, italic: false, underline: false });
     <RioIconButton label="Redo" variant="standard">
       <RioIcon :icon="{ type: 'svg', path: mdiRedo }" />
     </RioIconButton>
-    <RioIconButton v-model:selected="format.bold" label="Bold" variant="tonal" toggle>
+    <RioIconButton v-model="format.bold" label="Bold" variant="tonal" toggle>
       <RioIcon :icon="{ type: 'svg', path: mdiFormatBold }" />
     </RioIconButton>
-    <RioIconButton v-model:selected="format.italic" label="Italic" variant="tonal" toggle>
+    <RioIconButton v-model="format.italic" label="Italic" variant="tonal" toggle>
       <RioIcon :icon="{ type: 'svg', path: mdiFormatItalic }" />
     </RioIconButton>
-    <RioIconButton v-model:selected="format.underline" label="Underline" variant="tonal" toggle>
+    <RioIconButton v-model="format.underline" label="Underline" variant="tonal" toggle>
       <RioIcon :icon="{ type: 'svg', path: mdiFormatUnderline }" />
     </RioIconButton>
   </RioToolbar>

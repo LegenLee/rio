@@ -14,15 +14,15 @@ const setAll = (next: boolean) => names.forEach((name) => (toppings[name] = next
   <div class="list">
     <label class="row">
       <RioCheckbox
-        :selected="all"
+        :model-value="all"
         :indeterminate="some && !all"
         aria-controls="toppings"
-        @update:selected="setAll"
+        @update:model-value="setAll"
       />All toppings
     </label>
     <div id="toppings" class="children">
       <label v-for="name in names" :key="name" class="row">
-        <RioCheckbox v-model:selected="toppings[name]" />{{ name }}
+        <RioCheckbox v-model="toppings[name]" />{{ name }}
       </label>
     </div>
   </div>

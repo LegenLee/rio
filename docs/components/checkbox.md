@@ -94,14 +94,14 @@ The parent is indeterminate while only some children are checked. Checking it ch
 
 ```vue
 <label>
-  <RioCheckbox v-model:selected="updates" />
+  <RioCheckbox v-model="updates" />
   Product updates
 </label>
 ```
 
 | Prop            | Type                                                         | Default |
 | --------------- | ------------------------------------------------------------ | ------- |
-| `selected`      | `boolean`, with `v-model:selected`                           | `false` |
+| `modelValue`    | `boolean`, with `v-model`                                    | `false` |
 | `indeterminate` | `boolean`: neither checked nor unchecked, as a parent may be | `false` |
 | `error`         | `boolean`: the error colors, and `aria-invalid`              | `false` |
 | `color`         | `AccentColor`: a color of the theme, below                   | —       |
@@ -112,13 +112,13 @@ The parent is indeterminate while only some children are checked. Checking it ch
 - **`color` takes a color of the theme in place of primary, in the box and the checkmark** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The error state keeps error's colors, whatever `color` says.
 - **`density` makes the checkbox denser** (Rio's choice; section 9 of [foundations.md](../foundations.md)): each step, `-1` to `-3`, takes 4px off the room it lays out in and off its state circle, from 48px and 40px down to 36px and 28px. The input, which takes the presses, stays 48px across. Without it, the checkbox takes `--rio-density` from around it.
 
-- Event: `update:selected`.
+- Event: `update:modelValue`.
 - **A native `<input type="checkbox">`** sits invisible over the whole 48px target, with the box drawn under it. The input takes the focus, the presses, and the label's clicks, and submits its value with a form. Material Web does the same.
 - **The app wraps it in a `<label>` with its text**, as with the switch, so a click on the text checks it and the text names it. The label's layout is the app's.
 - **Attributes**: `class` and `style` go to the root; every other attribute, such as `id`, `name`, `value`, `required`, or `aria-label`, and every listener goes to the input.
 - **It lays out at the 48px target**, with the box in the middle, as Compose's minimum interactive size does. Rows of checkboxes stacked directly don't overlap their targets. The box sits 15px in from the root's edge; a list that lines it up with other content can pull the row in by that much. With density, the room is smaller, the box sits 9px in at `-3`, and stacked targets overlap by up to 12px.
-- **The app owns the state.** A change it turns down (leaving `selected` as it is) doesn't stick: the input shows `selected` again once the change has been handled. A form's reset doesn't change it either; reset `selected` in the app.
-- **Indeterminate**: a press makes it checked, from indeterminate whatever `selected` was. `indeterminate` stays the app's: the parent's is usually worked out from its children, as in the example. The input carries it, so assistive technology hears "mixed".
+- **The input shows the checkbox's value**: its own while `v-model` doesn't bind it, the app's while it does (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)). A change the app turns down (leaving the prop as it is) doesn't stick: the input shows the value again once the change has been handled. A form's reset doesn't change it either; reset it in the app.
+- **Indeterminate**: a press makes it checked, from indeterminate whatever its value was, and reports `true` even when the value already was. `indeterminate` stays the app's: the parent's is usually worked out from its children, as in the example. The input carries it, so assistive technology hears "mixed".
 - **Keyboard**: Space checks and unchecks it, as on a native checkbox and in the WAI-ARIA checkbox pattern. Enter doesn't, so it still submits a form.
 - `disabled` and `softDisabled` work as on the button (see [button.md](button.md) for the `softDisabled` deviation note). A soft-disabled checkbox takes the focus, but presses and Space don't change it.
 
