@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { TYPE_STYLES, typescaleVar, type TypeStyle } from '@rio-m3e/tokens';
+import { TYPE_STYLES, typescaleVar, type TypeStyle } from '@rio-m3e/vue';
 
 const style = (name: TypeStyle) => ({
   font: `var(${typescaleVar(name)})`,

@@ -115,10 +115,10 @@ The theme's `shapes` resizes steps, in px: `createRio({ theme: { sourceColor: '#
 
 ## In TypeScript
 
-`shapeVar` from `@rio-m3e/tokens` gives a step's variable, and `SHAPE_CORNERS` lists the ten:
+`shapeVar` from `@rio-m3e/vue` gives a step's variable, and `SHAPE_CORNERS` lists the ten:
 
 ```ts
-import { shapeVar } from '@rio-m3e/tokens';
+import { shapeVar } from '@rio-m3e/vue';
 
 shapeVar('medium'); // '--rio-shape-corner-medium'
 ```

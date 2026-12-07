@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { colorVar, type ColorRole } from '@rio-m3e/tokens';
+import { colorVar, type ColorRole } from '@rio-m3e/vue';
 
 // Each role that fills an area, with the role for the text on it
 const PAIRS: [fill: ColorRole, on: ColorRole][] = [

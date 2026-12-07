@@ -82,11 +82,14 @@ Development status: early. Before 1.0, any minor version may break the API.
 - [x] Density
 - [x] Theme provider (Vue)
 
-### v0.9 (Maybe?)
+### v0.9
+
+- [x] Carousel
+
+### v0.10 (Maybe)
 
 - [ ] Fix & Refactor something I messed up
 - [ ] Listup unimplemented M3E components I missing
-- [x] Carousel
 
 ## Usage
 

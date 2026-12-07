@@ -1,4 +1,4 @@
-import { createThemeCss, type MotionScheme, type SchemeVariant } from '@rio-m3e/tokens';
+import { createThemeCss, type MotionScheme, type SchemeVariant } from '@rio-m3e/vue';
 import { computed, defineComponent, h, reactive } from 'vue';
 
 /** The theme options the Theme sheet changes */

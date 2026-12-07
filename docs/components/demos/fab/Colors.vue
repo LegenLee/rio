@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { mdiPencilOutline } from '@mdi/js';
-import { FAB_VARIANTS } from '@rio-m3e/core';
-import { RioFab, RioIcon } from '@rio-m3e/vue';
+import { RioFab, RioIcon, FAB_VARIANTS } from '@rio-m3e/vue';
 
 const COLORS = ['primary', 'secondary', 'tertiary'] as const;
 </script>

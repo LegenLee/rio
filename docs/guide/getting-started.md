@@ -8,7 +8,7 @@ Rio is in early development. Before 1.0, any minor version may break the API.
 pnpm add @rio-m3e/vue
 ```
 
-`@rio-m3e/vue` needs Vue 3.5 or later, and it installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you.
+`@rio-m3e/vue` needs Vue 3.5 or later, and it installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you. Import everything from `@rio-m3e/vue`: it passes on what an app uses of the other two, such as a prop's values in `FAB_VARIANTS` or the theme's `colorVar`. An app with pnpm can't import a package it didn't install itself; install `core` or `tokens` only to build on them without Vue.
 
 This assumes a bundler, such as Vite. For a page without one, loading Rio from a CDN, see [Without a bundler](./without-a-bundler.md).
 

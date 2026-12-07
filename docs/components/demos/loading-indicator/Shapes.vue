@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import { starPolygon } from '@rio-m3e/core';
-import { RioLoadingIndicator } from '@rio-m3e/vue';
+import { RioLoadingIndicator, starPolygon } from '@rio-m3e/vue';
 
 // Names from the Material shape library, or polygons of your own
 const star = starPolygon({ numVerticesPerRadius: 5, innerRadius: 0.5, rounding: { radius: 0.1 } });

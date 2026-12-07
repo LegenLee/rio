@@ -1,7 +1,14 @@
 <script setup lang="ts">
 import { mdiDotsVertical } from '@mdi/js';
-import type { ListReorder } from '@rio-m3e/core';
-import { RioIcon, RioIconButton, RioList, RioListItem, RioMenu, RioMenuItem } from '@rio-m3e/vue';
+import {
+  RioIcon,
+  RioIconButton,
+  RioList,
+  RioListItem,
+  RioMenu,
+  RioMenuItem,
+  type ListReorder,
+} from '@rio-m3e/vue';
 import { reactive, ref } from 'vue';
 
 const stops = reactive(['Bakery', 'Market', 'Post office', 'Library', 'Pharmacy']);

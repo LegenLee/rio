@@ -75,10 +75,10 @@ The variables keep their names whatever the theme, so these follow it with no ch
 
 ## In TypeScript
 
-`typescaleVar` from `@rio-m3e/tokens` gives a style's variables, and `TYPE_STYLES` lists the 15 styles:
+`typescaleVar` from `@rio-m3e/vue` gives a style's variables, and `TYPE_STYLES` lists the 15 styles:
 
 ```ts
-import { typescaleVar } from '@rio-m3e/tokens';
+import { typescaleVar } from '@rio-m3e/vue';
 
 typescaleVar('body-large'); // '--rio-typescale-body-large'
 typescaleVar('body-large', { part: 'tracking' }); // '--rio-typescale-body-large-tracking'

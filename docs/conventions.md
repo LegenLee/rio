@@ -28,6 +28,7 @@ Every component has one kebab-case id (`switch`, `button`, `icon-button`, `fab-m
 packages/
   tokens/src/
     color/color.ts          color roles, key and static colors, MCU integration
+    color/image.ts          source colors from an image or its pixels (the image's DOM part tested through @rio-m3e/vue)
     elevation/elevation.ts
     motion/motion.ts
     shape/shape.ts
@@ -331,6 +332,7 @@ packages/
   vue/type-tests/           an app's view of the components, checked with `strictTemplates`: the sources by `pnpm typecheck`, the built declarations by `pnpm typecheck:dist`
     v-model.vue             `v-model` on the app's own refs, of narrower types than the components' values, and each named model on a ref of its own type
     attrs.vue               the attributes and listeners each component passes on, as the components' pages give them
+    exports.vue             what an app uses beside the components, of each kind, from @rio-m3e/vue
   vue/src/
     app-bar/
       AppBar.vue
@@ -470,6 +472,7 @@ packages/
     theme/
       ThemeProvider.vue     a theme for a part of the page, nested over the one around it
       context.ts            what createRio and each provider give what is inside: the theme's options
+      source-colors.test.ts source colors read from an image in the browser, passed on from tokens
     toolbar/
       Toolbar.vue           the toolbar, or with a FAB, the group of the two
       context.ts            what a toolbar provides to the FAB beside it
@@ -481,6 +484,7 @@ packages/
       vrt.ts                shared setup for the screenshot tests
       scroll.ts             a box whose content scrolls, for the components that move with it
     contract.test.ts        every component against core's skeletons (see Testing)
+    exports.test.ts         what the index passes on from core and tokens, and the docs' examples importing from it alone
     density.test.ts         each component's sizes at every step of the density scale, and where a density stops
     density.vrt.test.ts     the density scale's four steps, a row each
     accent.vrt.test.ts      the components that take a `color`, in tertiary and error beside the spec's
@@ -571,7 +575,8 @@ How an adapter turns `core`'s API into components.
 - **A Vue component binds its state with `v-model`**, by the rules in Vue models, below.
 - **A Vue component types the attributes it passes on**, for an app with `strictTemplates`. Rio builds with vue-tsc's `fallthroughAttributes`, so a component whose single root takes them has that element's in its declarations. One that passes them to an element inside, merging them with its parts' in `mergePartAttrs`, or whose root is one tag or another, adds `ElementAttrs`, `ActionAttrs`, `ControlAttrs`, or `FieldAttrs` (`attrs/attrs.ts`) to its props with `/* @vue-ignore */`, which keeps them out of its runtime props, so they still fall through, as `attrs/attrs.test.ts` checks. Vue's own element types are too large for TypeScript in a props type, so these are written out. `type-tests/attrs.vue` holds every component to it.
 - **Each adapter decides what belongs to its framework**: the framework versions it supports (its `peerDependencies`), how state and its callbacks are named in the framework's idiom (Vue's `v-model` and `v-model:open`; in React, a controlled `selected` with `onSelectedChange`), and its file names (see File naming). Within one adapter, every component follows the same naming.
-- **Rio's CSS variables fit the framework's `style` types.** Apps put `createThemeVariables(…)` and Rio's public variables (`--rio-focus-ring-color`, `--rio-spring-targets`) in `style`. Vue's `CSSProperties` takes any `--*` key already. React's leaves custom properties out on purpose and points to module augmentation, so a React adapter adds `--rio-*` keys, and only those, to React's `CSSProperties`; `@rio-m3e/tokens` stays free of any framework's types.
+- **An adapter passes on what an app uses beside its components**, from `core` and `tokens`, so an app imports from the adapter alone: an app with pnpm can't import a package it didn't install itself. That is the values the components take and report, each prop's list of values and its type (`FAB_VARIANTS`, `FabVariant`), and the types of models, events, and `messages` (`SelectSelected`, `DialogCancelEvent`, `SnackbarRequest`, `DatePickerMessages`); icons; breakpoints; the shape library; and the theme's types, variables, values, and colors (`SchemeVariant`, `colorVar`, `getMotionCurve`, `createThemeCss`, `sourceColorsFromImage`). Not what an adapter is built from: `create*` and `attach*`, but for the shape library's `createMorph` and the theme's `createColorScheme`, `createStaticColors`, and `createThemeCss`; parts, skeletons, `*Props`, `*Api`, `*Defaults`, and handles; and what writes a theme (`attachTheme`, `createThemeVariables`, `createThemeStyle`, `nestThemeOptions`), which the adapter's own `createRio` and theme provider do. Vue's `index.ts` names each, and `exports.test.ts` holds it to that, and the docs' examples to importing from `@rio-m3e/vue` alone.
+- **Rio's CSS variables fit the framework's `style` types.** Rio's public variables (`--rio-focus-ring-color`, `--rio-spring-targets`) go in `style`, as do a theme's, which a theme provider writes (`createThemeStyle`). Vue's `CSSProperties` takes any `--*` key already. React's leaves custom properties out on purpose and points to module augmentation, so a React adapter adds `--rio-*` keys, and only those, to React's `CSSProperties`; `@rio-m3e/tokens` stays free of any framework's types.
 
 ### Vue models
 

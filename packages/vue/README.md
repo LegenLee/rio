@@ -10,7 +10,7 @@ Rio is in early development. Before 1.0, any minor version may break the API.
 pnpm add @rio-m3e/vue
 ```
 
-It needs Vue 3.5 or later, and installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you. Rio loads no fonts: load Roboto yourself, as with `@fontsource/roboto`.
+It needs Vue 3.5 or later, and installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you. Import everything from `@rio-m3e/vue`: it passes on what an app uses of the other two, such as a prop's values (`FAB_VARIANTS`), the theme's variables (`colorVar`), and source colors from an image (`sourceColorsFromImage`). Rio loads no fonts: load Roboto yourself, as with `@fontsource/roboto`.
 
 ## Set up
 

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { mdiCheck } from '@mdi/js';
-import type { MenuSelected } from '@rio-m3e/core';
-import { RioButton, RioIcon, RioMenu, RioMenuItem } from '@rio-m3e/vue';
+import { RioButton, RioIcon, RioMenu, RioMenuItem, type MenuSelected } from '@rio-m3e/vue';
 import { ref, useTemplateRef } from 'vue';
 
 const sortOpen = ref(false);

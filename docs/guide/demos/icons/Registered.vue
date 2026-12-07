@@ -1,5 +1,4 @@
 <script setup lang="ts">
-import type { SelectSelected } from '@rio-m3e/core';
 import {
   RioChipSet,
   RioDatePicker,
@@ -8,6 +7,7 @@ import {
   RioSelect,
   RioSelectOption,
   RioSplitButton,
+  type SelectSelected,
 } from '@rio-m3e/vue';
 import { ref } from 'vue';
 

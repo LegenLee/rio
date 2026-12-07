@@ -30,10 +30,10 @@ Each role is a variable named after it in kebab-case, as `--rio-color-primary` o
 <<< ./demos/color/Roles.vue
 :::
 
-In TypeScript, `colorVar` from `@rio-m3e/tokens` gives a role's variable from its name in camelCase, and `COLOR_ROLES` lists all 53 roles:
+In TypeScript, `colorVar` from `@rio-m3e/vue` gives a role's variable from its name in camelCase, and `COLOR_ROLES` lists all 53 roles:
 
 ```ts
-import { colorVar } from '@rio-m3e/tokens';
+import { colorVar } from '@rio-m3e/vue';
 
 colorVar('surfaceContainerHigh'); // '--rio-color-surface-container-high'
 ```
@@ -96,3 +96,38 @@ Components take it by name in `color`, as `<RioButton color="success">`; `color`
 :::
 
 `staticColorVars('success')` gives the four variables' names in TypeScript. Error is a role already: the spec's guidelines need no static color for a red that means an error. How static colors are made and harmonized, and which components take `color`, is in [Foundations](../foundations.md#_7-add-colors-to-the-scheme).
+
+## A source color from an image
+
+Besides the brand's, the spec has two sources for the source color: "User-generated color from a user's wallpaper", which a web page can't read, and "Content-based color from in-app content like a music album or book cover". For the second, "the image is digitally analyzed through quantization, a single color selected as the source color, and tones are chosen and assigned to each color role", and the scheme "can be applied within a specified area of an app, such as a set of components or a particular screen".
+
+`sourceColorsFromImage` from `@rio-m3e/vue` reads an image's source colors, best first. Give the first to a `RioThemeProvider` around the part of the page the image belongs to; until it is read, that part keeps the page's theme:
+
+```vue
+<script setup lang="ts">
+import { RioThemeProvider, sourceColorsFromImage } from '@rio-m3e/vue';
+import { onMounted, ref, useTemplateRef } from 'vue';
+
+const cover = useTemplateRef<HTMLImageElement>('cover');
+const sourceColor = ref<string>();
+onMounted(async () => {
+  [sourceColor.value] = await sourceColorsFromImage(cover.value!);
+});
+</script>
+
+<template>
+  <RioThemeProvider :theme="{ sourceColor }">
+    <img ref="cover" src="/covers/album.jpg" alt="" />
+    <!-- the player's buttons and its progress -->
+  </RioThemeProvider>
+</template>
+```
+
+- **What it reads**: an `<img>`, once it has loaded, a `<canvas>`, a `<video>`'s frame, an `ImageBitmap`, or a `Blob` of an image file. An image from another origin needs CORS, `crossorigin` on the `<img>` and the server's leave, or the browser keeps its pixels from being read, and the call fails.
+- **How**: it quantizes the pixels to at most 128 colors and ranks them by how well they suit a theme, with material-color-utilities' `QuantizerCelebi` and `Score`, as MDC-Android's content-based source does. A pixel that isn't fully opaque is left out. An image larger than 112 × 112 px in area is read scaled down to that, each pixel one of its own rather than a blend (Rio's choice, as Android reads a wallpaper's colors), so a large photo takes no longer than a small one.
+- **`count`** gives up to that many colors, 4 by default, for a person to choose among. The ones after the first are as far apart in hue as the image allows, so a smaller count can pick others after it.
+- **An image without a color that suits a theme**, as one all gray, gives `fallback`, `#4285f4` by default, as `Score` does.
+- **An image of many colors can give colors a shade apart from one call to the next**: the quantizer starts from a random grouping. Keep the color once it is read rather than reading the image again.
+- `sourceColorsFromPixels` does the same for RGBA bytes, as `ImageData.data` holds them, on a server or in a worker. It reads them as they are, without scaling them.
+
+Without Vue, both are in `@rio-m3e/tokens`.

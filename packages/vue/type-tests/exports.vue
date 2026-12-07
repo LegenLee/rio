@@ -1,0 +1,82 @@
+<!--
+  What an app uses beside the components comes from `@rio-m3e/vue`: of each kind, a value and a
+  type, typed as core and tokens type them. `tsconfig.json` checks it against the sources, and
+  `tsconfig.dist.json` against the built declarations an app installs.
+-->
+<script setup lang="ts">
+import {
+  COLOR_ROLES,
+  FAB_VARIANTS,
+  breakpointQuery,
+  colorVar,
+  createThemeCss,
+  cubicsPath,
+  getMotionCurve,
+  materialShape,
+  sourceColorsFromImage,
+  sourceColorsFromPixels,
+  starPolygon,
+  type ColorRole,
+  type DialogCancelEvent,
+  type FabVariant,
+  type IconAlias,
+  type MessageOptions,
+  type RoundedPolygon,
+  type SchemeVariant,
+  type SelectSelected,
+  type SnackbarRequest,
+  type SourceColorOptions,
+  type TypeStyle,
+} from '@rio-m3e/vue';
+
+// A prop's values, and their type
+const variant: FabVariant = FAB_VARIANTS[0];
+// The values the components take and report
+const selected: SelectSelected = ['a'];
+const onCancel = (event: DialogCancelEvent) => event.preventDefault();
+const request: SnackbarRequest = { message: 'Saved' };
+const alias: IconAlias = 'close';
+const messages: MessageOptions = { fallbackLocale: 'en' };
+// Breakpoints and shapes
+const compact: string = breakpointQuery('compact');
+const heart: RoundedPolygon = materialShape('heart');
+const star: RoundedPolygon = starPolygon({ numVerticesPerRadius: 5 });
+const path: string = cubicsPath(heart.cubics);
+// The theme's
+const role: ColorRole = COLOR_ROLES[0];
+const color: string = colorVar('primary');
+const style: TypeStyle = 'body-large';
+const variantOfScheme: SchemeVariant = 'tonal-spot';
+const css: string = createThemeCss({ sourceColor: '#6750a4' });
+const curve: string = getMotionCurve('expressive', 'fast-spatial').easing;
+const options: SourceColorOptions = { count: 2 };
+const fromPixels: string[] = sourceColorsFromPixels(new Uint8ClampedArray(4), options);
+const fromImage: Promise<string[]> = sourceColorsFromImage(new Blob());
+// @ts-expect-error A value outside a prop's list
+const wrong: FabVariant = 'square';
+
+defineExpose({
+  variant,
+  selected,
+  onCancel,
+  request,
+  alias,
+  messages,
+  compact,
+  star,
+  path,
+  role,
+  color,
+  style,
+  variantOfScheme,
+  css,
+  curve,
+  fromPixels,
+  fromImage,
+  wrong,
+});
+</script>
+
+<template>
+  <div />
+</template>

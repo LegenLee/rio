@@ -609,6 +609,7 @@ The carousel's keylines, the sizes and places its items take as it scrolls, are 
 | Breakpoints                                        | `core`                  | Done: `BREAKPOINTS`, `BREAKPOINT_WIDTHS`, `breakpointQuery`. See section 8.                                                                                             |
 | A theme for a part of the page                     | `tokens`, `core`, `vue` | Done: `nestThemeOptions`, `createThemeStyle`, `createThemeProvider`, `theme-provider.css`, `RioThemeProvider`. See the guide's Getting started.                         |
 | Density                                            | `core`, `styles`, `vue` | Done: `density` on the components section 9 lists; `Density`, `DENSITIES`, `base/density.css`. See section 9.                                                           |
+| Source colors from an image                        | `tokens`, `vue`         | Done: `sourceColorsFromImage`, `sourceColorsFromPixels`. See the guide's Color page.                                                                                    |
 
 ## Sources
 
@@ -619,6 +620,7 @@ The carousel's keylines, the sizes and places its items take as it scrolls, are 
 - [Motion physics – How it works](https://m3.material.io/styles/motion/overview/how-it-works)
 - [Motion physics – Specs](https://m3.material.io/styles/motion/overview/specs) (includes the web conversion table)
 - [Color roles](https://m3.material.io/styles/color/roles)
+- [Dynamic color – Choosing a source](https://m3.material.io/styles/color/dynamic/choosing-a-source) and [Content-based source](https://m3.material.io/styles/color/dynamic/content-based-source): source colors from an image (the guide's Color page)
 - [Color – Advanced customizations](https://m3.material.io/styles/color/advanced/overview), [Define new colors](https://m3.material.io/styles/color/advanced/define-new-colors), and [Adjust existing colors](https://m3.material.io/styles/color/advanced/adjust-existing-colors) (section 7)
 - [Shape – Corner radius scale](https://m3.material.io/styles/shape/corner-radius-scale)
 - [Shape – Shape morph](https://m3.material.io/styles/shape/shape-morph)
@@ -644,6 +646,10 @@ The carousel's keylines, the sizes and places its items take as it scrolls, are 
 - [Material Web `ripple/internal/ripple.ts` and `_ripple.scss` @ d872455](https://github.com/material-components/material-web/tree/d872455c4be56022da2095349b30ef46e0b55bc3/ripple/internal): Google's web ripple. Rio's `attachRipple` follows its behavior (touch delay, minimum press time, keyboard ripple, growth and fade timings) with its own code and structure.
 
 - [MDC Web `@material/density` @ 6ceadb8](https://github.com/material-components/material-components-web/tree/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-density): Material's M2 web library. Its components' density configs, 4px a step, and a filled text field's least height with a label, 52px, which Rio follows (section 9).
+
+- [MDC-Android `DynamicColorsOptions.java` @ 2dd36cd](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/color/DynamicColorsOptions.java): the spec's content-based source, an image's pixels quantized with `QuantizerCelebi` to 128 colors and ranked with `Score`, which `sourceColorsFromImage` follows.
+
+- [AOSP `WallpaperColors.java` @ 1cdfff5](https://android.googlesource.com/platform/frameworks/base/+/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/app/WallpaperColors.java): Android reads a wallpaper's colors from it scaled down to an area of 112 × 112 px, without filtering, as `sourceColorsFromImage` reads a large image.
 
 ### Ported code (not spec)
 

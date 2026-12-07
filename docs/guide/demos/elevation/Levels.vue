@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ELEVATION_LEVELS, elevationVar } from '@rio-m3e/tokens';
+import { ELEVATION_LEVELS, elevationVar } from '@rio-m3e/vue';
 </script>
 
 <template>

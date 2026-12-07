@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { typescaleVar, type TypeStyle } from '@rio-m3e/tokens';
+import { typescaleVar, type TypeStyle } from '@rio-m3e/vue';
 
 const STYLES: TypeStyle[] = ['headline-small', 'title-medium', 'body-large', 'label-large'];
 

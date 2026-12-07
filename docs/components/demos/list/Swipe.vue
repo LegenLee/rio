@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import { mdiArchiveArrowDownOutline, mdiDotsVertical, mdiFlag, mdiFlagOutline } from '@mdi/js';
-import type { SwipeSide } from '@rio-m3e/core';
 import {
   RioButton,
   RioIcon,
@@ -9,6 +8,7 @@ import {
   RioListItem,
   RioMenu,
   RioMenuItem,
+  type SwipeSide,
 } from '@rio-m3e/vue';
 import { reactive, ref } from 'vue';
 

@@ -198,7 +198,7 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 ### Not yet
 
 - **The standard bottom sheet**, beside the page's content, without a scrim, and with a peek height.
-- **Swapping it for a [side sheet](side-sheet.md) in an expanded window**, as the guidelines suggest. An app can render either, by the window's width (`breakpointQuery` in `@rio-m3e/core`, section 8 of [foundations.md](../foundations.md)).
+- **Swapping it for a [side sheet](side-sheet.md) in an expanded window**, as the guidelines suggest. An app can render either, by the window's width (`breakpointQuery` from `@rio-m3e/vue`, section 8 of [foundations.md](../foundations.md)).
 - **Predictive back**, an Android gesture.
 
 ## Sources
