@@ -62,12 +62,29 @@ const APP_FUNCTIONS = [
   'typescaleVar',
 ];
 
+/** Core's and tokens' constants that aren't lists: the values of a few props, by name */
+const APP_RECORDS = ['BREAKPOINT_WIDTHS', 'SNACKBAR_DURATIONS'];
+/** Core's and tokens' constants an adapter keeps to itself */
+const ADAPTER_CONSTANTS = ['CAROUSEL_ITEM_WIDTH', 'OVERLAY_PRESS_EVENTS', 'TOKEN_PREFIX'];
+const isConstant = (name: string) => /^[A-Z][A-Z0-9_]*$/.test(name);
+const valueOf = (name: string) =>
+  name in core ? core[name as keyof typeof core] : tokens[name as keyof typeof tokens];
+
 test('of core’s and tokens’ values, only lists of values and the functions an app uses', () => {
   const passed = names.filter((name) => name in core || name in tokens);
-  const others = passed.filter(
-    (name) => !/^[A-Z][A-Z0-9_]*$/.test(name) && !APP_FUNCTIONS.includes(name),
+  const others = passed.filter((name) =>
+    isConstant(name)
+      ? !Array.isArray(valueOf(name)) && !APP_RECORDS.includes(name)
+      : !APP_FUNCTIONS.includes(name),
   );
   expect(others).toEqual([]);
+  // Each of their constants is passed on or kept, by a choice made here.
+  const constants = [...Object.keys(core), ...Object.keys(tokens)].filter(isConstant);
+  const undecided = constants.filter(
+    (name) => !names.includes(name) && !ADAPTER_CONSTANTS.includes(name),
+  );
+  expect(undecided).toEqual([]);
+  expect(ADAPTER_CONSTANTS.filter((name) => names.includes(name))).toEqual([]);
   // What an adapter is built from stays out, as these do.
   for (const name of ['attachMenu', 'createButton', 'buttonSkeleton', 'mergePartAttrs'])
     expect(names, name).not.toContain(name);
