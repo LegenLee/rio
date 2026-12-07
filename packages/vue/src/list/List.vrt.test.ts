@@ -1,10 +1,19 @@
-import { mdiBookmarkOutline, mdiChevronRight, mdiStar, mdiStarOutline } from '@mdi/js';
-import { describe, expect, test } from 'vitest';
+import {
+  mdiArchiveArrowDownOutline,
+  mdiBookmarkOutline,
+  mdiChevronRight,
+  mdiFlagOutline,
+  mdiPinOutline,
+  mdiStar,
+  mdiStarOutline,
+} from '@mdi/js';
+import { describe, expect, test, vi } from 'vitest';
 import type { ListItemProps } from '@rio-m3e/core';
 import { h } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import Switch from '../switch/Switch.vue';
+import { holdSwipe } from '../test/hold-swipe';
 import { icon, renderGallery, SCHEMES } from '../test/vrt';
 import List from './List.vue';
 import ListItem from './ListItem.vue';
@@ -207,4 +216,56 @@ describe('RioList', () => {
     ]);
     await expect.element(gallery).toMatchScreenshot('list-controls');
   });
+
+  test.each(SCHEMES)(
+    'swiped: the actions open at either side, and swiped on past them, %s',
+    async (scheme) => {
+      const actions = {
+        'swipe-start': () =>
+          h(IconButton, { label: 'Pin', size: 'medium', variant: 'tonal' }, () =>
+            icon(mdiPinOutline),
+          ),
+        'swipe-end': () => [
+          h(IconButton, { label: 'Flag', size: 'medium', variant: 'tonal' }, () =>
+            icon(mdiFlagOutline),
+          ),
+          h(IconButton, { label: 'Archive', size: 'medium' }, () =>
+            icon(mdiArchiveArrowDownOutline),
+          ),
+        ],
+      };
+      const item = (label: string, props: Record<string, unknown>) =>
+        h(
+          ListItem,
+          { swipe: 'reveal-dismiss', ...props },
+          {
+            default: () => label,
+            leading: () => icon(mdiStarOutline),
+            ...actions,
+          },
+        );
+      // Clipped at its edges, as a window's are
+      const screen = (children: ReturnType<typeof h>[]) =>
+        h('div', { style: { overflow: 'clip' } }, [column(children)]);
+      const gallery = await renderGallery(scheme, () => [
+        [
+          screen([
+            h(List, { variant: 'segmented' }, () => [
+              item('Ends open', { revealed: 'end' }),
+              item('Start open', { revealed: 'start', divider: 'text' }),
+              item('On its way', {}),
+              item('At rest', { onClick: () => {} }),
+            ]),
+          ]),
+        ],
+      ]);
+      const items = gallery.element().querySelectorAll<HTMLElement>('.rio-list-item');
+      await vi.waitFor(() =>
+        expect(items[1]!.style.getPropertyValue('--rio-swipe-rest')).not.toBe(''),
+      );
+      // Held past its actions, 240px of the way toward the start: the outermost grows into the room
+      holdSwipe(items[2]!, -240);
+      await expect.element(gallery).toMatchScreenshot(`list-swiped-${scheme}`);
+    },
+  );
 });

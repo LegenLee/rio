@@ -19,6 +19,8 @@ const none: ListItemContent = {
   overline: false,
   supporting: false,
   trailing: false,
+  swipeStart: false,
+  swipeEnd: false,
 };
 
 const itemSetup = (
@@ -195,6 +197,44 @@ describe('createListItem', () => {
     expect(item('text-inset').parts.root().style).toBeUndefined();
     // The others don't need it.
     expect(item('text', 68).parts.root().style).toBeUndefined();
+  });
+
+  test('with actions behind it, it swipes, unless it is an option', () => {
+    const { item } = itemSetup({ href: '/inbox' }, {}, { swipeEnd: true });
+    expect([item.swipes(), item.swipe()]).toEqual([true, 'reveal']);
+    expect(item.parts.root()).toMatchObject({ 'data-swipe': 'reveal', 'data-swipe-surface': '' });
+    expect(item.parts.surface()).toEqual({ class: 'rio-list-item__surface' });
+    // Out of reach until open
+    expect(item.parts.swipeEnd()).toEqual({
+      class: 'rio-list-item__swipe',
+      'data-swipe-actions': 'end',
+      inert: '',
+    });
+    expect([item.showsSwipeStart(), item.showsSwipeEnd()]).toEqual([false, true]);
+    const open = itemSetup({ revealed: 'end' }, {}, { swipeEnd: true }).item;
+    expect(open.parts.swipeEnd().inert).toBeUndefined();
+    // It rests where its open side's actions end, as measured.
+    const { list } = listSetup();
+    const measured = createListItem({
+      props: () => ({ revealed: 'end' }),
+      list: () => list,
+      key: 'k1',
+      content: () => ({ ...none, swipeEnd: true }),
+      multiline: () => false,
+      swipeWidths: () => ({ end: 100 }),
+    });
+    expect(measured.parts.root().style).toBe('--rio-swipe-rest: -100px');
+    const both = itemSetup({ swipe: 'reveal-dismiss' }, {}, { swipeStart: true });
+    expect(both.item.parts.root()['data-swipe']).toBe('reveal-dismiss');
+    // A divider from the text can't be clipped at the item's end, which moves.
+    expect(itemSetup({ divider: 'text' }, {}, { swipeEnd: true }).item.measuresTextStart()).toBe(
+      true,
+    );
+
+    const option = itemSetup({ value: 'a' }, { selection: 'single' }, { swipeEnd: true }).item;
+    expect([option.swipes(), option.showsSwipeEnd()]).toEqual([false, false]);
+    expect(option.parts.root()['data-swipe']).toBeUndefined();
+    expect(itemSetup().item.swipes()).toBe(false);
   });
 
   test('an option: selected or not, the tab stop or not', () => {

@@ -18,7 +18,7 @@ Adapters own state. `core` only reports what should change, and the adapter deci
 
 - **The component APIs keep nothing between calls.** Whatever a component needs to remember, such as whether the date picker opened from the keyboard, is state the adapter holds, which `core` asks to change through `onChange`, `on<State>Change`, or `onStateChange`.
   - One exception: `createSnackbarQueue` keeps the snackbars asked for, each with its promise's resolver and its signal's abort listener, which settle and stop only from the queue. Every adapter would keep the same, so `core` keeps it, and reports each change at the front (`onChange`).
-- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. What it measures goes the same way, rendered as attributes or as custom properties in a part's `style`: a growing text field's height, a docked search view's place, a FAB menu's room, the lengths a floating toolbar holds as it collapses into its FAB, whether items have gone into an overflow menu. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple` and the overflow menu's `data-overflowed`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, ones undone within the same task, such as a size set for measuring, and where a motion starts from, held until the render of what it reported, as the length a collapsing toolbar moves from. Detaching reports what it measured as gone, and never takes off what a part renders.
+- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. What it measures goes the same way, rendered as attributes or as custom properties in a part's `style`: a growing text field's height, a docked search view's place, a FAB menu's room, the lengths a floating toolbar holds as it collapses into its FAB, whether items have gone into an overflow menu, the widths of the actions behind an item that swipes. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple` and the overflow menu's `data-overflowed`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, ones undone within the same task, such as a size set for measuring, and where a motion starts or ends, held until the render of what it reported, as the length a collapsing toolbar moves from, or where a swiped item comes to rest. Detaching reports what it measured as gone, and never takes off what a part renders.
 
 ## Folder layout
 
@@ -49,7 +49,7 @@ packages/
       direction/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
       drag/
-        drag.ts
+        drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, and swipe
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
       modal/
@@ -79,6 +79,8 @@ packages/
         spring.ts           spring math and driver, used by other primitives
       spring-property/
         spring-property.ts  springs a value toward a CSS target per state
+      swipe/
+        swipe.ts            swiping an item sideways to reveal the actions behind it or take it away, for card and list item; on top of drag and spring
       tab-wrap/
         tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal
     accent/
@@ -105,7 +107,7 @@ packages/
       button-group.ts       props and selection rules
       interaction.ts        arrow keys and pressed widths (DOM, tested through the Vue component)
     card/
-      card.ts               the card, a container, a link, or a button: props and parts; the blocks of its content
+      card.ts               the card, a container, a link, or a button: props and parts; the swipe's root around it, and the actions behind it; the blocks of its content
       interaction.ts        a button card's Enter and Space, and a link card's Space (DOM, tested through the Vue component)
       card.test.ts
     checkbox/
@@ -146,7 +148,7 @@ packages/
       icon-button.ts        wraps createButton
       icon-button.test.ts
     list/
-      list.ts               the list and its items: props, parts, roles, the selection, and the number of lines
+      list.ts               the list and its items: props, parts, roles, the selection, the number of lines, and the actions behind an item that swipes
       interaction.ts        the list's tab stop and keys, which reach the secondary actions; an item's wrapping text (DOM, tested through the Vue components)
       list.test.ts
     loading-indicator/
@@ -253,6 +255,7 @@ packages/
       progress.ts           a value's share of its range and the progressbar ARIA, for progress and loading indicators
       selection.ts          selectedValues and nextSelection: a group's rules for choosing one or many, for button groups, chip sets, lists, menus, and selects
       style.ts              partStyle: a part's `style` from its custom properties, for every part that has one
+      swipe.ts              swipeActionsAttrs: the actions behind a side of an item that swipes, for card and list item
       typeahead.ts          moving by typing the start of a label, for menu and select
     index.ts
   styles/src/
@@ -265,13 +268,14 @@ packages/
       overflow.css          pairs with core's primitives/overflow: hides the items in the menu, and shows the menu's button
       reduced-motion.css    imported by every component that uses motion tokens; pairs with core's primitives/reduced-motion
       ripple.css            pairs with core's primitives/ripple
+      swipe.css             pairs with core's primitives/swipe: moves and fades what swipes, and sizes the actions behind it to the room it leaves
       state-layer.css
       touch-target.css      the 48px press target of buttons, chips, and the time picker's period buttons
     app-bar.css             sets --rio-button-standard-content-color for the leading button
     badge.css               the small and large badge, and its place at the corner of what it marks
     button.css
     button-group.css
-    card.css                the three variants, actionable and disabled, and the blocks of a card's content
+    card.css                the three variants, actionable and disabled, the actions behind a card that swipes, and the blocks of a card's content
     checkbox.css
     chip.css                the four chips and the chip set
     dialog.css
@@ -280,7 +284,7 @@ packages/
     fab.css                 the FAB and the extended FAB, and the label's growing and shrinking
     fab-menu.css            the FAB turning into the close button, and the items growing from their end above it
     icon-button.css         layered on top of button.css
-    list.css                the list and its items, standard and segmented
+    list.css                the list and its items, standard and segmented, and the actions behind an item that swipes
     loading-indicator.css
     menu.css
     navigation-bar.css      vertical and horizontal items, and by the window's width

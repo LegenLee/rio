@@ -116,6 +116,63 @@
   display: none;
 }
 
+/*
+ * Swiping (`base/swipe.css`): a card with actions behind it sits in the swipe's root, which takes
+ * its place in the layout, and fills it. Each side's actions show on a container of their own,
+ * surface container, rounded as the card at their edge and running under the card as far as its
+ * corners, so those show it as the card moves, and none of it shows while it rests. An outlined
+ * card's has the outline. What is in it sits at the top, 8px in, at its own width. (Rio's, after
+ * the spec's video of a card swiped to reveal its action.)
+ */
+.rio-card-swipe {
+  display: flex;
+  flex-direction: column;
+  min-inline-size: 0;
+}
+
+.rio-card-swipe > .rio-card {
+  flex: 1;
+}
+
+.rio-card-swipe__actions {
+  --_corner: var(--rio-shape-corner-medium);
+
+  align-items: flex-start;
+  gap: 8px;
+  background-color: var(--rio-color-surface-container);
+  color: var(--rio-color-on-surface-variant);
+}
+
+/* As wide as the room the card leaves, and its corners: none, as it rests */
+.rio-card-swipe__actions[data-swipe-actions='start'] {
+  inline-size: max(0px, min(var(--_swipe-offset) * 1000, var(--_swipe-offset) + var(--_corner)));
+  border-start-start-radius: var(--_corner);
+  border-end-start-radius: var(--_corner);
+}
+
+.rio-card-swipe__actions[data-swipe-actions='end'] {
+  inline-size: max(0px, min(-1000 * var(--_swipe-offset), var(--_corner) - var(--_swipe-offset)));
+  border-start-end-radius: var(--_corner);
+  border-end-end-radius: var(--_corner);
+}
+
+.rio-card-swipe[data-variant='outlined'] > .rio-card-swipe__actions {
+  box-shadow: inset 0 0 0 1px var(--rio-color-outline-variant);
+}
+
+.rio-card-swipe > .rio-card-swipe__actions[data-swipe-actions] > * {
+  flex-grow: 0;
+  margin-block-start: 8px;
+}
+
+.rio-card-swipe__actions > :first-child {
+  margin-inline-start: 8px;
+}
+
+.rio-card-swipe__actions > :last-child {
+  margin-inline-end: 8px;
+}
+
 /* The blocks: media to the edges; the header, the content, and the actions 16px in */
 
 .rio-card__media {

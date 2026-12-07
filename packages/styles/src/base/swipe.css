@@ -1,0 +1,67 @@
+/*
+ * Swiping an item sideways (`attachSwipe` in `@rio-m3e/core`). Where the item is, on the swipe's
+ * root (`data-swipe`): `--rio-swipe-offset`, which the swipe writes while it moves, or else
+ * `--rio-swipe-rest`, where it rests, which the parts render. Both are lengths positive toward the
+ * inline end, which mirror right to left through `--rio-dir-sign` (`base/direction.css`). The
+ * swipe also writes how far the item has faded on its way out, `--rio-swipe-fade`.
+ *
+ * - The root leaves moving up and down, and zooming, to the browser: the page scrolls.
+ * - The part that moves is marked `data-swipe-surface`: the root itself, as a list item, or an
+ *   element in it, as a card in the root around it.
+ * - The actions (`data-swipe-actions`) sit behind it at their edge, as wide as the room it leaves
+ *   there, so a closed item shows none of them. They lay out from the edge at their own widths, so
+ *   the outermost shows first; past their width, as the item swipes away, the outermost grows
+ *   into the room. In the part that moves, they move back by as much, and stay in place. A padding
+ *   or a border would show while closed, so they have none: spacing goes on what is in them.
+ */
+
+[data-swipe] {
+  --_swipe-offset: var(--rio-swipe-offset, var(--rio-swipe-rest, 0px));
+
+  position: relative;
+  isolation: isolate;
+  touch-action: pan-y pinch-zoom;
+}
+
+[data-swipe-surface] {
+  translate: calc(var(--_swipe-offset) * var(--rio-dir-sign, 1)) 0;
+}
+
+/* Fading on its way out: the part that moves, or what in it isn't its actions */
+[data-swipe-surface]:not(:has(> [data-swipe-actions])),
+[data-swipe-surface]:has(> [data-swipe-actions]) > :not([data-swipe-actions]) {
+  opacity: calc(1 - var(--rio-swipe-fade, 0));
+}
+
+[data-swipe-actions] {
+  position: absolute;
+  inset-block: 0;
+  z-index: -1;
+  display: flex;
+  box-sizing: border-box;
+  overflow: hidden;
+}
+
+[data-swipe-actions='start'] {
+  inset-inline-start: 0;
+  inline-size: max(0px, var(--_swipe-offset));
+}
+
+[data-swipe-actions='end'] {
+  inset-inline-end: 0;
+  justify-content: flex-end;
+  inline-size: max(0px, -1 * var(--_swipe-offset));
+}
+
+[data-swipe-surface] > [data-swipe-actions] {
+  translate: calc(-1 * var(--_swipe-offset) * var(--rio-dir-sign, 1)) 0;
+}
+
+[data-swipe-actions] > * {
+  flex: none;
+}
+
+[data-swipe-actions='start'] > :first-child,
+[data-swipe-actions='end'] > :last-child {
+  flex-grow: 1;
+}

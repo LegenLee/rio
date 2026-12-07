@@ -2,7 +2,7 @@
 
 `RioList` and `RioListItem` from `@rio-m3e/vue`, built on `createList`, `createListItem`, `attachList`, and `attachListItem` from `@rio-m3e/core` and `@rio-m3e/styles/list.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-22.
+> Last verified: 2026-12-07.
 
 ## Examples
 
@@ -11,6 +11,7 @@ import Actions from './demos/list/Actions.vue';
 import Basic from './demos/list/Basic.vue';
 import Dividers from './demos/list/Dividers.vue';
 import Selection from './demos/list/Selection.vue';
+import Swipe from './demos/list/Swipe.vue';
 </script>
 
 ### A list to read
@@ -45,6 +46,16 @@ import Selection from './demos/list/Selection.vue';
 <<< ./demos/list/Dividers.vue
 :::
 
+### Swiping
+
+On a touch screen, or in the browser's touch emulation: swipe a message toward the start to reveal its actions, and on past them to archive it. Each message's menu has the same actions, for a mouse, the keyboard, and assistive technology.
+
+<Demo><Swipe /></Demo>
+
+::: details Code
+<<< ./demos/list/Swipe.vue
+:::
+
 ## Spec
 
 ### Variants and configurations
@@ -57,7 +68,8 @@ import Selection from './demos/list/Selection.vue';
   - Single-select: a radio button, no multi-actions, no checkboxes.
   - Multi-select: checkboxes or switches, no secondary actions, no radio buttons.
   - Non-interactive: "They don't perform any actions and can't be selected."
-- **Interactions**: expand and collapse, in a folder-like manner with a container transform; swipe to reveal, on Android Views only.
+- **Interactions**: expand and collapse, in a folder-like manner with a container transform; swipe to reveal, which the specs' table marks: "Swipe-to-reveal interactions are only available on Android Views".
+- **Swipe**: "On Android, list items can reveal buttons on swipe. Use a mix of button styles for visual interest and hierarchy." "The primary action must be the final end-aligned option. A full swipe triggers this action, clearing the list item and all other actions off-screen." The specs' image: a one-line item swiped toward the start, its buttons round, as tall as the item, a little apart from it and from each other, the last one filled.
 
 ### Anatomy and slots
 
@@ -101,6 +113,7 @@ import Selection from './demos/list/Selection.vue';
 | Up and left arrow    | "Moves to the previous element in the list; if the focused element is the first in the list, it wraps back to the bottom" |
 | Space or Enter       | "To select a list item not yet selected"                                                                                  |
 
+- **Swipe**: "List items that can be swiped should include alternative ways to access hidden actions, such as a more icon." The alternatives can be a single tap, a double tap, a long press, or "Other single-point interactions".
 - **Labels and roles**: an item's label is its label text and supporting text. On the web, single- and multi-select lists are a list box, "Container label: Should describe selection type", with options "Selected or Not-selected". "If a list isn't selectable, the label text is read out without a role."
 
 ## Recommendations
@@ -139,18 +152,21 @@ import Selection from './demos/list/Selection.vue';
 | `label`           | `string`: names the list; a list box's says what is chosen | —              |
 | `color`           | `AccentColor`: a color of the theme, below                 | —              |
 
-| `RioListItem` prop | Type                                                            | Default |
-| ------------------ | --------------------------------------------------------------- | ------- |
-| `value`            | `string \| number`: the item's value in a selection             | —       |
-| `href`             | `string`: makes the item a link                                 | —       |
-| `disabled`         | `boolean`                                                       | `false` |
-| `color`            | `AccentColor`: a color of the theme, below                      | —       |
-| `divider`          | `boolean \| 'inset' \| 'text' \| 'text-inset' \| 'full'`: below | —       |
-| `@click`           | listening makes the item a button                               | —       |
+| `RioListItem` prop | Type                                                                    | Default    |
+| ------------------ | ----------------------------------------------------------------------- | ---------- |
+| `value`            | `string \| number`: the item's value in a selection                     | —          |
+| `href`             | `string`: makes the item a link                                         | —          |
+| `disabled`         | `boolean`                                                               | `false`    |
+| `color`            | `AccentColor`: a color of the theme, below                              | —          |
+| `divider`          | `boolean \| 'inset' \| 'text' \| 'text-inset' \| 'full'`: below         | —          |
+| `swipe`            | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`: below                      | `'reveal'` |
+| `revealed`         | `'start' \| 'end'`: the side whose actions are open, `v-model:revealed` | —          |
+| `@click`           | listening makes the item a button                                       | —          |
+| `@dismiss`         | swiped away, with the side whose actions were behind it                 | —          |
 
 - **`color` takes a color of the theme in place of secondary container and primary: a selected item's container and text, and the radio button, checkbox, or switch in it** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioList` it reaches every item inside, and an item's own `color` comes before it. In a selected item with a color, the control draws in the on-container color, as the spec's tokens draw a selected item's icons in on-secondary-container: the color itself on its container is a pairing the color roles advise against ("apply colors only in the intended pairs"). Without a color, the control keeps the spec's primary.
 
-Slots on `RioListItem`: the default slot is the label; `overline` and `supporting` sit above and under it; `leading` and `trailing` sit at the item's sides, and get `{ selected, disabled }`.
+Slots on `RioListItem`: the default slot is the label; `overline` and `supporting` sit above and under it; `leading` and `trailing` sit at the item's sides, and get `{ selected, disabled }`; `swipe-start` and `swipe-end` hold the actions behind its sides, below.
 
 - **Expressive lists only** (Rio's choice: the spec doesn't recommend the baseline list), in either style, `variant`.
 - **One list, one mode, from its props and its items'** (Rio's choice):
@@ -181,8 +197,29 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
   - **`'text'` starts where the text starts**, so it lines up with the text after a leading icon or avatar, or 16px in without one, and runs to the item's end, as the divider's own table and its guidelines have inset dividers in a list "with anchoring elements such as icons or avatars" (Rio's choice).
   - **`'text-inset'` starts where the text starts and ends 24px from the end** (Rio's choice). The list measures where its text starts (`attachListItem`), and follows a leading element that changes size; until the page runs, it reaches the end, as `'text'`.
   - **`'full'` runs across the item.**
-  - It is decorative, and assistive technology passes over it, so a list box keeps only its options. While it starts from the text, the item clips what reaches past its edges. The guidelines prefer gaps: "Use gaps for contained lists." "Limit dividers to uncontained or complex lists, only when a stronger visual separation is necessary." A segmented list has its gaps already.
+  - It is decorative, and assistive technology passes over it, so a list box keeps only its options. While it starts from the text, the item clips what reaches past its edges; an item that swipes ends it at its end by where its text starts, as measured, since it can't clip the actions beside it. The guidelines prefer gaps: "Use gaps for contained lists." "Limit dividers to uncontained or complex lists, only when a stronger visual separation is necessary." A segmented list has its gaps already.
 - `20px` sizes the `svg` icons in the leading and trailing slots; avatars, images, and videos are the app's, at the sizes in the table above.
+
+### Swiping
+
+```vue
+<RioListItem v-model:revealed="mail.revealed" swipe="reveal-dismiss" @dismiss="archive(mail)">
+  {{ mail.from }}
+  <template #trailing><RioIconButton label="More options" @click="openMenu">…</RioIconButton></template>
+  <template #swipe-end>
+    <RioIconButton label="Flag" size="medium" variant="tonal" @click="flag(mail)">…</RioIconButton>
+    <RioIconButton label="Archive" size="medium" @click="archive(mail)">…</RioIconButton>
+  </template>
+</RioListItem>
+```
+
+- **Actions behind a side, in `swipe-start` or `swipe-end`, make the item swipe toward the other side** (Rio's choice: the spec's table has swipe to reveal on Android Views only; Rio brings MDC-Android's `ListItemLayout` to the web). The start's show as it moves toward the end. `swipe` says what the swipe does, as on cards ([card.md](card.md#swiping)): `'reveal'`, the default, opens the actions, which stay open; `'dismiss'` swipes the item away, past halfway; `'reveal-dismiss'` opens them, and swiped on past them, swipes the item away, the spec's full swipe, which "triggers this action, clearing the list item and all other actions off-screen". `dismiss` reports it: do what the outermost action does, as Archive in the example.
+- **An option doesn't swipe** (Rio's choice): it holds no controls.
+- **The actions are the app's buttons**, icon buttons in the spec's image. Rio lays them out from the item's edge at their own sizes, 2px from the item and 2px apart, as a segmented list's gaps, centered across it: a `size="medium"` icon button is as tall as a one-line item. The outermost, the primary, shows first; put it last in `swipe-end`, as the spec has it, or first in `swipe-start`. Swiped on past the actions, it grows into the room, as MDC-Android's does, and the item fades out over the second half of the way.
+- **The item's container moves with it, and the page shows where it was.**
+- **The swipe itself is the card's** ([card.md](card.md#swiping)): touch and pen, not a mouse (Rio's choice); held to the row; let go, to the nearest stop, or the next its way faster than 125px a second; at most 16px past the actions, springing to them; under reduced motion, at once.
+- **Give the actions another way in**, as the spec asks, "such as a more icon": the example's trailing icon button opens a menu with them. Rio doesn't draw it (Rio's choice). The actions take presses and the focus only while open, and the arrow keys pass them by: they aren't the item's secondary actions.
+- **`v-model:revealed` is the side whose actions are open**: set it to `undefined` to close the item after an action that keeps it, as a flag, as MDC-Android's documentation asks.
 
 ### Values and their sources
 
@@ -190,7 +227,8 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 
 ### Not yet
 
-- Expanding and collapsing items, dragging to reorder, and swiping.
+- Expanding and collapsing items, and dragging to reorder.
+- Swiping with a mouse, or with a trackpad's sideways scroll.
 - The baseline list.
 
 ## Sources
@@ -201,3 +239,4 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 - [M3 Lists – Accessibility](https://m3.material.io/components/lists/accessibility)
 - Compose Material3 @ 079e2e3: [`ListItem.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItem.kt) (`ListItem`, `SegmentedListItem`; under In Rio, how the number of lines is told, from its implementation), [`ListItemDefaults.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ListItemDefaults.kt), and [`tokens/ListTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt)
 - [WAI-ARIA Authoring Practices: Listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)
+- Swiping: Material Components for Android @ `2dd36cd`, [`ListItemLayout.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/listitem/ListItemLayout.java), [`ListItemRevealLayout.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/listitem/ListItemRevealLayout.java) (the primary action growing), and [`docs/components/List.md`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/docs/components/List.md) (swipe to reveal, and resetting the swipe state after the primary action); the rest as in [card.md](card.md#sources)

@@ -1,4 +1,4 @@
-import type { ListSelected } from '@rio-m3e/core';
+import type { ListSelected, SwipeSide } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -9,6 +9,7 @@ import IconButton from '../icon-button/IconButton.vue';
 import List from './List.vue';
 import ListItem from './ListItem.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
+import { NO_SPRINGS, swipe } from '../test/swipe';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
@@ -38,6 +39,8 @@ const setup = async (listProps: Record<string, unknown>, items: () => VNode[]) =
   return { screen, state, container, list };
 };
 
+const rect = (element: Element) => element.getBoundingClientRect();
+const style = (element: Element) => getComputedStyle(element);
 const focused = () => document.activeElement as HTMLElement | null;
 const focusedText = () => focused()?.textContent?.trim();
 
@@ -599,5 +602,130 @@ describe('RioListItem, the focus ring', () => {
     ]);
     const option = container.querySelector<HTMLElement>('.rio-list-item')!;
     await expectRingOnFocus(option, option, '-3px');
+  });
+});
+
+describe('RioListItem, swiped', () => {
+  /** Plain 48px buttons behind an item's sides, in a 360px page without springs */
+  const button = (label: string, onClick = vi.fn()) =>
+    h(
+      'button',
+      { type: 'button', style: { inlineSize: '48px', blockSize: '40px' }, onClick },
+      label,
+    );
+  const swipeable = async (
+    props: Record<string, unknown> = {},
+    { listProps = {}, dir = 'ltr', start = false } = {},
+  ) => {
+    const state = reactive({ revealed: undefined as SwipeSide | undefined });
+    const onDismiss = vi.fn();
+    const onArchive = vi.fn();
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { dir, style: { ...theme, ...NO_SPRINGS, inlineSize: '360px' } }, [
+            h(List, listProps, () => [
+              h(
+                ListItem,
+                {
+                  ...props,
+                  revealed: state.revealed,
+                  'onUpdate:revealed': (side: SwipeSide | undefined) => (state.revealed = side),
+                  onDismiss,
+                },
+                {
+                  default: () => 'Inbox',
+                  ...(start ? { 'swipe-start': () => button('Pin') } : {}),
+                  'swipe-end': () => [button('Flag'), button('Archive', onArchive)],
+                },
+              ),
+              h(ListItem, { href: '#sent' }, { default: () => 'Sent' }),
+            ]),
+          ]),
+      ),
+    );
+    const list = screen.container.querySelector<HTMLElement>('.rio-list')!;
+    const item = () => list.querySelector<HTMLElement>('.rio-list-item')!;
+    const actions = (side = 'end') =>
+      item().querySelector<HTMLElement>(`[data-swipe-actions="${side}"]`);
+    return { screen, state, onDismiss, onArchive, list, item, actions };
+  };
+
+  test('a swipe toward the start reveals the actions behind its end, 2px from it and apart', async () => {
+    const { state, onArchive, list, item, actions } = await swipeable({ href: '#inbox' });
+    expect(rect(actions()!).width).toBe(0);
+    expect(actions()!.inert).toBe(true);
+
+    await swipe(item().querySelector('a')!, -150);
+    expect(state.revealed).toBe('end');
+    // Two 48px buttons, 2px apart and 2px from the item
+    await vi.waitFor(() => expect(rect(list).left - rect(item()).left).toBe(100));
+    expect(actions()!.inert).toBe(false);
+    const [flag, archive] = actions()!.querySelectorAll('button');
+    expect(rect(archive!).right).toBe(rect(list).right);
+    expect(rect(archive!).left - rect(flag!).right).toBe(2);
+    expect(rect(flag!).left - rect(item()).right).toBe(2);
+    // Centered across the item
+    expect(rect(flag!).top - rect(item()).top).toBe((56 - 40) / 2);
+    await userEvent.click(archive!);
+    expect(onArchive).toHaveBeenCalledOnce();
+  });
+
+  test('its container moves with it, under the state layer, and the page shows where it was', async () => {
+    const { item } = await swipeable({ href: '#inbox' }, { start: true });
+    const surface = item().querySelector<HTMLElement>('.rio-list-item__surface')!;
+    expect(style(item()).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    const probe = item().appendChild(document.createElement('span'));
+    probe.style.color = 'var(--rio-color-surface)';
+    expect(style(surface).backgroundColor).toBe(style(probe).color);
+    probe.remove();
+    expect(rect(surface)).toEqual(rect(item()));
+    await swipe(item(), 120);
+    await vi.waitFor(() => expect(rect(surface).left).toBe(rect(item()).left));
+    expect(rect(item()).left - rect(item().parentElement!).left).toBe(50);
+  });
+
+  test('`swipe="reveal-dismiss"`: swiped on past its actions, the outermost grows, and it goes away', async () => {
+    const { onDismiss, item, actions } = await swipeable({ swipe: 'reveal-dismiss' });
+    const { release } = await swipe(item(), -260, { release: false });
+    const archive = actions()!.querySelectorAll('button')[1]!;
+    expect(rect(actions()!).width).toBe(260);
+    expect(rect(archive).width).toBe(260 - 2 - 48 - 2);
+    await new Promise((resolve) => setTimeout(resolve, 130));
+    release();
+    expect(onDismiss).toHaveBeenCalledWith('end');
+    // Kept by the app, it comes back.
+    await vi.waitFor(() => expect(rect(actions()!).width).toBe(0));
+  });
+
+  test('an option doesn’t swipe: it holds no controls', async () => {
+    const { item, actions } = await swipeable(
+      { value: 'a' },
+      { listProps: { selection: 'single' } },
+    );
+    expect(actions()).toBeNull();
+    expect(item().hasAttribute('data-swipe')).toBe(false);
+    expect(item().querySelector('.rio-list-item__surface')).toBeNull();
+  });
+
+  test('the arrow keys pass by the actions behind an item', async () => {
+    const { screen } = await swipeable({ onClick: vi.fn() });
+    await userEvent.click(screen.getByText('Inbox'));
+    await userEvent.keyboard('{ArrowDown}');
+    expect(focused()?.textContent).toBe('Sent');
+  });
+
+  test('a divider from the text ends at the item’s end, as it moves', async () => {
+    const { item } = await swipeable({ divider: 'text' }, { start: true });
+    const divider = () =>
+      getComputedStyle(item().querySelector('.rio-list-item__text')!, '::after');
+    await vi.waitFor(() => expect(divider().inlineSize).toBe(`${360 - 16}px`));
+  });
+
+  test('right to left, a swipe to the right reveals the actions behind its end', async () => {
+    const { state, list, item } = await swipeable({}, { dir: 'rtl' });
+    await swipe(item(), 150);
+    expect(state.revealed).toBe('end');
+    await vi.waitFor(() => expect(rect(item()).left - rect(list).left).toBe(100));
   });
 });

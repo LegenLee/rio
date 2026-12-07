@@ -33,6 +33,7 @@
   --_radius: var(--rio-shape-corner-extra-small);
   --_outer: var(--rio-shape-corner-large);
   --_lead: var(--rio-color-on-surface-variant);
+  --_container: var(--rio-color-surface);
 
   position: relative;
   isolation: isolate;
@@ -42,7 +43,7 @@
   box-sizing: border-box;
   min-block-size: 56px;
   padding: 10px 16px;
-  background-color: var(--rio-color-surface);
+  background-color: var(--_container);
   color: var(--rio-color-on-surface);
   font: var(--rio-typescale-body-large);
   letter-spacing: var(--rio-typescale-body-large-tracking);
@@ -268,8 +269,8 @@
 .rio-list-item[data-selected] {
   --_radius: var(--rio-shape-corner-large);
   --_lead: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+  --_container: var(--rio-accent-container, var(--rio-color-secondary-container));
 
-  background-color: var(--rio-accent-container, var(--rio-color-secondary-container));
   color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
 }
 
@@ -304,9 +305,53 @@
 }
 
 .rio-list-item[data-disabled][data-selected] {
-  background-color: color-mix(
+  --_container: color-mix(
     in srgb,
     var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
     transparent
   );
+}
+
+/*
+ * Swiping (`base/swipe.css`): the item moves, and its actions stay behind it, under its container,
+ * which a `<span>` in it draws then (`__surface`), as the item's own background would cover them.
+ * In the item, they stack under that, which stacks under the state layer and the ripple. They sit
+ * 2px from the item, and 2px apart, as the segments of a segmented list, centered across it. A
+ * divider from the text, which a moving item can't clip at its end, ends there by its measured
+ * start, as the one 24px from the end does.
+ */
+.rio-list-item[data-swipe] {
+  background-color: transparent;
+}
+
+.rio-list-item__surface {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  border-radius: inherit;
+  background-color: var(--_container);
+  transition: background-color var(--rio-motion-fast-effects);
+  pointer-events: none;
+}
+
+.rio-list-item__swipe {
+  z-index: -3;
+  align-items: center;
+  gap: 2px;
+}
+
+.rio-list-item__swipe[data-swipe-actions='start'] > :last-child {
+  margin-inline-end: 2px;
+}
+
+.rio-list-item__swipe[data-swipe-actions='end'] > :first-child {
+  margin-inline-start: 2px;
+}
+
+.rio-list-item[data-swipe]:is([data-divider='text'], [data-divider='text-inset']) {
+  clip-path: none;
+}
+
+.rio-list-item[data-swipe][data-divider='text'] .rio-list-item__text::after {
+  inline-size: calc(100% - var(--rio-list-item-text-start, 0px));
 }

@@ -2,13 +2,14 @@
 
 `RioCard`, `RioCardMedia`, `RioCardHeader`, `RioCardContent`, and `RioCardActions` from `@rio-m3e/vue`, built on `createCard`, `attachCard`, `createCardMedia`, `createCardHeader`, `createCardContent`, and `createCardActions` from `@rio-m3e/core` and `@rio-m3e/styles/card.css`. A card is a container for buttons and links of its own, or, with `href` or a click listener, a link or a button itself. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-12-05.
+> Last verified: 2026-12-07.
 
 ## Examples
 
 <script setup>
 import Actionable from './demos/card/Actionable.vue';
 import Media from './demos/card/Media.vue';
+import Swipe from './demos/card/Swipe.vue';
 import Variants from './demos/card/Variants.vue';
 </script>
 
@@ -40,6 +41,16 @@ A link card, a card that is a button, and a disabled one. Hover them, or press T
 
 ::: details Code
 <<< ./demos/card/Actionable.vue
+:::
+
+### Swipe
+
+On a touch screen, or in the browser's touch emulation: swipe the second card toward the end to reveal its favorite button, and the others toward the start to remove them. Each card's menu has the same actions, for a mouse, the keyboard, and assistive technology.
+
+<Demo><Swipe /></Demo>
+
+::: details Code
+<<< ./demos/card/Swipe.vue
 :::
 
 ## Spec
@@ -100,6 +111,7 @@ A link card, a card that is a button, and a disabled one. Hover them, or press T
 - "By default, cards in a collection are coplanar. They share the same resting elevation unless they're picked up or dragged." A collection is a grid, a list, or a carousel. "If a collection can be filtered, the filter must apply to each card in the collection."
 - Expanding: "Cards can use a container transform transition pattern to reveal additional content. Reserve this pattern for hero moments that are meant to be expressive." For moving between levels of hierarchy, cards can use the simpler forward and backward transition.
 - Swipe: "A swipe gesture can be performed on a single card at a time, anywhere on that card." It can dismiss a card, or change its state, as flagging or archiving it.
+- The video of the Do below, measured frame by frame: swiped toward the end, an outlined card reveals one action behind its start, a heart near the top, on a container of its own, surface container with an outline, rounded as the card and showing under its corners. The card stays there. A tap on the heart fills the container with color and the heart, and a swipe back closes the card.
 - "The pick-up-and-move gesture allows users to move and reorder cards in a collection." A Don't's caption: "When a card is picked up, it appears in front of all elements, except app bars and navigation."
 - Scrolling: "Card content that’s taller than the maximum card height is truncated and doesn’t scroll, but can be displayed by expanding the height of a card." "On a desktop device, card content can expand and scroll within a card."
 
@@ -153,15 +165,17 @@ A link card, a card that is a button, and a disabled one. Hover them, or press T
 
 `RioCard`:
 
-| Prop       | Type                                                 | Default    |
-| ---------- | ---------------------------------------------------- | ---------- |
-| `variant`  | `'elevated' \| 'filled' \| 'outlined'`               | `'filled'` |
-| `href`     | `string`, which makes it a link                      | —          |
-| `disabled` | `boolean`: an actionable card that can't be used now | `false`    |
+| Prop       | Type                                                                         | Default    |
+| ---------- | ---------------------------------------------------------------------------- | ---------- |
+| `variant`  | `'elevated' \| 'filled' \| 'outlined'`                                       | `'filled'` |
+| `href`     | `string`, which makes it a link                                              | —          |
+| `disabled` | `boolean`: an actionable card that can't be used now, which doesn't swipe    | `false`    |
+| `swipe`    | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`: what swiping it does, below     | `'reveal'` |
+| `revealed` | `'start' \| 'end'`: the side whose actions are open, with `v-model:revealed` | —          |
 
-- Event: `click`, with the `MouseEvent`. **A listener makes a card without `href` a button.** It isn't called while the card is disabled.
-- Slot: `default`, the content: the blocks below, or anything else.
-- Fallthrough attributes, such as `class`, `target`, `rel`, or `aria-label`, go to the root: a link card's `<a>`, or the `<div>` of the others.
+- Events: `click`, with the `MouseEvent`. **A listener makes a card without `href` a button.** It isn't called while the card is disabled. `dismiss`, with the side, `'start'` or `'end'`, whose actions were behind the card swiped away.
+- Slots: `default`, the content: the blocks below, or anything else. `swipe-start` and `swipe-end`, behind the card's start and end: an action, or what shows what a swipe away does.
+- Fallthrough attributes, such as `class`, `target`, `rel`, or `aria-label`, go to the root: a link card's `<a>`, or the `<div>` of the others. With something behind it, `class` and `style` go to the `<div>` around the card instead, which the layout places.
 
 `RioCardHeader`:
 
@@ -218,6 +232,34 @@ The spec's two kinds of card, "a non-actionable container that holds actions lik
 - **An outlined card's outline is outline at 12% over surface container low, opaque** (Rio's choice, as Compose's public `CardDefaults.outlinedCardBorder(enabled = false)`, with the token `md.comp.outlined-card.disabled.outline.opacity`, 0.12).
 - **There is no `softDisabled`**, as buttons have: a disabled card is always out of the tab order.
 
+### Swiping
+
+```vue
+<RioCard v-model:revealed="revealed">
+  …
+  <template #swipe-start>
+    <RioIconButton v-model:selected="trip.favorite" label="Favorite" toggle variant="standard">…</RioIconButton>
+  </template>
+</RioCard>
+
+<RioCard swipe="dismiss" @dismiss="remove(trip)">
+  …
+  <template #swipe-end><RioIcon :icon="{ type: 'svg', path: mdiDeleteOutline }" /></template>
+</RioCard>
+```
+
+- **What's behind a side, in `swipe-start` or `swipe-end`, makes the card swipe toward the other side**: the start's shows as it moves toward the end. A side with nothing behind it doesn't move. `swipe` says what the swipe does:
+  - `'reveal'`, the default: the card stops at what's behind it, which stays open until a swipe back, or until the app closes it (`v-model:revealed`), as in the spec's video. Put the card's one action there ("A card should only have one swipe action assigned to it").
+  - `'dismiss'`: past halfway, the card swipes away, fading over the second half of the way, and `dismiss` reports the side. The app takes it out; a card it keeps comes back. What's behind it then only shows what the swipe does, so it takes no presses or focus.
+  - `'reveal-dismiss'`: both, the second past the actions, as lists do ([list.md](list.md)).
+- **Touch and pen swipe; a mouse doesn't** (Rio's choice): on the desktop, a press and drag selects text, and the spec asks for "a single-pointer alternative, like selecting the same actions from a menu" anyway. Rio doesn't draw that menu: put the card's swipe actions in its own menu, as the example does, and they reach a mouse, the keyboard, and assistive technology.
+- **A swipe starts once the finger has moved 8px, further sideways than up or down**; one that sets off up or down scrolls the page (Rio's choice, `attachDrag`'s threshold, held to the row). Sideways, the card takes the touch: a row of such cards that scrolls sideways, as a carousel, scrolls only from between them.
+- **Let go, the card goes to the nearest of its stops**: its place, its actions open, or away (Rio's choice, as MDC-Android's list items and `ItemTouchHelper`; Compose's `SwipeToDismissBox` swipes away past 56dp). Let go faster than 125px a second, it goes to the next stop its way, as Compose's `SwipeToDismissBox` (125dp a second); from its place, a quick swipe opens its actions rather than swiping it away, as MDC-Android's list items do.
+- **It goes at most 16px past its actions, and springs back to them with the theme's fast spatial spring**, which overshoots a little in the expressive scheme, as MDC-Android settles its list items' actions with the same curve. Back to its place, or away, it moves with the standard scheme's fast spatial spring, which doesn't, so the other side's actions never show. Under reduced motion, it goes there at once.
+- **The actions' container is surface container, rounded as the card at its edge and running under the card's corners; an outlined card's has the outline; what's in it sits at the top, 8px in** (Rio's choice, after the spec's video, whose filled container after the tap is the app's: style what you put there).
+- **What's behind it takes presses and the focus only while open**, in the page's order: the start's before the card's content, the end's after it.
+- **With something behind it, the card sits in a `<div>` that holds it and what's behind it**, `attachSwipe`'s root. It takes the card's place in the layout, and `class` and `style`.
+
 ### The blocks
 
 - **The card is a column**: what's in it stacks in order, as wide as the card. Its corners are medium (12px), and clip what's inside, so media follow them. Content taller than a height the app sets is cut off, not scrolled, as the spec truncates it.
@@ -255,7 +297,7 @@ The spec's two kinds of card, "a non-actionable container that holds actions lik
 ### Not yet
 
 - **The dragged state, and the pick-up-and-move gesture**, with the single-pointer alternative the spec requires, as a menu to move the card.
-- **Swipe actions**, which dismiss a card or change its state.
+- **Swiping with a mouse, or with a trackpad's sideways scroll.**
 - **Expanding a card** into a detail view with a container transform.
 - **Selectable cards**: MDC-Android's cards can be checkable; the spec has none.
 - **A card collection**: a grid, a list, or a carousel of cards is the app's layout, and so is a card laid out horizontally, with its media beside the text.
@@ -268,4 +310,5 @@ The spec's two kinds of card, "a non-actionable container that holds actions lik
 - [M3 Cards – Accessibility](https://m3.material.io/components/cards/accessibility)
 - Compose Material3 @ androidx `079e2e3`: [`Card.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Card.kt) (public `Card`, and `CardDefaults`: `cardColors()`, `elevatedCardColors()`, `outlinedCardBorder()`, and `outlinedCardElevation()`), [`ColorScheme.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt) (public `contentColorFor`), and the token files [`ElevatedCardTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ElevatedCardTokens.kt) and [`FilledCardTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/FilledCardTokens.kt) (v0_210), and [`OutlinedCardTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/OutlinedCardTokens.kt) (v0_192)
 - Material Components for Android, [`docs/components/Card.md`](https://github.com/material-components/material-components-android/blob/master/docs/components/Card.md): the outlined default style, checkable cards, and the example card's layout
+- Swiping: Compose Material3 @ androidx `079e2e3`, [`SwipeToDismissBox.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/SwipeToDismissBox.kt) (`DismissVelocityThreshold`, 125dp, and `SwipeToDismissBoxDefaults.positionalThreshold`, 56dp); Material Components for Android @ `2dd36cd`, [`ListItemLayout.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/listitem/ListItemLayout.java) (the stops, the settling curve, and the fade) and [`dimens.xml`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/listitem/res/values/dimens.xml) (`m3_list_max_swipe_overshoot`, 16dp); and [WCAG 2.2, 2.5.7 Dragging Movements](https://www.w3.org/WAI/WCAG22/Understanding/dragging-movements.html)
 - [HTML: the `button` element](https://html.spec.whatwg.org/multipage/form-elements.html#the-button-element) (phrasing content) and [WAI-ARIA 1.2: `button`](https://www.w3.org/TR/wai-aria-1.2/#button) (children presentational)
