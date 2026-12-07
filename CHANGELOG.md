@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-08
+
 ### Added
 
 - **Swiping between tab panels**: `RioTabPanels` holds a `RioTabGroup`'s panels side by side, in the order of their tabs. They slide to the selected tab's panel, smoothly, at once under reduced motion, and from the panel beside it when it is three or more away; a swipe across them, or a trackpad's sideways scroll, moves between them one panel at a time, as the spec has it ("swipe left or right within the content area"), unless `swipeable` is off, for content that takes sideways moves itself. While a swipe moves them, the active indicator follows, stretching on the way as MDC-Android's elastic indicator does, the tab of the panel most in view shows as selected past halfway, and the selection and `v-model` follow once they rest on another. The box is as tall as the selected panel; the others are `inert` rather than `hidden`, and Left and Right in a panel leave the panels to the tabs. In `@rio-m3e/core`: `createTabPanels`, `tabPanelsSkeleton`, `tabPanelsDefaults`, `TabPanelsProps`, and `attachTabPanels`, with `TabPanelsDomOptions` and `TabPanelsDomHandle`; `inView` in `TabGroupProps` and `shows` on `createTabGroup`'s and `createTabs`'s APIs, which a tab's `data-selected` follows; `inBox` in `createTabPanel`'s options; `follow` on `attachTabs`'s handle, with `TabsBetween`; in `@rio-m3e/styles`: the panels' box in `tabs.css`. For adapters: a tab's `data-selected` follows `shows`, not the selection, and `TabsContext` includes `shows`.
@@ -392,3 +394,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.8.1]: https://github.com/LegenLee/rio/releases/tag/v0.8.1
 [0.8.2]: https://github.com/LegenLee/rio/releases/tag/v0.8.2
 [0.8.3]: https://github.com/LegenLee/rio/releases/tag/v0.8.3
+[0.9.0]: https://github.com/LegenLee/rio/releases/tag/v0.9.0
