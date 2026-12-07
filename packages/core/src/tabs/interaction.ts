@@ -13,8 +13,8 @@
 //   back part way, it goes on from where it is. Under reduced motion, or without the theme's
 //   springs, it moves at once.
 // - While a swipe moves the panels (`attachTabPanels`), the indicator follows them, on the tab that
-//   shows as selected (`follow`): part way from one tab to the next as the panels are from one panel
-//   to the next, its leading end on a sine and its trailing end on one less a cosine, as MDC
+//   shows as selected (`follow`): part way from one tab to the next as the panels are from one
+//   panel to the next, its leading end on a sine and its trailing end on one less a cosine, as MDC
 //   Android's elastic indicator follows its pager, so it stretches on the way. Let go, it goes on
 //   from there to the selected tab, as above.
 // - A scrollable row brings the selected tab to its middle as far as it can scroll, smoothly unless
@@ -27,8 +27,9 @@
 //   smoothly, unless motion is reduced, as the selection changes. One three or more panels away
 //   comes from the one beside it, as Compose's `animateScrollToPage` does.
 // - As a swipe moves them, the panel most in view is reported (`onInViewChange`), for its tab to
-//   show as selected, and where they are every frame (`onPositionChange`), for the indicator. Once
-//   they rest on another panel, it is selected (`onSelect`).
+//   show as selected, and where they are every frame (`onPositionChange`), as the two panels they
+//   are between and how far, for the indicator. Once they rest on another panel, it is selected
+//   (`onSelect`).
 // - The arrow keys along the row don't move them, as the browser would with the focus in a panel:
 //   the tabs do. An element inside that scrolls sideways, or takes the keys, keeps them.
 // - The box is as tall as the selected panel, which it measures as it changes size
@@ -274,12 +275,19 @@ export interface TabPanelsDomOptions {
   /** As a swipe moves the panels, the one most in view; none once they rest */
   onInViewChange: (index: number | undefined) => void;
   /**
-   * Every frame a swipe moves the panels, where they are, in panels from the first, as 1.4 for
-   * part way from the second to the third; none once they rest
+   * Every frame a swipe moves the panels, where they are, as `fraction` of the way from the panel
+   * at `from` to the one at `to`; none once they rest
    */
-  onPositionChange: (position: number | undefined) => void;
+  onPositionChange: (position: TabPanelsPosition | undefined) => void;
   /** The selected panel's height, in px, as it changes; none once detached */
   onHeightChange: (height: number | undefined) => void;
+}
+
+/** Where a swipe has the panels: `fraction` of the way from one panel's place to the next's */
+export interface TabPanelsPosition {
+  from: number;
+  to: number;
+  fraction: number;
 }
 
 export interface TabPanelsDomHandle {
@@ -332,7 +340,11 @@ export function attachTabPanels(
   const onScroll = () => {
     if (snap.driver !== 'person') return;
     swiped = true;
-    options.onPositionChange(Math.min(Math.max(position(), 0), snap.count() - 1));
+    const last = snap.count() - 1;
+    if (last < 0) return;
+    const at = Math.min(Math.max(position(), 0), last);
+    const from = Math.floor(at);
+    options.onPositionChange({ from, to: Math.min(from + 1, last), fraction: at - from });
   };
   // A trackpad's sideways scroll comes as wheel events: the person's.
   const onWheel = (event: WheelEvent) => {

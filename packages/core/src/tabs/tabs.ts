@@ -87,7 +87,9 @@ export interface TabGroupApi {
   selected: () => TabValue | undefined;
   /** Whether the tab and the panel with this value are the selected ones */
   isSelected: (value: TabValue) => boolean;
-  /** Whether the tab with this value shows as selected: the panel most in view's, or the selected */
+  /**
+   * Whether the tab with this value shows as selected: the panel most in view's, or the selected
+   */
   shows: (value: TabValue) => boolean;
   /** Asks to select a tab, unless it is selected already. */
   choose: (value: TabValue) => void;

@@ -71,14 +71,13 @@ onMounted(() => {
     },
     onInViewChange: (index) => swipe?.setInView(index === undefined ? undefined : values()[index]),
     onPositionChange: (position) => {
-      const all = values();
-      if (position === undefined || !all.length) {
-        swipe?.follow?.(undefined);
-        return;
-      }
-      const at = Math.min(Math.floor(position), all.length - 1);
-      const to = Math.min(at + 1, all.length - 1);
-      swipe?.follow?.({ from: all[at]!, to: all[to]!, fraction: position - at });
+      const from = position && values()[position.from];
+      const to = position && values()[position.to];
+      swipe?.follow?.(
+        position && from !== undefined && to !== undefined
+          ? { from, to, fraction: position.fraction }
+          : undefined,
+      );
     },
     onHeightChange: (next) => (height.value = next),
   });
