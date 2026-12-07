@@ -2,7 +2,7 @@
 
 Design tokens for [Rio](https://github.com/LegenLee/rio), a Material 3 Expressive implementation: color schemes from a source color, elevation, motion, shape, typography, and states, as `--rio-*` CSS variables.
 
-With [`@rio-m3e/vue`](https://www.npmjs.com/package/@rio-m3e/vue), `createRio({ theme })` does this for you. Without it:
+With [`@rio-m3e/vue`](https://www.npmjs.com/package/@rio-m3e/vue), `createRio({ theme })` does this for you, and the rest an app uses, as `colorVar`, `createThemeCss`, or `sourceColorsFromImage`, comes from `@rio-m3e/vue` too. Without it:
 
 ```ts
 import { attachTheme } from '@rio-m3e/tokens';

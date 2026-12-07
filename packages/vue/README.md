@@ -92,7 +92,7 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Snackbar](https://legenlee.github.io/rio/components/snackbar): `RioSnackbarHost`, `useSnackbar`, `RioSnackbar`
 - [Split button](https://legenlee.github.io/rio/components/split-button): `RioSplitButton`
 - [Switch](https://legenlee.github.io/rio/components/switch): `RioSwitch`
-- [Tabs](https://legenlee.github.io/rio/components/tabs): `RioTabGroup`, `RioTabs`, `RioTab`, `RioTabPanel`
+- [Tabs](https://legenlee.github.io/rio/components/tabs): `RioTabGroup`, `RioTabs`, `RioTab`, `RioTabPanels`, `RioTabPanel`
 - [Text field](https://legenlee.github.io/rio/components/text-field): `RioTextField`
 - [Time picker](https://legenlee.github.io/rio/components/time-picker): `RioTimePickerDialog`, `RioTimeInput`, `RioTimeScroll`
 - [Toolbar](https://legenlee.github.io/rio/components/toolbar): `RioToolbar`
@@ -100,7 +100,7 @@ Each page has live examples, the API, and how the component follows the spec.
 
 `RioOverflowItem` puts content of your own into an overflow menu: in an app bar's trailing buttons, a toolbar, or a button group ([Overflow menu](https://legenlee.github.io/rio/components/toolbar#overflow-menu)).
 
-`RioLocaleProvider` sets the language for part of a page ([Languages](https://legenlee.github.io/rio/guide/languages)), and the `v-ripple` directive draws the press ripple on an element of your own.
+`RioThemeProvider` gives part of a page a theme of its own, over the page's ([A theme for a part of the page](https://legenlee.github.io/rio/guide/getting-started#a-theme-for-a-part-of-the-page)), `RioLocaleProvider` sets the language for part of a page ([Languages](https://legenlee.github.io/rio/guide/languages)), and the `v-ripple` directive draws the press ripple on an element of your own.
 
 The [docs](https://legenlee.github.io/rio/) start with [Getting started](https://legenlee.github.io/rio/guide/getting-started).
 
