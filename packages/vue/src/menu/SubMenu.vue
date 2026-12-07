@@ -38,7 +38,8 @@ export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selec
   modelModifiers?: ModelModifiers;
 }
 
-// The item and the submenu render side by side, so attributes given to the component go to the item.
+// The item and the submenu render side by side, so attributes given to the component go to the
+// item.
 defineOptions({ inheritAttrs: false });
 
 // No defaults here: core fills them in.

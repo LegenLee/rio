@@ -51,7 +51,9 @@ const {
  * that keeps a selection, the set decides it for a chip with a `value`.
  */
 const selected = defineModel<boolean>({ default: chipDefaults.selected });
-/** Whether a `menu` chip's menu is open, with `v-model:open`. The chip keeps it when it isn't bound. */
+/**
+ * Whether a `menu` chip's menu is open, with `v-model:open`. The chip keeps it when it isn't bound.
+ */
 const open = defineModel<boolean>('open', { default: chipDefaults.open });
 const emit = defineEmits<{
   click: [event: MouseEvent];

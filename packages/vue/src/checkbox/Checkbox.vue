@@ -23,7 +23,9 @@ defineOptions({ inheritAttrs: false });
 
 const { indeterminate, error, color, density, disabled, softDisabled, modelValue } = defineProps<
   Omit<CheckboxProps, 'selected'> & {
-    /** Whether the checkbox is checked, with `v-model`. The checkbox keeps it when it isn't bound. */
+    /**
+     * Whether the checkbox is checked, with `v-model`. The checkbox keeps it when it isn't bound.
+     */
     modelValue?: boolean;
     /** The modifiers given to `v-model` */
     modelModifiers?: ModelModifiers;
