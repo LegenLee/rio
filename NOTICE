@@ -6,7 +6,7 @@ This product bundles material-color-utilities
 Copyright 2021 Google LLC, licensed under the Apache License, Version 2.0.
 
 This product includes code ported from Android Jetpack (https://github.com/androidx/androidx):
-graphics-shapes, Compose Material3's MaterialShapes and LoadingIndicator, and Compose
-animation's spring estimation, Copyright 2020-2024 The Android Open Source Project, licensed
-under the Apache License, Version 2.0. Each ported file says where it came from and what was
-changed.
+graphics-shapes, Compose Material3's MaterialShapes, LoadingIndicator, and carousel keylines,
+and Compose animation's spring estimation, Copyright 2020-2024 The Android Open Source Project,
+licensed under the Apache License, Version 2.0. Each ported file says where it came from and what
+was changed.

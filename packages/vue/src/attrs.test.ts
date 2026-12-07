@@ -4,6 +4,8 @@
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
+import Carousel from './carousel/Carousel.vue';
+import CarouselItem from './carousel/CarouselItem.vue';
 import Checkbox from './checkbox/Checkbox.vue';
 import FilterChip from './chip/FilterChip.vue';
 import InputChip from './chip/InputChip.vue';
@@ -157,6 +159,17 @@ const CASES: [string, Case][] = [
         ),
       target: '[role="tablist"]',
       set: ['aria-label', 'Travel'],
+    },
+  ],
+  [
+    'RioCarouselItem',
+    {
+      vnode: ({ on }) =>
+        h(Carousel, null, () =>
+          h(CarouselItem, { ...app('aria-disabled'), onClick: () => {}, disabled: on }, () => 'A'),
+        ),
+      target: '.rio-carousel-item',
+      set: ['aria-disabled', 'true'],
     },
   ],
   [

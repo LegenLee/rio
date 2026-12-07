@@ -58,6 +58,9 @@ packages/
         overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
       overlay/
         overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
+      press-keys/
+        press-keys.ts       a button's keys on an element with role="button", and a link's Space, for card and carousel items
+        press-keys.test.ts
       reduced-motion/
         reduced-motion.ts   prefersReducedMotion, for the spatial motion JavaScript drives
       ripple/
@@ -108,8 +111,20 @@ packages/
       interaction.ts        arrow keys and pressed widths (DOM, tested through the Vue component)
     card/
       card.ts               the card, a container, a link, or a button: props and parts; the blocks of its content
-      interaction.ts        a button card's Enter and Space, and a link card's Space (DOM, tested through the Vue component)
+      interaction.ts        a button card's Enter and Space, and a link card's Space, from primitives/press-keys (DOM, tested through the Vue component)
       card.test.ts
+    carousel/
+      carousel.ts           the carousel and its items: props, parts, the layouts, and the large item's width and the snaps the parts render
+      interaction.ts        the keylines for the list's width, each item moved and masked every frame, and the keys (DOM, tested through the Vue components)
+      arrangement.ts        ported from Compose Material3 (see Ported code), one file for each of the original's: the arrangement of large, medium, and small items
+      keyline-list.ts       the keylines and their lists
+      keylines.ts           the multi-browse, uncontained, and hero keylines
+      strategy.ts           the keylines' steps at the start and the end, and the keylines for a scroll offset
+      keyline-snap-position.ts  where each item snaps
+      item.ts               an item's size, place, and mask for a scroll offset: Carousel.kt's carouselItem
+      *.test.ts             the original's tests, ported
+      goldens.test.ts       the port against the original's output
+      __goldens__/          that output, as JSON (see Goldens)
     checkbox/
       checkbox.ts           props, parts, and what a change asks for
       checkbox.test.ts
@@ -274,6 +289,7 @@ packages/
     button.css
     button-group.css
     card.css                the three variants, actionable and disabled, and the blocks of a card's content
+    carousel.css            the list that scrolls the items, and each item moved, masked, and snapped as attachCarousel writes
     checkbox.css
     chip.css                the four chips and the chip set
     dialog.css
@@ -326,6 +342,9 @@ packages/
       CardHeader.vue        a thumbnail, the headline and the subhead, and a trailing element
       CardContent.vue       supporting text
       CardActions.vue       buttons at the card's end
+    carousel/
+      Carousel.vue          the list, which keeps the large item's width and the snaps attachCarousel measures
+      CarouselItem.vue      an <li> around a link, a role="button" <div>, or a static <div>; class and style on the <li>
     checkbox/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/
@@ -612,7 +631,7 @@ A helper moves up only when a second caller actually needs it.
 
 ## Ported code
 
-Where the spec has no web version and Google's implementation is open source, Rio may port it rather than write its own. The shape library is one: `core/src/primitives/shapes/` is androidx graphics-shapes and Compose Material3's `MaterialShapes`, in TypeScript.
+Where the spec has no web version and Google's implementation is open source, Rio may port it rather than write its own. The shape library is one: `core/src/primitives/shapes/` is androidx graphics-shapes and Compose Material3's `MaterialShapes`, in TypeScript. The carousel's keylines are another: `core/src/carousel/` holds Compose Material3's carousel math, beside Rio's own carousel.
 
 - **One commit.** Port from one androidx commit (`079e2e3` today), and link the files at it. Moving to a newer one moves every ported file and the goldens together.
 - **The original's structure inside, Rio's API outside.** Each of the original's files becomes one file (all but `Format.kt`, which only formats debug output), internals and classes included, so a change upstream can be followed line by line. What is exported turns into plain data and functions (`createMorph` for `Morph`, `roundedPolygon` for `RoundedPolygon`'s constructors). Since the files hold internals too, `index.ts` exports from them by name, never with `export *`.
@@ -696,11 +715,14 @@ Vitest runs three projects, configured in the root `vitest.config.ts`:
 
 ### Goldens
 
-Ported code is tested against what the original returns. `scripts/shapes-goldens/` is a Kotlin program that runs graphics-shapes 1.1.0 on the JVM (its code matches the commit Rio ports) and Compose's `MaterialShapes` on fixed inputs, and writes their output to `packages/core/src/primitives/shapes/__goldens__/*.json`. `goldens.test.ts` builds the same inputs with the port and compares.
+Ported code is tested against what the original returns. For each port, a Kotlin program in `scripts/` runs the original on the JVM on fixed inputs and writes its output next to the port, to `__goldens__/*.json`. `goldens.test.ts` builds the same inputs with the port and compares.
 
-- The goldens are committed and only read: neither CI nor `pnpm test` needs a JVM. Regenerate them, with JDK 21, when the port moves to another commit or for new cases (`scripts/shapes-goldens/README.md`).
-- Compare within 1e-4, since Kotlin computes in 32-bit Floats.
-- A case where the port differs on purpose stays in the goldens, and the test checks it against something else, such as `DEVIATIONS` and `TIED_MORPHS` in `goldens.test.ts`; it is never dropped.
+- `scripts/shapes-goldens/` runs graphics-shapes 1.1.0 (its code matches the commit Rio ports) and Compose's `MaterialShapes`, for `primitives/shapes/`.
+- `scripts/carousel-goldens/` runs copies of Compose Material3's carousel files at the commit Rio ports, for `carousel/`. The files are internal to Compose and need it, so `ComposeCompat.kt` stands in for the Compose types they use.
+- The goldens are committed and only read: neither CI nor `pnpm test` needs a JVM. Regenerate them, with JDK 21, when the port moves to another commit or for new cases (the generator's `README.md`).
+- Compare within 1e-4, since Kotlin computes in 32-bit Floats, or within a millionth of the case's largest number where that is more: Float's own step passes 1e-4 above 1024, and a carousel's pixels reach thousands.
+- A case where the port differs on purpose stays in the goldens, and the test checks it against something else, such as `DEVIATIONS` and `TIED_MORPHS` in the shapes' `goldens.test.ts`; it is never dropped.
+- So does a tie, where a choice falls exactly on its boundary and 32-bit and 64-bit rounding can take the original and the port opposite ways (see Ported code). The test accepts either way there, and only there, such as at the shapes' `isStraightCorner`, or at the carousel's cutoffs on the container's edge and flags at the halfway point between two steps.
 - oxfmt skips `__goldens__/` (`ignorePatterns` in `.oxfmtrc.json`).
 
 ### Rendering and behavior

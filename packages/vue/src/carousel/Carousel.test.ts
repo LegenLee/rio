@@ -1,0 +1,146 @@
+import { createThemeVariables } from '@rio-m3e/tokens';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { userEvent } from 'vitest/browser';
+import { render } from 'vitest-browser-vue';
+import { defineComponent, h } from 'vue';
+import Carousel from './Carousel.vue';
+import CarouselItem from './CarouselItem.vue';
+
+const theme = createThemeVariables({ sourceColor: '#6750a4' });
+
+/** A carousel 412px wide, so its list is 380px, as the spec's video, of `count` items */
+const setup = async (props: Record<string, unknown> = {}, count = 6, dir = 'ltr') => {
+  const onClick = vi.fn();
+  const screen = await render(
+    defineComponent(
+      () => () =>
+        h('div', { dir, style: { ...theme, inlineSize: '412px' } }, [
+          h('button', null, 'Before'),
+          h(Carousel, { label: 'Places', style: { blockSize: '200px' }, ...props }, () =>
+            Array.from({ length: count }, (_, i) =>
+              h(CarouselItem, { key: i, onClick }, () => `Place ${i + 1}`),
+            ),
+          ),
+          h('button', null, 'After'),
+        ]),
+    ),
+  );
+  const list = screen.container.querySelector<HTMLElement>('.rio-carousel__list')!;
+  const items = () => [...list.querySelectorAll<HTMLElement>('.rio-carousel__item')];
+  /** Where an item shows, as its mask cuts it, from the list's start */
+  const shown = (item: HTMLElement) => {
+    const box = item.querySelector('.rio-carousel-item')!.getBoundingClientRect();
+    const mask = parseFloat(item.style.getPropertyValue('--rio-carousel-mask')) || 0;
+    const start = list.getBoundingClientRect().left;
+    return { left: Math.round(box.left + mask - start), width: Math.round(box.width - 2 * mask) };
+  };
+  return { screen, list, items, shown, onClick };
+};
+
+describe('RioCarousel', () => {
+  test('multi-browse: a large, a medium, and a small item, as the spec draws them', async () => {
+    const { items, shown } = await setup();
+    await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(186));
+    expect(items().slice(0, 3).map(shown)).toEqual([
+      { left: 0, width: 186 },
+      { left: 194, width: 122 },
+      { left: 324, width: 56 },
+    ]);
+  });
+
+  test('as it scrolls, the items grow and shrink between the keylines', async () => {
+    const { list, items, shown } = await setup();
+    await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(186));
+    list.style.scrollSnapType = 'none';
+    list.scrollLeft = 97;
+    await vi.waitFor(() => expect(shown(items()[1]!).width).toBeGreaterThan(122));
+    const [, second, third] = items().map(shown);
+    // Half way to the next keylines: the medium one on its way to large, the small one to medium
+    expect(second!.width).toBeCloseTo((122 + 186) / 2, -1);
+    expect(third!.width).toBeCloseTo((56 + 122) / 2, -1);
+  });
+
+  test('a list of items for assistive technology, each a button its keys press', async () => {
+    const { screen, onClick } = await setup();
+    expect(screen.getByRole('list', { name: 'Places' }).element()).toBeTruthy();
+    expect(screen.getByRole('listitem').all()).toHaveLength(6);
+    const first = screen.getByRole('button', { name: 'Place 1' });
+    await userEvent.click(screen.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    expect(document.activeElement).toBe(first.element());
+    await userEvent.keyboard('{Enter}');
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  test('Left and Right move between the items; Down leaves the carousel', async () => {
+    const { screen } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}');
+    expect(document.activeElement?.textContent).toBe('Place 2');
+    await userEvent.keyboard('{ArrowLeft}');
+    expect(document.activeElement?.textContent).toBe('Place 1');
+    await userEvent.keyboard('{ArrowDown}');
+    expect(document.activeElement?.textContent).toBe('After');
+  });
+
+  test('an item the keyboard focuses scrolls to where it snaps', async () => {
+    const { screen, list } = await setup();
+    await userEvent.click(screen.getByRole('button', { name: 'Before' }));
+    await userEvent.tab();
+    await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
+    await vi.waitFor(() => expect(list.scrollLeft).toBe(3 * (186 + 8)));
+  });
+
+  test('hero: one large item and a small one', async () => {
+    const { items, shown } = await setup({ layout: 'hero' });
+    await vi.waitFor(() => expect(shown(items()[1]!).width).toBeLessThanOrEqual(56));
+    const [first, second] = items().map(shown);
+    expect(first!.left).toBe(0);
+    expect(first!.width + 8 + second!.width).toBe(380);
+  });
+
+  test('centered hero: a large item between two small ones', async () => {
+    const { list, items, shown } = await setup({ layout: 'centered-hero' });
+    // 40px either side of a 284px one, as Compose's centered hero in 380px
+    await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(284));
+    const snap = parseFloat(items()[1]!.style.getPropertyValue('--rio-carousel-snap'));
+    expect(snap).toBe(40 + 8);
+    list.scrollLeft = 284 + 8 - snap;
+    await vi.waitFor(() => expect(shown(items()[1]!)).toEqual({ left: 48, width: 284 }));
+    expect(shown(items()[0]!)).toEqual({ left: 0, width: 40 });
+    expect(shown(items()[2]!)).toEqual({ left: 340, width: 40 });
+  });
+
+  test('uncontained: items of one width, from 16px in, cut off at the end', async () => {
+    const { items, shown } = await setup({ layout: 'uncontained', itemWidth: 150 });
+    await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(150));
+    expect(shown(items()[0]!).width).toBeLessThanOrEqual(150);
+  });
+
+  test('under reduced motion, every item is the large item’s width, unmasked', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const { items, shown } = await setup();
+    await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(186));
+    expect(items().slice(0, 3).map(shown)).toEqual([
+      { left: 0, width: 186 },
+      { left: 194, width: 186 },
+      { left: 388, width: 186 },
+    ]);
+  });
+
+  test('right to left, the items run from the right', async () => {
+    const { list, items } = await setup({}, 6, 'rtl');
+    await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(186));
+    expect(Math.round(items()[0]!.getBoundingClientRect().right)).toBe(
+      Math.round(list.getBoundingClientRect().right),
+    );
+  });
+});

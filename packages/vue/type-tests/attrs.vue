@@ -17,6 +17,8 @@ import {
   RioCardContent,
   RioCardHeader,
   RioCardMedia,
+  RioCarousel,
+  RioCarouselItem,
   RioCheckbox,
   RioChipSet,
   RioCircularProgress,
@@ -96,6 +98,8 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioCardContent id="x" aria-label="x" @focus="onFocus" />
   <RioCardHeader id="x" aria-label="x" @focus="onFocus" />
   <RioCardMedia id="x" aria-label="x" @focus="onFocus" />
+  <RioCarousel id="x" aria-label="x" @focus="onFocus" />
+  <RioCarouselItem id="x" aria-label="x" @focus="onFocus" />
   <RioCheckbox id="x" aria-label="x" @focus="onFocus" />
   <RioChipSet id="x" aria-label="x" @focus="onFocus" />
   <RioCircularProgress id="x" aria-label="x" @focus="onFocus" />

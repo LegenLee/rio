@@ -246,6 +246,10 @@ The spec has no web version, so Rio ports Google's own: androidx graphics-shapes
   - `featuresFromSvgPath` keeps the last side of the first shape in a path of several; turns quadratic curves (`Q`, `T`) into cubics exactly, as SVG defines them; reflects a `T` or `S` after `Z` from the current point; keeps the first corner of a path that starts with an empty segment; and finds corners and their convexity by how the path turns, also where a curve's control points sit on its ends, as when a tool draws a straight line as a curve.
   - `serializeFeatures` writes numbers in full and never with an exponent, which the original's `parseFeatures` would misread.
 
+#### Carousel keylines
+
+The carousel's keylines, the sizes and places its items take as it scrolls, are ported the same way from Compose Material3's carousel, at androidx `079e2e3`, checked against what the original returns, and tested with its tests (see [components/carousel.md](components/carousel.md)). One difference shows: an uncontained carousel's items are `itemWidth` wide, where Compose's take the item spacing on top of it.
+
 ## 5. Set text with a type scale
 
 ### 5.1 The type scale
