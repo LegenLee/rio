@@ -2019,6 +2019,7 @@ describe('RioList', () => {
       { selection: 'single', variant: 'segmented', label: 'Size' },
     ],
     ['any number', { selection: 'multiple', selected: ['a'] }],
+    ['reorderable', { reorderable: true }],
   ])('%s', async (_, { selected, ...props }) => {
     const screen = await render(List, {
       props: { ...props, modelValue: selected },
@@ -2044,6 +2045,7 @@ describe('RioListItem', () => {
     trailing: true,
     swipeStart: false,
     swipeEnd: false,
+    handle: false,
   };
   const slots = {
     default: () => 'Label',
@@ -2148,6 +2150,7 @@ describe('RioListItem', () => {
         trailing: false,
         swipeStart: true,
         swipeEnd: true,
+        handle: false,
       }),
       multiline: () => false,
       // A divider from the text on an item that swipes ends by where the text starts, as measured.
@@ -2162,6 +2165,52 @@ describe('RioListItem', () => {
           ? listItemActionSkeleton('button')
           : listItemSkeleton;
     expectSkeleton(root, skeleton, api);
+  });
+
+  test.each<[string, ListItemProps, boolean]>([
+    ['in a reorderable list, its handle the registered icon', { handle: true }, false],
+    ['in a reorderable list, a link, its handle the app’s', { href: '/inbox' }, true],
+  ])('%s', async (_, props, own) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(List, { reorderable: true }, () =>
+            h(
+              ListItem,
+              { href: props.href, handle: props.handle },
+              { default: () => 'Label', ...(own ? { handle: () => h('svg') } : {}) },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-list-item')!;
+    const key = root.querySelector<HTMLElement>('[data-list-focus]')?.dataset.listFocus ?? 'static';
+    const list = createList({
+      props: () => ({ reorderable: true }),
+      tabStop: () => key,
+      onChange: noop,
+    });
+    const api = createListItem({
+      props: () => props,
+      list: () => list,
+      key,
+      content: () => ({
+        leading: false,
+        overline: false,
+        supporting: false,
+        trailing: false,
+        swipeStart: false,
+        swipeEnd: false,
+        handle: own,
+      }),
+      multiline: () => false,
+    });
+    expect(api.showsHandle()).toBe(true);
+    expectSkeleton(
+      root,
+      api.kind() === 'link' ? listItemActionSkeleton('a') : listItemSkeleton,
+      api,
+    );
   });
 });
 

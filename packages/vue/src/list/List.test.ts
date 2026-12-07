@@ -1,9 +1,9 @@
 import type { ListSelected, SwipeSide } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, reactive, ref, type VNode } from 'vue';
+import { defineComponent, h, nextTick, reactive, ref, type VNode } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import List from './List.vue';
@@ -730,5 +730,156 @@ describe('RioListItem, swiped', () => {
     await swipe(item(), 150);
     expect(state.revealed).toBe('end');
     await vi.waitFor(() => expect(rect(item()).left - rect(list).left).toBe(100));
+  });
+});
+
+describe('RioList, reorderable', () => {
+  /** Motion reduced: what slides goes there at once. */
+  const reduceMotion = () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      addEventListener: () => {},
+      removeEventListener: () => {},
+    }));
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+  };
+  /** A reorderable list of four links, the app moving them as told */
+  const reorderable = async (
+    props: Record<string, unknown> = {},
+    item: (label: string) => Record<string, unknown> = () => ({}),
+  ) => {
+    const labels = reactive(['Inbox', 'Sent', 'Drafts', 'Spam']);
+    const onReorder = vi.fn(({ from, to }: { from: number; to: number }) =>
+      labels.splice(to, 0, ...labels.splice(from, 1)),
+    );
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, inlineSize: '360px' } }, [
+            h(List, { reorderable: true, onReorder, ...props }, () =>
+              labels.map((label) =>
+                h(
+                  ListItem,
+                  { key: label, href: `#${label}`, ...item(label) },
+                  { default: () => label, handle: () => h('svg', { viewBox: '0 0 24 24' }) },
+                ),
+              ),
+            ),
+          ]),
+      ),
+    );
+    const items = () => [...screen.container.querySelectorAll<HTMLElement>('.rio-list-item')];
+    return { screen, labels, onReorder, items };
+  };
+  const press = (target: Element, type: string, clientY: number, pointerType = 'mouse') =>
+    target.dispatchEvent(
+      new PointerEvent(type, {
+        bubbles: true,
+        cancelable: true,
+        isPrimary: true,
+        pointerId: 9,
+        pointerType,
+        button: 0,
+        clientX: 100,
+        clientY,
+      }),
+    );
+  const middle = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    return box.top + box.height / 2;
+  };
+
+  test('a mouse drags an item to another place, which the app takes', async () => {
+    reduceMotion();
+    const { labels, onReorder, items } = await reorderable();
+    const inbox = items()[0]!;
+    const y = middle(inbox);
+    press(inbox, 'pointerdown', y);
+    press(inbox, 'pointermove', y + 12);
+    expect(inbox.dataset.reorderDragged).toBe('');
+    // Past the middle of the third
+    press(inbox, 'pointermove', y + 2 * 56 + 4);
+    press(inbox, 'pointerup', y + 2 * 56 + 4);
+    expect(onReorder).toHaveBeenCalledWith({ from: 0, to: 2 });
+    await nextTick();
+    expect([...labels]).toEqual(['Sent', 'Drafts', 'Inbox', 'Spam']);
+    expect(items().map((item) => item.textContent)).toEqual(['Sent', 'Drafts', 'Inbox', 'Spam']);
+    expect(items().map((item) => item.style.transform)).toEqual(['', '', '', '']);
+  });
+
+  test('picked up, it takes the dragged state: the state layer, level 4, and 16px corners', async () => {
+    const { items } = await reorderable();
+    const sent = items()[1]!;
+    const handle = sent.querySelector('.rio-list-item__handle')!;
+    press(handle, 'pointerdown', middle(sent), 'touch');
+    expect(sent.dataset.reorderDragged).toBe('');
+    const probe = sent.appendChild(document.createElement('span'));
+    probe.style.boxShadow = 'var(--rio-elevation-level4)';
+    const shadow = getComputedStyle(probe).boxShadow;
+    probe.remove();
+    await vi.waitFor(() => expect(getComputedStyle(sent).boxShadow).toBe(shadow));
+    expect(getComputedStyle(sent, '::before').opacity).toBe('0.16');
+    await vi.waitFor(() => expect(getComputedStyle(sent).borderTopLeftRadius).toBe('16px'));
+    press(handle, 'pointerup', middle(sent), 'touch');
+  });
+
+  test('the handle sits at the end, out of the focus and hidden from assistive technology', async () => {
+    const { items } = await reorderable();
+    const handle = items()[0]!.querySelector<HTMLElement>('.rio-list-item__handle')!;
+    expect(handle.getAttribute('aria-hidden')).toBe('true');
+    expect(handle.dataset.reorderHandle).toBe('');
+    expect(handle.getBoundingClientRect().right).toBeCloseTo(
+      items()[0]!.getBoundingClientRect().right - 2,
+      0,
+    );
+    expect(getComputedStyle(handle).touchAction).toBe('none');
+  });
+
+  test('Alt and an arrow move the focused item a place; it keeps the focus, and its place is heard', async () => {
+    const { labels, items } = await reorderable();
+    const link = items()[1]!.querySelector('a')!;
+    link.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect([...labels]).toEqual(['Inbox', 'Drafts', 'Sent', 'Spam']);
+    await nextTick();
+    expect(document.activeElement?.textContent).toBe('Sent');
+    expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe(
+      'Moved to position 3 of 4',
+    );
+    await userEvent.keyboard('{Alt>}{ArrowUp}{ArrowUp}{/Alt}');
+    expect([...labels]).toEqual(['Sent', 'Inbox', 'Drafts', 'Spam']);
+  });
+
+  test('the announcement in the list’s language', async () => {
+    const { items } = await reorderable({ locale: 'ko' });
+    items()[0]!.querySelector('a')!.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect(document.querySelector('[aria-live="polite"]')!.textContent).toBe('4개 중 2번째로 옮김');
+  });
+
+  test('a disabled item stays where it is; the others move past it', async () => {
+    reduceMotion();
+    const { labels, items } = await reorderable({}, (label) => ({ disabled: label === 'Sent' }));
+    const sent = items()[1]!;
+    press(sent, 'pointerdown', middle(sent));
+    press(sent, 'pointermove', middle(sent) + 60);
+    expect('reorderDragged' in sent.dataset).toBe(false);
+    press(sent, 'pointerup', middle(sent) + 60);
+    const inbox = items()[0]!;
+    press(inbox, 'pointerdown', middle(inbox));
+    press(inbox, 'pointermove', middle(inbox) + 60);
+    press(inbox, 'pointerup', middle(inbox) + 60);
+    await nextTick();
+    expect([...labels]).toEqual(['Sent', 'Inbox', 'Drafts', 'Spam']);
+  });
+
+  test('not reorderable, the list draws no handle and takes no moves', async () => {
+    const { labels, items } = await reorderable({ reorderable: false });
+    expect(items()[0]!.querySelector('.rio-list-item__handle')).toBeNull();
+    items()[0]!.querySelector('a')!.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    expect([...labels]).toEqual(['Inbox', 'Sent', 'Drafts', 'Spam']);
   });
 });

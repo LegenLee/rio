@@ -2,6 +2,7 @@ import {
   mdiArchiveArrowDownOutline,
   mdiBookmarkOutline,
   mdiChevronRight,
+  mdiDragHorizontalVariant,
   mdiFlagOutline,
   mdiPinOutline,
   mdiStar,
@@ -266,6 +267,49 @@ describe('RioList', () => {
       // Held past its actions, 240px of the way toward the start: the outermost grows into the room
       holdSwipe(items[2]!, -240);
       await expect.element(gallery).toMatchScreenshot(`list-swiped-${scheme}`);
+    },
+  );
+
+  test.each(SCHEMES)(
+    'reorderable: the handles, and an item picked up part way, %s',
+    async (scheme) => {
+      const item = (label: string) =>
+        h(
+          ListItem,
+          { key: label, onClick: () => {} },
+          {
+            default: () => label,
+            leading: () => icon(mdiStarOutline),
+            handle: () => icon(mdiDragHorizontalVariant),
+          },
+        );
+      const gallery = await renderGallery(scheme, () => [
+        [
+          column([
+            h(List, { reorderable: true, variant: 'segmented' }, () =>
+              ['Bakery', 'Market', 'Post office', 'Library'].map(item),
+            ),
+          ]),
+        ],
+      ]);
+      const market = gallery.element().querySelectorAll<HTMLElement>('.rio-list-item')[1]!;
+      const handle = market.querySelector('.rio-list-item__handle')!;
+      const box = market.getBoundingClientRect();
+      const press = (type: string, clientY: number) =>
+        handle.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            isPrimary: true,
+            pointerId: 31,
+            pointerType: 'touch',
+            clientX: box.right - 20,
+            clientY,
+          }),
+        );
+      // Held 70px down, past the next one's middle: that one has moved up into its place.
+      press('pointerdown', box.top + box.height / 2);
+      press('pointermove', box.top + box.height / 2 + 70);
+      await expect.element(gallery).toMatchScreenshot(`list-reorder-${scheme}`);
     },
   );
 });

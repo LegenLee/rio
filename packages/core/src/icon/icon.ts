@@ -25,7 +25,8 @@ import type { PartAttrs, PartNode } from '../parts';
  * item's arrow to its submenu (`submenu`); a full-screen dialog's, a snackbar's, and a FAB menu's
  * close button (`close`), which also clears a search's query; a navigation rail's menu button,
  * which expands the rail (`expand-rail`) and collapses it (`collapse-rail`); the button that opens
- * an overflow menu (`more`); and a search's icon (`search`) and its view's back button (`back`).
+ * an overflow menu (`more`); a search's icon (`search`) and its view's back button (`back`); and
+ * the handle a reorderable list's item is dragged by (`reorder`).
  */
 export const ICON_ALIASES = [
   'dropdown',
@@ -46,6 +47,7 @@ export const ICON_ALIASES = [
   'more',
   'search',
   'back',
+  'reorder',
 ] as const;
 export type IconAlias = (typeof ICON_ALIASES)[number];
 

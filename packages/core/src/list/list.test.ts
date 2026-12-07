@@ -21,6 +21,7 @@ const none: ListItemContent = {
   trailing: false,
   swipeStart: false,
   swipeEnd: false,
+  handle: false,
 };
 
 const itemSetup = (
@@ -239,6 +240,44 @@ describe('createListItem', () => {
     expect([option.swipes(), option.showsSwipeEnd()]).toEqual([false, false]);
     expect(option.parts.root()['data-swipe']).toBeUndefined();
     expect(itemSetup().item.swipes()).toBe(false);
+  });
+
+  test('reorderable: the list says so, and its items show their handles', () => {
+    const { list } = listSetup({ reorderable: true });
+    expect(list.reorderable()).toBe(true);
+    expect(list.parts.root()['data-reorderable']).toBe('');
+    expect(listSetup().list.parts.root()['data-reorderable']).toBeUndefined();
+    const item = (props: ListItemProps, handle: boolean, reorderable = true) =>
+      createListItem({
+        props: () => props,
+        list: () => listSetup({ reorderable }).list,
+        key: 'k1',
+        content: () => ({ ...none, handle }),
+        multiline: () => false,
+      });
+    expect(item({ handle: true }, false).showsHandle()).toBe(true);
+    expect(item({}, true).showsHandle()).toBe(true);
+    expect(item({}, false).showsHandle()).toBe(false);
+    expect(item({ handle: true }, true, false).showsHandle()).toBe(false);
+    // It takes no focus, and assistive technology passes over it: the keys move the item.
+    expect(item({ handle: true }, false).parts.handle()).toEqual({
+      class: 'rio-list-item__handle',
+      'data-reorder-handle': '',
+      'aria-hidden': 'true',
+    });
+  });
+
+  test('a move is told in the list’s language, its numbers too', () => {
+    const moved = (locale?: string) =>
+      createList({
+        props: () => ({ reorderable: true, locale }),
+        tabStop: () => undefined,
+        onChange: () => {},
+        messages: () => ({ moved: 'Moved to position {position} of {count}' }),
+      }).movedText(3, 12);
+    expect(moved()).toBe('Moved to position 3 of 12');
+    expect(moved('ar-EG')).toBe('Moved to position ٣ of ١٢');
+    expect(listSetup().list.movedText(1, 2)).toBeUndefined();
   });
 
   test('an option: selected or not, the tab stop or not', () => {

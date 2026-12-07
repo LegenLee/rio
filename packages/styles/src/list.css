@@ -58,6 +58,7 @@
   transition:
     background-color var(--rio-motion-fast-effects),
     color var(--rio-motion-fast-effects),
+    box-shadow var(--rio-motion-fast-effects),
     --rio-corner-morph-start-target 1ms step-end,
     --rio-corner-morph-end-target 1ms step-end;
 }
@@ -259,6 +260,47 @@
 
 .rio-list-item:not([data-disabled])[data-pressed] {
   --_radius: var(--rio-shape-corner-large);
+}
+
+/*
+ * Reordering (`base/reorder.css`): the item picked up takes the dragged state, as the spec's list
+ * tokens give it: the state layer at 16%, of any kind of item, the shadow of level 4, and 16px
+ * corners (Compose's `ListTokens`, `ItemDraggedContainerExpressiveShape`), hovered or not. Its
+ * handle sits at its end, after the trailing element, over an action's press area, in on-surface
+ * variant, its icon 20px as the trailing element's, in a 48px target that reaches into the padding.
+ */
+.rio-list-item:is([data-kind])[data-reorder-dragged]:not([data-disabled]) {
+  --_radius: var(--rio-shape-corner-large);
+
+  box-shadow: var(--rio-elevation-level4);
+}
+
+.rio-list-item[data-reorder-dragged]::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background-color: var(--rio-color-on-surface);
+  opacity: var(--rio-state-dragged-state-layer-opacity);
+  pointer-events: none;
+}
+
+.rio-list-item__handle {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  margin: -14px;
+  padding: 14px;
+  color: var(--rio-color-on-surface-variant);
+}
+
+.rio-list-item__handle > :is(svg, :where(.rio-icon)) {
+  inline-size: 20px;
+  block-size: 20px;
 }
 
 /* Swiped, and while its actions are open, its corners round, as Compose's RevealListTokens, hovered

@@ -160,6 +160,12 @@ export interface SheetMessages {
   close: string;
 }
 
+/** What a list tells assistive technology */
+export interface ListMessages {
+  /** After a move by the keys: the item's new place, `{position}`, of `{count}` */
+  moved: string;
+}
+
 /** What a small badge on a tab says */
 export interface TabsMessages {
   /** Read after a tab's name when its badge is a small one, a dot */
@@ -185,6 +191,7 @@ export interface RioMessages {
   chip: ChipMessages;
   datePicker: DatePickerMessages;
   dialog: DialogMessages;
+  list: ListMessages;
   navigationBar: NavigationBarMessages;
   navigationRail: NavigationRailMessages;
   overflow: OverflowMessages;

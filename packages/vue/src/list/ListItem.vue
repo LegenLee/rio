@@ -32,6 +32,7 @@ import {
   useTemplateRef,
 } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
+import RioIcon from '../icon/Icon.vue';
 import { vCornerMorph } from '../corner-morph/corner-morph';
 import Radio from '../radio/Radio.vue';
 import { useRipple } from '../ripple/ripple';
@@ -68,6 +69,12 @@ const props = defineProps<
      * option doesn't swipe.
      */
     swipe?: SwipeMode;
+    /**
+     * In a `reorderable` list, a handle at the item's end that picks it up at once: the `handle`
+     * slot, or the registered `reorder` icon. Without it, a long press or a mouse's drag picks the
+     * item up.
+     */
+    handle?: boolean;
     /** Listening for clicks makes the item a button. */
     onClick?: (event: MouseEvent) => void;
   } & /* @vue-ignore */ ActionAttrs
@@ -108,6 +115,11 @@ const slots = defineSlots<{
   'swipe-start'?: () => unknown;
   /** Behind its end, shown as it swipes toward the start, as `swipe-start`: the outermost last */
   'swipe-end'?: () => unknown;
+  /**
+   * In a `reorderable` list, the handle the item is dragged by, at its end: an icon, which takes
+   * no focus, as the keys move the item. Without it, `handle` draws the registered `reorder` icon.
+   */
+  handle?: () => unknown;
 }>();
 
 // `class` and `style` go to the `<li>`; every other attribute and listener goes to the action,
@@ -136,6 +148,7 @@ const item = createListItem({
       divider: props.divider,
       swipe: props.swipe,
       revealed: revealed.value,
+      handle: props.handle,
     }) satisfies Record<keyof ListItemProps, unknown>,
   list: () => list,
   key: useId(),
@@ -146,6 +159,7 @@ const item = createListItem({
     trailing: !!slots.trailing,
     swipeStart: !!slots['swipe-start'],
     swipeEnd: !!slots['swipe-end'],
+    handle: !!slots.handle,
   }),
   multiline: () => multiline.value,
   textStart: () => textStart.value,
@@ -169,9 +183,9 @@ const pressed = computed(() =>
 );
 useRipple(pressed, root);
 
-let handle: ListItemDomHandle | undefined;
+let itemHandle: ListItemDomHandle | undefined;
 onMounted(() => {
-  handle = attachListItem(root.value!, {
+  itemHandle = attachListItem(root.value!, {
     onMultilineChange: (next) => (multiline.value = next),
     measuresTextStart: item.measuresTextStart,
     onTextStartChange: (next) => (textStart.value = next),
@@ -203,11 +217,11 @@ const syncSwipe = () => {
 };
 onMounted(syncSwipe);
 onUpdated(() => {
-  handle?.sync();
+  itemHandle?.sync();
   syncSwipe();
 });
 onBeforeUnmount(() => {
-  handle?.detach();
+  itemHandle?.detach();
   swipeHandle?.detach();
 });
 </script>
@@ -264,6 +278,9 @@ onBeforeUnmount(() => {
       <slot name="trailing" v-bind="slotProps">
         <component :is="controls[trailingControl]" v-if="trailingControl" v-bind="slotProps" />
       </slot>
+    </span>
+    <span v-if="item.showsHandle()" v-bind="item.parts.handle()">
+      <slot name="handle"><RioIcon alias="reorder" /></slot>
     </span>
     <span v-if="item.swipes()" v-bind="item.parts.surface()" />
     <div v-if="item.showsSwipeEnd()" v-bind="item.parts.swipeEnd()">

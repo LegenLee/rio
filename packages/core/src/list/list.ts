@@ -13,17 +13,22 @@
 //   content there: a radio button with one, a checkbox with several.
 // - An item has one, two, or three lines: three with an overline and supporting text, or with
 //   supporting text that wraps (`attachListItem` reports it). Three lines align to the top.
+// - A list can be `reorderable`: an item moves to another place by a drag, picked up by its
+//   handle (`handle`) or a long press, or by Alt and an arrow (`attachListReorder`). The app keeps
+//   the order, as it is told of each move.
 // - An item that isn't an option can have actions behind it, at its start, its end, or both,
 //   which a swipe reveals; swiped on past them, it can swipe away, for its outermost one (`swipe`,
 //   `attachSwipe`). An option can't, as it holds no controls.
 
 import { accentVars, type AccentColor } from '../accent/accent';
+import { formatMessage, type ListMessages } from '../locale/messages';
 import {
   swipeRest,
   type SwipeMode,
   type SwipeSide,
   type SwipeWidths,
 } from '../primitives/swipe/swipe';
+import { numberFormat } from '../utils/intl';
 import { partStyle } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { linkAttrs } from '../utils/link';
@@ -57,6 +62,12 @@ const SELECTION_CONTROLS: Record<ListSelection, readonly ListControl[]> = {
   multiple: ['checkbox', 'switch', 'none'],
 };
 
+/** A move of an item in a reorderable list: from its place to another, from 0 in their order */
+export interface ListReorder {
+  from: number;
+  to: number;
+}
+
 /** Identifies an item in a list with a selection, through its `value` prop. */
 export type ListValue = string | number;
 /** The selected value (`single`) or values (`multiple`). */
@@ -87,6 +98,13 @@ export interface ListProps {
    * own `color` comes before it.
    */
   color?: AccentColor;
+  /**
+   * Lets the person move an item to another place: by a drag, from its handle at once or from
+   * anywhere on it after a long press, or by Alt and an arrow. Defaults to false.
+   */
+  reorderable?: boolean;
+  /** The language a move's announcement writes its numbers in. The adapter resolves it. */
+  locale?: string;
 }
 
 export const listDefaults = {
@@ -94,7 +112,10 @@ export const listDefaults = {
   selection: 'none',
   required: false,
   controlPosition: 'trailing',
-} satisfies Required<Pick<ListProps, 'variant' | 'selection' | 'required' | 'controlPosition'>>;
+  reorderable: false,
+} satisfies Required<
+  Pick<ListProps, 'variant' | 'selection' | 'required' | 'controlPosition' | 'reorderable'>
+>;
 
 export interface ListOptions {
   props: () => ListProps;
@@ -102,6 +123,8 @@ export interface ListOptions {
   tabStop: () => string | undefined;
   /** Called with the requested selection. */
   onChange: (selected: ListSelected) => void;
+  /** What it tells assistive technology. Without them, a move by the keys says nothing. */
+  messages?: () => ListMessages;
 }
 
 export interface ListParts {
@@ -127,6 +150,10 @@ export interface ListApi {
    * picked one, while every item keeps its own focus.
    */
   isTabStop: (key: string) => boolean | undefined;
+  /** Whether its items can be moved (`reorderable`) */
+  reorderable: () => boolean;
+  /** What assistive technology hears after a move by the keys: the item's place, of all */
+  movedText: (position: number, count: number) => string | undefined;
 }
 
 export function createList(options: ListOptions): ListApi {
@@ -145,6 +172,7 @@ export function createList(options: ListOptions): ListApi {
           'aria-multiselectable': p.selection === 'multiple' ? 'true' : undefined,
           'aria-label': p.label,
           'data-variant': p.variant,
+          'data-reorderable': p.reorderable ? '' : undefined,
           style: partStyle(accentVars(p.color)),
         };
       },
@@ -165,6 +193,16 @@ export function createList(options: ListOptions): ListApi {
     isTabStop: (key) => {
       const stop = options.tabStop();
       return stop === undefined ? undefined : stop === key;
+    },
+    reorderable: () => props().reorderable,
+    movedText(position, count) {
+      const messages = options.messages?.();
+      if (!messages) return undefined;
+      const format = numberFormat(props().locale);
+      return formatMessage(messages.moved, {
+        position: format.format(position),
+        count: format.format(count),
+      });
     },
   };
 }
@@ -212,6 +250,12 @@ export interface ListItemProps {
   swipe?: SwipeMode;
   /** The side whose actions are open: `'start'` or `'end'`. */
   revealed?: SwipeSide;
+  /**
+   * In a `reorderable` list, a handle at the item's end that picks it up at once: the adapter's
+   * content for it, or the app's registered icon. Without it, a long press or a mouse's drag
+   * picks it up.
+   */
+  handle?: boolean;
 }
 
 /** Which of the item's content the adapter has */
@@ -224,6 +268,8 @@ export interface ListItemContent {
   swipeStart: boolean;
   /** Actions behind its end, shown as it swipes toward the start */
   swipeEnd: boolean;
+  /** Content for the handle a reorderable list's item is dragged by */
+  handle: boolean;
 }
 
 export interface ListItemOptions {
@@ -231,7 +277,13 @@ export interface ListItemOptions {
   /** The list around the item */
   list: () => Pick<
     ListApi,
-    'selection' | 'control' | 'controlPosition' | 'isSelected' | 'toggle' | 'isTabStop'
+    | 'selection'
+    | 'control'
+    | 'controlPosition'
+    | 'isSelected'
+    | 'toggle'
+    | 'isTabStop'
+    | 'reorderable'
   >;
   /** The item's key among the list's items, unique in the list */
   key: string;
@@ -263,6 +315,11 @@ export interface ListItemParts {
   supporting: () => PartAttrs;
   /** Beside the action, so it can hold secondary actions */
   trailing: () => PartAttrs;
+  /**
+   * In a reorderable list, the handle it is dragged by, at its end: a `<span>`, which takes no
+   * focus, and is hidden from assistive technology, as the keys move the item
+   */
+  handle: () => PartAttrs;
   /** With actions behind it, what draws its container, which moves with it: a `<span>` */
   surface: () => PartAttrs;
   /** The actions behind its start: a `<div>` */
@@ -279,7 +336,8 @@ type ListItemWhen =
   | 'showsTrailing'
   | 'swipes'
   | 'showsSwipeStart'
-  | 'showsSwipeEnd';
+  | 'showsSwipeEnd'
+  | 'showsHandle';
 type ListItemPart =
   | 'root'
   | 'action'
@@ -289,6 +347,7 @@ type ListItemPart =
   | 'label'
   | 'supporting'
   | 'trailing'
+  | 'handle'
   | 'surface'
   | 'swipeStart'
   | 'swipeEnd';
@@ -303,7 +362,10 @@ const textSkeleton: PartNode<ListItemPart, ListItemWhen> = {
   ],
 };
 
-/** The actions behind the item's start, first, and after the rest, its surface and its end's */
+/**
+ * The actions behind the item's start, first, and after the rest, its handle, its surface, and its
+ * end's
+ */
 const swipeStartSkeleton: PartNode<ListItemPart, ListItemWhen> = {
   part: 'swipeStart',
   tag: 'div',
@@ -311,6 +373,7 @@ const swipeStartSkeleton: PartNode<ListItemPart, ListItemWhen> = {
   content: true,
 };
 const swipeEndSkeletons: PartNode<ListItemPart, ListItemWhen>[] = [
+  { part: 'handle', tag: 'span', when: 'showsHandle', content: true },
   { part: 'surface', tag: 'span', when: 'swipes' },
   { part: 'swipeEnd', tag: 'div', when: 'showsSwipeEnd', content: true },
 ];
@@ -435,6 +498,7 @@ export function createListItem(options: ListItemOptions): ListItemApi {
     swipes,
     showsSwipeStart: () => swipes() && content().swipeStart,
     showsSwipeEnd: () => swipes() && content().swipeEnd,
+    showsHandle: () => list().reorderable() && (!!props().handle || content().handle),
     swipe,
     kind,
     selected,
@@ -462,6 +526,8 @@ export function createListItem(options: ListItemOptions): ListItemApi {
           'data-divider': divider(),
           'data-swipe': swipes() ? swipe() : undefined,
           'data-swipe-surface': swipes() ? '' : undefined,
+          // The side whose actions are open, which rounds its corners
+          'data-revealed': swipes() && swipe() !== 'dismiss' ? props().revealed : undefined,
           style: partStyle({
             ...accentVars(props().color),
             '--rio-list-item-text-start': textStart(),
@@ -490,6 +556,11 @@ export function createListItem(options: ListItemOptions): ListItemApi {
       label: () => ({ class: 'rio-list-item__label' }),
       supporting: () => ({ class: 'rio-list-item__supporting' }),
       trailing: () => ({ class: 'rio-list-item__trailing' }),
+      handle: () => ({
+        class: 'rio-list-item__handle',
+        'data-reorder-handle': '',
+        'aria-hidden': 'true',
+      }),
       surface: () => ({ class: 'rio-list-item__surface' }),
       swipeStart: () => swipeActions('start'),
       swipeEnd: () => swipeActions('end'),

@@ -60,6 +60,8 @@ packages/
         overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
       reduced-motion/
         reduced-motion.ts   prefersReducedMotion, for the spatial motion JavaScript drives
+      reorder/
+        reorder.ts          moving an item of a row or a column to another place, by a drag or the keys, for list
       ripple/
         ripple.ts
         ripple.test.ts
@@ -148,8 +150,8 @@ packages/
       icon-button.ts        wraps createButton
       icon-button.test.ts
     list/
-      list.ts               the list and its items: props, parts, roles, the selection, the number of lines, and the actions behind an item that swipes
-      interaction.ts        the list's tab stop and keys, which reach the secondary actions; an item's wrapping text (DOM, tested through the Vue components)
+      list.ts               the list and its items: props, parts, roles, the selection, the number of lines, the actions behind an item that swipes, and a reorderable list's handles and announcements
+      interaction.ts        the list's tab stop and keys, which reach the secondary actions; an item's wrapping text; moving a reorderable list's items, from primitives/reorder (DOM, tested through the Vue components)
       list.test.ts
     loading-indicator/
       loading-indicator.ts  props, parts, the loop's and a value's moments, and the shape drawn at each
@@ -267,6 +269,7 @@ packages/
       focus-ring.css        the keyboard focus ring: on the focused element, or with `rio-focus-ring-target` on another that rings for it
       overflow.css          pairs with core's primitives/overflow: hides the items in the menu, and shows the menu's button
       reduced-motion.css    imported by every component that uses motion tokens; pairs with core's primitives/reduced-motion
+      reorder.css           pairs with core's primitives/reorder: the item picked up over the others, and no text selected or callout shown on a long press
       ripple.css            pairs with core's primitives/ripple
       swipe.css             pairs with core's primitives/swipe: moves and fades what swipes, and sizes the actions behind it to the room it leaves
       state-layer.css
@@ -284,7 +287,7 @@ packages/
     fab.css                 the FAB and the extended FAB, and the label's growing and shrinking
     fab-menu.css            the FAB turning into the close button, and the items growing from their end above it
     icon-button.css         layered on top of button.css
-    list.css                the list and its items, standard and segmented, and the actions behind an item that swipes
+    list.css                the list and its items, standard and segmented, the actions behind an item that swipes, and the dragged item and its handle
     loading-indicator.css
     menu.css
     navigation-bar.css      vertical and horizontal items, and by the window's width
@@ -360,7 +363,7 @@ packages/
     icon-button/
       IconButton.vue
     list/
-      List.vue              the list, which keeps the selection and the tab stop
+      List.vue              the list, which keeps the selection and the tab stop, and tells of a reorderable list's moves
       ListItem.vue          class and style on the <li>, other attributes on the link or button when there is one
       context.ts            what a list provides to its items
     loading-indicator/
