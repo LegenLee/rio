@@ -152,6 +152,8 @@ export {
 } from '@rio-m3e/core';
 export type {
   AccentColor,
+  AnchoredAlign,
+  AnchoredSide,
   AppBarAlign,
   AppBarScrollBehavior,
   AppBarVariant,
@@ -242,6 +244,7 @@ export type {
   SnackbarMessages,
   SnackbarRequest,
   SnackbarResult,
+  SplitButtonPopup,
   SplitButtonVariant,
   StarPolygonOptions,
   SwipeMode,
@@ -323,6 +326,7 @@ export type {
   StaticColor,
   StaticColorRoles,
   ThemeColorScheme,
+  ThemeVar,
   TypeStyle,
   TypeStyleOptions,
   TypeStyleSpec,
@@ -332,4 +336,5 @@ export type {
   Typescale,
   TypescalePart,
   TypescaleVar,
+  TypographyVar,
 } from '@rio-m3e/tokens';

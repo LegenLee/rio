@@ -647,7 +647,7 @@ The carousel's keylines, the sizes and places its items take as it scrolls, are 
 
 - [MDC Web `@material/density` @ 6ceadb8](https://github.com/material-components/material-components-web/tree/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-density): Material's M2 web library. Its components' density configs, 4px a step, and a filled text field's least height with a label, 52px, which Rio follows (section 9).
 
-- [MDC-Android `DynamicColorsOptions.java` @ 2dd36cd](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/color/DynamicColorsOptions.java): the spec's content-based source, an image's pixels quantized with `QuantizerCelebi` to 128 colors and ranked with `Score`, which `sourceColorsFromImage` follows.
+- [MDC-Android `DynamicColorsOptions.java` @ 2dd36cd](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/color/DynamicColorsOptions.java): Android's implementation of the spec's content-based source, an image's pixels quantized with `QuantizerCelebi` to 128 colors and ranked with `Score`, in code that isn't public, which `sourceColorsFromImage` follows.
 
 - [AOSP `WallpaperColors.java` @ 1cdfff5](https://android.googlesource.com/platform/frameworks/base/+/1cdfff555f4a21f71ccc978290e2e212e2f8b168/core/java/android/app/WallpaperColors.java): Android reads a wallpaper's colors from it scaled down to an area of 112 × 112 px, without filtering, as `sourceColorsFromImage` reads a large image.
 

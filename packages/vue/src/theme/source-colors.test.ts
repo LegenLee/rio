@@ -56,6 +56,21 @@ test('a large image is read at 112 × 112 px, each pixel one of its own', async 
   expect(colors.every((color) => color === '#ff0000' || color === '#0000ff')).toBe(true);
 });
 
+test('an SVG is read with a size of its own, and is an error without one', async () => {
+  const svg = (size: string) => {
+    const image = new Image();
+    image.src = `data:image/svg+xml,${encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 4 2" ${size}>` +
+        '<rect width="2" height="2" fill="#f00"/>' +
+        '<rect x="2" width="2" height="2" fill="#00f"/></svg>',
+    )}`;
+    return image;
+  };
+  const colors = await sourceColorsFromImage(svg('width="40" height="20"'));
+  expect([...colors].sort()).toEqual(['#0000ff', '#ff0000']);
+  await expect(sourceColorsFromImage(svg(''))).rejects.toThrow();
+});
+
 test('an image that can’t load is an error', async () => {
   const image = new Image();
   image.src = 'data:image/png;base64,bm90IGFuIGltYWdl';

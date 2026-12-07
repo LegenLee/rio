@@ -5,11 +5,12 @@
 // - `sourceColorsFromPixels` reads RGBA bytes, as `ImageData.data` holds them, anywhere, a server
 //   or a worker too. A pixel that isn't fully opaque is left out.
 // - `sourceColorsFromImage` reads what the browser can draw: an `<img>`, waiting for it to load,
-//   a `<canvas>`, a `<video>`'s frame, an `ImageBitmap`, or a `Blob` of an image file. An image
-//   larger than 112 × 112 px in area is read scaled down, in proportion, by the factor that brings
-//   its area to that, a side never below 1px, each pixel one of the image's own rather than a
-//   blend. It leaves the element as it is. An image from another origin without CORS can't be
-//   read: the browser throws.
+//   which for one that loads lazily is when it nears the viewport; a `<canvas>`; a `<video>`'s
+//   frame; an `ImageBitmap`; or a `Blob` of an image file. An image larger than 112 × 112 px in
+//   area is read scaled down, in proportion, by the factor that brings its area to that, a side
+//   never below 1px, each pixel one of the image's own rather than a blend. It leaves the element
+//   as it is. The browser throws for an image from another origin without CORS, and for an SVG
+//   without a size of its own, a `width` and a `height`.
 // - An image without a color that suits a theme, as one all gray, gives the fallback, #4285f4
 //   unless another is given.
 // - The quantizer starts from a random grouping, so an image of many colors can give colors a

@@ -18,21 +18,61 @@ test('what it passes on from core and tokens is their own', () => {
   }
 });
 
-test('none of what an adapter is built from', () => {
-  const builtFrom = [
-    ...Object.keys(core).filter(
-      (name) =>
-        /^attach[A-Z]|Skeleton$|Defaults$/.test(name) ||
-        (/^create[A-Z]/.test(name) && name !== 'createMorph') ||
-        name === 'mergePartAttrs',
-    ),
-    ...Object.keys(tokens).filter(
-      (name) =>
-        /^attach[A-Z]|^create\w*(Variables|Style)$/.test(name) || name === 'nestThemeOptions',
-    ),
-  ];
-  expect(builtFrom.length).toBeGreaterThan(100);
-  expect(builtFrom.filter((name) => names.includes(name))).toEqual([]);
+/** The functions an app uses, of core's and tokens': each one named here, as it is in the index */
+const APP_FUNCTIONS = [
+  // Breakpoints
+  'breakpointQuery',
+  // The shape library
+  'circlePolygon',
+  'createMorph',
+  'cubicsPath',
+  'featuresFromSvgPath',
+  'materialShape',
+  'normalizePolygon',
+  'parseFeatures',
+  'pillPolygon',
+  'pillStarPolygon',
+  'polygonBounds',
+  'polygonFromFeatures',
+  'polygonMaxBounds',
+  'rectanglePolygon',
+  'roundedPolygon',
+  'serializeFeatures',
+  'starPolygon',
+  'transformPolygon',
+  // The theme's variables, values, and colors
+  'colorVar',
+  'createColorScheme',
+  'createStaticColors',
+  'createThemeCss',
+  'elevationVar',
+  'focusIndicatorVar',
+  'getMotionCurve',
+  'getMotionSpring',
+  'getTypeStyle',
+  'languageHeightOf',
+  'motionVar',
+  'shapeVar',
+  'sourceColorsFromImage',
+  'sourceColorsFromPixels',
+  'standardSpringVar',
+  'stateLayerOpacityVar',
+  'staticColorVars',
+  'typefaceVar',
+  'typescaleVar',
+];
+
+test('of core’s and tokens’ values, only lists of values and the functions an app uses', () => {
+  const passed = names.filter((name) => name in core || name in tokens);
+  const others = passed.filter(
+    (name) => !/^[A-Z][A-Z0-9_]*$/.test(name) && !APP_FUNCTIONS.includes(name),
+  );
+  expect(others).toEqual([]);
+  // What an adapter is built from stays out, as these do.
+  for (const name of ['attachMenu', 'createButton', 'buttonSkeleton', 'mergePartAttrs'])
+    expect(names, name).not.toContain(name);
+  for (const name of ['attachTheme', 'createThemeVariables', 'nestThemeOptions'])
+    expect(names, name).not.toContain(name);
 });
 
 const docs = import.meta.glob<string>(
@@ -48,7 +88,7 @@ const docs = import.meta.glob<string>(
 test('the docs’ examples import Rio from @rio-m3e/vue alone', () => {
   expect(Object.keys(docs).length).toBeGreaterThan(50);
   const others = Object.entries(docs)
-    .filter(([, text]) => /from\s+['"]@rio-m3e\/(core|tokens)['"]/.test(text))
+    .filter(([, text]) => /(?:from\s+|import\s*\(?\s*)['"]@rio-m3e\/(core|tokens)['"]/.test(text))
     .map(([file]) => file);
   expect(others).toEqual([]);
 });
