@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiBarley, mdiCarrot, mdiFruitCherries } from '@mdi/js';
-import { RioIcon, RioTab, RioTabGroup, RioTabPanel, RioTabs } from '@rio-m3e/vue';
+import { RioIcon, RioTab, RioTabGroup, RioTabPanel, RioTabPanels, RioTabs } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const shelves = [
@@ -37,9 +37,12 @@ const shelf = ref('vegetables');
           <RioIcon :icon="{ type: 'svg', path: s.icon }" />
         </RioTab>
       </RioTabs>
-      <RioTabPanel v-for="s in shelves" :key="s.value" :value="s.value" class="panel">
-        <p v-for="item in s.items" :key="item">{{ item }}</p>
-      </RioTabPanel>
+      <!-- Side by side: they slide to the selected one, and a swipe moves between them -->
+      <RioTabPanels>
+        <RioTabPanel v-for="s in shelves" :key="s.value" :value="s.value" class="panel">
+          <p v-for="item in s.items" :key="item">{{ item }}</p>
+        </RioTabPanel>
+      </RioTabPanels>
     </div>
   </RioTabGroup>
 </template>

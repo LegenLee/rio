@@ -1,6 +1,6 @@
 # Tabs
 
-`RioTabs`, `RioTab`, `RioTabGroup`, and `RioTabPanel` from `@rio-m3e/vue`, built on `createTabs`, `createTab`, `createTabGroup`, `createTabPanel`, and `attachTabs` from `@rio-m3e/core` and `@rio-m3e/styles/tabs.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
+`RioTabs`, `RioTab`, `RioTabGroup`, `RioTabPanels`, and `RioTabPanel` from `@rio-m3e/vue`, built on `createTabs`, `createTab`, `createTabGroup`, `createTabPanels`, `createTabPanel`, `attachTabs`, and `attachTabPanels` from `@rio-m3e/core` and `@rio-m3e/styles/tabs.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
 > Last verified: 2026-12-04.
 
@@ -13,6 +13,8 @@ import Secondary from './demos/tabs/Secondary.vue';
 </script>
 
 ### Primary tabs and their panels
+
+The panels slide to the selected tab's. On a touch screen, in the browser's touch emulation, or with a trackpad, swipe them to move between the tabs.
 
 <Demo><Primary /></Demo>
 
@@ -90,6 +92,10 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 
 - "To differentiate an active tab from an inactive tab, apply an underline and color change to the active tab’s text and icon." "The selected indicator becomes active and shifts into position once the touch has been engaged". The spec's videos slide it to the next tab, its leading end first, stretching on the way.
 - "To navigate between tabs, users can swipe left or right within the content area." Scrollable tabs: "users swipe the set left or right. Users can also use arrow/tab to navigate through."
+- The guidelines' videos of a swipe in the content area and of a tap on a tab, measured frame by frame (motion mockups, not a device's recording):
+  - While the content is dragged, the indicator moves with it, every frame, its leading end ahead, so it stretches, and takes the width of the tab it comes to on the way.
+  - The labels' and icons' colors cross over in about 200ms, starting early in the drag, while the finger is down.
+  - A tap slides the content to the new panel, starting as the finger lifts. No video jumps more than one tab, and none says how tall the panels are.
 - "When a screen scrolls up and down through content, tabs can either be fixed to the top of the screen, or scroll off the screen. If they scroll off the screen, they will return when the user scrolls upward."
 - Initial focus: "On arrow/tab in a tab menu, the active indicator appears on the first interactive element".
 - Keyboard: Arrow, "Focus lands on the next available navigation destination"; Space or Enter, "Activates the focused navigation destination". The videos move the focus with the arrows, and the selection only with Space or Enter.
@@ -124,8 +130,10 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
     </RioTab>
   </RioTabs>
   …
-  <RioTabPanel value="vegetables">…</RioTabPanel>
-  <RioTabPanel value="fruits">…</RioTabPanel>
+  <RioTabPanels>
+    <RioTabPanel value="vegetables">…</RioTabPanel>
+    <RioTabPanel value="fruits">…</RioTabPanel>
+  </RioTabPanels>
 </RioTabGroup>
 ```
 
@@ -161,12 +169,18 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 
 - The default slot is the icon. Events and attributes go to the tab, a `<button>`, inside a tooltip's trigger too. `click` is emitted only for a tab that isn't disabled or soft-disabled.
 
-`RioTabPanel`: `value`, the tab it belongs to; the default slot is its content.
+`RioTabPanels`: holds the panels side by side, in the order of their tabs, inside a `RioTabGroup`.
+
+| Prop        | Type                                                                    | Default |
+| ----------- | ----------------------------------------------------------------------- | ------- |
+| `swipeable` | `boolean`: a swipe across the panels, or a trackpad, moves between them | `true`  |
+
+`RioTabPanel`: `value`, the tab it belongs to; the default slot is its content. In a `RioTabPanels`, or anywhere else in the group.
 
 ### Behavior
 
 - **The WAI-ARIA tabs pattern**: a `tablist` of `tab`s, each controlling its `tabpanel` (`aria-controls`, `aria-labelledby`), the selected tab `aria-selected`. The spec draws the tabs' roles only; Rio takes the pattern for them.
-- **`RioTabGroup` holds the selection and ties each tab to its panel** (Rio's choice), so the panels can sit anywhere under it, as under an app bar's tabs. A panel shows while its tab is selected, and is `hidden` otherwise; its content stays, with its scroll and what was typed in it. `RioTabs` on its own takes `v-model` and ties its tabs to nothing, for an app that draws its own panels.
+- **`RioTabGroup` holds the selection and ties each tab to its panel** (Rio's choice), so the panels can sit anywhere under it, as under an app bar's tabs. A panel shows while its tab is selected, and is `hidden` otherwise; its content stays, with its scroll and what was typed in it. In a `RioTabPanels`, the panels sit side by side and slide, below. `RioTabs` on its own takes `v-model` and ties its tabs to nothing, for an app that draws its own panels.
 - **A press selects a tab.** With the keyboard, **the Tab key stops at the selected tab alone, and then at its panel**; **the arrow keys move the focus between the tabs**, wrapping around at the ends, the way the line goes right to left too, and Home and End go to the first and the last; **Space or Enter selects the focused tab**, as the spec has it. With none selected, the first tab in the row that isn't `disabled` takes the stop.
 
   > **Deviation from the spec.** The spec lets the Tab key move between the tabs too: "Users can also use arrow/tab to navigate through." Its first focus goes to the first tab: "On arrow/tab in a tab menu, the active indicator appears on the first interactive element". Rio keeps the WAI-ARIA tabs pattern's single stop instead: the Tab key lands on the selected tab, which is the first only when nothing else is selected, and goes from there to its panel, so the content is a key press away, however many tabs there are, and the arrow keys move between the tabs.
@@ -187,6 +201,16 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 - **`color` takes a color of the theme in place of primary: the selected tab's content and state layer, a pressed tab's state layer, and the active indicator** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds. A name the theme doesn't have leaves the spec's colors. Secondary tabs, whose selected content is on surface, take it in the indicator.
 - **`density` takes 4px off the tabs' height per step**, from 48px to 36px (Rio's choice; section 9 of [foundations.md](../foundations.md)); a tab with its icon over its label goes from 64px to 56px, at `-2`, where it stops, so the icon, the label, and the indicator still fit. Each tab keeps a 48px target, which reaches past a shorter row; a scrollable row clips what reaches past it, so there a tab's target is as tall as the tab (Rio's choice). Without it, the tabs take `--rio-density` from around them.
 
+### Sliding and swiping panels
+
+- **In a `RioTabPanels`, the panels sit side by side, each as wide as the box, and slide to the selected one**: smoothly as the browser scrolls, at once under reduced motion, and at once as the box first shows or changes size. One three or more panels away comes from the panel beside it, so it doesn't sweep past the rest (Rio's choice, as Compose's `animateScrollToPage`).
+- **A swipe across them, or a trackpad's sideways scroll, moves between them**, as the guidelines have it, one panel at a time, with the browser's momentum and snapping (Rio's choice, as on the date picker). `swipeable="false"` turns that off, for content that takes sideways moves itself, as the guidelines caution with "interactive maps or list items"; the panels still slide.
+- **While a swipe moves them, the indicator follows**, every frame, from one tab to the next as far as the panels are from one panel to the next: its leading end on a sine and its trailing end on one less a cosine, so it stretches on the way, as MDC-Android's tabs follow their pager with their elastic indicator, the M3 default (Rio's choice: the spec's video shows the stretch, but its two ends follow no one curve).
+- **The tab of the panel most in view shows as selected**, its colors crossing over as a selected tab's do, once the panels are past halfway, as MDC-Android's tabs do (Rio's choice: the spec's video starts the crossover early in the drag). **The selection, and `v-model`, follow once the panels come to rest** on another panel; let go short of halfway, they go back, and nothing changes. Assistive technology hears the selection only.
+- **The box is as tall as the selected panel**, which it measures as its content changes (Rio's choice: the spec says nothing of it, and Compose's and Android's pagers are as tall as their layout). While a swipe shows a taller panel beside it, the panel is cut short at the box's bottom, until it is selected. Up and down, the page scrolls. The box scrolls sideways, so it is a scroll container: an element in a panel with `position: sticky`, as a list's section header, sticks within the box, not the page.
+- **The panels whose tabs aren't selected are `inert`**, rather than `hidden`, as they show while they slide: the keyboard and assistive technology reach only the selected one.
+- **Left and Right in a panel don't move the panels**, as the browser would scroll them with the focus there: the tabs move between them (Rio's choice, keeping the arrows to the tab list, as the WAI-ARIA pattern does). An element inside that scrolls sideways, or takes the keys itself, keeps them.
+
 ### Motion
 
 - **The indicator moves to the selected tab, its two ends on two springs**: the end leading the way on the theme's default spatial spring, the other on its slow spatial one, so it stretches on the way and gathers as it lands. The spec's videos, measured frame by frame, move both ends from the same moment, critically damped, the leading one 1.4 to 2.3 times as stiff (Rio's choice: the theme's springs, which the expressive scheme lets bounce a little). Turned back part way, it goes on from where it is. Under reduced motion, it moves at once.
@@ -200,7 +224,6 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 
 ### Not yet
 
-- **The panels sliding** to the selected tab's, and **swiping** between them.
 - **Tabs that scroll off with the content** and come back as it scrolls up.
 
 ## Sources
@@ -210,4 +233,5 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 - [M3 Tabs – Guidelines](https://m3.material.io/components/tabs/guidelines), and its videos, measured frame by frame: the indicator's two ends as it moves
 - [M3 Tabs – Accessibility](https://m3.material.io/components/tabs/accessibility)
 - [WAI-ARIA Authoring Practices: Tabs](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/)
+- Swiping between the panels, implementation reference, not spec: Material Components for Android @ `2dd36cd`, [`TabLayoutMediator.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/tabs/TabLayoutMediator.java) and [`TabLayout.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/tabs/TabLayout.java) (the indicator and the selected tab following the pager), and [`ElasticTabIndicatorInterpolator.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/tabs/ElasticTabIndicatorInterpolator.java); Compose Foundation @ androidx `079e2e3`, [`PagerState.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/pager/PagerState.kt) (`animateScrollToPage`'s jump to a page beside a far one)
 - Implementation reference, not spec: Compose Material3 @ androidx `079e2e3`: [`Tab.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Tab.kt) (and its private `TabTransition`), [`TabRow.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TabRow.kt) (`PrimaryScrollableTabRow`, `TabRowDefaults`, and the private [`ScrollableTabData`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/TabRow.kt#L1225-L1253)), and the token files [`PrimaryNavigationTabTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/PrimaryNavigationTabTokens.kt) and [`SecondaryNavigationTabTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/SecondaryNavigationTabTokens.kt)

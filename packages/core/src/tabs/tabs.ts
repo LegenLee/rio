@@ -9,6 +9,10 @@
 //   and Space or Enter selects the focused one (`attachTabs`).
 // - A tab group (`createTabGroup`) holds the selection for a tab list and its panels wherever they
 //   sit, and ties each tab to its panel by id. A tab list on its own holds its own.
+// - The panels' box (`createTabPanels`) lays its panels side by side, so they slide to the
+//   selected one, and a swipe across them moves between them (`attachTabPanels`). While a swipe
+//   moves them, the tab of the panel most in view shows as selected (`inView`), and the selection
+//   follows once they rest.
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
@@ -62,6 +66,11 @@ function tabIds(group: string, value: TabValue): TabIds {
 export interface TabGroupProps {
   /** The selected tab's value */
   selected?: TabValue;
+  /**
+   * While a swipe moves the panels, the value of the one most in view, as `attachTabPanels`
+   * reports it: its tab shows as selected until they rest.
+   */
+  inView?: TabValue;
 }
 
 export interface TabGroupOptions {
@@ -78,6 +87,8 @@ export interface TabGroupApi {
   selected: () => TabValue | undefined;
   /** Whether the tab and the panel with this value are the selected ones */
   isSelected: (value: TabValue) => boolean;
+  /** Whether the tab with this value shows as selected: the panel most in view's, or the selected */
+  shows: (value: TabValue) => boolean;
   /** Asks to select a tab, unless it is selected already. */
   choose: (value: TabValue) => void;
   /** The ids of the tab and the panel with this value */
@@ -90,6 +101,7 @@ export function createTabGroup(options: TabGroupOptions): TabGroupApi {
   return {
     selected,
     isSelected,
+    shows: (value) => value === (options.props().inView ?? selected()),
     choose(value) {
       if (!isSelected(value)) options.onChange(value);
     },
@@ -177,6 +189,11 @@ export interface TabsApi {
   selected: () => TabValue | undefined;
   /** Whether the tab with this value is the selected one */
   isSelected: (value: TabValue) => boolean;
+  /**
+   * Whether the tab with this value shows as selected: in a tab group, the tab of the panel most
+   * in view while a swipe moves them; otherwise the selected one
+   */
+  shows: (value: TabValue) => boolean;
   /** Asks to select a tab, unless it is selected already. */
   choose: (value: TabValue) => void;
   /**
@@ -219,6 +236,7 @@ export function createTabs(options: TabsOptions): TabsApi {
     },
     selected,
     isSelected,
+    shows: (value) => group()?.shows(value) ?? isSelected(value),
     choose(value) {
       if (isSelected(value)) return;
       const g = group();
@@ -276,7 +294,7 @@ export interface TabContent {
 /** What a tab list gives the tabs inside it */
 export type TabsContext = Pick<
   TabsApi,
-  'isSelected' | 'choose' | 'tabStop' | 'ids' | 'variant' | 'iconOnly' | 'tooltips'
+  'isSelected' | 'shows' | 'choose' | 'tabStop' | 'ids' | 'variant' | 'iconOnly' | 'tooltips'
 >;
 
 /**
@@ -310,7 +328,7 @@ export interface TabParts {
   label: () => PartAttrs;
   /** Holds the badge after the label */
   badge: () => PartAttrs;
-  /** The active indicator, shown while the tab is selected */
+  /** The active indicator, shown while the tab shows as selected */
   indicator: () => PartAttrs;
 }
 
@@ -394,7 +412,8 @@ export function createTab<E extends CancelableEvent = MouseEvent>(
           tabindex: tabs()?.tabStop(value) ? '0' : '-1',
           ...disabledAttrs(props()),
           'data-layout': layout(),
-          'data-selected': isSelected ? '' : undefined,
+          // Selected, or the tab of the panel most in view while a swipe moves them
+          'data-selected': tabs()?.shows(value) ? '' : undefined,
           'data-disabled': isBlocked(props()) ? '' : undefined,
           'data-focus-ring': 'inner',
         };
@@ -433,6 +452,62 @@ export function createTab<E extends CancelableEvent = MouseEvent>(
   };
 }
 
+// The panels' box
+
+export interface TabPanelsProps {
+  /**
+   * Whether a swipe across the panels, or a trackpad's sideways scroll, moves between them.
+   * Defaults to true; turn it off for content that takes sideways moves itself, as a map.
+   */
+  swipeable?: boolean;
+}
+
+export const tabPanelsDefaults = {
+  swipeable: true,
+} satisfies Required<TabPanelsProps>;
+
+export interface TabPanelsOptions {
+  props: () => TabPanelsProps;
+  /** The selected panel's height, in px, as `attachTabPanels` reports it */
+  height?: () => number | undefined;
+}
+
+export interface TabPanelsParts {
+  /** The box the panels slide in, side by side, as tall as the selected one */
+  root: () => PartAttrs;
+}
+
+/** The panels' box: a `<div>`, holding the panels (`tabPanelSkeleton`) */
+export const tabPanelsSkeleton: PartNode<keyof TabPanelsParts> = {
+  part: 'root',
+  tag: 'div',
+  content: true,
+};
+
+export interface TabPanelsApi {
+  parts: TabPanelsParts;
+  swipeable: () => boolean;
+}
+
+export function createTabPanels(options: TabPanelsOptions): TabPanelsApi {
+  const props = () => resolveProps(tabPanelsDefaults, options.props());
+  return {
+    parts: {
+      root() {
+        const height = options.height?.();
+        return {
+          class: 'rio-tab-panels',
+          'data-swipeable': props().swipeable ? '' : undefined,
+          style: partStyle({
+            '--rio-tab-panels-height': height === undefined ? undefined : `${height}px`,
+          }),
+        };
+      },
+    },
+    swipeable: () => props().swipeable,
+  };
+}
+
 // The panels
 
 export interface TabPanelProps {
@@ -444,10 +519,15 @@ export interface TabPanelOptions {
   props: () => TabPanelProps;
   /** The tab group the panel is in */
   group: () => Pick<TabGroupApi, 'isSelected' | 'ids'> | undefined;
+  /** Whether it is in the panels' box (`createTabPanels`), beside the others */
+  inBox?: () => boolean;
 }
 
 export interface TabPanelParts {
-  /** The `tabpanel`, hidden while its tab isn't selected */
+  /**
+   * The `tabpanel`, while its tab isn't selected hidden, or in the panels' box, out of reach
+   * (`inert`), where it shows as the panels slide
+   */
   root: () => PartAttrs;
 }
 
@@ -476,7 +556,8 @@ export function createTabPanel(options: TabPanelOptions): TabPanelApi {
           'aria-labelledby': ids?.label,
           // The Tab key goes from the tab list to the panel, whatever it holds.
           tabindex: '0',
-          hidden: selected() ? undefined : '',
+          hidden: selected() || options.inBox?.() ? undefined : '',
+          inert: selected() || !options.inBox?.() ? undefined : '',
           'data-focus-ring': 'inner',
         };
       },
