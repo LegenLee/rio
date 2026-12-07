@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createButton, type ButtonProps } from '@rio-m3e/core';
+import { buttonDefaults, createButton, type ButtonProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
@@ -15,12 +15,11 @@ import type { ActionAttrs } from '../attrs/attrs';
 
 // No defaults here: core fills them in, after a surrounding button group has filled in its size
 // and shape.
-const { variant, size, shape, color, toggle, selected, disabled, softDisabled, type, value, href } =
-  defineProps<ButtonProps & /* @vue-ignore */ ActionAttrs>();
-const emit = defineEmits<{
-  click: [event: MouseEvent];
-  'update:selected': [selected: boolean];
-}>();
+const { variant, size, shape, color, toggle, disabled, softDisabled, type, value, href } =
+  defineProps<Omit<ButtonProps, 'selected'> & /* @vue-ignore */ ActionAttrs>();
+/** Whether a toggle button is on, with `v-model`. The button keeps it when it isn't bound. */
+const selected = defineModel<boolean>({ default: buttonDefaults.selected });
+const emit = defineEmits<{ click: [event: MouseEvent] }>();
 const slots = defineSlots<{
   /** The label. */
   default?: () => unknown;
@@ -37,14 +36,14 @@ const item = useButtonGroupItem(
       shape,
       color,
       toggle,
-      selected,
+      selected: selected.value,
       disabled,
       softDisabled,
       type,
       value,
       href,
     }) satisfies Record<keyof ButtonProps, unknown>,
-  (next) => emit('update:selected', next),
+  (next) => (selected.value = next),
 );
 const button = createButton({
   props: item.props,

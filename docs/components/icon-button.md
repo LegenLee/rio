@@ -148,7 +148,7 @@ The container is as tall as the button of the same size. Its width is the icon s
   <RioIcon :icon="{ type: 'svg', path: mdiMagnify }" />
 </RioIconButton>
 
-<RioIconButton v-model:selected="favorite" label="Add to favorites" variant="standard" toggle>
+<RioIconButton v-model="favorite" label="Add to favorites" variant="standard" toggle>
   <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
   <template #selected-icon><RioIcon :icon="{ type: 'svg', path: mdiHeart }" /></template>
 </RioIconButton>
@@ -164,14 +164,14 @@ The container is as tall as the button of the same size. Its width is the icon s
 | `color`        | `AccentColor`, a color of the theme, as on the button    | —           |
 | `density`      | `Density`: 0 to -3, below                                | —           |
 | `toggle`       | `boolean`                                                | `false`     |
-| `selected`     | `boolean`, with `v-model:selected`                       | `false`     |
+| `modelValue`   | `boolean`: whether a toggle is on, with `v-model`        | `false`     |
 | `disabled`     | `boolean`                                                | `false`     |
 | `softDisabled` | `boolean`                                                | `false`     |
 | `type`         | `'button' \| 'submit' \| 'reset'`                        | `'button'`  |
 | `value`        | `string \| number`, for button groups                    | —           |
 | `href`         | `string`, which makes it a link                          | —           |
 
-- Events: `click` (only when not blocked), and `update:selected` (toggle buttons).
+- Events: `click` (only when not blocked), and `update:modelValue` (toggle buttons).
 - Slots: the default slot is the icon. `selected-icon` replaces it while a toggle button is selected, for the filled icon the guidelines ask for. **Rio ships no icons**; apps bring their own. Both slots are hidden from assistive technology.
 - **`label` is required** and becomes `aria-label`, so the accessible name always describes the action, as the spec asks. Describe the action ("Add to favorites"), not the icon ("Heart").
 - **For the tooltip the spec asks for on hover**, wrap the icon button in a [`RioTooltip`](tooltip.md) with the same text as `label`. The tooltip then shows for mouse and keyboard users, and screen readers don't read the text twice.

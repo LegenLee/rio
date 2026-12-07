@@ -19,7 +19,7 @@ const invalid = ref(false);
         :max="200"
         label="Weight in kilograms"
       />
-      <RioIconButton v-model:selected="editing" toggle label="Type the weight">
+      <RioIconButton v-model="editing" toggle label="Type the weight">
         <RioIcon :icon="{ type: 'svg', path: mdiKeyboardOutline }" />
       </RioIconButton>
     </div>

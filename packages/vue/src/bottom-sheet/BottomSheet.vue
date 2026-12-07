@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import {
   attachBottomSheet,
+  bottomSheetDefaults,
   createBottomSheet,
   type BottomSheetDetent,
   type BottomSheetDomHandle,
@@ -27,7 +28,7 @@ interface Props extends Omit<BottomSheetProps, 'open'> {
 // shown, where Vue would make an absent boolean false.
 const { label, dragHandle = undefined, locale, messages } = defineProps<Props>();
 /** Whether the sheet is shown, with `v-model:open`. */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: bottomSheetDefaults.open });
 defineSlots<{
   /** The content: a list of actions, or anything else */
   default?: () => unknown;

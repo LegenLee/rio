@@ -3,6 +3,7 @@ import {
   attachSelect,
   createSelect,
   mergePartAttrs,
+  selectDefaults,
   type SelectDomHandle,
   type SelectProps,
   type SelectSelected,
@@ -67,7 +68,7 @@ const {
 defineEmits<{ 'update:modelValue': [value: T] }>();
 const model = useValueModel(() => modelValue);
 /** Whether the list is open, with `v-model:open`. The select keeps it when it isn't bound. */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: selectDefaults.open });
 const slots = defineSlots<{
   /** `RioSelectOption`s. Give each its `label` for the field to show it in a server render. */
   default?: () => unknown;

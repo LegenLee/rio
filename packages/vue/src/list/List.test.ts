@@ -176,7 +176,7 @@ describe('RioList, selection', () => {
       { value: 'cheese' },
       {
         default: () => 'Cheese',
-        leading: ({ selected }: { selected: boolean }) => h(Checkbox, { selected }),
+        leading: ({ selected }: { selected: boolean }) => h(Checkbox, { modelValue: selected }),
       },
     ),
     h(
@@ -184,7 +184,7 @@ describe('RioList, selection', () => {
       { value: 'olive' },
       {
         default: () => 'Olive',
-        leading: ({ selected }: { selected: boolean }) => h(Checkbox, { selected }),
+        leading: ({ selected }: { selected: boolean }) => h(Checkbox, { modelValue: selected }),
       },
     ),
     h(ListItem, { value: 'basil' }, { default: () => 'Basil', trailing: () => '2 left' }),
@@ -233,6 +233,20 @@ describe('RioList, selection', () => {
     );
     await userEvent.click(required.screen.getByRole('option', { name: 'Cheese' }));
     expect(required.state.selected).toBe('cheese');
+  });
+
+  test('without v-model, the list keeps its selection, and reports each change', async () => {
+    const screen = await render(List, {
+      props: { selection: 'multiple', label: 'Toppings' },
+      slots: { default: toppings },
+    });
+    const cheese = screen.getByRole('option', { name: 'Cheese' });
+    const olive = screen.getByRole('option', { name: 'Olive' });
+    await cheese.click();
+    await olive.click();
+    await expect.element(cheese).toHaveAttribute('aria-selected', 'true');
+    await expect.element(olive).toHaveAttribute('aria-selected', 'true');
+    expect(screen.emitted('update:modelValue')).toEqual([[['cheese']], [['cheese', 'olive']]]);
   });
 
   test('a control in a slot shows the item’s state, and takes neither the focus nor presses', async () => {

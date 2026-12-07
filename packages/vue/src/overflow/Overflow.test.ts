@@ -241,8 +241,8 @@ describe('an overflow menu, in a toolbar', () => {
           action('Cut', clicks),
           action('Bold', clicks, {
             toggle: true,
-            selected: bold.value,
-            'onUpdate:selected': (next: boolean) => (bold.value = next),
+            modelValue: bold.value,
+            'onUpdate:modelValue': (next: boolean) => (bold.value = next),
           }),
           action('Link', clicks, { disabled: true }),
         ]),

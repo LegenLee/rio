@@ -18,12 +18,7 @@ const saved = ref(false);
       Inbox
       <template #supporting>Two new messages</template>
       <template #trailing>
-        <RioIconButton
-          v-model:selected="saved"
-          toggle
-          variant="standard"
-          label="Bookmark the inbox"
-        >
+        <RioIconButton v-model="saved" toggle variant="standard" label="Bookmark the inbox">
           <RioIcon :icon="{ type: 'svg', path: mdiBookmarkOutline }" />
         </RioIconButton>
       </template>

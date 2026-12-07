@@ -17,8 +17,8 @@ interface Setup extends Omit<CheckboxProps, 'selected'> {
 }
 
 /** A checkbox in its label, inside a form, as an app would write it. */
-const setup = async ({ keep = false, attrs = {}, ...props }: Setup = {}) => {
-  const state = reactive({ selected: props.selected ?? false, changes: [] as boolean[] });
+const setup = async ({ keep = false, attrs = {}, selected = false, ...props }: Setup = {}) => {
+  const state = reactive({ selected, changes: [] as boolean[] });
   const screen = await render(
     defineComponent(
       () => () =>
@@ -27,8 +27,8 @@ const setup = async ({ keep = false, attrs = {}, ...props }: Setup = {}) => {
             h(Checkbox, {
               ...props,
               ...attrs,
-              selected: state.selected,
-              'onUpdate:selected': (next: boolean) => {
+              modelValue: state.selected,
+              'onUpdate:modelValue': (next: boolean) => {
                 state.changes.push(next);
                 if (!keep) state.selected = next;
               },
@@ -81,6 +81,16 @@ describe('RioCheckbox', () => {
     expect(state.changes).toEqual([]);
     await userEvent.keyboard(' ');
     expect(state.changes).toEqual([true]);
+  });
+
+  test('without v-model, it keeps its state, and reports each change', async () => {
+    const screen = await render(Checkbox, { attrs: { 'aria-label': 'Notifications' } });
+    const input = screen.getByRole('checkbox').element() as HTMLInputElement;
+    await userEvent.click(input);
+    await expect.poll(() => input.checked).toBe(true);
+    await userEvent.click(input);
+    await expect.poll(() => input.checked).toBe(false);
+    expect(screen.emitted('update:modelValue')).toEqual([[true], [false]]);
   });
 
   test('a change the app turns down doesn’t stick', async () => {

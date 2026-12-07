@@ -140,7 +140,9 @@ describe('RioList', () => {
     const control =
       (kind: 'checkbox' | 'switch') =>
       ({ selected }: { selected: boolean }) =>
-        kind === 'checkbox' ? h(Checkbox, { selected }) : h(Switch, { selected });
+        kind === 'checkbox'
+          ? h(Checkbox, { modelValue: selected })
+          : h(Switch, { modelValue: selected });
     const gallery = await renderGallery('light', () => [
       [
         column([

@@ -1,4 +1,4 @@
-<script setup lang="ts">
+<script setup lang="ts" generic="T extends MenuSelected">
 import {
   attachSubMenu,
   createSubMenu,
@@ -23,28 +23,30 @@ import {
   useTemplateRef,
   watch,
 } from 'vue';
+import { type ModelModifiers, useValueModel } from '../model/model';
 import { vRipple } from '../ripple/ripple';
 import { menuContextOf, menuKey } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
 import type { ElementAttrs } from '../attrs/attrs';
 
+// `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
+export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selected'> {
+  /** The selected value (`single`) or values (`multiple`), with `v-model`. */
+  modelValue?: T;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
+}
+
 // The item and the submenu render side by side, so attributes given to the component go to the item.
 defineOptions({ inheritAttrs: false });
 
-// `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
-interface Props extends Omit<SubMenuProps, 'selected'> {
-  /** The selected value (`single`) or values (`multiple`), with `v-model`. */
-  modelValue?: MenuSelected;
-}
-
 // No defaults here: core fills them in.
 const { label, disabled, selection, modelValue } = defineProps<
-  Props & /* @vue-ignore */ ElementAttrs
+  Props<T> & /* @vue-ignore */ ElementAttrs
 >();
-const emit = defineEmits<{
-  'update:modelValue': [selected: MenuSelected];
-}>();
+defineEmits<{ 'update:modelValue': [selected: T] }>();
+const model = useValueModel(() => modelValue);
 const slots = defineSlots<{
   /** The submenu's `RioMenuItem`s, `RioMenuDivider`s, `RioMenuGroup`s, and `RioSubMenu`s */
   default?: () => unknown;
@@ -70,7 +72,7 @@ const submenuIcon = useIconOfAlias('submenu');
 const sub = createSubMenu({
   // `satisfies` fails the build if a prop added to SubMenuProps is missing here.
   props: () =>
-    ({ label, disabled, selection, selected: modelValue }) satisfies Record<
+    ({ label, disabled, selection, selected: model.value }) satisfies Record<
       keyof SubMenuProps,
       unknown
     >,
@@ -82,7 +84,8 @@ const sub = createSubMenu({
   }),
   menu: () => parent,
   open: () => open.value,
-  onChange: (selected) => emit('update:modelValue', selected),
+  // Made of the items' values, which are the app's: a value, or a list with a multiple selection.
+  onChange: (selected) => (model.value = selected as T),
   onOpenChange: (next) => (open.value = next),
   ids: { menu: `${id}-menu` },
   inactive: () => inactive.value,

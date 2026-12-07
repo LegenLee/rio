@@ -249,6 +249,22 @@ describe('RioChipSet', () => {
       await vi.waitFor(() => expect(button('Small').getAttribute('aria-pressed')).toBe('false'));
     });
 
+    test('without v-model, the set keeps its selection, and reports each change', async () => {
+      const screen = await render(ChipSet, {
+        props: { selection: 'single' },
+        attrs: { 'aria-label': 'Sizes' },
+        slots: { default: sizes },
+      });
+      const small = screen.getByRole('button', { name: 'Small' });
+      const medium = screen.getByRole('button', { name: 'Medium' });
+      await small.click();
+      await expect.element(small).toHaveAttribute('aria-pressed', 'true');
+      await medium.click();
+      await expect.element(medium).toHaveAttribute('aria-pressed', 'true');
+      await expect.element(small).toHaveAttribute('aria-pressed', 'false');
+      expect(screen.emitted('update:modelValue')).toEqual([['s'], ['m']]);
+    });
+
     test('multiple, with required: chips add up, and the last one stays', async () => {
       const { button, state } = await setup(sizes, {
         selection: 'multiple',
@@ -267,7 +283,7 @@ describe('RioChipSet', () => {
     test('without a selection, chips with a value keep their own selection too', async () => {
       const onSelected = vi.fn();
       const { button, state } = await setup(() => [
-        h(FilterChip, { value: 's', 'onUpdate:selected': onSelected }, () => 'Small'),
+        h(FilterChip, { value: 's', 'onUpdate:modelValue': onSelected }, () => 'Small'),
       ]);
       await userEvent.click(button('Small'));
       expect(onSelected).toHaveBeenCalledWith(true);
@@ -277,7 +293,7 @@ describe('RioChipSet', () => {
     test('a chip without a value keeps its own selection', async () => {
       const onSelected = vi.fn();
       const { button, state } = await setup(
-        () => [h(FilterChip, { 'onUpdate:selected': onSelected }, () => 'On its own')],
+        () => [h(FilterChip, { 'onUpdate:modelValue': onSelected }, () => 'On its own')],
         { selection: 'single' },
       );
       await userEvent.click(button('On its own'));

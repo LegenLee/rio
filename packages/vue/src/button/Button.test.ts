@@ -80,15 +80,28 @@ describe('RioButton', () => {
     expect(onSubmit).not.toHaveBeenCalled();
   });
 
-  test('a toggle button reports and requests its state', async () => {
-    const screen = await render(Button, { ...label, props: { toggle: true, selected: false } });
+  test('a toggle button keeps its state without v-model, and reports each change', async () => {
+    const screen = await render(Button, { ...label, props: { toggle: true } });
     const button = screen.getByRole('button');
     await expect.element(button).toHaveAttribute('aria-pressed', 'false');
     await button.click();
-    expect(screen.emitted('update:selected')).toEqual([[true]]);
-    // The parent owns the state.
+    await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+    await button.click();
     await expect.element(button).toHaveAttribute('aria-pressed', 'false');
-    await screen.rerender({ selected: true });
+    expect(screen.emitted('update:modelValue')).toEqual([[true], [false]]);
+  });
+
+  test('bound with its event, a toggle button’s state is the app’s', async () => {
+    const screen = await render(Button, {
+      ...label,
+      props: { toggle: true, modelValue: false, 'onUpdate:modelValue': () => {} },
+    });
+    const button = screen.getByRole('button');
+    await button.click();
+    expect(screen.emitted('update:modelValue')).toEqual([[true]]);
+    // The app didn't follow.
+    await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+    await screen.rerender({ modelValue: true });
     await expect.element(button).toHaveAttribute('aria-pressed', 'true');
   });
 
@@ -158,12 +171,12 @@ describe('RioButton', () => {
     test('ignores toggle', async () => {
       const screen = await render(Button, {
         ...label,
-        props: { href: '#on', toggle: true, selected: true },
+        props: { href: '#on', toggle: true, modelValue: true },
       });
       const link = screen.getByRole('link');
       await expect.element(link).not.toHaveAttribute('aria-pressed');
       await canceled(link);
-      expect(screen.emitted('update:selected')).toBeUndefined();
+      expect(screen.emitted('update:modelValue')).toBeUndefined();
     });
   });
 
@@ -271,13 +284,25 @@ describe('RioButton', () => {
         rgb(scheme.onSurfaceVariant),
         NONE,
       ],
-      ['filled', { toggle: true, selected: true }, rgb(scheme.error), rgb(scheme.onError), NONE],
+      ['filled', { toggle: true, modelValue: true }, rgb(scheme.error), rgb(scheme.onError), NONE],
       ['tonal', { toggle: true }, rgb(scheme.errorContainer), rgb(scheme.onErrorContainer), NONE],
-      ['tonal', { toggle: true, selected: true }, rgb(scheme.error), rgb(scheme.onError), NONE],
+      ['tonal', { toggle: true, modelValue: true }, rgb(scheme.error), rgb(scheme.onError), NONE],
       ['outlined', { toggle: true }, NONE, rgb(scheme.error), rgb(scheme.error)],
-      ['outlined', { toggle: true, selected: true }, rgb(scheme.error), rgb(scheme.onError), NONE],
+      [
+        'outlined',
+        { toggle: true, modelValue: true },
+        rgb(scheme.error),
+        rgb(scheme.onError),
+        NONE,
+      ],
       ['elevated', { toggle: true }, rgb(scheme.surfaceContainerLow), rgb(scheme.error), NONE],
-      ['elevated', { toggle: true, selected: true }, rgb(scheme.error), rgb(scheme.onError), NONE],
+      [
+        'elevated',
+        { toggle: true, modelValue: true },
+        rgb(scheme.error),
+        rgb(scheme.onError),
+        NONE,
+      ],
     ] as const)(
       '%s %o in error: %s, %s, outline %s',
       async (variant, props, container, content, outline) => {
@@ -301,7 +326,7 @@ describe('RioButton', () => {
         rgb(scheme.onSurfaceVariant),
         rgb(scheme.outlineVariant),
       ]);
-      expect(await paint({ variant: 'outlined', toggle: true, selected: true })).toEqual([
+      expect(await paint({ variant: 'outlined', toggle: true, modelValue: true })).toEqual([
         rgb(scheme.inverseSurface),
         rgb(scheme.inverseOnSurface),
         NONE,
@@ -329,7 +354,7 @@ describe('RioButton', () => {
       for (const [variant, props] of [
         ['filled', {}],
         ['outlined', {}],
-        ['outlined', { toggle: true, selected: true }],
+        ['outlined', { toggle: true, modelValue: true }],
         ['text', {}],
       ] as const) {
         expect(await paint({ variant, color: 'error', disabled: true, ...props })).toEqual(

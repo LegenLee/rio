@@ -18,7 +18,7 @@ import Toolbar from './Toolbar.vue';
 /** A standard icon button, two tonal toggles, one selected, and a filled icon button */
 const items = () => [
   h(IconButton, { label: 'Undo', variant: 'standard' }, () => icon(mdiUndo)),
-  h(IconButton, { label: 'Bold', variant: 'tonal', toggle: true, selected: true }, () =>
+  h(IconButton, { label: 'Bold', variant: 'tonal', toggle: true, modelValue: true }, () =>
     icon(mdiFormatBold),
   ),
   h(IconButton, { label: 'Italic', variant: 'tonal', toggle: true }, () => icon(mdiFormatItalic)),

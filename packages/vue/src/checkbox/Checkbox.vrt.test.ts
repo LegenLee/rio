@@ -11,7 +11,7 @@ describe('RioCheckbox', () => {
   test.each(SCHEMES)('states, %s', async (scheme) => {
     const row = (props: Record<string, boolean>) => [
       h(Checkbox, props),
-      h(Checkbox, { ...props, selected: true }),
+      h(Checkbox, { ...props, modelValue: true }),
       h(Checkbox, { ...props, indeterminate: true }),
     ];
     const gallery = await renderGallery(scheme, () => [
@@ -25,7 +25,7 @@ describe('RioCheckbox', () => {
 
   test('keyboard focus and hover', async () => {
     const gallery = await renderGallery('light', () => [
-      [h(Checkbox, { selected: true }), h(Checkbox)],
+      [h(Checkbox, { modelValue: true }), h(Checkbox)],
     ]);
     const [focused, hovered] = gallery.getByRole('checkbox').elements() as HTMLElement[];
     await keyboardFocus(focused!);

@@ -2,6 +2,7 @@
 import {
   attachScrollField,
   createScrollField,
+  scrollFieldDefaults,
   type ScrollFieldDomHandle,
   type ScrollFieldProps,
   type ScrollFieldValue,
@@ -10,21 +11,12 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/scroll-field.css';
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  ref,
-  useId,
-  useModel,
-  useTemplateRef,
-} from 'vue';
+import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useId, useTemplateRef } from 'vue';
 import { useLocale } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
 
 const props = defineProps<
-  Omit<ScrollFieldProps, 'value' | 'options' | 'format'> & {
+  Omit<ScrollFieldProps, 'value' | 'options' | 'format' | 'editing' | 'invalid'> & {
     /** The value in the middle, with `v-model`. */
     modelValue?: T;
     /** The values it takes, in order, in place of `min`, `max`, and `step`. */
@@ -38,14 +30,18 @@ const props = defineProps<
     modelModifiers?: ModelModifiers;
   }
 >();
-defineEmits<{
-  'update:modelValue': [value: T];
-  'update:editing': [editing: boolean];
-  'update:invalid': [invalid: boolean];
-}>();
+defineEmits<{ 'update:modelValue': [value: T] }>();
 const model = useValueModel(() => props.modelValue);
-const editing = useModel(props, 'editing');
-const invalid = useModel(props, 'invalid');
+/**
+ * Whether it takes typed text in place of scrolling, with `v-model:editing`. The field keeps it
+ * when it isn't bound.
+ */
+const editing = defineModel<boolean>('editing', { default: scrollFieldDefaults.editing });
+/**
+ * Shows the value as incorrect, with `v-model:invalid`. The field sets it when typed text isn't one
+ * of its values; the app can set it too, as for values that don't go together.
+ */
+const invalid = defineModel<boolean>('invalid', { default: scrollFieldDefaults.invalid });
 
 const locale = useLocale(() => props.locale);
 // What attachScrollField reports: the item in the middle, and whether a scroll at once put it there

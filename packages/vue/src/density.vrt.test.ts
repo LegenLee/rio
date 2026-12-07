@@ -19,11 +19,11 @@ import { icon, renderGallery } from './test/vrt';
 /** The components at one step of the scale, after the step's number */
 const row = (density: Density): VNode[] => [
   h('span', { style: { inlineSize: '20px', font: 'var(--rio-typescale-label-large)' } }, density),
-  h(Checkbox, { density, selected: true, 'aria-label': 'Done' }),
+  h(Checkbox, { density, modelValue: true, 'aria-label': 'Done' }),
   h(RadioGroup, { label: 'Size', density, modelValue: 's' }, () =>
     h(Radio, { value: 's', 'aria-label': 'S' }),
   ),
-  h(Switch, { density, selected: true, 'aria-label': 'Wi-Fi' }),
+  h(Switch, { density, modelValue: true, 'aria-label': 'Wi-Fi' }),
   h(AssistChip, { density }, { default: () => 'Share', icon: () => icon(mdiShareVariant) }),
   h(InputChip, { density }, { default: () => 'Ada', 'remove-icon': () => icon(mdiClose) }),
   h(IconButton, { density, variant: 'filled', label: 'Like' }, () => icon(mdiHeart)),

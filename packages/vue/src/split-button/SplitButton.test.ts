@@ -156,20 +156,31 @@ describe('RioSplitButton', () => {
       expect(screen.emitted('update:open')).toBeUndefined();
     });
 
-    test('the menu button asks to open and close; the parent owns open', async () => {
+    test('the menu button opens and closes it, kept without v-model:open', async () => {
       const screen = await renderSplit();
       const { trailing } = halves(screen);
       await userEvent.click(trailing);
       expect(screen.emitted('update:open')).toEqual([[true]]);
       expect(screen.emitted('click')).toBeUndefined();
-      // Nothing changes until the parent passes it back.
-      expect(trailing.getAttribute('aria-expanded')).toBe('false');
-
-      await screen.rerender({ open: true });
-      expect(trailing.getAttribute('aria-expanded')).toBe('true');
+      await vi.waitFor(() => expect(trailing.getAttribute('aria-expanded')).toBe('true'));
       expect(trailing.hasAttribute('data-open')).toBe(true);
       await userEvent.click(trailing);
       expect(screen.emitted('update:open')).toEqual([[true], [false]]);
+      await vi.waitFor(() => expect(trailing.getAttribute('aria-expanded')).toBe('false'));
+    });
+
+    test('bound with its event, open is the app’s', async () => {
+      const screen = await render(SplitButton, {
+        props: { menuLabel: 'More options', open: false, 'onUpdate:open': () => {} },
+        slots: { default: () => 'Save', 'menu-icon': chevron },
+      });
+      const { trailing } = halves(screen);
+      await userEvent.click(trailing);
+      expect(screen.emitted('update:open')).toEqual([[true]]);
+      // Nothing changes until the app passes it back.
+      expect(trailing.getAttribute('aria-expanded')).toBe('false');
+      await screen.rerender({ open: true });
+      expect(trailing.getAttribute('aria-expanded')).toBe('true');
     });
 
     test('disabled disables both buttons', async () => {

@@ -67,8 +67,8 @@ const slots = defineSlots<{
   /**
    * Before the text: an icon, an avatar, an image, or a selection control. In a list with
    * `selection`, it takes neither presses nor the focus, and in place of the list's control, when
-   * `controlPosition` is `leading`: bind `selected` to a checkbox, a radio button, or a switch
-   * there, to show the item's state.
+   * `controlPosition` is `leading`: bind `selected` to a checkbox's or a switch's `model-value`, or
+   * a radio button's `selected`, there, to show the item's state.
    */
   leading?: (props: { selected: boolean; disabled: boolean }) => unknown;
   /**
@@ -114,8 +114,13 @@ const item = createListItem({
 });
 
 const slotProps = computed(() => ({ selected: item.selected(), disabled: !!props.disabled }));
-// The list's selection control, where the app's slot leaves room for it
+// The list's selection control, where the app's slot leaves room for it, showing the item's state:
+// a checkbox's or a switch's value, and a radio button's `selected`, as it is outside a group
 const controls = { checkbox: Checkbox, radio: Radio, switch: Switch };
+const controlProps = (control: keyof typeof controls) => {
+  const { selected, disabled } = slotProps.value;
+  return control === 'radio' ? { selected, disabled } : { modelValue: selected, disabled };
+};
 const leadingControl = computed(() => item.controlIn('leading'));
 const trailingControl = computed(() => item.controlIn('trailing'));
 const onClick = (event: MouseEvent) => {
@@ -174,7 +179,11 @@ onBeforeUnmount(() => handle?.detach());
     <template v-else>
       <span v-if="item.showsLeading()" v-bind="item.parts.leading()">
         <slot name="leading" v-bind="slotProps">
-          <component :is="controls[leadingControl]" v-if="leadingControl" v-bind="slotProps" />
+          <component
+            :is="controls[leadingControl]"
+            v-if="leadingControl"
+            v-bind="controlProps(leadingControl)"
+          />
         </slot>
       </span>
       <span v-bind="item.parts.text()">
@@ -189,7 +198,11 @@ onBeforeUnmount(() => handle?.detach());
     </template>
     <span v-if="item.showsTrailing()" v-bind="item.parts.trailing()">
       <slot name="trailing" v-bind="slotProps">
-        <component :is="controls[trailingControl]" v-if="trailingControl" v-bind="slotProps" />
+        <component
+          :is="controls[trailingControl]"
+          v-if="trailingControl"
+          v-bind="controlProps(trailingControl)"
+        />
       </slot>
     </span>
   </li>

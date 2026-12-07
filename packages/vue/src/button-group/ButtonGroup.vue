@@ -11,7 +11,7 @@ import { onBeforeUnmount, onMounted, provide, useTemplateRef } from 'vue';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
 import { buttonGroupKey } from './context';
-import { type ModelModifiers, type SelectionChange } from '../model/model';
+import { type ModelModifiers, type SelectionChange, useValueModel } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends ButtonGroupSelected, R extends boolean> extends Omit<
@@ -42,7 +42,8 @@ const {
   disabled,
   modelValue,
 } = defineProps<Props<T, R>>();
-const emit = defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
+defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
+const model = useValueModel(() => modelValue);
 defineSlots<{
   /**
    * `RioButton`s and `RioIconButton`s. They take the group's size and shape unless they set their
@@ -66,11 +67,11 @@ const group = createButtonGroup({
       overflow,
       maxItems,
       disabled,
-      selected: modelValue,
+      selected: model.value,
     }) satisfies Record<keyof ButtonGroupProps, unknown>,
   // Made of the items' values, which are the app's: a value, or a list with a multiple selection;
   // a single one cleared, `undefined`.
-  onChange: (selected) => emit('update:modelValue', selected as SelectionChange<T, R>),
+  onChange: (selected) => (model.value = selected as T | undefined),
   overflowing: () => more.overflowing(),
 });
 

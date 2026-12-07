@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  chipDefaults,
   createFilterChip,
   mergePartAttrs,
   type ChipMessages,
@@ -25,11 +26,9 @@ import type { ActionAttrs } from '../attrs/attrs';
 defineOptions({ inheritAttrs: false });
 
 const {
-  selected,
   elevated,
   value,
   menu,
-  open,
   removable,
   color,
   density,
@@ -38,7 +37,7 @@ const {
   locale,
   messages,
 } = defineProps<
-  FilterChipProps & {
+  Omit<FilterChipProps, 'selected' | 'open'> & {
     /**
      * A language tag, for the remove button's name. Without it, the one provided, or the page's.
      */
@@ -47,10 +46,15 @@ const {
     messages?: Partial<ChipMessages>;
   } & /* @vue-ignore */ ActionAttrs
 >();
+/**
+ * Whether the filter is on, with `v-model`. The chip keeps it when it isn't bound. In a chip set
+ * that keeps a selection, the set decides it for a chip with a `value`.
+ */
+const selected = defineModel<boolean>({ default: chipDefaults.selected });
+/** Whether a `menu` chip's menu is open, with `v-model:open`. The chip keeps it when it isn't bound. */
+const open = defineModel<boolean>('open', { default: chipDefaults.open });
 const emit = defineEmits<{
   click: [event: MouseEvent];
-  'update:selected': [selected: boolean];
-  'update:open': [open: boolean];
   /** A `removable` chip's remove button, Backspace, or Delete asks to remove it. */
   remove: [];
 }>();
@@ -95,11 +99,11 @@ const chip = createFilterChip({
   // `satisfies` fails the build if a prop added to FilterChipProps is missing here.
   props: () =>
     ({
-      selected: grouped() ? item.set!.isSelected(value!) : selected,
+      selected: grouped() ? item.set!.isSelected(value!) : selected.value,
       elevated,
       value,
       menu,
-      open,
+      open: open.value,
       removable,
       color,
       density,
@@ -116,9 +120,9 @@ const chip = createFilterChip({
   onClick: (event) => emit('click', event),
   onChange(next) {
     if (grouped()) item.set!.select(value!, next);
-    else emit('update:selected', next);
+    else selected.value = next;
   },
-  onOpenChange: (next) => emit('update:open', next),
+  onOpenChange: (next) => (open.value = next),
   messages: () => text.value,
   ids: {
     label: `${id}-label`,

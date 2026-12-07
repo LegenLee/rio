@@ -9,8 +9,8 @@ const outlined = ref(false);
 </script>
 
 <template>
-  <RioButton v-model:selected="elevated" toggle variant="elevated">Elevated</RioButton>
-  <RioButton v-model:selected="filled" toggle>Filled</RioButton>
-  <RioButton v-model:selected="tonal" toggle variant="tonal">Tonal</RioButton>
-  <RioButton v-model:selected="outlined" toggle variant="outlined">Outlined</RioButton>
+  <RioButton v-model="elevated" toggle variant="elevated">Elevated</RioButton>
+  <RioButton v-model="filled" toggle>Filled</RioButton>
+  <RioButton v-model="tonal" toggle variant="tonal">Tonal</RioButton>
+  <RioButton v-model="outlined" toggle variant="outlined">Outlined</RioButton>
 </template>

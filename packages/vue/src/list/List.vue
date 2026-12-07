@@ -10,7 +10,7 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/list.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef } from 'vue';
 import { listKey } from './context';
-import { type ModelModifiers, type SelectionChange } from '../model/model';
+import { type ModelModifiers, type SelectionChange, useValueModel } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends ListSelected, R extends boolean> extends Omit<
@@ -31,7 +31,8 @@ export interface Props<T extends ListSelected, R extends boolean> extends Omit<
 // No defaults here: core fills them in.
 const { variant, selection, required, control, controlPosition, label, color, modelValue } =
   defineProps<Props<T, R>>();
-const emit = defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
+defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
+const model = useValueModel(() => modelValue);
 defineSlots<{
   /** The items (`RioListItem`). With `selection`, those with a `value` are chosen. */
   default?: () => unknown;
@@ -50,12 +51,12 @@ const list = createList({
       controlPosition,
       label,
       color,
-      selected: modelValue,
+      selected: model.value,
     }) satisfies Record<keyof ListProps, unknown>,
   tabStop: () => tabStop.value,
   // Made of the items' values, which are the app's: a value, or a list with a multiple selection;
   // a single one cleared, `undefined`.
-  onChange: (selected) => emit('update:modelValue', selected as SelectionChange<T, R>),
+  onChange: (selected) => (model.value = selected as T | undefined),
 });
 
 provide(listKey, {

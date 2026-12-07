@@ -106,7 +106,7 @@ describe('RioButtonGroup', () => {
   });
 
   describe('selection', () => {
-    test('single: selecting another button replaces the selection; the parent owns it', async () => {
+    test('single: selecting another button replaces the selection', async () => {
       const screen = await render(ButtonGroup, {
         props: { selection: 'single', modelValue: 'One' },
         slots: { default: () => buttons(['One', 'Two']) },
@@ -117,6 +117,20 @@ describe('RioButtonGroup', () => {
       await expect.element(two).toHaveAttribute('aria-pressed', 'false');
       await two.click();
       expect(screen.emitted('update:modelValue')).toEqual([['Two']]);
+      await expect.element(two).toHaveAttribute('aria-pressed', 'true');
+      await expect.element(one).toHaveAttribute('aria-pressed', 'false');
+    });
+
+    test('bound with its event, the selection is the app’s', async () => {
+      const screen = await render(ButtonGroup, {
+        props: { selection: 'single', modelValue: 'One', 'onUpdate:modelValue': () => {} },
+        slots: { default: () => buttons(['One', 'Two']) },
+      });
+      const one = screen.getByRole('button', { name: 'One' });
+      const two = screen.getByRole('button', { name: 'Two' });
+      await two.click();
+      expect(screen.emitted('update:modelValue')).toEqual([['Two']]);
+      // The app didn't follow.
       await expect.element(one).toHaveAttribute('aria-pressed', 'true');
       await screen.rerender({ modelValue: 'Two' });
       await expect.element(two).toHaveAttribute('aria-pressed', 'true');

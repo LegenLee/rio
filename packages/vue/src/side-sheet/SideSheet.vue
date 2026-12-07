@@ -2,6 +2,7 @@
 import {
   attachSideSheet,
   createSideSheet,
+  sideSheetDefaults,
   type SheetMessages,
   type SideSheetDomHandle,
   type SideSheetProps,
@@ -30,7 +31,7 @@ const { modal, backButton, headline, locale, messages } = defineProps<
   Props & /* @vue-ignore */ ElementAttrs
 >();
 /** Whether the sheet is shown, with `v-model:open`. */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: sideSheetDefaults.open });
 const emit = defineEmits<{
   /** The back button was pressed, as to go to the sheet's step before. */
   back: [event: MouseEvent];

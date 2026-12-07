@@ -119,16 +119,16 @@ A click opens it, and it stays until you interact with something else.
 </RioTooltip>
 ```
 
-| Prop         | Type                                                                                    | Default                          |
-| ------------ | --------------------------------------------------------------------------------------- | -------------------------------- |
-| `text`       | `string`: the tooltip's text, or use the `content` slot                                 | —                                |
-| `variant`    | `'plain' \| 'rich'`                                                                     | `'plain'`                        |
-| `subhead`    | `string` (rich only)                                                                    | —                                |
-| `persistent` | `boolean` (rich only): opens on a click and stays                                       | `false`                          |
-| `open`       | `boolean`, with `v-model:open`; optional, the tooltip keeps the state itself without it | `false`                          |
-| `side`       | `'top' \| 'bottom' \| 'start' \| 'end'`                                                 | `'top'` plain, `'bottom'` rich   |
-| `align`      | `'start' \| 'center' \| 'end'`                                                          | `'center'` plain, `'start'` rich |
-| `offset`     | `number`, in px, between the element and the tooltip                                    | `4`                              |
+| Prop         | Type                                                    | Default                          |
+| ------------ | ------------------------------------------------------- | -------------------------------- |
+| `text`       | `string`: the tooltip's text, or use the `content` slot | —                                |
+| `variant`    | `'plain' \| 'rich'`                                     | `'plain'`                        |
+| `subhead`    | `string` (rich only)                                    | —                                |
+| `persistent` | `boolean` (rich only): opens on a click and stays       | `false`                          |
+| `open`       | `boolean`, with `v-model:open`                          | `false`                          |
+| `side`       | `'top' \| 'bottom' \| 'start' \| 'end'`                 | `'top'` plain, `'bottom'` rich   |
+| `align`      | `'start' \| 'center' \| 'end'`                          | `'center'` plain, `'start'` rich |
+| `offset`     | `number`, in px, between the element and the tooltip    | `4`                              |
 
 - Slots: `default` (the element, one element), `content` (the text, in place of `text`), and `actions` (up to two text buttons, rich only).
 - **Both variants are in**, with transient and persistent rich tooltips.

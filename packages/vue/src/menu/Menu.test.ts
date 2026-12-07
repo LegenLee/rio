@@ -30,6 +30,8 @@ const theme = createThemeVariables({ sourceColor: '#6750a4' });
 interface Setup {
   props?: Omit<MenuProps, 'open' | 'selected'> & { anchor?: AnchorPoint };
   selected?: MenuSelected;
+  /** Whether the app binds the selection with `v-model`. Without it, the menu keeps it. */
+  bound?: boolean;
   items?: () => VNode[];
   dir?: 'ltr' | 'rtl';
 }
@@ -41,6 +43,7 @@ interface Setup {
 const setup = async ({
   props = {},
   selected,
+  bound = true,
   items = () => plainItems(),
   dir = 'ltr',
 }: Setup = {}) => {
@@ -69,8 +72,10 @@ const setup = async ({
               ...props,
               open: state.open,
               'onUpdate:open': (next: boolean) => (state.open = next),
-              modelValue: state.selected,
-              'onUpdate:modelValue': (next: MenuSelected) => (state.selected = next),
+              ...(bound && {
+                modelValue: state.selected,
+                'onUpdate:modelValue': (next: MenuSelected) => (state.selected = next),
+              }),
             },
             items,
           ),
@@ -284,6 +289,20 @@ describe('RioMenu', () => {
       await userEvent.click(screen.getByRole('menuitemradio', { name: 'size' }));
       expect(state.selected).toBe('size');
       await vi.waitFor(() => expect(state.open).toBe(false));
+    });
+
+    test('without v-model, it keeps its selection', async () => {
+      const { screen, opened } = await setup({
+        props: { selection: 'single' },
+        bound: false,
+        items: options,
+      });
+      await opened();
+      await userEvent.click(screen.getByRole('menuitemradio', { name: 'size' }));
+      await opened();
+      await expect
+        .element(screen.getByRole('menuitemradio', { name: 'size' }))
+        .toHaveAttribute('aria-checked', 'true');
     });
 
     test('multiple: checkbox items, toggled while it stays open', async () => {

@@ -293,6 +293,11 @@ import { useSnackbar, type SnackbarController } from './snackbar/snackbar';
 
 const noop = () => {};
 const rootOf = (screen: { container: Element }) => screen.container.firstElementChild!;
+/** Core's props as a toggle's Vue component takes them: `selected` through `v-model` */
+const toggleProps = <P extends { selected?: boolean }>({ selected, ...rest }: P) => ({
+  ...rest,
+  modelValue: selected,
+});
 /** A length a DOM behavior measured, as a part renders it in a custom property, in px */
 const rendered = (element: Element | null, name: string) => {
   const value = (element as HTMLElement | null)?.style.getPropertyValue(name);
@@ -321,7 +326,7 @@ describe('RioButton', () => {
     ['a soft-disabled link', { href: '/settings', softDisabled: true }, false],
   ])('%s', async (_, props, icon) => {
     const screen = await render(Button, {
-      props,
+      props: toggleProps(props),
       slots: { default: () => 'Label', ...(icon ? { icon: () => '+' } : {}) },
     });
     const api = createButton({
@@ -391,7 +396,7 @@ describe('RioIconButton', () => {
     ['a soft-disabled link', { label: 'Go', href: '/go', softDisabled: true }, false],
   ])('%s', async (_, props, selectedIcon) => {
     const screen = await render(IconButton, {
-      props,
+      props: toggleProps(props),
       slots: { default: () => '♡', ...(selectedIcon ? { 'selected-icon': () => '♥' } : {}) },
     });
     const api = createIconButton({
@@ -523,7 +528,7 @@ describe('RioSwitch', () => {
     ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
     const screen = await render(Switch, {
-      props,
+      props: toggleProps(props),
       slots: {
         ...(content.selectedIcon ? { 'selected-icon': () => '✓' } : {}),
         ...(content.unselectedIcon ? { 'unselected-icon': () => '✕' } : {}),
@@ -666,7 +671,7 @@ describe('RioFilterChip', () => {
     ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
     const screen = await render(FilterChip, {
-      props,
+      props: toggleProps(props),
       slots: {
         default: () => 'Wi-Fi',
         ...(content.icon ? { icon: () => 'i' } : {}),
@@ -695,7 +700,7 @@ describe('RioFilterChip', () => {
   ])('%s', async (name, props, content) => {
     const locale = name.includes('Korean') ? 'ko' : 'en';
     const screen = await render(FilterChip, {
-      props: { ...props, locale },
+      props: { ...toggleProps(props), locale },
       slots: {
         default: () => 'Wi-Fi',
         'remove-icon': () => h('svg'),
@@ -1272,7 +1277,7 @@ describe('RioSubMenu', () => {
     };
     const { selected, ...rest } = props;
     const screen = await render(Menu, {
-      props: menuProps,
+      props: { ...menuProps },
       slots: { default: () => h(SubMenu, { ...rest, modelValue: selected }, slots) },
     });
     const parent = createMenu({ props: () => menuProps, onChange: noop, onOpenChange: noop });
@@ -1510,7 +1515,7 @@ describe('RioCheckbox', () => {
     ['checked and soft-disabled', { selected: true, softDisabled: true }],
     ['dense', { density: -3 }],
   ])('%s', async (_, props) => {
-    const screen = await render(Checkbox, { props });
+    const screen = await render(Checkbox, { props: toggleProps(props) });
     expectSkeleton(rootOf(screen), checkboxSkeleton, createCheckbox({ props: () => props }));
   });
 });

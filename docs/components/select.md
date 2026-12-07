@@ -104,7 +104,7 @@ The menu's keyboard table, for web:
 | Prop                   | Type                                                                | Default      |
 | ---------------------- | ------------------------------------------------------------------- | ------------ |
 | `modelValue`           | a value, or an array of values with `multiple`, with `v-model`      | —            |
-| `open`                 | `boolean`, with `v-model:open`; the select keeps it when not bound  | `false`      |
+| `open`                 | `boolean`, with `v-model:open`                                      | `false`      |
 | `variant`              | `'filled' \| 'outlined'`                                            | `'filled'`   |
 | `label`                | `string`                                                            | —            |
 | `multiple`             | `boolean`                                                           | `false`      |
@@ -136,7 +136,7 @@ The menu's keyboard table, for web:
 - `RioSelectOption` slots, as a menu item's: the default slot is the label as the option shows it, which names the option and which the letters typed find it by. `icon` gets `{ selected }`, for a check mark next to the color and shape. Then `supporting-text`, `trailing-text`, and `trailing-icon`.
 - **The option's `label` is its text as the field, the native `<select>`, and the browser's autofill take it**, and the option shows it while the default slot is empty. Without it, the select reads the text from the default slot once it renders. With both, keep the `label` the slot's text, or a short form of it: the option's name and the letters typed go by the slot, the field by the `label`.
 - **A server render shows the selection**, as in VitePress, when the options have their `label`: the field, the native `<select>` with its `selected` option, so a form submits it, and the select's label at the top are in the HTML before the page runs, and the page takes them over as they are. Without the options' `label`, the field is empty until the page runs; the `value` slot can show the selection the app's way meanwhile. Until the page runs, the list takes no room, and a selected value moves the select's label to the top, `''` aside: a value no option has keeps it there until the page runs, then it rests.
-- Events: `update:modelValue` and `update:open`. **The app owns the selection**: the select asks for a change and waits.
+- Events: `update:modelValue` and `update:open`. The select keeps the selection while `v-model` doesn't bind it; bound with its event, it asks for a change and waits (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)).
 - `class` and `style` go to the root. Every other attribute, such as `id` or `aria-label`, and every listener goes to the field. An `id` given to the select stays the field's.
 - The width is the app's, as with the text field: style the root. Without that, it fits the widest option (see Width).
 

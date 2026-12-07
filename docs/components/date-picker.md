@@ -136,7 +136,7 @@ Type a date, or press the field or its calendar button.
 | Prop                      | Type                                                                | Default        |
 | ------------------------- | ------------------------------------------------------------------- | -------------- |
 | `modelValue`              | `string`, `YYYY-MM-DD`, with `v-model`                              | —              |
-| `open`                    | `boolean`, with `v-model:open`; the picker keeps it when not bound  | `false`        |
+| `open`                    | `boolean`, with `v-model:open`                                      | `false`        |
 | `variant`                 | `'docked' \| 'modal'`                                               | `'docked'`     |
 | `fieldVariant`            | `'filled' \| 'outlined'`: the text field's look                     | `'outlined'`   |
 | `label`, `supportingText` | `string`; the supporting text defaults to the format, as MM/DD/YYYY | —              |

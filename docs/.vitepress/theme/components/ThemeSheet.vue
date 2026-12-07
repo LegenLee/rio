@@ -61,7 +61,7 @@ function reset() {
       </label>
       <label class="row">
         Dark theme
-        <RioSwitch :selected="dark" @update:selected="setDark" />
+        <RioSwitch :model-value="dark" @update:model-value="setDark" />
       </label>
       <RioSelect v-model="docsTheme.variant" label="Color variant">
         <RioSelectOption value="tonal-spot">Tonal spot</RioSelectOption>

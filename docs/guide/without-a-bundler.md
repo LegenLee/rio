@@ -35,7 +35,7 @@ Before 1.0, any minor version may break the API, so pin Rio's version in the URL
   <body>
     <div id="app">
       <rio-button @click="count++">Pressed {{ count }}</rio-button>
-      <label><rio-switch v-model:selected="wifi"></rio-switch> Wi-Fi</label>
+      <label><rio-switch v-model="wifi"></rio-switch> Wi-Fi</label>
     </div>
 
     <script type="module">
