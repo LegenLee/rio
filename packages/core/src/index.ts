@@ -12,6 +12,8 @@ export * from './button-group/interaction';
 export * from './button/button';
 export * from './card/card';
 export * from './card/interaction';
+export * from './carousel/carousel';
+export * from './carousel/interaction';
 export * from './checkbox/checkbox';
 export * from './chip/chip';
 export * from './chip/interaction';

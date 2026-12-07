@@ -576,6 +576,14 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 
 - **Density on the menu and the connected button group** (the segmented button), the two components the spec gives numbers for, and on **buttons** and **lists**, which MDC Web, Material's M2 web library, made dense.
 
+## Ported code
+
+Where Rio ports Google's own code (see "Ported code" in [conventions.md](conventions.md)), the differences a user could see are listed here: the shape library's in section 4, under "The shape library and shape morphing", and the carousel's below.
+
+### Carousel keylines
+
+The carousel's keylines, the sizes and places its items take as it scrolls, are ported from Compose Material3's carousel, at androidx `079e2e3`, checked against what the original returns, and tested with its tests (see [components/carousel.md](components/carousel.md)). One difference shows: an uncontained carousel's items are `itemWidth` wide, where Compose's take the item spacing on top of it.
+
 ## Implementation status
 
 | Item                                               | Package                 | Status                                                                                                                                                                  |
@@ -588,7 +596,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 | Motion curves (official conversion table)          | `tokens`                | Done: `motionVar`, `createMotionVariables`, `getMotionCurve`. Also included in the theme variables, with the scheme chosen by `motion`.                                 |
 | Spring solver (handles interruptions and gestures) | `core`, `tokens`        | Done: `solveSpring`, `createSpring`, `readSpringParams`, and the `-damping` and `-stiffness` motion variables.                                                          |
 | Corner morph (corner radius)                       | `core`, `styles`        | Done: `attachCornerMorph`, `base/corner-morph.css`, built on `attachSpringProperty`.                                                                                    |
-| Drag                                               | `core`                  | Done: `attachDrag` (touch and pen by default, threshold, release velocity, click swallowing).                                                                           |
+| Drag                                               | `core`                  | Done: `attachDrag` (touch and pen by default, a mouse's main button only, threshold, release velocity, click swallowing).                                               |
 | Shape: corner radius scale                         | `tokens`                | Done: `shapeVar`, `createShapeVariables`. Also included in the theme variables, with step sizes overridable through `shapes`.                                           |
 | Shape: shape library and morphing                  | `core`                  | Done: `materialShape`, the polygon functions, `createMorph`, `featuresFromSvgPath`, and `cubicsPath`, ported from androidx graphics-shapes. See section 4.              |
 | Typography: baseline and emphasized type scales    | `tokens`                | Done: `typescaleVar`, `typefaceVar`, `createTypographyVariables`, `getTypeStyle`. Also included in the theme variables, with typefaces overridable through `typefaces`. |
@@ -639,6 +647,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
 
 ### Ported code (not spec)
 
+- Compose Material3's carousel @ androidx `079e2e3`: the files [components/carousel.md](components/carousel.md) links.
 - [androidx graphics-shapes @ 079e2e3](https://github.com/androidx/androidx/tree/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/graphics/graphics-shapes/src/commonMain/kotlin/androidx/graphics/shapes) and Compose Material3's [`MaterialShapes.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MaterialShapes.kt) at the same commit, Apache-2.0: ported to `@rio-m3e/core` as Rio's shape library. The tests compare it with graphics-shapes 1.1.0, whose code matches that commit.
 
 ### Design reference (not spec)

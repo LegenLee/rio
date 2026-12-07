@@ -48,6 +48,7 @@ export default defineConfig({
           { text: 'Button', link: '/components/button' },
           { text: 'Button group', link: '/components/button-group' },
           { text: 'Card', link: '/components/card' },
+          { text: 'Carousel', link: '/components/carousel' },
           { text: 'Checkbox', link: '/components/checkbox' },
           { text: 'Chips', link: '/components/chip' },
           { text: 'Date picker', link: '/components/date-picker' },

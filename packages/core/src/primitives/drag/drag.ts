@@ -3,7 +3,7 @@
 // moves further along that axis than across it, so a press that sets off the other way, as to
 // scroll, is never a drag. While dragging, the element has `data-dragging`. The click that follows
 // the end of a drag is swallowed, so dragging doesn't also count as a click; a new press's click,
-// however soon, is its own.
+// however soon, is its own. A mouse drags with its main button only.
 
 export interface DragInfo {
   /** Distance from where the press started, in px. */
@@ -101,6 +101,7 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
       options.disabled?.()
     )
       return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     pointerId = event.pointerId;
     start = { x: event.clientX, y: event.clientY };
     samples = [];

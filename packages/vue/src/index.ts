@@ -8,6 +8,8 @@ export { default as RioCardActions } from './card/CardActions.vue';
 export { default as RioCardContent } from './card/CardContent.vue';
 export { default as RioCardHeader } from './card/CardHeader.vue';
 export { default as RioCardMedia } from './card/CardMedia.vue';
+export { default as RioCarousel } from './carousel/Carousel.vue';
+export { default as RioCarouselItem } from './carousel/CarouselItem.vue';
 export { default as RioCheckbox } from './checkbox/Checkbox.vue';
 export { default as RioAssistChip } from './chip/AssistChip.vue';
 export { default as RioChipSet } from './chip/ChipSet.vue';

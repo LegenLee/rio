@@ -26,6 +26,11 @@ import {
   type CardHeaderContent,
   type HeadingLevel,
   type CardProps,
+  createCarousel,
+  createCarouselItem,
+  carouselSkeleton,
+  type CarouselItemProps,
+  type CarouselProps,
   buttonLinkSkeleton,
   buttonSkeleton,
   calendarSkeleton,
@@ -234,6 +239,8 @@ import CardActions from './card/CardActions.vue';
 import CardContent from './card/CardContent.vue';
 import CardHeader from './card/CardHeader.vue';
 import CardMedia from './card/CardMedia.vue';
+import Carousel from './carousel/Carousel.vue';
+import CarouselItem from './carousel/CarouselItem.vue';
 import Button from './button/Button.vue';
 import Icon from './icon/Icon.vue';
 import { createRio } from './rio/rio';
@@ -917,6 +924,65 @@ const swipeWidthsIn = (root: Element, mode: SwipeMode = 'reveal') => {
   }
   return widths;
 };
+describe('RioCarousel', () => {
+  test.each<[string, CarouselProps]>([
+    ['multi-browse', {}],
+    // Every prop away from its default
+    [
+      'uncontained, its items 150px, named',
+      { layout: 'uncontained', itemWidth: 150, label: 'Places' },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { inlineSize: '412px' } }, [
+            h(Carousel, props, () => [
+              h(CarouselItem, null, () => 'A'),
+              h(CarouselItem, null, () => 'B'),
+            ]),
+          ]),
+      ),
+    );
+    const root = screen.container.querySelector<HTMLElement>('.rio-carousel')!;
+    // The large item's width and the snaps, as `attachCarousel` measured them, read back
+    const size = parseFloat(root.style.getPropertyValue('--rio-carousel-item-size'));
+    const items = [...root.querySelectorAll<HTMLElement>('.rio-carousel__item')];
+    const snaps = items.map((item) =>
+      parseFloat(item.style.getPropertyValue('--rio-carousel-snap')),
+    );
+    const api = createCarousel({ props: () => props, layout: () => ({ itemSize: size, snaps }) });
+    expectSkeleton(root, carouselSkeleton, api);
+  });
+
+  test.each<[string, CarouselItemProps, boolean]>([
+    ['a static item', {}, false],
+    ['a button', {}, true],
+    ['a button, disabled', { disabled: true }, true],
+    ['a link', { href: '#place' }, false],
+    ['a link, disabled', { href: '#place', disabled: true }, false],
+  ])('%s', async (_, props, action) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { inlineSize: '412px' } }, [
+            h(Carousel, null, () =>
+              h(CarouselItem, { ...props, ...(action ? { onClick: noop } : {}) }, () => 'A'),
+            ),
+          ]),
+      ),
+    );
+    const root = screen.container.querySelector<HTMLElement>('.rio-carousel__item')!;
+    const snap = parseFloat(root.style.getPropertyValue('--rio-carousel-snap'));
+    const api = createCarouselItem({
+      props: () => props,
+      listeners: () => ({ action }),
+      carousel: () => ({ snapOf: () => (Number.isNaN(snap) ? undefined : snap) }),
+      index: () => 0,
+    });
+    expectSkeleton(root, api.skeleton(), api);
+  });
+});
 
 describe('RioCard', () => {
   test.each<[string, CardProps, boolean]>([
