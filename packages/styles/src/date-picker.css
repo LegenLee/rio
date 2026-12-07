@@ -188,6 +188,35 @@
   opacity: 0;
 }
 
+/*
+ * Modal: the weekdays above the months, and the months side by side, the month shown between the
+ * ones before and after it. They scroll one at a time, snapping, without a scrollbar, inside the
+ * calendar's sides (`attachMonthPages`); the weekdays stay where they are.
+ */
+.rio-date-picker__calendar[data-variant='modal'] > .rio-date-picker__weekdays {
+  inline-size: calc(7 * var(--_cell));
+  padding-inline: 0;
+}
+
+.rio-date-picker__pages {
+  display: flex;
+  inline-size: calc(7 * var(--_cell));
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none;
+}
+
+.rio-date-picker__pages::-webkit-scrollbar {
+  display: none;
+}
+
+.rio-date-picker__pages > .rio-date-picker__grid {
+  flex: none;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
 /* The lists of months (docked) and years */
 
 /* Positioned, so its options' offsets count from it, for scrolling to the one shown */

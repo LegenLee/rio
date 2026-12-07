@@ -3,13 +3,15 @@
 // state and pass it in.
 import {
   attachCalendar,
+  attachMonthPages,
   createCalendar,
   type CalendarDomHandle,
   type CalendarView,
   type DatePickerMessages,
   type DatePickerVariant,
+  type MonthPagesDomHandle,
 } from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
+import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { vRipple } from '../ripple/ripple';
 import RioIcon from '../icon/Icon.vue';
@@ -40,8 +42,11 @@ defineSlots<{
   'dropdown-icon'?: () => unknown;
 }>();
 
+/** The month most in view while the modal's months move, as `attachMonthPages` reports it */
+const inView = ref<string>();
 const calendar = createCalendar({
   props: () => ({
+    inView: inView.value,
     selected: props.selected,
     month: month.value,
     focused: focused.value,
@@ -76,8 +81,41 @@ onMounted(() => {
     onConfirm: (date) => emit('select', date, true),
   });
 });
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+
+// The modal's months, side by side, while it shows the days
+const pages = useTemplateRef<HTMLElement>('pages');
+let pagesHandle: MonthPagesDomHandle | undefined;
+watch(
+  pages,
+  (element) => {
+    pagesHandle?.detach();
+    inView.value = undefined;
+    pagesHandle = element
+      ? attachMonthPages(element, {
+          onInViewChange: (offset) => (inView.value = calendar.inViewAt(offset)),
+          onTurn: (months) => {
+            inView.value = undefined;
+            calendar.goMonths(months);
+          },
+        })
+      : undefined;
+  },
+  { flush: 'post' },
+);
+/** An arrow: the months slide over, where they lie side by side. */
+const turn = (months: -1 | 1) =>
+  pagesHandle ? pagesHandle.turn(months) : calendar.goMonths(months);
+
+// The focus first, before the months measure themselves: a day that kept it in a month gone out
+// of reach still has it.
+onUpdated(() => {
+  handle?.sync();
+  pagesHandle?.sync();
+});
+onBeforeUnmount(() => {
+  pagesHandle?.detach();
+  handle?.detach();
+});
 </script>
 
 <template>
@@ -148,21 +186,17 @@ onBeforeUnmount(() => handle?.detach());
           <IconButton
             v-bind="nav(calendar.parts.previousMonth())"
             variant="standard"
-            @click="calendar.goMonths(-1)"
+            @click="turn(-1)"
           >
             <slot name="previous-icon"><RioIcon alias="previous" /></slot>
           </IconButton>
-          <IconButton
-            v-bind="nav(calendar.parts.nextMonth())"
-            variant="standard"
-            @click="calendar.goMonths(1)"
-          >
+          <IconButton v-bind="nav(calendar.parts.nextMonth())" variant="standard" @click="turn(1)">
             <slot name="next-icon"><RioIcon alias="next" /></slot>
           </IconButton>
         </span>
       </template>
     </div>
-    <table v-if="calendar.view() === 'days'" v-bind="calendar.parts.grid()">
+    <table v-if="calendar.showsGrid()" v-bind="calendar.parts.grid()">
       <thead>
         <tr>
           <th v-for="day in calendar.weekdays()" :key="day" v-bind="calendar.parts.weekday(day)">
@@ -185,6 +219,31 @@ onBeforeUnmount(() => handle?.detach());
         </tr>
       </tbody>
     </table>
+    <template v-else-if="calendar.showsPages()">
+      <div v-bind="calendar.parts.weekdays()">
+        <span v-for="day in calendar.weekdays()" :key="day" v-bind="calendar.parts.weekdayLabel()">
+          {{ calendar.weekdayText(day) }}
+        </span>
+      </div>
+      <div ref="pages" v-bind="calendar.parts.pages()">
+        <table v-for="page in calendar.pages()" :key="page" v-bind="calendar.parts.grid(page)">
+          <tbody>
+            <tr v-for="week in calendar.weeks(page)" :key="week[0]">
+              <td v-for="date in week" :key="date" v-bind="calendar.parts.cell(date, page)">
+                <button
+                  v-if="calendar.showsDay(date, page)"
+                  v-ripple
+                  v-bind="calendar.parts.day(date, page)"
+                  @click="calendar.handleDayClick(date)"
+                >
+                  {{ calendar.dayText(date) }}
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </template>
     <div v-else v-bind="calendar.parts.list()">
       <template v-if="calendar.view() === 'months'">
         <button

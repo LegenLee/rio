@@ -9,6 +9,21 @@
 // - After the adapter shows another month or list, the focus goes to the date it moved to, or, when
 //   the element with it went away, to the date or option that takes the focus there.
 // - A list scrolls to the month or year shown as it appears.
+// - A day that keeps the focus in a month gone out of reach, as the months turn under a swipe, gives
+//   it to the date that takes it.
+//
+// The modal calendar's months (`attachMonthPages`), side by side, the month shown between the ones
+// before and after it:
+// - They scroll one at a time, under a swipe or a trackpad, snapping (`primitives/snap-scroll`). As
+//   they move, the month most in view is reported (`onInViewChange`), for the header to name it:
+//   the next month's name as more than half of it shows.
+// - Coming to rest on the month before or after, they ask to turn to it (`onTurn`, `goMonths`), and
+//   once the months around the new one render, the new one is in view at once, where it was.
+// - The arrows turn the months smoothly, as a swipe would, and at once under reduced motion. An
+//   arrow pressed while a turn slides ends that turn at once and slides on from there, so every
+//   press counts, however quick.
+// - A month shown some other way, as the keys move into it, comes into view at once; a turn that
+//   was sliding then slides on from it.
 //
 // The range calendar (`attachRangeCalendar`):
 // - The keys in its grids work as in the month calendar's, from month to month. Enter chooses the
@@ -40,6 +55,8 @@ import { attachDialog, type DialogDomHandle, type DialogDomOptions } from '../di
 import { attachAnchoredPosition } from '../primitives/anchored-position/anchored-position';
 import { isRtl } from '../primitives/direction/direction';
 import { attachOverlay } from '../primitives/overlay/overlay';
+import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
+import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { hasModifier } from '../utils/keyboard';
 import type { CalendarApi } from './date-picker';
 import type { RangeCalendarApi } from './date-range-picker';
@@ -65,14 +82,18 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
   /** The keys moved the focus, and the element to take it may render only now. */
   let moving = false;
   /** The focus was in the calendar, so it comes back when its element goes away. */
-  let inside = false;
+  let inside = root.contains(document.activeElement);
   /** The list last scrolled to its shown option */
   let scrolled: Element | null = null;
 
   const target = () =>
     root.querySelector<HTMLElement>(`[data-date="${options.focused()}"]:not([data-outside])`) ??
     root.querySelector<HTMLElement>('[data-list] [tabindex="0"]');
-  const focus = () => target()?.focus();
+  // The modal's months put the one shown in view themselves; elsewhere, the browser brings it in.
+  const focus = () => {
+    const element = target();
+    element?.focus({ preventScroll: !!element.closest('[data-current]') });
+  };
 
   const listKey = (event: KeyboardEvent, option: HTMLElement) => {
     const all = [...root.querySelectorAll<HTMLElement>('[data-list] button')];
@@ -124,6 +145,9 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
   };
   const onFocusIn = () => (inside = true);
   const onFocusOut = (event: FocusEvent) => {
+    // A day in a month gone out of reach, beside the one shown, loses the focus without its going
+    // anywhere: it stays inside, to be given back.
+    if (!event.relatedTarget && (event.target as Element).closest('[inert]')) return;
     if (!root.contains(event.relatedTarget as Node | null)) inside = false;
   };
 
@@ -134,8 +158,11 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
   return {
     sync() {
       const active = document.activeElement;
-      const lost = !active || active === document.body || !active.isConnected;
-      if (moving || (inside && lost)) focus();
+      // A month gone out of reach, beside the one shown, loses its focus too.
+      const lost =
+        !active || active === document.body || !active.isConnected || !!active.closest('[inert]');
+      const held = !!active && root.contains(active);
+      if (moving || ((inside || held) && lost)) focus();
       moving = false;
       const list = root.querySelector<HTMLElement>('[data-list]');
       if (list && list !== scrolled) {
@@ -150,6 +177,94 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
       root.removeEventListener('focusin', onFocusIn);
       root.removeEventListener('focusout', onFocusOut);
     },
+  };
+}
+
+export interface MonthPagesDomOptions {
+  /** As the months move, the one most in view, counted from the month shown: -1, 0, or 1 */
+  onInViewChange: (offset: number) => void;
+  /** The months came to rest on another: show it, as `goMonths` does. */
+  onTurn: (months: number) => void;
+}
+
+export interface MonthPagesDomHandle {
+  /** Call it after each render: the month shown comes into view at once, unless it is moving. */
+  sync(): void;
+  /** Turns to the month before or after: smoothly, as a swipe would, or at once under reduced motion. */
+  turn(months: -1 | 1): void;
+  detach(): void;
+}
+
+/** Follows the modal calendar's months, `CalendarParts`' `pages`, each a grid. */
+export function attachMonthPages(
+  pages: HTMLElement,
+  options: MonthPagesDomOptions,
+): MonthPagesDomHandle {
+  /** The grid of the month shown, as it was last put in view */
+  let placed: Element | undefined;
+  /** The months an arrow's turn slides over, until it rests */
+  let sliding = 0;
+  /** Turns that wait for the months around the new one to render */
+  let queued = 0;
+  const shown = () => [...pages.children].findIndex((page) => page.hasAttribute('data-current'));
+
+  const snap = attachSnapScroll(pages, {
+    axis: 'x',
+    onIndexChange: (index) => options.onInViewChange(index - shown()),
+    onSettle: () => {
+      sliding = 0;
+      const offset = (snap.index ?? shown()) - shown();
+      if (offset) options.onTurn(offset);
+    },
+    onResize: () => place(true),
+  });
+
+  const turn = (months: -1 | 1) => {
+    if (sliding) {
+      // The turn on its way ends at once, and this one follows it, from the month it shows.
+      const on = sliding;
+      sliding = 0;
+      queued += months;
+      options.onTurn(on);
+      return;
+    }
+    const target = shown() + months;
+    if (target < 0 || target >= snap.count() || prefersReducedMotion()) {
+      options.onTurn(months);
+      return;
+    }
+    sliding = months;
+    snap.scrollTo(target, true);
+  };
+
+  /** The month shown, in view at once: when it changed, or the months' size did */
+  const place = (force = false) => {
+    const index = shown();
+    if (index < 0 || !snap.itemLength()) return;
+    // A finger on the months leads.
+    if (snap.moving && snap.driver === 'person') return;
+    const page = pages.children[index];
+    if (page !== placed || force) {
+      // Shown some other way while a turn slid, as by the keys: the turn goes on from here.
+      if (page !== placed && sliding) {
+        queued += sliding;
+        sliding = 0;
+      }
+      placed = page;
+      snap.scrollTo(index, false);
+    }
+    if (queued && !sliding) {
+      const by = queued > 0 ? 1 : -1;
+      queued -= by;
+      turn(by);
+    }
+  };
+  place();
+
+  return {
+    sync: () => place(),
+    turn,
+    detach: () => snap.detach(),
   };
 }
 
