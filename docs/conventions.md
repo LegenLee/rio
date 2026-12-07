@@ -115,14 +115,15 @@ packages/
       card.test.ts
     carousel/
       carousel.ts           the carousel and its items: props, parts, the layouts, and the large item's width and the snaps the parts render
-      interaction.ts        the keylines for the list's width, each item moved and masked every frame, and the keys (DOM, tested through the Vue components)
+      interaction.ts        the keylines for the list's width, each item moved and masked every frame, the keys, and a mouse's drag (DOM, tested through the Vue components)
+      carousel.test.ts      the carousel's props and parts, and its items' kinds
       arrangement.ts        ported from Compose Material3 (see Ported code), one file for each of the original's: the arrangement of large, medium, and small items
       keyline-list.ts       the keylines and their lists
       keylines.ts           the multi-browse, uncontained, and hero keylines
       strategy.ts           the keylines' steps at the start and the end, and the keylines for a scroll offset
       keyline-snap-position.ts  where each item snaps
       item.ts               an item's size, place, and mask for a scroll offset: Carousel.kt's carouselItem
-      *.test.ts             the original's tests, ported
+      *.test.ts             the original's tests, ported, beside carousel.test.ts
       goldens.test.ts       the port against the original's output
       __goldens__/          that output, as JSON (see Goldens)
     checkbox/
@@ -344,7 +345,9 @@ packages/
       CardActions.vue       buttons at the card's end
     carousel/
       Carousel.vue          the list, which keeps the large item's width and the snaps attachCarousel measures
-      CarouselItem.vue      an <li> around a link, a role="button" <div>, or a static <div>; class and style on the <li>
+      CarouselItem.vue      an <li> around a link, a role="button" <div>, or a static role="group" <div>; class and style on the <li>
+      context.ts            what a carousel provides to its items: their places and where each snaps
+      Carousel.vrt.test.ts  screenshot test (see Visual regression)
     checkbox/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/

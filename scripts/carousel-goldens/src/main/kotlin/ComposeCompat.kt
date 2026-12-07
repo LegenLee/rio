@@ -1,4 +1,29 @@
 /*
+ * Copyright 2019 The Android Open Source Project (`lerp`)
+ * Copyright 2020 The Android Open Source Project (the `fast*` list helpers)
+ *
+ * Licensed under the Apache License, Version 2.0 (the "License");
+ * you may not use this file except in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *      http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing, software
+ * distributed under the License is distributed on an "AS IS" BASIS,
+ * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+ * See the License for the specific language governing permissions and
+ * limitations under the License.
+ */
+
+/*
+ * `lerp` is copied from androidx 079e2e3, compose/ui/ui-util/src/commonMain/kotlin/androidx/
+ * compose/ui/util/MathHelpers.kt, and `fastForEach`, `fastForEachIndexed`, `fastFirstOrNull`,
+ * `fastFilter`, and `fastMapIndexed` from ListUtils.kt beside it. Changed: without the
+ * `public` modifier, and the list helpers without their KDoc, `contract` blocks, and opt-ins. The
+ * rest of the file is Rio's own.
+ */
+
+/*
  * The Compose types and helpers that the carousel files (copied from Compose Material3 by
  * copy-carousel.mjs) use, so the generator runs on the JVM without Compose. Each does what its
  * Compose counterpart does for the carousel's math:

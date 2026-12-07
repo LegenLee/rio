@@ -12,15 +12,22 @@
 //   (`--rio-carousel-shift`, `--rio-carousel-mask`, `--rio-carousel-open`), which `carousel.css`
 //   moves and masks it with.
 // - Under reduced motion, it moves and masks nothing: every item is the large item's width, as the
-//   spec has it ("All items are the same size").
+//   spec has it ("All items are the same size"). It measures again as that setting changes.
+// - A mouse drags the list, as a finger scrolls it: the list follows the pointer without snapping,
+//   and let go, it comes to rest on the nearest item, or, let go at 400px/s or faster, on the next
+//   one the way it went, no further than the one beside where the drag started. An uncontained
+//   carousel stays where it is let go. The click that ends a drag does nothing, and an image or a
+//   link in an item doesn't start the browser's own drag.
 // - Left and Right move the focus to the item beside, the way the line goes, right to left too;
-//   Up and Down leave the carousel, to what Tab stops at before or after it, as the spec's keys
-//   have them. An item the keyboard focuses scrolls to where it snaps.
+//   Up and Down leave the carousel, to what Tab stops at before or after it, in the open dialog it
+//   is in, if any, as the spec's keys have them. An item the keyboard focuses scrolls to where it
+//   snaps.
 //
 // An item (`attachCarouselItem`) that is a button, an element with `role="button"`, gets a
 // button's keys (`primitives/press-keys`), and a link Space too.
 
 import { isRtl } from '../primitives/direction/direction';
+import { attachDrag } from '../primitives/drag/drag';
 import { attachPressKeys } from '../primitives/press-keys/press-keys';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { tabbablesIn } from '../utils/focus';
@@ -48,6 +55,8 @@ export interface CarouselDomHandle {
 
 /** An uncontained carousel's padding at the start, which its items bleed over as they scroll */
 const UNCONTAINED_PADDING = 16;
+/** How fast a drag let go goes on to the next item, in px/s, slower ones resting on the nearest */
+const FLING_VELOCITY = 400;
 
 const actionOf = (item: Element) => item.querySelector<HTMLElement>(':scope > .rio-carousel-item');
 
@@ -116,7 +125,7 @@ export function attachCarousel(
   const measure = () => {
     const width = list.clientWidth;
     const count = items().length;
-    const spacing = parseFloat(getComputedStyle(list).columnGap) || 0;
+    const spacing = parseFloat(view.getComputedStyle(list).columnGap) || 0;
     if (!width || !count) {
       strategy = undefined;
       report(undefined);
@@ -173,18 +182,71 @@ export function attachCarousel(
     });
   };
 
+  /** How far the list's scroll goes, from its start, to where each item snaps */
+  const stops = (): number[] => {
+    if (!strategy || !reported) return [];
+    const { itemSpacing } = strategy;
+    const { itemSize, snaps } = reported;
+    const max = calculateMaxScrollOffset(items().length, strategy);
+    return items().map((_, index) =>
+      Math.min(Math.max(index * (itemSize + itemSpacing) - (snaps[index] ?? 0), 0), max),
+    );
+  };
+
+  /** The item whose stop is nearest `offset` */
+  const nearest = (all: readonly number[], offset: number) =>
+    all.reduce(
+      (best, stop, i) => (Math.abs(stop - offset) < Math.abs(all[best]! - offset) ? i : best),
+      0,
+    );
+
   /** Scrolls the list to where the item at `index` snaps */
   const scrollToItem = (index: number) => {
-    if (!strategy || !reported) return;
-    const count = items().length;
-    const max = calculateMaxScrollOffset(count, strategy);
-    const step = reported.itemSize + strategy.itemSpacing;
-    const to = Math.min(Math.max(index * step - (reported.snaps[index] ?? 0), 0), max);
+    const to = stops()[index];
+    if (to === undefined) return;
     list.scrollTo({
       left: to * (isRtl(list) ? -1 : 1),
       behavior: prefersReducedMotion() ? 'instant' : 'smooth',
     });
   };
+
+  // A mouse's drag
+  let dragFrom = 0;
+  let dragStart = 0;
+  const drag = attachDrag(list, {
+    pointerTypes: ['mouse'],
+    onStart() {
+      dragFrom = list.scrollLeft;
+      dragStart = nearest(stops(), Math.abs(dragFrom));
+      // Text the press began to select is let go, as the drag takes its place.
+      const selection = view.getSelection();
+      if (selection && !selection.isCollapsed && list.contains(selection.anchorNode)) {
+        selection.removeAllRanges();
+      }
+    },
+    onMove: ({ dx }) => (list.scrollLeft = dragFrom - dx),
+    onEnd({ velocityX }) {
+      const all = stops();
+      if (!all.length || options.layout() === 'uncontained') return;
+      const at = Math.abs(list.scrollLeft);
+      let target = nearest(all, at);
+      if (Math.abs(velocityX) >= FLING_VELOCITY) {
+        // Toward the end of the line is a drag toward its start.
+        const forward = isRtl(list) ? velocityX > 0 : velocityX < 0;
+        let next = forward ? all.length - 1 : 0;
+        for (let i = 0; i < all.length; i++) {
+          if (forward && all[i]! > at) {
+            next = i;
+            break;
+          }
+          if (!forward && all[i]! < at) next = i;
+        }
+        target = next;
+      }
+      scrollToItem(Math.min(Math.max(target, dragStart - 1), dragStart + 1));
+    },
+  });
+  const onDragStart = (event: DragEvent) => event.preventDefault();
 
   /** The items' actions the keys move through, as they take the focus */
   const actions = () =>
@@ -210,8 +272,9 @@ export function attachCarousel(
       return;
     }
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    // Out of the carousel, to what Tab stops at after it, or before it
-    const outside = tabbablesIn(document.body).filter((el) => !list.contains(el));
+    // Out of the carousel, to what Tab stops at after it, or before it, in its open dialog
+    const scope = list.closest<HTMLElement>('dialog[open]') ?? document.body;
+    const outside = tabbablesIn(scope).filter((el) => !list.contains(el));
     const after = (el: HTMLElement) =>
       !!(list.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING);
     const next =
@@ -233,9 +296,12 @@ export function attachCarousel(
   resizes.observe(list);
   const mutations = new MutationObserver(measure);
   mutations.observe(list, { childList: true });
+  const reducedMotion = view.matchMedia?.('(prefers-reduced-motion: reduce)');
+  reducedMotion?.addEventListener('change', measure);
   list.addEventListener('scroll', onScroll, { passive: true });
   list.addEventListener('keydown', onKeydown);
   list.addEventListener('focusin', onFocusIn);
+  list.addEventListener('dragstart', onDragStart);
   measure();
 
   return {
@@ -244,9 +310,12 @@ export function attachCarousel(
       if (frame !== undefined) view.cancelAnimationFrame(frame);
       resizes.disconnect();
       mutations.disconnect();
+      reducedMotion?.removeEventListener('change', measure);
+      drag.detach();
       list.removeEventListener('scroll', onScroll);
       list.removeEventListener('keydown', onKeydown);
       list.removeEventListener('focusin', onFocusIn);
+      list.removeEventListener('dragstart', onDragStart);
       unplace();
       if (reported) options.onLayoutChange(undefined);
       reported = undefined;

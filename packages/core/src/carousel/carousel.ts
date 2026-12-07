@@ -4,13 +4,14 @@
 // - Four layouts: multi-browse, large, medium, and small items at once; hero, one large item and a
 //   small one after it; centered hero, a large item between two small ones; and uncontained, items
 //   of one width, cut off at the edges. All but uncontained snap, an item at a time.
-// - The carousel is a list (`<ul>`) of items (`<li>`), each laid out at the large item's width, side
-//   by side, which the list scrolls. `attachCarousel` places and masks each one every frame, as the
-//   keylines have it (`keylines.ts`, `strategy.ts`, and `item.ts`, ported from Compose), and
-//   measures the large item's width and where each item snaps, which the parts render.
+// - The carousel is a list (`<ul>`) of items (`<li>`), each laid out at the large item's width,
+//   side by side, which the list scrolls. `attachCarousel` places and masks each one every frame,
+//   as the keylines have it (`keylines.ts`, `strategy.ts`, and `item.ts`, ported from Compose),
+//   and measures the large item's width and where each item snaps, which the parts render.
 // - An item is a link with `href`, a button for a press, as the adapter has a click listener (an
 //   element with `role="button"`, as a button card is, since it holds images and blocks), or else
-//   static: the keys move through them all, so a static one takes the focus too.
+//   static: the keys move through them all, so a static one takes the focus too, as a group, which
+//   takes a name.
 
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { isBlocked } from '../utils/disabled';
@@ -76,7 +77,9 @@ export const carouselSkeleton: PartNode<keyof CarouselParts> = {
 export interface CarouselApi {
   parts: CarouselParts;
   layout: () => CarouselLayout;
-  /** The large item's width the strategy starts from, in px, or none for a hero's, as wide as fits */
+  /**
+   * The large item's width the strategy starts from, in px, or none for a hero's, as wide as fits
+   */
   preferredItemWidth: () => number | undefined;
   /** Where the item at `index` snaps, as measured, for its `snap` */
   snapOf: (index: number) => number | undefined;
@@ -203,7 +206,7 @@ export function createCarouselItem<E extends CancelableEvent = MouseEvent>(
           };
         }
         // Static, but the keys move through the items, which bring it into view.
-        return { ...base, tabindex: '0' };
+        return { ...base, role: 'group', tabindex: '0' };
       },
       surface: () => ({ class: 'rio-carousel-item__surface' }),
     },

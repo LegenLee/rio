@@ -16,7 +16,7 @@ import type { ActionAttrs } from '../attrs/attrs';
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
+const { href, disabled, onClick } = defineProps<
   CarouselItemProps & {
     /** A press on the item. With it, and without `href`, the item is a button. */
     onClick?: (event: MouseEvent) => void;
@@ -39,15 +39,11 @@ const carousel = inject(carouselKey, undefined);
 const root = useTemplateRef<HTMLElement>('root');
 const item = createCarouselItem({
   // `satisfies` fails the build if a prop added to CarouselItemProps is missing here.
-  props: () =>
-    ({ href: props.href, disabled: props.disabled }) satisfies Record<
-      keyof CarouselItemProps,
-      unknown
-    >,
-  listeners: () => ({ action: !!props.onClick }),
+  props: () => ({ href, disabled }) satisfies Record<keyof CarouselItemProps, unknown>,
+  listeners: () => ({ action: !!onClick }),
   carousel: () => carousel,
   index: () => carousel?.indexOf(root.value) ?? -1,
-  onClick: (event) => props.onClick?.(event),
+  onClick: (event) => onClick?.(event),
 });
 
 let unregister: (() => void) | undefined;

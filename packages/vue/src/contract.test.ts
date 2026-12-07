@@ -18,11 +18,6 @@ import {
   cardHeaderSkeleton,
   cardMediaSkeleton,
   createCard,
-  createCarousel,
-  createCarouselItem,
-  carouselSkeleton,
-  type CarouselItemProps,
-  type CarouselProps,
   createCardActions,
   createCardContent,
   createCardHeader,
@@ -30,6 +25,11 @@ import {
   type CardHeaderContent,
   type HeadingLevel,
   type CardProps,
+  createCarousel,
+  createCarouselItem,
+  carouselSkeleton,
+  type CarouselItemProps,
+  type CarouselProps,
   buttonLinkSkeleton,
   buttonSkeleton,
   calendarSkeleton,
@@ -228,12 +228,12 @@ import { page, userEvent } from 'vitest/browser';
 import { createApp, defineComponent, h, type Component, type VNode } from 'vue';
 import ButtonGroup from './button-group/ButtonGroup.vue';
 import Card from './card/Card.vue';
-import Carousel from './carousel/Carousel.vue';
-import CarouselItem from './carousel/CarouselItem.vue';
 import CardActions from './card/CardActions.vue';
 import CardContent from './card/CardContent.vue';
 import CardHeader from './card/CardHeader.vue';
 import CardMedia from './card/CardMedia.vue';
+import Carousel from './carousel/Carousel.vue';
+import CarouselItem from './carousel/CarouselItem.vue';
 import Button from './button/Button.vue';
 import Icon from './icon/Icon.vue';
 import { createRio } from './rio/rio';
@@ -929,6 +929,8 @@ describe('RioCarousel', () => {
   test.each<[string, CarouselItemProps, boolean]>([
     ['a static item', {}, false],
     ['a button', {}, true],
+    ['a button, disabled', { disabled: true }, true],
+    ['a link', { href: '#place' }, false],
     ['a link, disabled', { href: '#place', disabled: true }, false],
   ])('%s', async (_, props, action) => {
     const screen = await render(

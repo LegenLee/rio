@@ -41,6 +41,28 @@ describe('attachDrag', () => {
     expect('dragging' in el.dataset).toBe(false);
   });
 
+  test('a mouse drags with its main button only', () => {
+    const { onStart } = setup({ pointerTypes: ['mouse'] });
+    const press = (button: number) =>
+      el.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 7,
+          pointerType: 'mouse',
+          button,
+          clientX: 100,
+        }),
+      );
+    press(2);
+    pointer('pointermove', 130, 'mouse');
+    pointer('pointerup', 130, 'mouse');
+    expect(onStart).not.toHaveBeenCalled();
+    press(0);
+    pointer('pointermove', 130, 'mouse');
+    expect(onStart).toHaveBeenCalledOnce();
+  });
+
   test('a press that barely moves is not a drag', () => {
     const { onStart, onEnd } = setup();
     pointer('pointerdown', 100);

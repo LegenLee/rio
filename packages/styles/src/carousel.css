@@ -8,13 +8,13 @@
  * large item's width), and the parts render where it snaps (`--rio-carousel-snap`). Its content
  * isn't scaled: the mask cuts it around its middle, which moves with the item, the spec's parallax.
  *
- * Values come from the spec's measurements and its carousel item tokens (`md.comp.carousel-item.*`):
- * 8px between the items; 16px of padding at the start and the end, and 8px above and below, in the
- * list, where an item's shadow shows; an uncontained carousel's padding at the start only, in the
- * keylines, which its items bleed over as they scroll; the items' corners extra large (28px), on
- * surface, a level up hovered, with the state layer on-surface; the focus ring secondary, 3px. The
- * ring goes inside the item, as the list clips what is outside it, and the state layer and the
- * ripple over the content, as an item is mostly an image (Rio's choice).
+ * Values come from the spec's measurements and its carousel item tokens
+ * (`md.comp.carousel-item.*`): 8px between the items; 16px of padding at the start and the end, and
+ * 8px above and below, in the list, where an item's shadow shows; an uncontained carousel's padding
+ * at the start only, in the keylines, which its items bleed over as they scroll; the items' corners
+ * extra large (28px), on surface, a level up hovered, with the state layer on-surface; the focus
+ * ring secondary, 3px. The ring goes inside the item, as the list clips what is outside it, and the
+ * state layer and the ripple over the content, as an item is mostly an image.
  */
 
 .rio-carousel {
@@ -42,6 +42,17 @@
 
 .rio-carousel__list::-webkit-scrollbar {
   display: none;
+}
+
+/* A mouse drags the list (`attachCarousel`): it follows the pointer, not where the items snap. */
+.rio-carousel__list[data-dragging] {
+  scroll-snap-type: none;
+  user-select: none;
+}
+
+.rio-carousel__list[data-dragging],
+.rio-carousel__list[data-dragging] * {
+  cursor: grabbing;
 }
 
 /* An uncontained carousel scrolls freely. */

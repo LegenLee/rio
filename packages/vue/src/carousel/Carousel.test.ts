@@ -1,6 +1,6 @@
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h } from 'vue';
 import Carousel from './Carousel.vue';
@@ -90,6 +90,67 @@ describe('RioCarousel', () => {
     await userEvent.tab();
     await userEvent.keyboard('{ArrowRight}{ArrowRight}{ArrowRight}');
     await vi.waitFor(() => expect(list.scrollLeft).toBe(3 * (186 + 8)));
+  });
+
+  // A real mouse's presses and moves, sent through Chromium's DevTools protocol
+  describe.skipIf(server.browser !== 'chromium')('a mouse drags the list', () => {
+    /** Presses on the list, moves `by` px along it in `steps`, and lets go, after a pause if `slow` */
+    const drag = async (list: HTMLElement, by: number, steps: number, slow = false) => {
+      const box = list.getBoundingClientRect();
+      const at = { x: box.left + 300, y: box.top + box.height / 2 };
+      const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number) =>
+        cdp().send('Input.dispatchMouseEvent', {
+          type,
+          x,
+          y: at.y,
+          button: 'left',
+          buttons: type === 'mouseReleased' ? 0 : 1,
+          clickCount: 1,
+        });
+      await mouse('mousePressed', at.x);
+      for (let i = 1; i <= steps; i++) await mouse('mouseMoved', at.x + (by * i) / steps);
+      if (slow) await new Promise((resolve) => setTimeout(resolve, 200));
+      await mouse('mouseReleased', at.x + by);
+    };
+    const restsAt = (list: HTMLElement, left: number) =>
+      vi.waitFor(() => expect(Math.round(list.scrollLeft)).toBe(left), { timeout: 2000 });
+
+    test('let go, it comes to rest on the nearest item; the click it ends with does nothing', async () => {
+      const { list, items, onClick } = await setup();
+      await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(186));
+      await drag(list, -150, 10, true);
+      // The second item's place: the large item and the space after it
+      await restsAt(list, 194);
+      expect(list.hasAttribute('data-dragging')).toBe(false);
+      expect(onClick).not.toHaveBeenCalled();
+      await drag(list, 60, 10, true);
+      await restsAt(list, 194);
+    });
+
+    test('flung, it goes on to the next item the way it went, no further', async () => {
+      const { list, items } = await setup();
+      await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(186));
+      await drag(list, -60, 2);
+      await restsAt(list, 194);
+      await drag(list, -500, 4);
+      await restsAt(list, 388);
+      await drag(list, 60, 2);
+      await restsAt(list, 194);
+    });
+
+    test('an uncontained carousel stays where it is let go', async () => {
+      const { list, items } = await setup({ layout: 'uncontained' });
+      await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(186));
+      await drag(list, -150, 10, true);
+      await restsAt(list, 150);
+    });
+  });
+
+  test('an image or a link in an item doesn’t start the browser’s own drag', async () => {
+    const { items } = await setup();
+    const start = new DragEvent('dragstart', { bubbles: true, cancelable: true });
+    items()[0]!.querySelector('.rio-carousel-item')!.dispatchEvent(start);
+    expect(start.defaultPrevented).toBe(true);
   });
 
   test('hero: one large item and a small one', async () => {

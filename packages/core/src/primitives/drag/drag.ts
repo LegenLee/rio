@@ -1,7 +1,7 @@
 // Tracks a drag on an element, for gestures such as sliding a switch's handle. It starts only after
 // the pointer moves past a small threshold, so a tap stays a tap. While dragging, the element has
 // `data-dragging`. The click that follows the end of a drag is swallowed, so dragging doesn't also
-// count as a click.
+// count as a click. A mouse drags with its main button only.
 
 export interface DragInfo {
   /** Distance from where the press started, in px. */
@@ -82,6 +82,7 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
   const onPointerDown = (event: PointerEvent) => {
     if (!event.isPrimary || !pointerTypes.includes(event.pointerType) || isDisabled(element))
       return;
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
     pointerId = event.pointerId;
     start = { x: event.clientX, y: event.clientY };
     samples = [];

@@ -58,6 +58,7 @@ describe('RioCarousel', () => {
     await vi.waitFor(() => expect(actions[0]!.getBoundingClientRect().width).toBeGreaterThan(100));
     await userEvent.hover(actions[0]!);
     await keyboardFocus(actions[5]!);
+    expect(actions[5]!.matches(':focus-visible')).toBe(true);
     await expect.element(gallery).toMatchScreenshot('interaction');
   });
 });
