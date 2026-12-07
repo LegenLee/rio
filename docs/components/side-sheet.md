@@ -111,7 +111,7 @@ Over the page, above a scrim. The close button, Escape, or a click on the scrim 
 
 ```vue
 <RioSideSheet v-model:open="open" headline="Filters">
-  <label><RioCheckbox v-model:selected="inStock" />In stock</label>
+  <label><RioCheckbox v-model="inStock" />In stock</label>
   <template #actions>
     <RioButton @click="save">Save</RioButton>
     <RioButton variant="outlined" @click="open = false">Cancel</RioButton>
@@ -187,7 +187,7 @@ Over the page, above a scrim. The close button, Escape, or a click on the scrim 
 - **An adaptive sheet**, modal in a compact window and standard in a wider one, switching as the window changes. An app can bind `modal` to the window's width meanwhile:
 
   ```ts
-  import { breakpointQuery } from '@rio-m3e/core';
+  import { breakpointQuery } from '@rio-m3e/vue';
 
   const compact = ref(false);
   onMounted(() => {

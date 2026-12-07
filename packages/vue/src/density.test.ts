@@ -499,7 +499,7 @@ describe('the density around', () => {
   test('a dense switch’s state circle sits round its handle, on and off', async () => {
     for (const selected of [false, true]) {
       const container = await mount(() =>
-        h(Switch, { density: -2, selected, 'aria-label': 'Wi-Fi' }),
+        h(Switch, { density: -2, modelValue: selected, 'aria-label': 'Wi-Fi' }),
       );
       const state = container.querySelector('.rio-switch__state')!.getBoundingClientRect();
       const handle = container.querySelector('.rio-switch__handle')!.getBoundingClientRect();

@@ -22,9 +22,15 @@ import {
   createCardContent,
   createCardHeader,
   createCardMedia,
+  type CardSwipeContent,
   type CardHeaderContent,
   type HeadingLevel,
   type CardProps,
+  createCarousel,
+  createCarouselItem,
+  carouselSkeleton,
+  type CarouselItemProps,
+  type CarouselProps,
   buttonLinkSkeleton,
   buttonSkeleton,
   calendarSkeleton,
@@ -84,10 +90,13 @@ import {
   createTab,
   createTabGroup,
   createTabPanel,
+  createTabPanels,
   createTabs,
   tabPanelSkeleton,
+  tabPanelsSkeleton,
   tabSkeleton,
   tabsSkeleton,
+  type TabPanelsProps,
   type TabProps,
   type TabsProps,
   createFabMenuItem,
@@ -204,6 +213,8 @@ import {
   type SplitButtonContent,
   type SplitButtonProps,
   type SubMenuProps,
+  type SwipeMode,
+  type SwipeWidths,
   type SwitchContent,
   type SwitchProps,
   type TextFieldContent,
@@ -213,6 +224,7 @@ import {
   type TooltipProps,
   createThemeProvider,
   resolveLocale,
+  SWIPE_SIDES,
   themeProviderSkeleton,
 } from '@rio-m3e/core';
 import { createThemeStyle, languageHeightOf } from '@rio-m3e/tokens';
@@ -227,6 +239,8 @@ import CardActions from './card/CardActions.vue';
 import CardContent from './card/CardContent.vue';
 import CardHeader from './card/CardHeader.vue';
 import CardMedia from './card/CardMedia.vue';
+import Carousel from './carousel/Carousel.vue';
+import CarouselItem from './carousel/CarouselItem.vue';
 import Button from './button/Button.vue';
 import Icon from './icon/Icon.vue';
 import { createRio } from './rio/rio';
@@ -283,6 +297,7 @@ import TimeScroll from './time-picker/TimeScroll.vue';
 import Tab from './tabs/Tab.vue';
 import TabGroup from './tabs/TabGroup.vue';
 import TabPanel from './tabs/TabPanel.vue';
+import TabPanels from './tabs/TabPanels.vue';
 import Tabs from './tabs/Tabs.vue';
 import Toolbar from './toolbar/Toolbar.vue';
 import AppBar from './app-bar/AppBar.vue';
@@ -293,6 +308,11 @@ import { useSnackbar, type SnackbarController } from './snackbar/snackbar';
 
 const noop = () => {};
 const rootOf = (screen: { container: Element }) => screen.container.firstElementChild!;
+/** Core's props as a toggle's Vue component takes them: `selected` through `v-model` */
+const toggleProps = <P extends { selected?: boolean }>({ selected, ...rest }: P) => ({
+  ...rest,
+  modelValue: selected,
+});
 /** A length a DOM behavior measured, as a part renders it in a custom property, in px */
 const rendered = (element: Element | null, name: string) => {
   const value = (element as HTMLElement | null)?.style.getPropertyValue(name);
@@ -321,7 +341,7 @@ describe('RioButton', () => {
     ['a soft-disabled link', { href: '/settings', softDisabled: true }, false],
   ])('%s', async (_, props, icon) => {
     const screen = await render(Button, {
-      props,
+      props: toggleProps(props),
       slots: { default: () => 'Label', ...(icon ? { icon: () => '+' } : {}) },
     });
     const api = createButton({
@@ -391,7 +411,7 @@ describe('RioIconButton', () => {
     ['a soft-disabled link', { label: 'Go', href: '/go', softDisabled: true }, false],
   ])('%s', async (_, props, selectedIcon) => {
     const screen = await render(IconButton, {
-      props,
+      props: toggleProps(props),
       slots: { default: () => '♡', ...(selectedIcon ? { 'selected-icon': () => '♥' } : {}) },
     });
     const api = createIconButton({
@@ -523,7 +543,7 @@ describe('RioSwitch', () => {
     ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
     const screen = await render(Switch, {
-      props,
+      props: toggleProps(props),
       slots: {
         ...(content.selectedIcon ? { 'selected-icon': () => '✓' } : {}),
         ...(content.unselectedIcon ? { 'unselected-icon': () => '✕' } : {}),
@@ -666,7 +686,7 @@ describe('RioFilterChip', () => {
     ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
     const screen = await render(FilterChip, {
-      props,
+      props: toggleProps(props),
       slots: {
         default: () => 'Wi-Fi',
         ...(content.icon ? { icon: () => 'i' } : {}),
@@ -695,7 +715,7 @@ describe('RioFilterChip', () => {
   ])('%s', async (name, props, content) => {
     const locale = name.includes('Korean') ? 'ko' : 'en';
     const screen = await render(FilterChip, {
-      props: { ...props, locale },
+      props: { ...toggleProps(props), locale },
       slots: {
         default: () => 'Wi-Fi',
         'remove-icon': () => h('svg'),
@@ -888,6 +908,82 @@ describe('RioScrollField', () => {
   });
 });
 
+/**
+ * The widths of the actions behind an item's sides, measured as `attachSwipe` measures them, for
+ * where it rests: none when a swipe only takes it away
+ */
+const swipeWidthsIn = (root: Element, mode: SwipeMode = 'reveal') => {
+  const widths: SwipeWidths = {};
+  if (mode === 'dismiss') return widths;
+  for (const side of SWIPE_SIDES) {
+    const actions = root.querySelector<HTMLElement>(`[data-swipe-actions="${side}"]`);
+    if (!actions) continue;
+    actions.style.inlineSize = 'max-content';
+    widths[side] = actions.offsetWidth;
+    actions.style.inlineSize = '';
+  }
+  return widths;
+};
+describe('RioCarousel', () => {
+  test.each<[string, CarouselProps]>([
+    ['multi-browse', {}],
+    // Every prop away from its default
+    [
+      'uncontained, its items 150px, named',
+      { layout: 'uncontained', itemWidth: 150, label: 'Places' },
+    ],
+  ])('%s', async (_, props) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { inlineSize: '412px' } }, [
+            h(Carousel, props, () => [
+              h(CarouselItem, null, () => 'A'),
+              h(CarouselItem, null, () => 'B'),
+            ]),
+          ]),
+      ),
+    );
+    const root = screen.container.querySelector<HTMLElement>('.rio-carousel')!;
+    // The large item's width and the snaps, as `attachCarousel` measured them, read back
+    const size = parseFloat(root.style.getPropertyValue('--rio-carousel-item-size'));
+    const items = [...root.querySelectorAll<HTMLElement>('.rio-carousel__item')];
+    const snaps = items.map((item) =>
+      parseFloat(item.style.getPropertyValue('--rio-carousel-snap')),
+    );
+    const api = createCarousel({ props: () => props, layout: () => ({ itemSize: size, snaps }) });
+    expectSkeleton(root, carouselSkeleton, api);
+  });
+
+  test.each<[string, CarouselItemProps, boolean]>([
+    ['a static item', {}, false],
+    ['a button', {}, true],
+    ['a button, disabled', { disabled: true }, true],
+    ['a link', { href: '#place' }, false],
+    ['a link, disabled', { href: '#place', disabled: true }, false],
+  ])('%s', async (_, props, action) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { inlineSize: '412px' } }, [
+            h(Carousel, null, () =>
+              h(CarouselItem, { ...props, ...(action ? { onClick: noop } : {}) }, () => 'A'),
+            ),
+          ]),
+      ),
+    );
+    const root = screen.container.querySelector<HTMLElement>('.rio-carousel__item')!;
+    const snap = parseFloat(root.style.getPropertyValue('--rio-carousel-snap'));
+    const api = createCarouselItem({
+      props: () => props,
+      listeners: () => ({ action }),
+      carousel: () => ({ snapOf: () => (Number.isNaN(snap) ? undefined : snap) }),
+      index: () => 0,
+    });
+    expectSkeleton(root, api.skeleton(), api);
+  });
+});
+
 describe('RioCard', () => {
   test.each<[string, CardProps, boolean]>([
     ['a filled container', {}, false],
@@ -902,6 +998,39 @@ describe('RioCard', () => {
     const api = createCard({ props: () => props, listeners: () => ({ action }) });
     expect(rootOf(screen).localName).toBe(api.tag());
     expectSkeleton(rootOf(screen), api.skeleton(), api);
+  });
+
+  test.each<[string, CardProps, CardSwipeContent]>([
+    ['with an action behind its start', {}, { swipeStart: true, swipeEnd: false }],
+    [
+      'a link swiped away, with what that does behind both sides',
+      { href: '#trip', swipe: 'dismiss', revealed: 'end' },
+      { swipeStart: true, swipeEnd: true },
+    ],
+    [
+      'a button with its end’s action open',
+      { swipe: 'reveal-dismiss', revealed: 'end' },
+      { swipeStart: false, swipeEnd: true },
+    ],
+  ])('%s', async (_, props, content) => {
+    const action = props.href === undefined && props.swipe === 'reveal-dismiss';
+    const screen = await render(Card, {
+      props: { ...props, ...(action ? { onClick: noop } : {}) },
+      slots: {
+        default: () => 'Paris',
+        ...(content.swipeStart ? { 'swipe-start': () => h('button', null, 'Save') } : {}),
+        ...(content.swipeEnd ? { 'swipe-end': () => h('button', null, 'Share') } : {}),
+      },
+    });
+    const widths = swipeWidthsIn(rootOf(screen), props.swipe);
+    const api = createCard({
+      props: () => props,
+      listeners: () => ({ action }),
+      content: () => content,
+      swipeWidths: () => widths,
+    });
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
+    expect(findPart(rootOf(screen), api.skeleton(), 'root', api)!.localName).toBe(api.tag());
   });
 
   test.each<[string, CardHeaderContent, HeadingLevel | undefined]>([
@@ -1272,7 +1401,7 @@ describe('RioSubMenu', () => {
     };
     const { selected, ...rest } = props;
     const screen = await render(Menu, {
-      props: menuProps,
+      props: { ...menuProps },
       slots: { default: () => h(SubMenu, { ...rest, modelValue: selected }, slots) },
     });
     const parent = createMenu({ props: () => menuProps, onChange: noop, onOpenChange: noop });
@@ -1510,7 +1639,7 @@ describe('RioCheckbox', () => {
     ['checked and soft-disabled', { selected: true, softDisabled: true }],
     ['dense', { density: -3 }],
   ])('%s', async (_, props) => {
-    const screen = await render(Checkbox, { props });
+    const screen = await render(Checkbox, { props: toggleProps(props) });
     expectSkeleton(rootOf(screen), checkboxSkeleton, createCheckbox({ props: () => props }));
   });
 });
@@ -1819,6 +1948,7 @@ describe('the date pickers’ calendar', () => {
   test.each([
     ['docked, the days', 'docked' as const, 'days' as const],
     ['docked, the months', 'docked' as const, 'months' as const],
+    ['modal, the days, the months around it side by side', 'modal' as const, 'days' as const],
     ['modal, the years', 'modal' as const, 'years' as const],
   ])('%s', async (_, variant, view) => {
     const props = {
@@ -1843,11 +1973,26 @@ describe('the date pickers’ calendar', () => {
     });
     const root = rootOf(screen);
     expectSkeleton(root, calendarSkeleton, api);
-    // The days carry the attributes core gives each.
+    // Modal, a grid for each month side by side, with the attributes core gives it
+    const grids = [...root.querySelectorAll<HTMLElement>('[role="grid"]')];
+    if (variant === 'modal' && view === 'days') {
+      expect(api.pages()).toEqual(['2026-11', '2026-12']);
+      expect(grids.map((grid) => grid.getAttribute('aria-label'))).toEqual([
+        'November 2026',
+        'December 2026',
+      ]);
+      for (const [i, page] of api.pages().entries()) {
+        for (const [name, value] of Object.entries(api.parts.grid(page))) {
+          expect(grids[i]!.getAttribute(name), `${page} ${name}`).toBe(value ?? null);
+        }
+      }
+    }
+    // The days carry the attributes core gives each, in their month's grid.
     if (view === 'days') {
       for (const date of ['2026-11-27', '2026-11-01', '2026-12-01']) {
         const day = root.querySelector(`[data-date="${date}"]`)!;
-        for (const [name, value] of Object.entries(api.parts.day(date))) {
+        const month = variant === 'modal' ? date.slice(0, 7) : undefined;
+        for (const [name, value] of Object.entries(api.parts.day(date, month))) {
           if (name === 'class') continue;
           expect(day.getAttribute(name), `${date} ${name}`).toBe(value ?? null);
         }
@@ -1965,6 +2110,7 @@ describe('RioList', () => {
       { selection: 'single', variant: 'segmented', label: 'Size' },
     ],
     ['any number', { selection: 'multiple', selected: ['a'] }],
+    ['reorderable', { reorderable: true }],
   ])('%s', async (_, { selected, ...props }) => {
     const screen = await render(List, {
       props: { ...props, modelValue: selected },
@@ -1983,7 +2129,15 @@ describe('RioList', () => {
 });
 
 describe('RioListItem', () => {
-  const content = { leading: true, overline: true, supporting: true, trailing: true };
+  const content = {
+    leading: true,
+    overline: true,
+    supporting: true,
+    trailing: true,
+    swipeStart: false,
+    swipeEnd: false,
+    handle: false,
+  };
   const slots = {
     default: () => 'Label',
     leading: () => 'L',
@@ -2036,6 +2190,118 @@ describe('RioListItem', () => {
           : listItemSkeleton;
     expectSkeleton(root, skeleton, api);
     expect(root.querySelector('.rio-list-item__label')!.textContent).toBe('Label');
+  });
+
+  test.each<[string, ListItemProps, ListProps]>([
+    ['a link, with actions behind both sides', { href: '/inbox' }, {}],
+    [
+      'static, swiped away for its end’s action, open, with a divider from the text',
+      { swipe: 'reveal-dismiss', revealed: 'end', divider: 'text' },
+      {},
+    ],
+    // An option holds no controls, so it doesn't swipe.
+    ['an option', { value: 'a' }, { selection: 'single' }],
+  ])('%s', async (_, props, listProps) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(List, { ...listProps }, () =>
+            h(
+              ListItem,
+              {
+                value: props.value,
+                href: props.href,
+                divider: props.divider,
+                swipe: props.swipe,
+                revealed: props.revealed,
+              },
+              {
+                default: () => 'Label',
+                'swipe-start': () => h('button', null, 'Pin'),
+                'swipe-end': () => h('button', null, 'Archive'),
+              },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-list-item')!;
+    const key =
+      root.querySelector<HTMLElement>('[data-list-focus]')?.dataset.listFocus ??
+      root.dataset.listFocus ??
+      'static';
+    const list = createList({ props: () => listProps, tabStop: () => key, onChange: noop });
+    const api = createListItem({
+      props: () => props,
+      list: () => list,
+      key,
+      content: () => ({
+        leading: false,
+        overline: false,
+        supporting: false,
+        trailing: false,
+        swipeStart: true,
+        swipeEnd: true,
+        handle: false,
+      }),
+      multiline: () => false,
+      // A divider from the text on an item that swipes ends by where the text starts, as measured.
+      textStart: () =>
+        parseFloat(root.style.getPropertyValue('--rio-list-item-text-start')) || undefined,
+      swipeWidths: () => swipeWidthsIn(root, props.swipe),
+    });
+    const skeleton =
+      api.kind() === 'link'
+        ? listItemActionSkeleton('a')
+        : api.kind() === 'button'
+          ? listItemActionSkeleton('button')
+          : listItemSkeleton;
+    expectSkeleton(root, skeleton, api);
+  });
+
+  test.each<[string, ListItemProps, boolean]>([
+    ['in a reorderable list, its handle the registered icon', { handle: true }, false],
+    ['in a reorderable list, a link, its handle the app’s', { href: '/inbox' }, true],
+  ])('%s', async (_, props, own) => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(List, { reorderable: true }, () =>
+            h(
+              ListItem,
+              { href: props.href, handle: props.handle },
+              { default: () => 'Label', ...(own ? { handle: () => h('svg') } : {}) },
+            ),
+          ),
+      ),
+    );
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-list-item')!;
+    const key = root.querySelector<HTMLElement>('[data-list-focus]')?.dataset.listFocus ?? 'static';
+    const list = createList({
+      props: () => ({ reorderable: true }),
+      tabStop: () => key,
+      onChange: noop,
+    });
+    const api = createListItem({
+      props: () => props,
+      list: () => list,
+      key,
+      content: () => ({
+        leading: false,
+        overline: false,
+        supporting: false,
+        trailing: false,
+        swipeStart: false,
+        swipeEnd: false,
+        handle: own,
+      }),
+      multiline: () => false,
+    });
+    expect(api.showsHandle()).toBe(true);
+    expectSkeleton(
+      root,
+      api.kind() === 'link' ? listItemActionSkeleton('a') : listItemSkeleton,
+      api,
+    );
   });
 });
 
@@ -2193,6 +2459,44 @@ describe('RioTab', () => {
     for (const [i, value] of ['a', 'b'].entries()) {
       const api = createTabPanel({ props: () => ({ value }), group: () => ids });
       expectSkeleton(panels[i]!, tabPanelSkeleton, api);
+    }
+  });
+
+  test.each<[string, TabPanelsProps]>([
+    ['the panels in their box, side by side', {}],
+    // Every prop away from its default
+    ['the panels in a box that takes no swipes', { swipeable: false }],
+  ])('%s', async (_, props) => {
+    const screen = await render(TabGroup, {
+      props: { modelValue: 'b' },
+      slots: {
+        default: () => [
+          h(Tabs, null, () => [
+            h(Tab, { value: 'a', label: 'A' }),
+            h(Tab, { value: 'b', label: 'B' }),
+          ]),
+          h(TabPanels, props, () => [
+            h(TabPanel, { value: 'a' }, () => 'Content'),
+            h(TabPanel, { value: 'b' }, () => 'Other'),
+          ]),
+        ],
+      },
+    });
+    const box = screen.container.querySelector<HTMLElement>('.rio-tab-panels')!;
+    const height = parseFloat(box.style.getPropertyValue('--rio-tab-panels-height'));
+    expect(height).toBeGreaterThan(0);
+    const api = createTabPanels({ props: () => props, height: () => height });
+    expectSkeleton(box, tabPanelsSkeleton, api);
+    const tab = screen.container.querySelector<HTMLElement>('[role="tab"]')!;
+    const group = tab.id.slice(0, tab.id.indexOf('-tab-'));
+    const ids = createTabGroup({ props: () => ({ selected: 'b' }), onChange: noop, id: group });
+    for (const [i, value] of ['a', 'b'].entries()) {
+      const panel = createTabPanel({
+        props: () => ({ value }),
+        group: () => ids,
+        inBox: () => true,
+      });
+      expectSkeleton(box.children[i]!, tabPanelSkeleton, panel);
     }
   });
 });

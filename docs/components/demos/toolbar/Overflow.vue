@@ -27,7 +27,7 @@ const actions = [
   <!-- Drag the box's corner: the trailing buttons that don't fit go into the menu. -->
   <div class="box">
     <RioToolbar aria-label="Text" type="floating" overflow>
-      <RioIconButton v-model:selected="bold" label="Bold" variant="standard" toggle>
+      <RioIconButton v-model="bold" label="Bold" variant="standard" toggle>
         <RioIcon :icon="{ type: 'svg', path: mdiFormatBold }" />
       </RioIconButton>
       <RioIconButton

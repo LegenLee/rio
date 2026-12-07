@@ -2,6 +2,7 @@
 import {
   attachSplitButtonMenuIcon,
   createSplitButton,
+  splitButtonDefaults,
   type SplitButtonMenuIconHandle,
   type SplitButtonProps,
 } from '@rio-m3e/core';
@@ -19,12 +20,16 @@ import { vCornerMorph } from '../corner-morph/corner-morph';
 import RioIcon from '../icon/Icon.vue';
 
 // No defaults here: core fills them in.
-const { menuLabel, label, variant, size, color, open, popup, disabled, softDisabled, type } =
-  defineProps<SplitButtonProps>();
+const { menuLabel, label, variant, size, color, popup, disabled, softDisabled, type } =
+  defineProps<Omit<SplitButtonProps, 'open'>>();
+/**
+ * Whether what the trailing button opens is open, with `v-model:open`. The split button keeps it
+ * when it isn't bound.
+ */
+const open = defineModel<boolean>('open', { default: splitButtonDefaults.open });
 const emit = defineEmits<{
   /** A click on the leading button. */
   click: [event: MouseEvent];
-  'update:open': [open: boolean];
 }>();
 const slots = defineSlots<{
   /** The leading button's label. Without it, give the split button a `label`. */
@@ -48,7 +53,7 @@ const sb = createSplitButton({
       variant,
       size,
       color,
-      open,
+      open: open.value,
       popup,
       disabled,
       softDisabled,
@@ -56,7 +61,7 @@ const sb = createSplitButton({
     }) satisfies Record<keyof SplitButtonProps, unknown>,
   content: () => ({ icon: !!slots.icon, label: !!slots.default }),
   onClick: (event) => emit('click', event),
-  onChange: (next) => emit('update:open', next),
+  onChange: (next) => (open.value = next),
 });
 
 const leading = useTemplateRef<HTMLButtonElement>('leading');

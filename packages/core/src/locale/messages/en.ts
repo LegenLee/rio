@@ -41,6 +41,9 @@ export const en: RioMessages = {
     close: 'Close',
     cancel: 'Cancel',
   },
+  list: {
+    moved: 'Moved to position {position} of {count}',
+  },
   navigationBar: {
     newNotification: 'New notification',
   },

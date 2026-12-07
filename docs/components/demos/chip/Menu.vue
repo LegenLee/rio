@@ -11,13 +11,13 @@ const inStock = ref(false);
 
 <template>
   <RioChipSet aria-label="Filters">
-    <RioFilterChip ref="chip" v-model:open="open" menu :selected="size !== undefined">
+    <RioFilterChip ref="chip" v-model:open="open" menu :model-value="size !== undefined">
       {{ size ?? 'Size' }}
       <template #dropdown-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
       </template>
     </RioFilterChip>
-    <RioFilterChip v-model:selected="inStock">
+    <RioFilterChip v-model="inStock">
       <template #selected-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiCheck }" />
       </template>

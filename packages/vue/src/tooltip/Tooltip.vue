@@ -2,6 +2,7 @@
 import {
   attachTooltip,
   createTooltip,
+  tooltipDefaults,
   type TooltipDomHandle,
   type TooltipProps,
 } from '@rio-m3e/core';
@@ -34,7 +35,7 @@ const { variant, persistent, side, align, offset, text, subhead } = defineProps<
  * Whether the tooltip is shown, with `v-model:open`. Without it the tooltip keeps the state
  * itself; with it, the app can open a persistent tooltip as the page loads.
  */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: tooltipDefaults.open });
 const slots = defineSlots<{
   /** The element the tooltip is for, such as a button. One element. */
   default?: () => unknown;

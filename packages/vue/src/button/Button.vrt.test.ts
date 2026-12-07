@@ -28,7 +28,7 @@ describe('RioButton', () => {
       BUTTON_VARIANTS.map((variant) => h(Button, { variant, shape: 'square' }, () => 'Square')),
       TOGGLE_VARIANTS.map((variant) => h(Button, { variant, toggle: true }, () => 'Off')),
       TOGGLE_VARIANTS.map((variant) =>
-        h(Button, { variant, toggle: true, selected: true }, () => 'On'),
+        h(Button, { variant, toggle: true, modelValue: true }, () => 'On'),
       ),
       BUTTON_VARIANTS.map((variant) => h(Button, { variant, disabled: true }, () => 'Disabled')),
     ]);
@@ -45,7 +45,7 @@ describe('RioButton', () => {
         h(Button, { variant, color: 'error', toggle: true }, () => 'Off'),
       ),
       TOGGLE_VARIANTS.map((variant) =>
-        h(Button, { variant, color: 'error', toggle: true, selected: true }, () => 'On'),
+        h(Button, { variant, color: 'error', toggle: true, modelValue: true }, () => 'On'),
       ),
       BUTTON_VARIANTS.map((variant) =>
         h(Button, { variant, color: 'error', disabled: true }, () => 'Disabled'),

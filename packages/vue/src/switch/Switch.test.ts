@@ -44,8 +44,8 @@ const inForm = async (attrs: Record<string, unknown> = {}, selected = false) => 
           [
             h(Switch, {
               ...attrs,
-              selected: state.selected,
-              'onUpdate:selected': (next: boolean) => (state.selected = next),
+              modelValue: state.selected,
+              'onUpdate:modelValue': (next: boolean) => (state.selected = next),
             }),
             // With a submit button, Enter in any of the form's inputs may submit it.
             h('button', 'Send'),
@@ -66,14 +66,37 @@ describe('RioSwitch', () => {
     expect([style.width, style.height]).toEqual(['52px', '32px']);
   });
 
-  test('clicking requests the opposite value; the parent owns the state', async () => {
+  test('without v-model, it keeps its state, and reports each change', async () => {
     const screen = await render(Switch);
     const { input } = parts(screen);
     await userEvent.click(input);
-    expect(screen.emitted('update:selected')).toEqual([[true]]);
+    await vi.waitFor(() => expect(input.checked).toBe(true));
+    await userEvent.click(input);
+    await vi.waitFor(() => expect(input.checked).toBe(false));
+    expect(screen.emitted('update:modelValue')).toEqual([[true], [false]]);
+  });
+
+  test('bound with its event, the app owns the state: a change it turns down doesn’t stick', async () => {
+    const screen = await render(Switch, {
+      props: { modelValue: false, 'onUpdate:modelValue': () => {} },
+    });
+    const { input } = parts(screen);
+    await userEvent.click(input);
+    expect(screen.emitted('update:modelValue')).toEqual([[true]]);
     // The app didn't follow, so it shows off again.
     await vi.waitFor(() => expect(input.checked).toBe(false));
-    await screen.rerender({ selected: true });
+    await screen.rerender({ modelValue: true });
+    await vi.waitFor(() => expect(input.checked).toBe(true));
+  });
+
+  test('bound one way, the prop sets it, and a click shows until the prop changes', async () => {
+    const screen = await render(Switch, { props: { modelValue: true } });
+    const { input } = parts(screen);
+    await userEvent.click(input);
+    await vi.waitFor(() => expect(input.checked).toBe(false));
+    expect(screen.emitted('update:modelValue')).toEqual([[false]]);
+    await screen.rerender({ modelValue: false });
+    await screen.rerender({ modelValue: true });
     await vi.waitFor(() => expect(input.checked).toBe(true));
   });
 
@@ -82,7 +105,7 @@ describe('RioSwitch', () => {
     parts(screen).input.focus();
     await userEvent.keyboard(' ');
     await userEvent.keyboard('{Enter}');
-    expect(screen.emitted('update:selected')).toHaveLength(2);
+    expect(screen.emitted('update:modelValue')).toHaveLength(2);
   });
 
   test('disabled is not focusable and emits nothing', async () => {
@@ -91,7 +114,7 @@ describe('RioSwitch', () => {
     input.focus();
     expect(document.activeElement).not.toBe(input);
     await userEvent.click(input, { force: true });
-    expect(screen.emitted('update:selected')).toBeUndefined();
+    expect(screen.emitted('update:modelValue')).toBeUndefined();
   });
 
   test('softDisabled stays focusable but emits nothing, even when dragged', async () => {
@@ -104,7 +127,7 @@ describe('RioSwitch', () => {
     touch(input, 'pointerdown', 10);
     touch(input, 'pointermove', 60);
     touch(input, 'pointerup', 60);
-    expect(screen.emitted('update:selected')).toBeUndefined();
+    expect(screen.emitted('update:modelValue')).toBeUndefined();
     expect(input.checked).toBe(false);
   });
 
@@ -167,8 +190,8 @@ describe('RioSwitch', () => {
           h('label', null, [
             h('span', 'Wi-Fi'),
             h(Switch, {
-              selected: state.selected,
-              'onUpdate:selected': (next: boolean) => (state.selected = next),
+              modelValue: state.selected,
+              'onUpdate:modelValue': (next: boolean) => (state.selected = next),
             }),
           ]),
       ),
@@ -207,13 +230,13 @@ describe('RioSwitch', () => {
 
   test('shows the icon for the current state and grows the handle for it', async () => {
     const screen = await render(Switch, {
-      props: { selected: true },
+      props: { modelValue: true },
       slots: { 'selected-icon': () => '✓' },
     });
     const { track } = parts(screen);
     expect(track.hasAttribute('data-icon')).toBe(true);
     expect(track.querySelector('.rio-switch__icon')?.textContent).toBe('✓');
-    await screen.rerender({ selected: false });
+    await screen.rerender({ modelValue: false });
     expect(track.hasAttribute('data-icon')).toBe(false);
     expect(track.querySelector('.rio-switch__icon')).toBeNull();
   });
@@ -223,7 +246,7 @@ describe('RioSwitch', () => {
     const { track } = parts(screen);
     // Off: center 16px, size 16px, inside a 2px outline → 16 - 8 - 2
     expect(handleLeft(track)).toBe('6px');
-    await screen.rerender({ selected: true });
+    await screen.rerender({ modelValue: true });
     // On: center 36px, size 24px → 36 - 12 - 2
     await vi.waitFor(() => expect(handleLeft(track)).toBe('22px'));
   });
@@ -256,7 +279,7 @@ describe('RioSwitch', () => {
     touch(input, 'pointermove', 40);
     touch(input, 'pointerup', 45);
     input.click(); // the browser's click after the gesture is swallowed
-    expect(screen.emitted('update:selected')).toEqual([[true]]);
+    expect(screen.emitted('update:modelValue')).toEqual([[true]]);
   });
 
   test('a short touch is a tap', async () => {
@@ -266,7 +289,7 @@ describe('RioSwitch', () => {
     touch(input, 'pointermove', 12);
     touch(input, 'pointerup', 12);
     input.click();
-    expect(screen.emitted('update:selected')).toEqual([[true]]);
+    expect(screen.emitted('update:modelValue')).toEqual([[true]]);
   });
 
   test('the mouse clicks instead of dragging, as the spec says', async () => {
@@ -276,7 +299,7 @@ describe('RioSwitch', () => {
     touch(input, 'pointermove', 40, 'mouse');
     touch(input, 'pointerup', 40, 'mouse');
     input.click();
-    expect(screen.emitted('update:selected')).toEqual([[true]]);
+    expect(screen.emitted('update:modelValue')).toEqual([[true]]);
   });
 
   test.each(['ltr', 'rtl'])('the 48px target is centered on the track, %s', async (dir) => {

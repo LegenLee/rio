@@ -196,7 +196,7 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
 
 - **A compact window takes a [navigation bar](navigation-bar.md) in place of the rail**, as the guidelines ask ("Compact windows should always use a navigation bar"), and never both at once. **The app switches between the two** (Rio's choice): the switch changes the app's layout, with the content beside the rail or above the bar, and the rail's menu button, FAB, and sections, which the bar doesn't have, go where the app puts them, as the FAB above the bar's end. A medium window can take either: the spec has the bar for compact and medium windows, and the rail from medium up.
 - **One list of destinations draws either**: a rail destination takes a bar destination's props and slots (`value`, `label`, `href`, `badge`, `locale`, `color`, the icon and `active-icon`), and both take the active destination with `v-model`, as in the example.
-- **`breakpointQuery('compact')` from `@rio-m3e/core` is the media query for a compact window**, narrower than 600px, for `matchMedia`. Read it once the page has loaded, as the example does: a server has no window, so a server-rendered page shows the rail until then. **To show the right one from the first paint, render both and let CSS hide one**, each in a wrapper that takes no box of its own:
+- **`breakpointQuery('compact')` from `@rio-m3e/vue` is the media query for a compact window**, narrower than 600px, for `matchMedia`. Read it once the page has loaded, as the example does: a server has no window, so a server-rendered page shows the rail until then. **To show the right one from the first paint, render both and let CSS hide one**, each in a wrapper that takes no box of its own:
 
   ```vue
   <div class="window">

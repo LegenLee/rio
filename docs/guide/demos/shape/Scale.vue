@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { SHAPE_CORNERS, shapeVar } from '@rio-m3e/tokens';
+import { SHAPE_CORNERS, shapeVar } from '@rio-m3e/vue';
 </script>
 
 <template>

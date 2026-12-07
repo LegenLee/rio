@@ -129,7 +129,7 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 
 ### Opening and closing
 
-- The app owns `open`. Rio opens the `<dialog>` with `showModal()`: it sits in the top layer above a scrim, the `scrim` color at 32%, and the rest of the page is inert.
+- `open` is the app's while it binds it, and the sheet's own otherwise (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)). Rio opens the `<dialog>` with `showModal()`: it sits in the top layer above a scrim, the `scrim` color at 32%, and the rest of the page is inert.
 - **Escape and a click on the scrim ask to close it**, and so do a drag down past its lowest height and a press on the drag handle of an expanded sheet (below). Escape is Rio's choice, as the spec's dialogs close on it: the sheet's own ways to dismiss it, and its keyboard table, leave it out.
 - **Asking to close sets `open` to false** (`update:open`). With `v-model:open`, the sheet closes. An app that keeps `open` true, with `:open` and an `@update:open` of its own, turns the closing down: the sheet stays open, and one dragged down goes back to its height. There is no `cancel` event, as a dialog has, to tell why.
 - **An action in the sheet closes it through the app**, by setting `open`, as the examples do.
@@ -198,7 +198,7 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 ### Not yet
 
 - **The standard bottom sheet**, beside the page's content, without a scrim, and with a peek height.
-- **Swapping it for a [side sheet](side-sheet.md) in an expanded window**, as the guidelines suggest. An app can render either, by the window's width (`breakpointQuery` in `@rio-m3e/core`, section 8 of [foundations.md](../foundations.md)).
+- **Swapping it for a [side sheet](side-sheet.md) in an expanded window**, as the guidelines suggest. An app can render either, by the window's width (`breakpointQuery` from `@rio-m3e/vue`, section 8 of [foundations.md](../foundations.md)).
 - **Predictive back**, an Android gesture.
 
 ## Sources

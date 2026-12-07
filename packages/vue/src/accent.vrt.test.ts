@@ -18,14 +18,14 @@ import { icon, renderGallery, SCHEMES } from './test/vrt';
 
 /** One row of components, in `color`, or the spec's without one */
 const row = (color?: string): VNode[] => [
-  h(Checkbox, { selected: true, color, 'aria-label': 'Checked' }),
+  h(Checkbox, { modelValue: true, color, 'aria-label': 'Checked' }),
   h(Radio, { selected: true, color, 'aria-label': 'Selected' }),
-  h(Switch, { selected: true, color, 'aria-label': 'On' }),
+  h(Switch, { modelValue: true, color, 'aria-label': 'On' }),
   h(Slider, { modelValue: 60, color, 'aria-label': 'Volume', style: { inlineSize: '120px' } }),
   h(LinearProgress, { value: 0.6, color, 'aria-label': 'Upload', style: { inlineSize: '80px' } }),
   h(CircularProgress, { value: 0.6, color, 'aria-label': 'Upload' }),
   h(LoadingIndicator, { value: 0.6, contained: true, color, 'aria-label': 'Loading' }),
-  h(FilterChip, { selected: true, color }, () => 'Shoes'),
+  h(FilterChip, { modelValue: true, color }, () => 'Shoes'),
   h(AssistChip, { color }, { default: () => 'Share', icon: () => icon(mdiShareVariant) }),
   h(
     List,

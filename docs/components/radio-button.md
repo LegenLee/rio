@@ -103,7 +103,7 @@ A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
 - **The app wraps each in a `<label>` with its text**, as with the checkbox and the switch. The group stacks what it holds; the labels' layout is the app's.
 - **Attributes**: on `RioRadio`, `class` and `style` go to the root; every other attribute and listener goes to the input.
 - **Each lays out at the 48px target**, with the ring in the middle, so a stacked group's targets don't overlap. The ring sits 14px in from the root's edge. With density, the room is smaller, the ring sits 8px in at `-3`, and stacked targets overlap by up to 12px.
-- **The app owns the selection.** A change it turns down doesn't stick: every input shows the selection again once the change has been handled. A form's reset doesn't change it either; reset the selection in the app.
+- **The group keeps the selection while `v-model` doesn't bind it** (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)). A change the app turns down doesn't stick: every input shows the selection again once the change has been handled. A form's reset doesn't change it either; reset the selection in the app.
 - **Where engines differ from the spec's keyboard table, `attachRadioGroup` follows the table** (Rio's choice):
   - Shift+Tab into a group with nothing selected focuses the last radio button. Chromium and Firefox 160 focus the first, WebKit the last; when keyboard focus from after the group lands on the first, the group moves it on to the last.
   - At either end, the arrow keys wrap around to the other end and select it. Chromium does; WebKit stops at the ends. When the focus stays put, the group moves it.

@@ -41,6 +41,9 @@ export const ko: RioMessages = {
     close: '닫기',
     cancel: '취소',
   },
+  list: {
+    moved: '{count}개 중 {position}번째로 옮김',
+  },
   navigationBar: {
     newNotification: '새 알림',
   },

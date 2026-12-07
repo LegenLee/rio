@@ -99,6 +99,20 @@ describe('attachRipple', () => {
     await vi.waitFor(() => expect(pressed()).toBe(true), { timeout: 1000 });
   });
 
+  test('a press another element takes the pointer from ends, even before the touch delay', async () => {
+    setup();
+    pointer('pointerdown', { pointerType: 'touch', buttons: 1 });
+    pointer('lostpointercapture', { pointerType: 'touch' });
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    expect(pressed()).toBe(false);
+    expect(animate).not.toHaveBeenCalled();
+
+    pointer('pointerdown');
+    expect(pressed()).toBe(true);
+    pointer('lostpointercapture');
+    await vi.waitFor(() => expect(pressed()).toBe(false), { timeout: 1000 });
+  });
+
   test('a tap shorter than the touch delay still ripples', () => {
     setup();
     pointer('pointerdown', { pointerType: 'touch', buttons: 1 });

@@ -10,6 +10,7 @@ import {
   mdiClockOutline,
   mdiClose,
   mdiDotsVertical,
+  mdiDragHorizontalVariant,
   mdiGestureSwipeVertical,
   mdiKeyboardOutline,
   mdiMenu,
@@ -43,5 +44,6 @@ export const icons: RioIcons = {
     more: svg(mdiDotsVertical),
     search: svg(mdiMagnify),
     back: svg(mdiArrowLeft),
+    reorder: svg(mdiDragHorizontalVariant),
   },
 };

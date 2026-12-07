@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { IconAlias } from '@rio-m3e/core';
-import { RioIcon } from '@rio-m3e/vue';
+import { RioIcon, type IconAlias } from '@rio-m3e/vue';
 
 const directions = [
   { dir: 'ltr', name: 'Left to right' },

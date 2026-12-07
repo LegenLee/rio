@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { mdiEarth, mdiMenuDown } from '@mdi/js';
-import type { SelectSelected } from '@rio-m3e/core';
-import { RioIcon, RioSelect, RioSelectOption } from '@rio-m3e/vue';
+import { RioIcon, RioSelect, RioSelectOption, type SelectSelected } from '@rio-m3e/vue';
 import { ref, watch } from 'vue';
 
 const climate = ref<SelectSelected>();

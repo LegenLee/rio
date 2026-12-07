@@ -6,8 +6,14 @@ import {
   mdiNoteOutline,
   mdiPlus,
 } from '@mdi/js';
-import type { AccentColor, FabSize, FabVariant } from '@rio-m3e/core';
-import { RioFabMenu, RioFabMenuItem, RioIcon } from '@rio-m3e/vue';
+import {
+  RioFabMenu,
+  RioFabMenuItem,
+  RioIcon,
+  type AccentColor,
+  type FabSize,
+  type FabVariant,
+} from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 // A size of FAB in each color set, open to start with

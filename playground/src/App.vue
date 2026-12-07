@@ -458,7 +458,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioButton
           v-for="variant in TOGGLE_VARIANTS"
           :key="variant"
-          v-model:selected="toggles[variant]"
+          v-model="toggles[variant]"
           toggle
           :variant="variant"
           :shape="buttonShape"
@@ -534,7 +534,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioIconButton
           v-for="variant in ICON_BUTTON_VARIANTS"
           :key="variant"
-          v-model:selected="favorites[variant]"
+          v-model="favorites[variant]"
           toggle
           :label="`Add to favorites (${variant})`"
           :variant="variant"
@@ -546,7 +546,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           </template>
         </RioIconButton>
         <RioIconButton
-          v-model:selected="bookmarked"
+          v-model="bookmarked"
           toggle
           label="Bookmark"
           variant="tonal"
@@ -947,15 +947,15 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
     <section class="navigation-rails">
       <div class="controls">
         <label class="switch-row">
-          <RioSwitch v-model:selected="rail.expanded" />
+          <RioSwitch v-model="rail.expanded" />
           Expanded
         </label>
         <label class="switch-row">
-          <RioSwitch v-model:selected="rail.modal" />
+          <RioSwitch v-model="rail.modal" />
           Modal
         </label>
         <label class="switch-row">
-          <RioSwitch v-model:selected="rail.hideWhenCollapsed" />
+          <RioSwitch v-model="rail.hideWhenCollapsed" />
           Hide when collapsed
         </label>
         <RioSelect v-model="rail.align" label="Align">
@@ -1131,7 +1131,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       <div v-for="variant in ['standard', 'vibrant'] as const" :key="variant" class="controls">
         <code class="row-label">{{ variant }}</code>
         <RioToolbar :aria-label="`Formatting, ${variant}`" type="floating" :variant="variant">
-          <RioIconButton label="Bold" variant="tonal" toggle :selected="true">
+          <RioIconButton label="Bold" variant="tonal" toggle :model-value="true">
             <RioIcon :icon="{ type: 'svg', path: mdiFormatBold }" />
           </RioIconButton>
           <RioIconButton label="Italic" variant="tonal" toggle>
@@ -1692,18 +1692,18 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
       <div class="selection-column">
         <label class="selection-row">
           <RioCheckbox
-            :selected="allToppings"
+            :model-value="allToppings"
             :indeterminate="someToppings && !allToppings"
-            @update:selected="setToppings"
+            @update:model-value="setToppings"
           />All toppings
         </label>
         <label v-for="name in TOPPINGS" :key="name" class="selection-row selection-child">
-          <RioCheckbox v-model:selected="toppings[name]" />{{ name }}
+          <RioCheckbox v-model="toppings[name]" />{{ name }}
         </label>
       </div>
       <div class="selection-column">
         <label class="selection-row">
-          <RioCheckbox v-model:selected="terms" :error="!terms" />Accept the terms
+          <RioCheckbox v-model="terms" :error="!terms" />Accept the terms
         </label>
         <label class="selection-row"><RioCheckbox disabled />Disabled</label>
         <label class="selection-row"><RioCheckbox selected disabled />Disabled, checked</label>
@@ -1760,7 +1760,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           ref="sizeChip"
           v-model:open="chips.menuOpen"
           menu
-          :selected="chips.size !== undefined"
+          :model-value="chips.size !== undefined"
         >
           {{ chips.size ?? 'Size' }}
         </RioFilterChip>
@@ -1791,11 +1791,11 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
     <section class="switches">
       <label class="switch-row">
-        <RioSwitch v-model:selected="switches.plain" />
+        <RioSwitch v-model="switches.plain" />
         Plain: {{ switches.plain ? 'on' : 'off' }}
       </label>
       <label class="switch-row">
-        <RioSwitch v-model:selected="switches.selectedIcon">
+        <RioSwitch v-model="switches.selectedIcon">
           <template #selected-icon>
             <RioIcon :icon="{ type: 'svg', path: mdiCheck }" />
           </template>
@@ -1803,7 +1803,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         Icon when on
       </label>
       <label class="switch-row">
-        <RioSwitch v-model:selected="switches.bothIcons">
+        <RioSwitch v-model="switches.bothIcons">
           <template #selected-icon>
             <RioIcon :icon="{ type: 'svg', path: mdiCheck }" />
           </template>

@@ -10,7 +10,7 @@ Rio is in early development. Before 1.0, any minor version may break the API.
 pnpm add @rio-m3e/vue
 ```
 
-It needs Vue 3.5 or later, and installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you. Rio loads no fonts: load Roboto yourself, as with `@fontsource/roboto`.
+It needs Vue 3.5 or later, and installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you. Import everything from `@rio-m3e/vue`: it passes on what an app uses of the other two, such as a prop's values (`FAB_VARIANTS`), the theme's variables (`colorVar`), and source colors from an image (`sourceColorsFromImage`). Rio loads no fonts: load Roboto yourself, as with `@fontsource/roboto`.
 
 ## Set up
 
@@ -46,14 +46,14 @@ const wifi = ref(true);
 <template>
   <RioButton variant="tonal">Save</RioButton>
 
-  <RioIconButton v-model:selected="favorite" label="Add to favorites" toggle variant="standard">
+  <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
     <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
     <template #selected-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiHeart }" />
     </template>
   </RioIconButton>
 
-  <label><RioSwitch v-model:selected="wifi" /> Wi-Fi</label>
+  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
 </template>
 ```
 
@@ -67,6 +67,7 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Button](https://legenlee.github.io/rio/components/button): `RioButton`
 - [Button group](https://legenlee.github.io/rio/components/button-group): `RioButtonGroup`
 - [Card](https://legenlee.github.io/rio/components/card): `RioCard`, `RioCardMedia`, `RioCardHeader`, `RioCardContent`, `RioCardActions`
+- [Carousel](https://legenlee.github.io/rio/components/carousel): `RioCarousel`, `RioCarouselItem`
 - [Checkbox](https://legenlee.github.io/rio/components/checkbox): `RioCheckbox`
 - [Chips](https://legenlee.github.io/rio/components/chip): `RioChipSet`, `RioAssistChip`, `RioFilterChip`, `RioInputChip`, `RioSuggestionChip`
 - [Date picker](https://legenlee.github.io/rio/components/date-picker): `RioDatePicker`, `RioDatePickerDialog`, `RioDateRangePickerDialog`
@@ -91,7 +92,7 @@ Each page has live examples, the API, and how the component follows the spec.
 - [Snackbar](https://legenlee.github.io/rio/components/snackbar): `RioSnackbarHost`, `useSnackbar`, `RioSnackbar`
 - [Split button](https://legenlee.github.io/rio/components/split-button): `RioSplitButton`
 - [Switch](https://legenlee.github.io/rio/components/switch): `RioSwitch`
-- [Tabs](https://legenlee.github.io/rio/components/tabs): `RioTabGroup`, `RioTabs`, `RioTab`, `RioTabPanel`
+- [Tabs](https://legenlee.github.io/rio/components/tabs): `RioTabGroup`, `RioTabs`, `RioTab`, `RioTabPanels`, `RioTabPanel`
 - [Text field](https://legenlee.github.io/rio/components/text-field): `RioTextField`
 - [Time picker](https://legenlee.github.io/rio/components/time-picker): `RioTimePickerDialog`, `RioTimeInput`, `RioTimeScroll`
 - [Toolbar](https://legenlee.github.io/rio/components/toolbar): `RioToolbar`
@@ -99,7 +100,7 @@ Each page has live examples, the API, and how the component follows the spec.
 
 `RioOverflowItem` puts content of your own into an overflow menu: in an app bar's trailing buttons, a toolbar, or a button group ([Overflow menu](https://legenlee.github.io/rio/components/toolbar#overflow-menu)).
 
-`RioLocaleProvider` sets the language for part of a page ([Languages](https://legenlee.github.io/rio/guide/languages)), and the `v-ripple` directive draws the press ripple on an element of your own.
+`RioThemeProvider` gives part of a page a theme of its own, over the page's ([A theme for a part of the page](https://legenlee.github.io/rio/guide/getting-started#a-theme-for-a-part-of-the-page)), `RioLocaleProvider` sets the language for part of a page ([Languages](https://legenlee.github.io/rio/guide/languages)), and the `v-ripple` directive draws the press ripple on an element of your own.
 
 The [docs](https://legenlee.github.io/rio/) start with [Getting started](https://legenlee.github.io/rio/guide/getting-started).
 

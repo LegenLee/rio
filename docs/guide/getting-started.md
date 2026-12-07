@@ -8,7 +8,7 @@ Rio is in early development. Before 1.0, any minor version may break the API.
 pnpm add @rio-m3e/vue
 ```
 
-`@rio-m3e/vue` needs Vue 3.5 or later, and it installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you.
+`@rio-m3e/vue` needs Vue 3.5 or later, and it installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you. Import everything from `@rio-m3e/vue`: it passes on what an app uses of the other two, such as a prop's values in `FAB_VARIANTS` or the theme's `colorVar`. An app with pnpm can't import a package it didn't install itself; install `core` or `tokens` only to build on them without Vue.
 
 This assumes a bundler, such as Vite. For a page without one, loading Rio from a CDN, see [Without a bundler](./without-a-bundler.md).
 
@@ -148,18 +148,29 @@ const wifi = ref(true);
 <template>
   <RioButton variant="tonal">Save</RioButton>
 
-  <RioIconButton v-model:selected="favorite" label="Add to favorites" toggle variant="standard">
+  <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
     <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
     <template #selected-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiHeart }" />
     </template>
   </RioIconButton>
 
-  <label><RioSwitch v-model:selected="wifi" /> Wi-Fi</label>
+  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
 </template>
 ```
 
 Each component has a page with live examples, its API, and how it follows the spec: [Button](../components/button.md), [Button group](../components/button-group.md), [Icon button](../components/icon-button.md), [Split button](../components/split-button.md), and [Switch](../components/switch.md).
+
+### State and `v-model`
+
+A component's value, what the person enters or chooses with it, binds with `v-model`: a text field's text, a slider's number, a date, a selection, the active tab or destination, and whether a switch, a checkbox, a toggle button, or a filter chip is on. Any other state the person changes binds by its name, as `v-model:open` on a dialog or a menu, or `v-model:expanded` on a navigation rail. Each works the same way, as Vue's `defineModel` does:
+
+- **Without a binding, the component keeps the state itself**: a switch turns on and off, a dialog closes on Escape. `@update:model-value` or `@update:open` alone reports each change.
+- **With `v-model`, the app's ref holds it**, and follows each change.
+- **With the prop and its event**, as `:open="open" @update:open="onOpen"`, the app decides: a change it turns down, by leaving the prop as it is, doesn't stick, as a dialog with unsaved changes might do with Escape. What has already happened can't be turned down: a menu the browser closed on a click outside is closed, and the app follows it.
+- **With the prop alone**, as `:open="true"`, the prop sets it, and what the person changes shows until the prop changes again.
+
+What a component only shows, and never asks to change, is a plain prop, as a checkbox's `indeterminate` or `disabled`.
 
 ### Type-checking templates
 

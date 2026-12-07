@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { MenuAnchorPoint } from '@rio-m3e/core';
-import { RioMenu, RioMenuItem } from '@rio-m3e/vue';
+import { RioMenu, RioMenuItem, type MenuAnchorPoint } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const open = ref(false);

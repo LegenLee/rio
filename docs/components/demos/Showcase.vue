@@ -12,13 +12,13 @@ const view = ref('week');
   <RioButton>Filled</RioButton>
   <RioButton variant="tonal">Tonal</RioButton>
   <RioButton variant="outlined">Outlined</RioButton>
-  <RioIconButton v-model:selected="favorite" label="Add to favorites" toggle variant="standard">
+  <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
     <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
     <template #selected-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiHeart }" />
     </template>
   </RioIconButton>
-  <label class="switch"><RioSwitch v-model:selected="wifi" /> Wi-Fi</label>
+  <label class="switch"><RioSwitch v-model="wifi" /> Wi-Fi</label>
   <RioButtonGroup v-model="view" variant="connected" selection="single" required class="group">
     <RioButton value="day">Day</RioButton>
     <RioButton value="week">Week</RioButton>

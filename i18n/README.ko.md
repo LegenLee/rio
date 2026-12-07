@@ -88,11 +88,14 @@ Material Design과 Material 3는 Google LLC의 상표입니다. 이 프로젝트
 - [x] 밀도 (Density)
 - [x] 테마 제공자 (Vue)
 
-### v0.9 (아마도?)
+### v0.9
+
+- [x] 캐러셀
+
+### v0.10 (아마도?)
 
 - [ ] 거지같이 짠 소스 손보기 & 리팩터링
 - [ ] 뭔가 까먹은 거 구현해야 함
-- [ ] 캐러셀
 
 ## 사용법
 
@@ -135,14 +138,14 @@ const wifi = ref(true);
 <template>
   <RioButton variant="tonal">저장</RioButton>
 
-  <RioIconButton v-model:selected="favorite" label="즐겨찾기에 추가" toggle variant="standard">
+  <RioIconButton v-model="favorite" label="즐겨찾기에 추가" toggle variant="standard">
     <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
     <template #selected-icon>
       <RioIcon :icon="{ type: 'svg', path: mdiHeart }" />
     </template>
   </RioIconButton>
 
-  <label><RioSwitch v-model:selected="wifi" /> Wi-Fi</label>
+  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
 </template>
 ```
 

@@ -11,16 +11,9 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/slider.css';
-import {
-  nextTick,
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  ref,
-  useModel,
-  useTemplateRef,
-} from 'vue';
+import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue';
 import { useLocale } from '../locale/locale';
+import { type ModelModifiers, useValueModel } from '../model/model';
 import type { ControlAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole slider; every other attribute, such as `id`, `name`,
@@ -31,10 +24,12 @@ const props = defineProps<
   Omit<SliderProps, 'value'> & {
     /** The value, with `v-model`. */
     modelValue?: number;
+    /** The modifiers given to `v-model`, as `.number` */
+    modelModifiers?: ModelModifiers;
   } & /* @vue-ignore */ ControlAttrs
 >();
 defineEmits<{ 'update:modelValue': [value: number] }>();
-const model = useModel(props, 'modelValue');
+const model = useValueModel(() => props.modelValue);
 const slots = defineSlots<{
   /** An icon inside the track, at its start. Hidden from assistive technology. */
   icon?: () => unknown;

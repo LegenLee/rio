@@ -57,7 +57,7 @@ const hidden = ref(false);
         <RioIcon :icon="{ type: 'svg', path: mdiMenu }" />
       </RioIconButton>
       <label class="option">
-        <RioSwitch v-model:selected="hidden" />
+        <RioSwitch v-model="hidden" />
         Hide when collapsed
       </label>
       <p>{{ destination }}</p>

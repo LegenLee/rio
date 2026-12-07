@@ -7,13 +7,13 @@ import {
   mdiImage,
   mdiImageOutline,
 } from '@mdi/js';
-import { breakpointQuery } from '@rio-m3e/core';
 import {
   RioIcon,
   RioNavigationBar,
   RioNavigationBarItem,
   RioNavigationRail,
   RioNavigationRailItem,
+  breakpointQuery,
 } from '@rio-m3e/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 

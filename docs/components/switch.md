@@ -95,7 +95,7 @@ The soft-disabled switch stays focusable. Press Tab to reach it.
 
 ```vue
 <label>
-  <RioSwitch v-model:selected="wifi">
+  <RioSwitch v-model="wifi">
     <template #selected-icon><RioIcon :icon="{ type: 'svg', path: mdiCheck }" /></template>
   </RioSwitch>
   Wi-Fi
@@ -104,7 +104,7 @@ The soft-disabled switch stays focusable. Press Tab to reach it.
 
 | Prop           | Type                                       | Default |
 | -------------- | ------------------------------------------ | ------- |
-| `selected`     | `boolean`, with `v-model:selected`         | `false` |
+| `modelValue`   | `boolean`, with `v-model`                  | `false` |
 | `color`        | `AccentColor`: a color of the theme, below | —       |
 | `density`      | `Density`: 0 to -3, below                  | —       |
 | `disabled`     | `boolean`                                  | `false` |
@@ -113,10 +113,10 @@ The soft-disabled switch stays focusable. Press Tab to reach it.
 - **`color` takes a color of the theme in place of primary, primary container, and on-primary while on** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. Off, it keeps its neutral colors.
 - **`density` shrinks the state circle around the handle**, 4px a step from 40px to 32px, at `-2`, where it stops, so it still shows round the pressed handle's 28px (Rio's choice; section 9 of [foundations.md](../foundations.md); MDC Web's switch shrinks only that circle too). The 52 × 32px track and the 48px target stay, so the switch lays out as before. Without it, the switch takes `--rio-density` from around it.
 
-- Event: `update:selected`.
+- Event: `update:modelValue`.
 - Slots: `selected-icon` and `unselected-icon`. **Rio ships no icons**; apps bring their own. Each slot shows only in its state, and the handle grows to the icon size while one is showing. Fill only `selected-icon` for the spec's "icon on selected switch" configuration. The icons are hidden from assistive technology.
-- **A native checkbox with the switch role** (`<input type="checkbox" role="switch">`, Rio's choice), transparent, sits over the track and out to the 48px target, as in `RioCheckbox`. It takes the presses and the focus, and the browser keeps it checked as the app's `selected` has it (`attachCheckable`). Space toggles it natively; Enter, which the spec's keyboard table asks for too, is `createSwitch`'s `handleKeydown`: it doesn't submit the form, and held down it toggles once, as Space does. Enter with Alt, Ctrl, or Meta, or one the app already handled (`preventDefault`), is left to the app and the browser (Rio's choice).
-- **It takes part in forms**: `name`, `value`, `required`, and `form` go to the input. While on, it submits `value` (`on` by default) under `name`; while off, nothing, as a checkbox does (Rio's choice). `required` makes the form invalid until it is on. A form's reset leaves the app's `selected`, which the switch keeps showing; resetting it is the app's.
+- **A native checkbox with the switch role** (`<input type="checkbox" role="switch">`, Rio's choice), transparent, sits over the track and out to the 48px target, as in `RioCheckbox`. It takes the presses and the focus, and the browser keeps it checked as the switch's value has it (`attachCheckable`). Space toggles it natively; Enter, which the spec's keyboard table asks for too, is `createSwitch`'s `handleKeydown`: it doesn't submit the form, and held down it toggles once, as Space does. Enter with Alt, Ctrl, or Meta, or one the app already handled (`preventDefault`), is left to the app and the browser (Rio's choice).
+- **It takes part in forms**: `name`, `value`, `required`, and `form` go to the input. While on, it submits `value` (`on` by default) under `name`; while off, nothing, as a checkbox does (Rio's choice). `required` makes the form invalid until it is on. A form's reset leaves its value, which the switch keeps showing; resetting it is the app's.
 - `class` and `style` dress the track; every other attribute, such as `id` or `aria-label`, and every listener goes to the input.
 - **Labels**: wrap the switch and its text in a `<label>`, or point one at its `id`. The text becomes its accessible name, and clicking it toggles the switch.
 - **Disabled** works as on the button: `disabled` is native and not focusable, and `softDisabled` (`aria-disabled`) stays focusable while presses and drags are blocked. See [button.md](button.md) for the deviation note.

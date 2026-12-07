@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { mdiArrowLeft, mdiDeleteOutline, mdiMagnify, mdiPencil, mdiShareVariant } from '@mdi/js';
-import { breakpointQuery } from '@rio-m3e/core';
-import { RioAppBar, RioIcon, RioIconButton } from '@rio-m3e/vue';
+import { RioAppBar, RioIcon, RioIconButton, breakpointQuery } from '@rio-m3e/vue';
 import { onBeforeUnmount, onMounted, ref } from 'vue';
 
 // In a compact window, two actions and the "More options" button that holds the rest; from the

@@ -18,7 +18,7 @@ Adapters own state. `core` only reports what should change, and the adapter deci
 
 - **The component APIs keep nothing between calls.** Whatever a component needs to remember, such as whether the date picker opened from the keyboard, is state the adapter holds, which `core` asks to change through `onChange`, `on<State>Change`, or `onStateChange`.
   - One exception: `createSnackbarQueue` keeps the snackbars asked for, each with its promise's resolver and its signal's abort listener, which settle and stop only from the queue. Every adapter would keep the same, so `core` keeps it, and reports each change at the front (`onChange`).
-- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. What it measures goes the same way, rendered as attributes or as custom properties in a part's `style`: a growing text field's height, a docked search view's place, a FAB menu's room, the lengths a floating toolbar holds as it collapses into its FAB, whether items have gone into an overflow menu. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple` and the overflow menu's `data-overflowed`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, ones undone within the same task, such as a size set for measuring, and where a motion starts from, held until the render of what it reported, as the length a collapsing toolbar moves from. Detaching reports what it measured as gone, and never takes off what a part renders.
+- **DOM behaviors report too.** What an `attach*` finds out about the elements the adapter renders, such as where the pointer hovers on the time picker's dial, whether a dialog's content overflows, or which open menu is inactive, it reports through a callback; the adapter keeps it, and the parts render it as attributes. What it measures goes the same way, rendered as attributes or as custom properties in a part's `style`: a growing text field's height, a docked search view's place, a FAB menu's room, the lengths a floating toolbar holds as it collapses into its FAB, whether items have gone into an overflow menu, the widths of the actions behind an item that swipes. A DOM behavior writes directly only where the adapter doesn't render (the app's own element a tooltip describes, the document's root, a primitive's own marks such as `data-ripple` and the overflow menu's `data-overflowed`); marks it puts on and takes off around a single press, such as the slider's `data-pressed` and `data-dragging`; a native control's own state, which the browser changes too, put back to the adapter's, such as an input's `checked` or `value`; and values no render could keep up with: ones that change every frame, such as a spring's or a drag's, ones undone within the same task, such as a size set for measuring, and where a motion starts or ends, held until the render of what it reported, as the length a collapsing toolbar moves from, or where a swiped item comes to rest. A value that changes every frame may also go from one DOM behavior to another through the adapter without a render, as the tab panels' place in a swipe goes to the tab list's indicator. Detaching reports what it measured as gone, and never takes off what a part renders.
 
 ## Folder layout
 
@@ -28,6 +28,7 @@ Every component has one kebab-case id (`switch`, `button`, `icon-button`, `fab-m
 packages/
   tokens/src/
     color/color.ts          color roles, key and static colors, MCU integration
+    color/image.ts          source colors from an image or its pixels (the image's DOM part tested through @rio-m3e/vue)
     elevation/elevation.ts
     motion/motion.ts
     shape/shape.ts
@@ -49,7 +50,7 @@ packages/
       direction/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
       drag/
-        drag.ts
+        drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, and swipe
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
       modal/
@@ -58,8 +59,13 @@ packages/
         overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
       overlay/
         overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
+      press-keys/
+        press-keys.ts       a button's keys on an element with role="button", and a link's Space, for card and carousel items
+        press-keys.test.ts
       reduced-motion/
         reduced-motion.ts   prefersReducedMotion, for the spatial motion JavaScript drives
+      reorder/
+        reorder.ts          moving an item of a row or a column to another place, by a drag or the keys, for list
       ripple/
         ripple.ts
         ripple.test.ts
@@ -75,10 +81,14 @@ packages/
         path.ts             cubicsPath: cubics as SVG path data (Rio's own)
         goldens.test.ts     the port against the original's output
         __goldens__/        that output, as JSON (see Goldens)
+      snap-scroll/
+        snap-scroll.ts      a scroller whose items snap one at a time: the item nearest, who moved it, when it rests, for scroll field, the modal date picker's months, and tab panels
       spring/
         spring.ts           spring math and driver, used by other primitives
       spring-property/
         spring-property.ts  springs a value toward a CSS target per state
+      swipe/
+        swipe.ts            swiping an item sideways to reveal the actions behind it or take it away, for card and list item; on top of drag and spring
       tab-wrap/
         tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal
     accent/
@@ -105,9 +115,22 @@ packages/
       button-group.ts       props and selection rules
       interaction.ts        arrow keys and pressed widths (DOM, tested through the Vue component)
     card/
-      card.ts               the card, a container, a link, or a button: props and parts; the blocks of its content
-      interaction.ts        a button card's Enter and Space, and a link card's Space (DOM, tested through the Vue component)
+      card.ts               the card, a container, a link, or a button: props and parts; the swipe's root around it, and the actions behind it; the blocks of its content
+      interaction.ts        a button card's Enter and Space, and a link card's Space, from primitives/press-keys (DOM, tested through the Vue component)
       card.test.ts
+    carousel/
+      carousel.ts           the carousel and its items: props, parts, the layouts, and the large item's width and the snaps the parts render
+      interaction.ts        the keylines for the list's width, each item moved and masked every frame, the keys, and a mouse's drag (DOM, tested through the Vue components)
+      carousel.test.ts      the carousel's props and parts, and its items' kinds
+      arrangement.ts        ported from Compose Material3 (see Ported code), one file for each of the original's: the arrangement of large, medium, and small items
+      keyline-list.ts       the keylines and their lists
+      keylines.ts           the multi-browse, uncontained, and hero keylines
+      strategy.ts           the keylines' steps at the start and the end, and the keylines for a scroll offset
+      keyline-snap-position.ts  where each item snaps
+      item.ts               an item's size, place, and mask for a scroll offset: Carousel.kt's carouselItem
+      *.test.ts             the original's tests, ported, beside carousel.test.ts
+      goldens.test.ts       the port against the original's output
+      __goldens__/          that output, as JSON (see Goldens)
     checkbox/
       checkbox.ts           props, parts, and what a change asks for
       checkbox.test.ts
@@ -120,7 +143,7 @@ packages/
       calendar-shared.ts    what the month calendar and the range calendar share: limits, names, the months a list of them renders, keys (internal)
       date-picker.ts        the calendar, the field's reading, and the docked and modal pickers' parts
       date-range-picker.ts  the range calendar, its window of months, and the range dialog's parts
-      interaction.ts        the calendars' keys and focus; the range calendar's months as they scroll; the dialogs' focus as they open, switch modes, and re-render (`attachDatePickerDialog`); the docked calendar's popover (DOM, tested through the Vue components)
+      interaction.ts        the calendars' keys and focus; the modal calendar's months side by side, which a swipe turns (`attachMonthPages`); the range calendar's months as they scroll; the dialogs' focus as they open, switch modes, and re-render (`attachDatePickerDialog`); the docked calendar's popover (DOM, tested through the Vue components)
       date.test.ts
       date-picker.test.ts
       date-range-picker.test.ts
@@ -146,8 +169,8 @@ packages/
       icon-button.ts        wraps createButton
       icon-button.test.ts
     list/
-      list.ts               the list and its items: props, parts, roles, the selection, and the number of lines
-      interaction.ts        the list's tab stop and keys, which reach the secondary actions; an item's wrapping text (DOM, tested through the Vue components)
+      list.ts               the list and its items: props, parts, roles, the selection, the number of lines, the actions behind an item that swipes, and a reorderable list's handles and announcements
+      interaction.ts        the list's tab stop and keys, which reach the secondary actions; an item's wrapping text; moving a reorderable list's items, from primitives/reorder (DOM, tested through the Vue components)
       list.test.ts
     loading-indicator/
       loading-indicator.ts  props, parts, the loop's and a value's moments, and the shape drawn at each
@@ -181,7 +204,7 @@ packages/
       radio.test.ts
     scroll-field/
       scroll-field.ts       props, parts, keys, the values it takes, and the text typed for them
-      interaction.ts        the native scroll and its snapping, and typing (DOM, tested through the Vue component)
+      interaction.ts        the native scroll and its snapping (`primitives/snap-scroll`), the wheel's steps, and typing (DOM, tested through the Vue component)
       scroll-field.test.ts
     search/
       search.ts             the search bar and its view: props, parts, the layout, and what the status announces
@@ -213,8 +236,8 @@ packages/
       handle.ts             the handle's springs and drag (DOM, tested through the Vue component)
       switch.test.ts
     tabs/
-      tabs.ts               the tab list, its tabs, their panels, and the group that ties them: props, parts, the selection, and the ids
-      interaction.ts        the arrow keys, the indicator's two springs, and a scrollable row's scrolling (DOM, tested through the Vue components)
+      tabs.ts               the tab list, its tabs, their panels, the panels' box, and the group that ties them: props, parts, the selection, the panel most in view, and the ids
+      interaction.ts        the arrow keys, the indicator's two springs and its following a swipe, a scrollable row's scrolling, and the panels' box on a snap scroller (DOM, tested through the Vue components)
       tabs.test.ts
     text-field/
       text-field.ts         filled and outlined: props, parts, the label, errors, the browser's validation message, and the counter
@@ -253,6 +276,7 @@ packages/
       progress.ts           a value's share of its range and the progressbar ARIA, for progress and loading indicators
       selection.ts          selectedValues and nextSelection: a group's rules for choosing one or many, for button groups, chip sets, lists, menus, and selects
       style.ts              partStyle: a part's `style` from its custom properties, for every part that has one
+      swipe.ts              swipeActionsAttrs: the actions behind a side of an item that swipes, for card and list item
       typeahead.ts          moving by typing the start of a label, for menu and select
     index.ts
   styles/src/
@@ -264,14 +288,17 @@ packages/
       focus-ring.css        the keyboard focus ring: on the focused element, or with `rio-focus-ring-target` on another that rings for it
       overflow.css          pairs with core's primitives/overflow: hides the items in the menu, and shows the menu's button
       reduced-motion.css    imported by every component that uses motion tokens; pairs with core's primitives/reduced-motion
+      reorder.css           pairs with core's primitives/reorder: the item picked up over the others, and no text selected or callout shown on a long press
       ripple.css            pairs with core's primitives/ripple
+      swipe.css             pairs with core's primitives/swipe: moves and fades what swipes, and sizes the actions behind it to the room it leaves
       state-layer.css
       touch-target.css      the 48px press target of buttons, chips, and the time picker's period buttons
     app-bar.css             sets --rio-button-standard-content-color for the leading button
     badge.css               the small and large badge, and its place at the corner of what it marks
     button.css
     button-group.css
-    card.css                the three variants, actionable and disabled, and the blocks of a card's content
+    card.css                the three variants, actionable and disabled, the actions behind a card that swipes, and the blocks of a card's content
+    carousel.css            the list that scrolls the items, and each item moved, masked, and snapped as attachCarousel writes
     checkbox.css
     chip.css                the four chips and the chip set
     dialog.css
@@ -280,7 +307,7 @@ packages/
     fab.css                 the FAB and the extended FAB, and the label's growing and shrinking
     fab-menu.css            the FAB turning into the close button, and the items growing from their end above it
     icon-button.css         layered on top of button.css
-    list.css                the list and its items, standard and segmented
+    list.css                the list and its items, standard and segmented, the actions behind an item that swipes, and the dragged item and its handle
     loading-indicator.css
     menu.css
     navigation-bar.css      vertical and horizontal items, and by the window's width
@@ -303,8 +330,9 @@ packages/
   styles/unused/            kept for reference, not published (`files` ships only `src/`) nor imported
     navigation-rail/        the rail's motion on CSS transitions, in place of core's navigation-rail/motion.ts
   vue/type-tests/           an app's view of the components, checked with `strictTemplates`: the sources by `pnpm typecheck`, the built declarations by `pnpm typecheck:dist`
-    v-model.vue             `v-model` on the app's own refs, of narrower types than the components' values
+    v-model.vue             `v-model` on the app's own refs, of narrower types than the components' values, and each named model on a ref of its own type
     attrs.vue               the attributes and listeners each component passes on, as the components' pages give them
+    exports.vue             what an app uses beside the components, of each kind, from @rio-m3e/vue
   vue/src/
     app-bar/
       AppBar.vue
@@ -324,6 +352,11 @@ packages/
       CardHeader.vue        a thumbnail, the headline and the subhead, and a trailing element
       CardContent.vue       supporting text
       CardActions.vue       buttons at the card's end
+    carousel/
+      Carousel.vue          the list, which keeps the large item's width and the snaps attachCarousel measures
+      CarouselItem.vue      an <li> around a link, a role="button" <div>, or a static role="group" <div>; class and style on the <li>
+      context.ts            what a carousel provides to its items: their places and where each snaps
+      Carousel.vrt.test.ts  screenshot test (see Visual regression)
     checkbox/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/
@@ -356,7 +389,7 @@ packages/
     icon-button/
       IconButton.vue
     list/
-      List.vue              the list, which keeps the selection and the tab stop
+      List.vue              the list, which keeps the selection and the tab stop, and tells of a reorderable list's moves
       ListItem.vue          class and style on the <li>, other attributes on the link or button when there is one
       context.ts            what a list provides to its items
     loading-indicator/
@@ -424,9 +457,10 @@ packages/
       Switch.vue            a native checkbox; class and style on the root, other attributes on the input
       Switch.vrt.test.ts    screenshot test (see Visual regression)
     tabs/
-      TabGroup.vue          holds the selection and ties a tab list to its panels; renders nothing of its own
+      TabGroup.vue          holds the selection and ties a tab list to its panels; renders nothing of its own; passes a swipe across the panels to the tab list
       Tabs.vue              class and style on the row, other attributes on the tab list
       Tab.vue
+      TabPanels.vue         the panels side by side, which slide and swipe
       TabPanel.vue
       context.ts            what a group provides to its tab list and panels, and a tab list to its tabs
       Tabs.test.ts
@@ -438,6 +472,7 @@ packages/
     theme/
       ThemeProvider.vue     a theme for a part of the page, nested over the one around it
       context.ts            what createRio and each provider give what is inside: the theme's options
+      source-colors.test.ts source colors read from an image in the browser, passed on from tokens
     toolbar/
       Toolbar.vue           the toolbar, or with a FAB, the group of the two
       context.ts            what a toolbar provides to the FAB beside it
@@ -449,6 +484,7 @@ packages/
       vrt.ts                shared setup for the screenshot tests
       scroll.ts             a box whose content scrolls, for the components that move with it
     contract.test.ts        every component against core's skeletons (see Testing)
+    exports.test.ts         what the index passes on from core and tokens, and the docs' examples importing from it alone
     density.test.ts         each component's sizes at every step of the density scale, and where a density stops
     density.vrt.test.ts     the density scale's four steps, a row each
     accent.vrt.test.ts      the components that take a `color`, in tertiary and error beside the spec's
@@ -517,7 +553,7 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
   - More values: the value itself. `data-variant`, `data-size`, `data-shape`, `data-width`.
 - **Events stay out of the bundles.** `core` exposes named handlers, such as `handleClick`. Each adapter wires them in its own syntax (`@click`, `onClick`, `on:click`).
   - A handler takes any event it can cancel (`CancelableEvent`, which only needs `preventDefault()`): a DOM event, or a framework's own, such as React's synthetic events. `core` hands the same event back where it reports one (`onClick(event)`), so the components are generic over the event's type, with `MouseEvent` as the default, and the app gets its framework's event.
-- **Callbacks to the adapter are named by what they report: `onChange` for state, the event's name for anything else.** A request to change the state the adapter owns is `onChange`, with the requested value, which the adapter may or may not accept: the `selected` of the button, the icon button, and the switch, and the button group's selection. Anything else gets its own name, such as the button's `onClick`. The adapter maps `onChange` to its framework's way of reporting state, such as `update:selected` for `v-model:selected` in Vue.
+- **Callbacks to the adapter are named by what they report: `onChange` for state, the event's name for anything else.** A request to change the state the adapter owns is `onChange`, with the requested value, which the adapter may or may not accept: the `selected` of the button, the icon button, and the switch, and the button group's selection. Anything else gets its own name, such as the button's `onClick`. The adapter maps `onChange` to its framework's way of reporting state, such as `update:modelValue` for `v-model` in Vue (see Vue models).
   - A component that owns more than one state keeps `onChange` for its main value and names the others `on<State>Change`: a menu would have `onChange` for its selection and `onOpenChange` for whether it is open. In Vue they become `v-model` and `v-model:open`.
 - **One normalize function per adapter** turns a bundle into its framework's props. For Vue it changes nothing, since `v-bind` takes HTML attributes as they are. A React adapter would map `class` to `className`, `tabindex` to `tabIndex`, `style` to an object, and `''` booleans to `true`. How an adapter reads a bundle is its own business; only the bundle's shape is fixed.
 - **The app's attributes and a part's meet in `mergePartAttrs`**, wherever an adapter passes the app's attributes to an element of the component's own, such as a text field's input. A part's `undefined` means Rio sets nothing there, not that the app's value goes, so the app's value stays. A value the part sets wins, except in an id list (`aria-describedby`, `aria-labelledby`, ...), where the app's ids come first and the part's follow: an app's own description of an input and Rio's supporting text both reach assistive technology. In `aria-labelledby` the names add up too: an app's own label and Rio's `label` make one name. `class` and `style` are merged the framework's way. `packages/vue/src/attrs.test.ts` holds every such component to it.
@@ -536,10 +572,36 @@ How an adapter turns `core`'s API into components.
 - **An adapter holds only what its framework needs.** If a second adapter would have to write the same code again (DOM work, a default, a type), it belongs in `core`, or in `tokens` for the theme.
 - **Defaults live in `core`.** Adapters declare props without defaults, and `core` fills in whatever is still undefined. Every component with defaults (`switchDefaults`, `sliderDefaults`, ...) reads its props through `resolveProps` (`utils/object.ts`), which takes a prop passed as `undefined` as its default. Vue passes an absent string prop that way, and so does an adapter that hands on a prop the app left out, as a React one would. That leaves room for a button group to supply the size or shape a button didn't set. In Vue, list each prop twice (in the destructuring and in the getter passed to `core`) and end the getter with `satisfies Record<keyof ButtonProps, unknown>`, so a prop missing from the getter fails the build instead of silently disappearing.
   - One catch: Vue turns an absent boolean prop into `false`. That is harmless while every boolean default in `core` is `false`. A boolean whose default is `true` needs `= undefined` in the destructuring, which stops the cast and lets `core`'s default through.
-- **A Vue component whose `v-model` holds the app's values is generic over their type** (`generic="T extends NavigationRailValue"`): it declares `modelValue?: T`, `modelModifiers`, and `'update:modelValue': [value: T]`, so an app's ref of a narrower type, as `Ref<string>` or a union of literals, binds under `strictTemplates`, and the component reports a change as a value of that type, casting what core hands it, which is one of the app's values. Its props are an exported `Props<T>` interface above `defineOptions`, which the built declarations need to name `T`. One that keeps its value while no `v-model` binds it does so with `useValueModel` (`model/model.ts`), not `defineModel`, whose event would add `undefined`. A value that can be cleared reports `undefined` as well, and its event says so: a date's, and a single selection that can be turned off, which takes its `required` as a second parameter, `R`, and reports `SelectionChange<T, R>`. Vue can't give a prop typed by a type parameter alone a runtime type, so `required` is `R & boolean`, which keeps Vue's Boolean casting of a bare `required`. `type-tests/v-model.vue` holds them to it, against the sources (`pnpm typecheck`) and the built declarations (`pnpm typecheck:dist`, after `pnpm build`).
+- **A Vue component binds its state with `v-model`**, by the rules in Vue models, below.
 - **A Vue component types the attributes it passes on**, for an app with `strictTemplates`. Rio builds with vue-tsc's `fallthroughAttributes`, so a component whose single root takes them has that element's in its declarations. One that passes them to an element inside, merging them with its parts' in `mergePartAttrs`, or whose root is one tag or another, adds `ElementAttrs`, `ActionAttrs`, `ControlAttrs`, or `FieldAttrs` (`attrs/attrs.ts`) to its props with `/* @vue-ignore */`, which keeps them out of its runtime props, so they still fall through, as `attrs/attrs.test.ts` checks. Vue's own element types are too large for TypeScript in a props type, so these are written out. `type-tests/attrs.vue` holds every component to it.
-- **Each adapter decides what belongs to its framework**: the framework versions it supports (its `peerDependencies`), how state and its callbacks are named in the framework's idiom (Vue's `v-model:selected`; in React, a controlled `selected` with `onSelectedChange`), and its file names (see File naming). Within one adapter, every component follows the same naming.
-- **Rio's CSS variables fit the framework's `style` types.** Apps put `createThemeVariables(…)` and Rio's public variables (`--rio-focus-ring-color`, `--rio-spring-targets`) in `style`. Vue's `CSSProperties` takes any `--*` key already. React's leaves custom properties out on purpose and points to module augmentation, so a React adapter adds `--rio-*` keys, and only those, to React's `CSSProperties`; `@rio-m3e/tokens` stays free of any framework's types.
+- **Each adapter decides what belongs to its framework**: the framework versions it supports (its `peerDependencies`), how state and its callbacks are named in the framework's idiom (Vue's `v-model` and `v-model:open`; in React, a controlled `selected` with `onSelectedChange`), and its file names (see File naming). Within one adapter, every component follows the same naming.
+- **An adapter passes on what an app uses beside its components**, from `core` and `tokens`, so an app imports from the adapter alone: an app with pnpm can't import a package it didn't install itself. That is the values the components take and report, each prop's list of values and its type (`FAB_VARIANTS`, `FabVariant`), and the types of models, events, and `messages` (`SelectSelected`, `DialogCancelEvent`, `SnackbarRequest`, `DatePickerMessages`); icons; breakpoints; the shape library; and the theme's types, variables, values, and colors (`SchemeVariant`, `colorVar`, `getMotionCurve`, `createThemeCss`, `sourceColorsFromImage`). Not what an adapter is built from: `create*` and `attach*`, but for the shape library's `createMorph` and the theme's `createColorScheme`, `createStaticColors`, and `createThemeCss`; parts, skeletons, `*Props`, `*Api`, `*Defaults`, and handles; and what writes a theme (`attachTheme`, `createThemeVariables`, `createThemeStyle`, `nestThemeOptions`), which the adapter's own `createRio` and theme provider do. Vue's `index.ts` names each. `exports.test.ts` holds it to that: of `core`'s and `tokens`' values it lets through only lists of values, and the few records and the functions it names as an app's, and each of their constants is passed on or named as kept, so a new one is a choice made twice. It holds the docs' examples to importing from `@rio-m3e/vue` alone.
+- **Rio's CSS variables fit the framework's `style` types.** Rio's public variables (`--rio-focus-ring-color`, `--rio-spring-targets`) go in `style`, as do a theme's, which a theme provider writes (`createThemeStyle`). Vue's `CSSProperties` takes any `--*` key already. React's leaves custom properties out on purpose and points to module augmentation, so a React adapter adds `--rio-*` keys, and only those, to React's `CSSProperties`; `@rio-m3e/tokens` stays free of any framework's types.
+
+### Vue models
+
+Which state a Vue component binds, and under which name:
+
+- **`v-model`, without an argument, binds the component's value: what the person enters or chooses with it.** A text field's text, a slider's number, a date, a time, a selection, the active tab or destination, and whether a switch, a checkbox, a toggle button, or a filter chip is on. The prop is `modelValue` and the event `update:modelValue`, whatever core calls the value (`selected`, `active`, `value`). A component has one value at most; one without, as a dialog or a split button, has no `v-model`.
+  - The date range picker binds its two ends apart, `v-model:start` and `v-model:end`: the app reads and sets each on its own, and the person can leave either unset. A range slider, whose two ends are always set, binds one `[number, number]`.
+- **`v-model:<state>` binds every other state the person changes, under core's name for it**: `open`, `expanded`, `editing`, `invalid`. Core reports each through `on<State>Change`, or through `onChange` where it is the component's only state, as the split button's `open`.
+- **What the component only shows, and never asks to change, is a plain prop**, bound one way: a checkbox's `indeterminate`, a radio button's `selected` outside a group, `disabled`, `error`. A list item hands its state to the control it draws by the control's own name: a checkbox's or a switch's `modelValue`, a radio button's `selected`.
+- **What the component keeps for itself, with no say for the app, isn't bound**: a chip set's tab stop, a bottom sheet's height, a submenu's `open`.
+
+How every model behaves, the same in every component, as Vue's `defineModel` does:
+
+- **Unbound, the component keeps the state itself**, from core's default, and reports each change through its event. Every component keeps its state without a binding; one the app changes from outside, as a menu's `open` from the app's trigger, still needs it there.
+- **With the prop and its event**, `v-model` or `:open` with `@update:open`, the app holds the state: the component asks for a change, and shows the prop. A change the app turns down, by leaving the prop as it is, doesn't stick; an input that shows the state, as a checkbox's, is set back to it once the change has been handled. Only a request can be turned down: of the reasons an overlay closes (see Overlays), `'escape'`; the others arrive after it has closed, and the app follows them.
+- **With the prop alone**, the prop sets the state, and the component's own changes show until the prop changes again. Setting the prop to the value it already has does nothing.
+- **The event reports changes only**: asking for the value the model already has emits nothing. Core asks only for changes anyway, with one exception: a press on an indeterminate checkbox asks for checked whatever the value was, for the app to clear `indeterminate`, and the checkbox emits that itself.
+- **Inside a group that keeps a selection, an item's own model gives way**: a button group decides its buttons' state, a chip set its filter chips'.
+
+How a component declares them:
+
+- **A value of the app's own type makes the component generic over it** (`generic="T extends NavigationRailValue"`): it declares `modelValue?: T`, `modelModifiers`, and `'update:modelValue': [value: T]`, so an app's ref of a narrower type, as `Ref<string>` or a union of literals, binds under `strictTemplates`, and the component reports a change as a value of that type, casting what core hands it, which is one of the app's values. Its props are an exported `Props<T>` interface above `defineOptions`, which the built declarations need to name `T`. It keeps the value with `useValueModel` (`model/model.ts`), not `defineModel`, whose event would add `undefined`. A value that can be cleared reports `undefined` as well, and its event says so: a single selection that can be turned off takes its `required` as a second parameter, `R`, and reports `SelectionChange<T, R>`. Vue can't give a prop typed by a type parameter alone a runtime type, so `required` is `R & boolean`, which keeps Vue's Boolean casting of a bare `required`.
+- **Every other model is `defineModel`, with its default**, so its event has the model's own type: `defineModel<boolean>('open', { default: menuDefaults.open })`, `defineModel<string>({ default: searchDefaults.value })` for a search's query, `defineModel<string | undefined>()` for a value that can be cleared, as a date. The `default` is read from core's defaults, so it is set in one place (see Defaults live in `core`); `defineModel`'s options are hoisted out of `setup`, where an import can be read but a local can't. Where core keeps none, as the pickers' `open`, it is `false`, which Vue makes of an absent boolean anyway. A value that can't be cleared and has no default, as a slider's number, would get `undefined` in its event, so it is declared and kept with `useValueModel` too. So is a model whose event the component also emits itself, as the checkbox's: `defineModel` and `defineEmits` of the same event break the listener's type for the app.
+- **Core reads the model, and its callbacks set it**: `selected: model.value` in the props getter, `onChange: (next) => (model.value = next)`. The model emits the event; the component doesn't, but for the checkbox's exception.
+- `type-tests/v-model.vue` holds them to it, against the sources (`pnpm typecheck`) and the built declarations (`pnpm typecheck:dist`, after `pnpm build`).
 
 ## Primitives
 
@@ -610,7 +672,7 @@ A helper moves up only when a second caller actually needs it.
 
 ## Ported code
 
-Where the spec has no web version and Google's implementation is open source, Rio may port it rather than write its own. The shape library is one: `core/src/primitives/shapes/` is androidx graphics-shapes and Compose Material3's `MaterialShapes`, in TypeScript.
+Where the spec has no web version and Google's implementation is open source, Rio may port it rather than write its own. The shape library is one: `core/src/primitives/shapes/` is androidx graphics-shapes and Compose Material3's `MaterialShapes`, in TypeScript. The carousel's keylines are another: `core/src/carousel/` holds Compose Material3's carousel math, beside Rio's own carousel.
 
 - **One commit.** Port from one androidx commit (`079e2e3` today), and link the files at it. Moving to a newer one moves every ported file and the goldens together.
 - **The original's structure inside, Rio's API outside.** Each of the original's files becomes one file (all but `Format.kt`, which only formats debug output), internals and classes included, so a change upstream can be followed line by line. What is exported turns into plain data and functions (`createMorph` for `Morph`, `roundedPolygon` for `RoundedPolygon`'s constructors). Since the files hold internals too, `index.ts` exports from them by name, never with `export *`.
@@ -694,17 +756,20 @@ Vitest runs three projects, configured in the root `vitest.config.ts`:
 
 ### Goldens
 
-Ported code is tested against what the original returns. `scripts/shapes-goldens/` is a Kotlin program that runs graphics-shapes 1.1.0 on the JVM (its code matches the commit Rio ports) and Compose's `MaterialShapes` on fixed inputs, and writes their output to `packages/core/src/primitives/shapes/__goldens__/*.json`. `goldens.test.ts` builds the same inputs with the port and compares.
+Ported code is tested against what the original returns. For each port, a Kotlin program in `scripts/` runs the original on the JVM on fixed inputs and writes its output next to the port, to `__goldens__/*.json`. `goldens.test.ts` builds the same inputs with the port and compares.
 
-- The goldens are committed and only read: neither CI nor `pnpm test` needs a JVM. Regenerate them, with JDK 21, when the port moves to another commit or for new cases (`scripts/shapes-goldens/README.md`).
-- Compare within 1e-4, since Kotlin computes in 32-bit Floats.
-- A case where the port differs on purpose stays in the goldens, and the test checks it against something else, such as `DEVIATIONS` and `TIED_MORPHS` in `goldens.test.ts`; it is never dropped.
+- `scripts/shapes-goldens/` runs graphics-shapes 1.1.0 (its code matches the commit Rio ports) and Compose's `MaterialShapes`, for `primitives/shapes/`.
+- `scripts/carousel-goldens/` runs copies of Compose Material3's carousel files at the commit Rio ports, for `carousel/`. The files are internal to Compose and need it, so `ComposeCompat.kt` stands in for the Compose types they use.
+- The goldens are committed and only read: neither CI nor `pnpm test` needs a JVM. Regenerate them, with JDK 21, when the port moves to another commit or for new cases (the generator's `README.md`).
+- Compare within 1e-4, since Kotlin computes in 32-bit Floats, or within a millionth of the case's largest number where that is more: Float's own step passes 1e-4 above 1024, and a carousel's pixels reach thousands.
+- A case where the port differs on purpose stays in the goldens, and the test checks it against something else, such as `DEVIATIONS` and `TIED_MORPHS` in the shapes' `goldens.test.ts`; it is never dropped.
+- So does a tie, where a choice falls exactly on its boundary and 32-bit and 64-bit rounding can take the original and the port opposite ways (see Ported code). The test accepts either way there, and only there, such as at the shapes' `isStraightCorner`, or at the carousel's cutoffs on the container's edge and flags at the halfway point between two steps.
 - oxfmt skips `__goldens__/` (`ignorePatterns` in `.oxfmtrc.json`).
 
 ### Rendering and behavior
 
 - Render components with `vitest-browser-vue` in real Chromium, and query elements by role (`getByRole('switch')`), not by class name.
-- Test the adapter contract: what the component emits, and that the parent owns the state.
+- Test the adapter contract: what the component emits, that it keeps its state while nothing binds it, and that the app owns the state bound with its event (see Vue models).
 - Test primitives on a plain element built in the test, by dispatching the events they listen to (see `ripple.test.ts`).
 - Playwright refuses to click elements with `aria-disabled="true"`, but real pointers can still click them. To test a disabled guard, use `click({ force: true })`.
 - Check focusability with `element.focus()` and `document.activeElement`, not with Tab. Where Tab lands depends on where the previous test left the focus, which can be outside the page, so Tab-based tests pass or fail depending on test order.

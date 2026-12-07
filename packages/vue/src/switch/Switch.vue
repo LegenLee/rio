@@ -4,6 +4,7 @@ import {
   attachSwitchHandle,
   createSwitch,
   mergePartAttrs,
+  switchDefaults,
   type CheckableHandle,
   type SwitchProps,
 } from '@rio-m3e/core';
@@ -21,10 +22,11 @@ import type { ControlAttrs } from '../attrs/attrs';
 // `value`, `required`, or `aria-label`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-const { selected, color, density, disabled, softDisabled } = defineProps<
-  SwitchProps & /* @vue-ignore */ ControlAttrs
+const { color, density, disabled, softDisabled } = defineProps<
+  Omit<SwitchProps, 'selected'> & /* @vue-ignore */ ControlAttrs
 >();
-const emit = defineEmits<{ 'update:selected': [selected: boolean] }>();
+/** Whether the switch is on, with `v-model`. The switch keeps it when it isn't bound. */
+const selected = defineModel<boolean>({ default: switchDefaults.selected });
 const slots = defineSlots<{
   /** Shown in the handle while the switch is on. Hidden from assistive technology. */
   'selected-icon'?: () => unknown;
@@ -33,14 +35,14 @@ const slots = defineSlots<{
 }>();
 
 const onChange = (next: boolean) => {
-  emit('update:selected', next);
-  // The input shows the app's state again, whether or not it followed.
+  selected.value = next;
+  // The input shows the switch's state again: an app that binds it may not have followed.
   void nextTick(() => checkable?.sync());
 };
 const sw = createSwitch({
   // `satisfies` fails the build if a prop added to SwitchProps is missing here.
   props: () =>
-    ({ selected, color, density, disabled, softDisabled }) satisfies Record<
+    ({ selected: selected.value, color, density, disabled, softDisabled }) satisfies Record<
       keyof SwitchProps,
       unknown
     >,
@@ -60,13 +62,17 @@ let handles: { detach(): void }[] = [];
 
 onMounted(() => {
   checkable = attachCheckable(input.value!, {
-    checked: () => !!selected,
+    checked: () => selected.value,
     blocked: sw.blocked,
     onChange,
   });
   handles = [
     checkable,
-    attachSwitchHandle(root.value!, { input: input.value!, selected: () => !!selected, onChange }),
+    attachSwitchHandle(root.value!, {
+      input: input.value!,
+      selected: () => selected.value,
+      onChange,
+    }),
   ];
 });
 onUpdated(() => checkable?.sync());

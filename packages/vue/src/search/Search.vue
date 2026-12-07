@@ -3,6 +3,7 @@ import {
   attachSearch,
   createSearch,
   mergePartAttrs,
+  searchDefaults,
   type SearchDomHandle,
   type SearchMessages,
   type SearchProps,
@@ -47,9 +48,9 @@ const { placeholder, layout, disabled, locale, messages } = defineProps<
   Props & /* @vue-ignore */ FieldAttrs
 >();
 /** The query, with `v-model` */
-const model = defineModel<string>({ default: '' });
+const model = defineModel<string>({ default: searchDefaults.value });
 /** Whether the search view is open, with `v-model:open` */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: searchDefaults.open });
 const emit = defineEmits<{
   /** The query is submitted, with Enter or the keyboard's search key. */
   search: [value: string];

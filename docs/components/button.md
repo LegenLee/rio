@@ -162,7 +162,7 @@ Toggle buttons replace those colors:
   Save
 </RioButton>
 
-<RioButton v-model:selected="bold" toggle>Bold</RioButton>
+<RioButton v-model="bold" toggle>Bold</RioButton>
 
 <RioButton href="/settings" variant="text">Settings</RioButton>
 
@@ -176,14 +176,14 @@ Toggle buttons replace those colors:
 | `shape`        | `'round' \| 'square'`                                                                        | `'round'`  |
 | `color`        | `AccentColor`: `'primary' \| 'secondary' \| 'tertiary' \| 'error'`, or a static color's name | —          |
 | `toggle`       | `boolean`                                                                                    | `false`    |
-| `selected`     | `boolean`, with `v-model:selected`                                                           | `false`    |
+| `modelValue`   | `boolean`: whether a toggle is on, with `v-model`                                            | `false`    |
 | `disabled`     | `boolean`                                                                                    | `false`    |
 | `softDisabled` | `boolean`                                                                                    | `false`    |
 | `type`         | `'button' \| 'submit' \| 'reset'`                                                            | `'button'` |
 | `value`        | `string \| number`, for button groups                                                        | —          |
 | `href`         | `string`, which makes it a link                                                              | —          |
 
-- Events: `click` (only when not blocked), and `update:selected` (toggle buttons).
+- Events: `click` (only when not blocked), and `update:modelValue` (toggle buttons).
 - Slots: the default slot is the label, and `icon` is a leading icon. The icon is hidden from assistive technology, so the label must stand on its own.
 - The root is a native `<button>`, or an `<a>` with `href` (see [Links](#links)), with the ripple (`v-ripple`), the state layer, and the focus ring.
 - `type` defaults to `'button'`, so a button inside a form doesn't submit it by accident.
@@ -211,7 +211,7 @@ Toggle buttons replace those colors:
 ### Disabled: two props
 
 - `disabled` is the native attribute. The button leaves the tab order and can't be pressed. This is the spec's behavior, and Android View, Compose, Flutter, and Material Web all work this way by default.
-- `softDisabled` sets `aria-disabled="true"` instead. The button looks disabled but stays focusable. The component blocks clicks itself: it doesn't emit `click` or `update:selected`, and it calls `preventDefault()`, so a soft-disabled submit button doesn't submit its form. `pointer-events: none` isn't used, because it leaves keyboard activation working, lets clicks fall through to the element underneath, and hides the hover that makes a focusable disabled button useful.
+- `softDisabled` sets `aria-disabled="true"` instead. The button looks disabled but stays focusable. The component blocks clicks itself: it doesn't emit `click` or `update:modelValue`, and it calls `preventDefault()`, so a soft-disabled submit button doesn't submit its form. `pointer-events: none` isn't used, because it leaves keyboard activation working, lets clicks fall through to the element underneath, and hides the hover that makes a focusable disabled button useful.
 
 > **Deviation from the spec.** The spec says disabled components can't be focused. `softDisabled` keeps the button focusable so that keyboard and screen reader users can find it and learn why it is unavailable, for example in a toolbar. Material Web offers the same option as `soft-disabled`, citing the WAI-ARIA Authoring Practices on focusability of disabled controls. It is opt-in; `disabled` follows the spec.
 

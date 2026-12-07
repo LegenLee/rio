@@ -1,6 +1,5 @@
 <script setup lang="ts">
-import type { DialogCancelEvent } from '@rio-m3e/core';
-import { RioButton, RioDialog, RioTextField } from '@rio-m3e/vue';
+import { RioButton, RioDialog, RioTextField, type DialogCancelEvent } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const open = ref(false);

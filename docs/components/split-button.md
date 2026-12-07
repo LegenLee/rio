@@ -143,7 +143,7 @@ The soft-disabled buttons stay focusable. Press Tab to reach them.
 | `type`         | `'button' \| 'submit' \| 'reset'`                        | `'button'` |
 
 - Slots: `default` (the label text), `icon`, and `menu-icon`.
-- Events: `click`, from the leading button, and `update:open`, from the trailing button. **The parent owns `open`**: the trailing button asks for the opposite and changes nothing until the parent passes it back.
+- Events: `click`, from the leading button, and `update:open`, from the trailing button. The trailing button asks for the opposite `open`: the split button keeps it while `v-model:open` doesn't bind it, and bound with its event, it changes nothing until the app passes it back (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)).
 - The root is a `<div>` holding two native `<button>`s. It has no role and isn't focusable: the spec describes two buttons, and each has its own name.
 - The leading button is named by its label text. `label` names it when it has only an icon, and is ignored when there is label text, so the visible label stays its name (WCAG 2.5.3, Label in Name).
 - The trailing button is named by `menuLabel`, and carries `aria-haspopup` (from `popup`) and `aria-expanded` (from `open`), which is the spec's "extra state".

@@ -6,7 +6,8 @@
  * Values come from the spec's token tables (`md.comp.primary-navigation-tab.*`,
  * `md.comp.secondary-navigation-tab.*`) and its measurements, read on m3.material.io. A tab's color
  * is its state layer's, which the tokens give apart from its content's: the content takes its own.
- * The indicator's motion is JavaScript (`attachTabs`).
+ * The indicator's motion is JavaScript (`attachTabs`), and so is the panels' sliding
+ * (`attachTabPanels`).
  *
  * Colors: primary goes through the accent variables (`base/accent.css`), which a `color` prop sets
  * on the row, with primary as the fallback. A disabled tab draws its content and its indicator in
@@ -257,6 +258,39 @@
   inline-size: 100%;
   block-size: 2px;
   border-radius: 0;
+}
+
+/*
+ * The panels' box (`createTabPanels`): the panels side by side, each as wide as the box, on a
+ * scroller that snaps to one at a time, which a finger, a pen, or a trackpad scrolls, unless it
+ * isn't `swipeable`; `attachTabPanels` scrolls it to the selected one. It is as tall as the
+ * selected panel, as `attachTabPanels` measures it, or until then the tallest, and cuts a taller
+ * one beside it short. Up and down, the page scrolls.
+ */
+.rio-tab-panels {
+  display: flex;
+  align-items: flex-start;
+  block-size: var(--rio-tab-panels-height, auto);
+  overflow: hidden;
+  scrollbar-width: none;
+}
+
+.rio-tab-panels[data-swipeable] {
+  overflow: auto hidden;
+  overscroll-behavior-x: contain;
+  scroll-snap-type: x mandatory;
+}
+
+.rio-tab-panels::-webkit-scrollbar {
+  display: none;
+}
+
+.rio-tab-panels > .rio-tab-panel {
+  flex: none;
+  box-sizing: border-box;
+  inline-size: 100%;
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
 }
 
 @media (forced-colors: active) {

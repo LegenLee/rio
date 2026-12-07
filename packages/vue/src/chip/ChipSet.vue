@@ -11,7 +11,7 @@ import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/chip.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef } from 'vue';
 import { chipSetKey } from './context';
-import { type ModelModifiers, type SelectionChange } from '../model/model';
+import { type ModelModifiers, type SelectionChange, useValueModel } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends ChipSetSelected, R extends boolean> extends Omit<
@@ -31,7 +31,8 @@ export interface Props<T extends ChipSetSelected, R extends boolean> extends Omi
 
 // No defaults here: core fills them in.
 const { selection, required, scroll, color, density, modelValue } = defineProps<Props<T, R>>();
-const emit = defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
+defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
+const model = useValueModel(() => modelValue);
 defineSlots<{
   /** The chips. Filter chips with a `value` take their selection from the set, with `selection`. */
   default?: () => unknown;
@@ -42,14 +43,14 @@ const tabStop = ref<string>();
 const set = createChipSet({
   // `satisfies` fails the build if a prop added to ChipSetProps is missing here.
   props: () =>
-    ({ selection, required, scroll, color, density, selected: modelValue }) satisfies Record<
+    ({ selection, required, scroll, color, density, selected: model.value }) satisfies Record<
       keyof ChipSetProps,
       unknown
     >,
   tabStop: () => tabStop.value,
   // Made of the items' values, which are the app's: a value, or a list with a multiple selection;
   // a single one cleared, `undefined`.
-  onChange: (selected) => emit('update:modelValue', selected as SelectionChange<T, R>),
+  onChange: (selected) => (model.value = selected as T | undefined),
 });
 
 provide(chipSetKey, {

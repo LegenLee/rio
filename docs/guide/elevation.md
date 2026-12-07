@@ -68,10 +68,10 @@ On hover, the spec raises Material's buttons one level, and a FAB from 3 to 4. A
 
 ## In TypeScript
 
-`elevationVar` from `@rio-m3e/tokens` gives a level's variable, and `ELEVATION_LEVELS` lists the six:
+`elevationVar` from `@rio-m3e/vue` gives a level's variable, and `ELEVATION_LEVELS` lists the six:
 
 ```ts
-import { elevationVar } from '@rio-m3e/tokens';
+import { elevationVar } from '@rio-m3e/vue';
 
 elevationVar(2); // '--rio-elevation-level2'
 ```

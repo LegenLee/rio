@@ -15,6 +15,11 @@ export {
   type StaticColorRoles,
 } from './color/color';
 export {
+  sourceColorsFromImage,
+  sourceColorsFromPixels,
+  type SourceColorOptions,
+} from './color/image';
+export {
   ELEVATION_LEVELS,
   createElevationVariables,
   elevationVar,

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { createCardHeader, type CardHeaderProps } from '@rio-m3e/core';
+import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/card.css';
 
 interface Props extends CardHeaderProps {

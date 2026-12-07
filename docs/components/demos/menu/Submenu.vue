@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import type { MenuSelected } from '@rio-m3e/core';
 import { mdiCheck, mdiMenuRight, mdiShareVariant } from '@mdi/js';
-import { RioButton, RioIcon, RioMenu, RioMenuDivider, RioMenuItem, RioSubMenu } from '@rio-m3e/vue';
+import {
+  RioButton,
+  RioIcon,
+  RioMenu,
+  RioMenuDivider,
+  RioMenuItem,
+  RioSubMenu,
+  type MenuSelected,
+} from '@rio-m3e/vue';
 import { ref, useTemplateRef } from 'vue';
 
 const open = ref(false);

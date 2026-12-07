@@ -13,7 +13,7 @@ import '@rio-m3e/styles/navigation-bar.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { navigationBarKey } from './context';
-import { type ModelModifiers } from '../model/model';
+import { type ModelModifiers, useValueModel } from '../model/model';
 
 // `v-model` binds `modelValue`; core calls the same thing `active`.
 export interface Props<T extends NavigationBarValue> extends Omit<NavigationBarProps, 'active'> {
@@ -32,7 +32,8 @@ export interface Props<T extends NavigationBarValue> extends Omit<NavigationBarP
 // No defaults here: core fills them in.
 const { layout, label, color, hideOnScroll, scrollTarget, modelValue, locale, messages } =
   defineProps<Props<T>>();
-const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
+defineEmits<{ 'update:modelValue': [value: T] }>();
+const model = useValueModel(() => modelValue);
 defineSlots<{
   /** The destinations (`RioNavigationBarItem`) */
   default?: () => unknown;
@@ -44,14 +45,14 @@ const bar = createNavigationBar({
   // `satisfies` fails the build if a prop added to NavigationBarProps is missing here.
   props: () =>
     ({
-      active: modelValue,
+      active: model.value,
       layout,
       label,
       color,
       hideOnScroll,
     }) satisfies Record<keyof NavigationBarProps, unknown>,
   // Each destination's value is the app's, one of the type it binds.
-  onChange: (value) => emit('update:modelValue', value as T),
+  onChange: (value) => (model.value = value as T),
 });
 
 provide(navigationBarKey, {

@@ -9,7 +9,7 @@ const location = ref(false);
 
 <template>
   <label>
-    <RioSwitch v-model:selected="sync">
+    <RioSwitch v-model="sync">
       <template #selected-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiCheck }" />
       </template>
@@ -17,7 +17,7 @@ const location = ref(false);
     Sync
   </label>
   <label>
-    <RioSwitch v-model:selected="location">
+    <RioSwitch v-model="location">
       <template #selected-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiCheck }" />
       </template>

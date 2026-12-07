@@ -3,6 +3,7 @@ import {
   createTab,
   createTabGroup,
   createTabPanel,
+  createTabPanels,
   createTabs,
   type TabContent,
   type TabProps,
@@ -297,5 +298,55 @@ describe('createTabPanel', () => {
     const panel = createTabPanel({ props: () => ({ value: 'b' }), group: () => group });
     expect(panel.parts.root().hidden).toBe('');
     expect(panel.selected()).toBe(false);
+  });
+});
+
+describe('createTabPanels', () => {
+  test('the box: swipeable by default, as tall as the selected panel once measured', () => {
+    const box = (props = {}, height?: number) =>
+      createTabPanels({ props: () => props, height: () => height });
+    expect(box().parts.root()).toEqual({
+      class: 'rio-tab-panels',
+      'data-swipeable': '',
+      style: undefined,
+    });
+    expect(box().swipeable()).toBe(true);
+    expect(box({ swipeable: false }, 120).parts.root()).toEqual({
+      class: 'rio-tab-panels',
+      'data-swipeable': undefined,
+      style: '--rio-tab-panels-height: 120px',
+    });
+  });
+
+  test('in the box, a panel whose tab isn’t selected shows as they slide, out of reach', () => {
+    const group = createTabGroup({ props: () => ({ selected: 'a' }), onChange: () => {}, id: 'g' });
+    const panel = (value: TabValue) =>
+      createTabPanel({ props: () => ({ value }), group: () => group, inBox: () => true });
+    expect(panel('a').parts.root()).toMatchObject({ hidden: undefined, inert: undefined });
+    expect(panel('b').parts.root()).toMatchObject({ hidden: undefined, inert: '' });
+  });
+
+  test('while a swipe moves them, the tab of the panel most in view shows as selected', () => {
+    const group = createTabGroup({
+      props: () => ({ selected: 'a', inView: 'b' }),
+      onChange: () => {},
+      id: 'g',
+    });
+    expect([group.isSelected('a'), group.shows('a'), group.shows('b')]).toEqual([
+      true,
+      false,
+      true,
+    ]);
+    const tabs = createTabs({ props: () => ({}), onChange: () => {}, group: () => group });
+    const tab = (value: TabValue) =>
+      createTab({ props: () => ({ value, label: String(value) }), tabs: () => tabs, messages });
+    // It looks selected; assistive technology still hears the selection.
+    expect(tab('b').parts.root()).toMatchObject({ 'aria-selected': 'false', 'data-selected': '' });
+    expect(tab('a').parts.root()).toMatchObject({
+      'aria-selected': 'true',
+      'data-selected': undefined,
+    });
+    // On its own, a tab list shows its selection.
+    expect(tabsOf({ selected: 'a' }).tabs.shows('a')).toBe(true);
   });
 });

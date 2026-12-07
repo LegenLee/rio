@@ -12,6 +12,8 @@ export * from './button-group/interaction';
 export * from './button/button';
 export * from './card/card';
 export * from './card/interaction';
+export * from './carousel/carousel';
+export * from './carousel/interaction';
 export * from './checkbox/checkbox';
 export * from './chip/chip';
 export * from './chip/interaction';
@@ -126,6 +128,7 @@ export {
 export { featuresFromSvgPath } from './primitives/shapes/svg-path-parser';
 export * from './primitives/spring-property/spring-property';
 export * from './primitives/spring/spring';
+export * from './primitives/swipe/swipe';
 export * from './progress/interaction';
 export * from './progress/progress';
 export * from './radio/interaction';

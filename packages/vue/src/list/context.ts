@@ -4,7 +4,13 @@ import type { InjectionKey } from 'vue';
 /** What `RioList` provides to the items inside it */
 export type ListContext = Pick<
   ListApi,
-  'selection' | 'control' | 'controlPosition' | 'isSelected' | 'toggle' | 'isTabStop'
+  | 'selection'
+  | 'control'
+  | 'controlPosition'
+  | 'isSelected'
+  | 'toggle'
+  | 'isTabStop'
+  | 'reorderable'
 >;
 
 export const listKey: InjectionKey<ListContext> = Symbol('RioList');
@@ -17,4 +23,5 @@ export const noList: ListContext = {
   isSelected: () => false,
   toggle: () => {},
   isTabStop: () => true,
+  reorderable: () => false,
 };

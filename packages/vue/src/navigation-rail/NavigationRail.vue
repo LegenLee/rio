@@ -2,6 +2,7 @@
 import {
   attachNavigationRail,
   createNavigationRail,
+  navigationRailDefaults,
   type NavigationRailDomHandle,
   type NavigationRailMessages,
   type NavigationRailProps,
@@ -27,7 +28,7 @@ import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import { navigationRailKey } from './context';
-import { type ModelModifiers } from '../model/model';
+import { type ModelModifiers, useValueModel } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `active`.
 export interface Props<T extends NavigationRailValue> extends Omit<
@@ -48,8 +49,9 @@ export interface Props<T extends NavigationRailValue> extends Omit<
 const { modal, hideWhenCollapsed, align, menu, label, color, modelValue, locale, messages } =
   defineProps<Props<T>>();
 /** Whether the rail is expanded, with `v-model:expanded`. */
-const expanded = defineModel<boolean>('expanded', { default: false });
-const emit = defineEmits<{ 'update:modelValue': [value: T] }>();
+const expanded = defineModel<boolean>('expanded', { default: navigationRailDefaults.expanded });
+defineEmits<{ 'update:modelValue': [value: T] }>();
+const model = useValueModel(() => modelValue);
 const slots = defineSlots<{
   /** The destinations (`RioNavigationRailItem`) and sections (`RioNavigationRailSection`) */
   default?: () => unknown;
@@ -70,7 +72,7 @@ const rail = createNavigationRail({
   // `satisfies` fails the build if a prop added to NavigationRailProps is missing here.
   props: () =>
     ({
-      active: modelValue,
+      active: model.value,
       expanded: expanded.value,
       modal,
       hideWhenCollapsed,
@@ -83,7 +85,7 @@ const rail = createNavigationRail({
   modalShown: () => modalShown.value,
   messages: () => text.value,
   // Each destination's value is the app's, one of the type it binds.
-  onChange: (value) => emit('update:modelValue', value as T),
+  onChange: (value) => (model.value = value as T),
   onExpandedChange: (next) => (expanded.value = next),
 });
 watch(rail.modalOpen, (open) => {
