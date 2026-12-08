@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-09
+
 ### Added
 
 - **Rio's theme for Tailwind CSS 4**, `@rio-m3e/vue/tailwind.css` (from `@rio-m3e/styles/tailwind.css`): imported before Tailwind, its utilities read Rio's variables, `bg-primary`, `text-on-surface`, `rounded-medium`, `shadow-level2`, `font-brand`, `text-body-large`, or `medium:`, under a `RioThemeProvider` too, and it declares the order of the layers, `@layer theme, base, rio, components, utilities;`. Each color role, corner step but none and full, elevation level but 0, typeface, type style, baseline and emphasized, and M3's window sizes; an app adds its static colors itself.
@@ -449,3 +451,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.8.3]: https://github.com/LegenLee/rio/releases/tag/v0.8.3
 [0.9.0]: https://github.com/LegenLee/rio/releases/tag/v0.9.0
 [0.9.1]: https://github.com/LegenLee/rio/releases/tag/v0.9.1
+[0.10.0]: https://github.com/LegenLee/rio/releases/tag/v0.10.0

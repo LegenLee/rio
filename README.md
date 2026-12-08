@@ -86,9 +86,13 @@ Development status: early. Before 1.0, any minor version may break the API.
 
 - [x] Carousel
 
-### v0.10 (Maybe)
+### v0.10
 
-- [ ] Fix & Refactor something I messed up
+- [x] Fix & Refactor something I messed up
+
+### v0.11 (Maybe)
+
+- [ ] Do something
 - [ ] Listup unimplemented M3E components I missing
 
 ## Usage
