@@ -3,7 +3,6 @@ import {
   attachScrollField,
   createScrollField,
   scrollFieldDefaults,
-  type ScrollFieldDomHandle,
   type ScrollFieldProps,
   type ScrollFieldValue,
 } from '@rio-m3e/core';
@@ -11,9 +10,10 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/scroll-field.css';
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useId, useTemplateRef } from 'vue';
+import { computed, ref, useId, useTemplateRef } from 'vue';
 import { useLocale } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
 export interface Props<T extends ScrollFieldValue> extends Omit<
   ScrollFieldProps,
@@ -101,24 +101,26 @@ const depsOf = computed(() => field.itemDeps());
 const root = useTemplateRef<HTMLDivElement>('root');
 const viewport = useTemplateRef<HTMLDivElement>('viewport');
 const input = useTemplateRef<HTMLInputElement>('input');
-let handle: ScrollFieldDomHandle | undefined;
 
-onMounted(() => {
-  handle = attachScrollField(root.value!, {
-    field,
-    viewport: () => viewport.value,
-    input: () => input.value,
-    onCenterChange(index, atOnce) {
-      center.value = index;
-      centerAtOnce.value = atOnce;
-    },
-    onChange: (next) => (model.value = next as T),
-    onEditingChange: (next) => (editing.value = next),
-    onInvalidChange: (next) => (invalid.value = next),
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  root,
+  (element) =>
+    attachScrollField(element, {
+      field,
+      viewport: () => viewport.value,
+      input: () => input.value,
+      onCenterChange(index, atOnce) {
+        center.value = index;
+        centerAtOnce.value = atOnce;
+      },
+      onChange: (next) => (model.value = next as T),
+      onEditingChange: (next) => (editing.value = next),
+      onInvalidChange: (next) => (invalid.value = next),
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 </script>
 
 <template>

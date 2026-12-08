@@ -1,26 +1,12 @@
 <script setup lang="ts">
-import {
-  attachTooltip,
-  createTooltip,
-  tooltipDefaults,
-  type TooltipDomHandle,
-  type TooltipProps,
-} from '@rio-m3e/core';
+import { attachTooltip, createTooltip, tooltipDefaults, type TooltipProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/tooltip.css';
-import {
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  ref,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { inject, ref, useId, useTemplateRef, watch } from 'vue';
 import { appBarKey } from '../app-bar/context';
 import { keepPresses } from '../overlay/presses';
+import { useAttached } from '../attach/attach';
 
 interface Props extends Omit<TooltipProps, 'open'> {
   /** The tooltip's text. The `content` slot takes richer content instead. */
@@ -69,21 +55,23 @@ const tooltip = createTooltip({
 
 const trigger = useTemplateRef<HTMLElement>('trigger');
 const root = useTemplateRef<HTMLElement>('root');
-let handle: TooltipDomHandle | undefined;
-onMounted(() => {
-  handle = attachTooltip(trigger.value!, root.value!, {
-    placement: tooltip.placement,
-    persistent: tooltip.persistent,
-    interactive: tooltip.interactive,
-    onOpenChange: (next) => (open.value = next),
-    onRepeatsNameChange: (next) => (repeatsName.value = next),
-  });
-  handle.sync(open.value);
-});
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// The element or the text may have changed, and with them what the element says about it.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  trigger,
+  (element) => {
+    const dom = attachTooltip(element, root.value!, {
+      placement: tooltip.placement,
+      persistent: tooltip.persistent,
+      interactive: tooltip.interactive,
+      onOpenChange: (next) => (open.value = next),
+      onRepeatsNameChange: (next) => (repeatsName.value = next),
+    });
+    dom.sync(open.value);
+    return dom;
+  },
+  // The element or the text may have changed, and with them what the element says about it.
+  { afterRender: (dom) => dom.update() },
+);
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 </script>
 
 <template>

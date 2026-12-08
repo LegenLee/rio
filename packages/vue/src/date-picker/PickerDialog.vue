@@ -3,11 +3,12 @@
 // the full-screen bar, the header, and the buttons. Each puts its calendar and its text fields in.
 // Not exported.
 import { attachDatePickerDialog, type DialogDomHandle, type PickerDialogApi } from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, onUpdated, useTemplateRef, watch } from 'vue';
+import { useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
 import { keepPresses } from '../overlay/presses';
+import { useAttached } from '../attach/attach';
 
 const { dialog } = defineProps<{
   dialog: PickerDialogApi;
@@ -32,20 +33,21 @@ defineSlots<{
   'calendar-icon'?: () => unknown;
 }>();
 
-const root = useTemplateRef<HTMLDialogElement>('root');
-let handle: DialogDomHandle | undefined;
-onMounted(() => {
-  handle = attachDatePickerDialog(root.value!, {
-    onOpenChange: (next) => (open.value = next),
-    onClosed: () => emit('closed'),
-    onCompactChange: (next) => (compact.value = next),
-  });
-  handle.sync(open.value);
-});
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// The calendar and the fields render in this component, through the slots.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  useTemplateRef<HTMLDialogElement>('root'),
+  (element) => {
+    const dom = attachDatePickerDialog(element, {
+      onOpenChange: (next) => (open.value = next),
+      onClosed: () => emit('closed'),
+      onCompactChange: (next) => (compact.value = next),
+    });
+    dom.sync(open.value);
+    return dom;
+  },
+  // The calendar and the fields render in this component, through the slots.
+  { afterRender: (dom) => dom.update() },
+);
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 </script>
 
 <template>

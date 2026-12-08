@@ -2,7 +2,6 @@
 import {
   attachCard,
   createCard,
-  type CardDomHandle,
   type CardProps,
   type SwipeSide,
   mergePartAttrs,
@@ -12,10 +11,11 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/swipe.css';
 import '@rio-m3e/styles/card.css';
-import { onBeforeUnmount, useAttrs, useTemplateRef, watch } from 'vue';
+import { useAttrs, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
 import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 import { useSwipe } from '../swipe/swipe';
+import { useAttached } from '../attach/attach';
 
 defineOptions({ inheritAttrs: false });
 
@@ -76,18 +76,8 @@ const attrs = useAttrs();
 const rest = useRestAttrs();
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: CardDomHandle | undefined;
 // The card is a new element as it turns into a link or back.
-watch(
-  root,
-  (element) => {
-    handle?.detach();
-    handle = element ? attachCard(element) : undefined;
-  },
-  { flush: 'post' },
-);
-
-onBeforeUnmount(() => handle?.detach());
+useAttached(root, attachCard);
 </script>
 
 <template>

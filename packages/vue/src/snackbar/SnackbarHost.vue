@@ -6,7 +6,6 @@ import {
   mergePartAttrs,
   type SnackbarClearance,
   type SnackbarEntry,
-  type SnackbarHostDomHandle,
   type SnackbarHostProps,
   type SnackbarMessages,
 } from '@rio-m3e/core';
@@ -15,8 +14,6 @@ import '@rio-m3e/styles/snackbar.css';
 import {
   computed,
   onBeforeUnmount,
-  onMounted,
-  onUpdated,
   provide,
   ref,
   useTemplateRef,
@@ -27,6 +24,7 @@ import { keepPresses } from '../overlay/presses';
 import Snackbar from './Snackbar.vue';
 import { snackbarKey, type SnackbarController } from './snackbar';
 import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 interface Props extends Omit<SnackbarHostProps, 'anchor'> {
   /**
@@ -96,25 +94,25 @@ provide(snackbarKey, controller);
 defineExpose(controller);
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: SnackbarHostDomHandle | undefined;
-onMounted(() => {
-  handle = attachSnackbarHost(root.value!, {
-    queue,
-    placement: host.placement,
-    onClearanceChange: (next) => (clearance.value = next),
-    onAnnouncementChange: (message) => (announcement.value = message),
-    shortcut: () => shortcut,
-  });
-  handle.sync();
-});
+const handle = useAttached(
+  root,
+  (element) => {
+    const dom = attachSnackbarHost(element, {
+      queue,
+      placement: host.placement,
+      onClearanceChange: (next) => (clearance.value = next),
+      onAnnouncementChange: (message) => (announcement.value = message),
+      shortcut: () => shortcut,
+    });
+    dom.sync();
+    return dom;
+  },
+  // The snackbar, `offset`, or `anchor` may have changed, and with them its place.
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so the snackbar holds the one it shows.
-watch(changes, () => handle?.sync(), { flush: 'post' });
-// The snackbar, `offset`, or `anchor` may have changed, and with them its place.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => {
-  handle?.detach();
-  queue.clear();
-});
+watch(changes, () => handle()?.sync(), { flush: 'post' });
+onBeforeUnmount(() => queue.clear());
 const rest = useRestAttrs();
 </script>
 

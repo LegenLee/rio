@@ -4,7 +4,6 @@ import {
   createDatePicker,
   datePickerDefaults,
   initialDatePickerState,
-  type DatePickerMenuDomHandle,
   type DatePickerMode,
   type DatePickerProps,
   type DatePickerState,
@@ -14,7 +13,7 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/date-picker.css';
-import { mergeProps, onBeforeUnmount, reactive, useTemplateRef, watch } from 'vue';
+import { mergeProps, reactive, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useLocale, useMessages } from '../locale/locale';
@@ -25,6 +24,7 @@ import DatePickerDialog from './DatePickerDialog.vue';
 import RioIcon from '../icon/Icon.vue';
 import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
 import type { DatePickerAppProps } from './props';
+import { useAttached } from '../attach/attach';
 
 // `class` and `style` dress the whole picker; every other attribute, such as `id` or
 // `autocomplete`, and every listener belongs to the field's input.
@@ -121,31 +121,23 @@ watch([model, resolvedLocale], () => picker.valueChanged());
 
 const root = useTemplateRef<HTMLElement>('root');
 const menu = useTemplateRef<HTMLElement>('menu');
-let handle: DatePickerMenuDomHandle | undefined;
 // The menu is there only while the picker is docked, so it comes and goes with `variant`.
-watch(
-  menu,
-  (element) => {
-    handle?.detach();
-    handle = element
-      ? attachDatePickerMenu(root.value!, element, {
-          focusOnOpen: picker.focusOnOpen,
-          // Closing on its own cancels, as Cancel does.
-          onOpenChange: (next) => {
-            if (!next) picker.cancel();
-          },
-        })
-      : undefined;
-    handle?.sync(open.value);
-  },
-  { flush: 'post' },
-);
+const handle = useAttached(menu, (element) => {
+  const dom = attachDatePickerMenu(root.value!, element, {
+    focusOnOpen: picker.focusOnOpen,
+    // Closing on its own cancels, as Cancel does.
+    onOpenChange: (next) => {
+      if (!next) picker.cancel();
+    },
+  });
+  dom.sync(open.value);
+  return dom;
+});
 watch(open, (next) => {
   if (next) picker.opened();
 });
 // After the render, so the calendar is there to take the focus.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 
 /**
  * What the field's input takes besides the text field's props: no autofill, and the picker's commit

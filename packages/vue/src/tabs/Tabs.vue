@@ -4,7 +4,6 @@ import {
   createTabs,
   mergePartAttrs,
   type TabsBetween,
-  type TabsDomHandle,
   type TabsMessages,
   type TabsProps,
   type TabValue,
@@ -17,7 +16,6 @@ import {
   inject,
   onBeforeUnmount,
   onMounted,
-  onUpdated,
   provide,
   shallowRef,
   useTemplateRef,
@@ -28,6 +26,7 @@ import { type ModelModifiers, useValueModel } from '../model/model';
 import { tabGroupKey, tabGroupSwipeKey, tabsKey } from './context';
 import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
 import { useRegistry } from '../registry/registry';
+import { useAttached } from '../attach/attach';
 
 export interface Props<T extends TabValue> extends Omit<TabsProps, 'selected'> {
   /** The selected tab's value, with `v-model`, for a tab list outside a `RioTabGroup` */
@@ -122,21 +121,22 @@ provide(tabsKey, {
 
 const root = useTemplateRef<HTMLElement>('root');
 const list = useTemplateRef<HTMLElement>('list');
-let handle: TabsDomHandle | undefined;
+const handle = useAttached(
+  root,
+  (element) => attachTabs(element, list.value!, { scrollable: tabs.scrollable, values }),
+  { afterRender: (dom) => dom.sync() },
+);
+// After the tabs have rendered the selection
+watch(tabs.selected, () => handle()?.sync(), { flush: 'post' });
 // In a tab group, the indicator follows a swipe across the panels.
 const swipe = inject(tabGroupSwipeKey, undefined);
-const follow = (between: TabsBetween | undefined) => handle?.follow(between);
+const follow = (between: TabsBetween | undefined) => handle()?.follow(between);
 onMounted(() => {
   mounted.value = true;
-  handle = attachTabs(root.value!, list.value!, { scrollable: tabs.scrollable, values });
   if (swipe) swipe.follow = follow;
 });
-// After the tabs have rendered the selection
-watch(tabs.selected, () => handle?.sync(), { flush: 'post' });
-onUpdated(() => handle?.sync());
 onBeforeUnmount(() => {
   if (swipe?.follow === follow) swipe.follow = undefined;
-  handle?.detach();
 });
 const rest = useRestAttrs();
 </script>

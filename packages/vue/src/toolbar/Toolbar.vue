@@ -3,27 +3,19 @@ import {
   attachToolbar,
   createToolbar,
   mergePartAttrs,
-  type ToolbarDomHandle,
   type ToolbarLengths,
   type ToolbarProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/toolbar.css';
-import {
-  mergeProps,
-  onBeforeUnmount,
-  onUpdated,
-  ref,
-  shallowRef,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { mergeProps, ref, shallowRef, useTemplateRef } from 'vue';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
 import type { ToolbarFabContext } from './context';
 import FabPlace from './FabPlace.vue';
 import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 // `class` and `style` dress the outermost element: the toolbar, or with a FAB, the group of the
 // two. Every other attribute, as `aria-label`, and every listener belong to the toolbar. Without a
@@ -103,30 +95,23 @@ const more = useOverflowHost({
   axis: toolbar.orientation,
 });
 const group = useTemplateRef<HTMLElement>('group');
-let handle: ToolbarDomHandle | undefined;
-// The toolbar is a new element as a FAB comes or goes.
-watch(
-  [root, group],
-  ([element, around]) => {
-    handle?.detach();
-    handle = element
-      ? attachToolbar(element, {
-          hidesToward: toolbar.hidesToward,
-          target: () => scrollTarget ?? undefined,
-          group: around,
-          collapsesOnScroll: toolbar.collapsesOnScroll,
-          onCollapsedByScrollChange: (next) => (collapsedByScroll.value = next),
-          collapsed: toolbar.collapsed,
-          onLengthsChange: (next) => (lengths.value = next),
-        })
-      : undefined;
-  },
-  { flush: 'post' },
+// The toolbar is a new element as a FAB comes or goes, and the group around them with it.
+useAttached(
+  root,
+  (element) =>
+    attachToolbar(element, {
+      hidesToward: toolbar.hidesToward,
+      target: () => scrollTarget ?? undefined,
+      group: group.value,
+      collapsesOnScroll: toolbar.collapsesOnScroll,
+      onCollapsedByScrollChange: (next) => (collapsedByScroll.value = next),
+      collapsed: toolbar.collapsed,
+      onLengthsChange: (next) => (lengths.value = next),
+    }),
+  // `hideOnScroll`, the scroll target, the type, whether it is collapsed, or the lengths it holds
+  // may have changed.
+  { afterRender: (dom) => dom.update() },
 );
-// `hideOnScroll`, the scroll target, the type, whether it is collapsed, or the lengths it holds
-// may have changed.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
 const rest = useRestAttrs();
 </script>
 

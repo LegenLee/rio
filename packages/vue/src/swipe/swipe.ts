@@ -1,11 +1,6 @@
-import {
-  attachSwipe,
-  type SwipeHandle,
-  type SwipeMode,
-  type SwipeSide,
-  type SwipeWidths,
-} from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, onUpdated, shallowRef, type Ref } from 'vue';
+import { attachSwipe, type SwipeMode, type SwipeSide, type SwipeWidths } from '@rio-m3e/core';
+import { shallowRef, type Ref } from 'vue';
+import { useAttached } from '../attach/attach';
 
 /**
  * An element that swipes to show the actions behind it, as a card or a list item: `attachSwipe` on
@@ -23,29 +18,18 @@ export function useSwipe(
   },
 ) {
   const widths = shallowRef<SwipeWidths>();
-  let handle: SwipeHandle | undefined;
-  let attached: HTMLElement | null = null;
-  const sync = () => {
-    const next = element() ?? null;
-    if (next === attached) {
-      handle?.sync();
-      return;
-    }
-    handle?.detach();
-    attached = next;
-    handle = next
-      ? attachSwipe(next, {
-          mode: options.mode,
-          revealed: () => options.revealed.value,
-          onRevealedChange: (side) => (options.revealed.value = side),
-          onWidthsChange: (next) => (widths.value = next),
-          onDismiss: options.onDismiss,
-          disabled: options.disabled,
-        })
-      : undefined;
-  };
-  onMounted(sync);
-  onUpdated(sync);
-  onBeforeUnmount(() => handle?.detach());
+  useAttached(
+    element,
+    (next) =>
+      attachSwipe(next, {
+        mode: options.mode,
+        revealed: () => options.revealed.value,
+        onRevealedChange: (side) => (options.revealed.value = side),
+        onWidthsChange: (measured) => (widths.value = measured),
+        onDismiss: options.onDismiss,
+        disabled: options.disabled,
+      }),
+    { afterRender: (dom) => dom.sync() },
+  );
   return { widths };
 }

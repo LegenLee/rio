@@ -2,23 +2,15 @@
 import {
   attachCarousel,
   createCarousel,
-  type CarouselDomHandle,
   type CarouselLayoutInfo,
   type CarouselProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/carousel.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  provide,
-  shallowRef,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { onUpdated, provide, shallowRef, useTemplateRef, watch } from 'vue';
 import { carouselKey } from './context';
 import { useRegistry } from '../registry/registry';
+import { useAttached } from '../attach/attach';
 
 // No defaults here: core fills them in.
 const { layout, itemWidth, label } = defineProps<CarouselProps>();
@@ -56,19 +48,18 @@ provide(carouselKey, {
 });
 
 const list = useTemplateRef<HTMLElement>('list');
-let handle: CarouselDomHandle | undefined;
-onMounted(() => {
-  handle = attachCarousel(list.value!, {
-    layout: carousel.layout,
-    preferredItemWidth: carousel.preferredItemWidth,
-    onLayoutChange: (next) => (measured.value = next),
-  });
-});
-onUpdated(() => {
-  reorder();
-  handle?.sync();
-});
-onBeforeUnmount(() => handle?.detach());
+// The items' order first, which their places read.
+onUpdated(reorder);
+useAttached(
+  list,
+  (element) =>
+    attachCarousel(element, {
+      layout: carousel.layout,
+      preferredItemWidth: carousel.preferredItemWidth,
+      onLayoutChange: (next) => (measured.value = next),
+    }),
+  { afterRender: (dom) => dom.sync() },
+);
 </script>
 
 <template>

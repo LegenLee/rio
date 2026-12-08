@@ -3,7 +3,6 @@ import {
   attachNavigationRail,
   createNavigationRail,
   navigationRailDefaults,
-  type NavigationRailDomHandle,
   type NavigationRailMessages,
   type NavigationRailProps,
   type NavigationRailValue,
@@ -12,16 +11,7 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-rail.css';
-import {
-  nextTick,
-  onBeforeUnmount,
-  onBeforeUpdate,
-  onMounted,
-  onUpdated,
-  provide,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { nextTick, onBeforeUpdate, provide, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
@@ -29,6 +19,7 @@ import { keepPresses } from '../overlay/presses';
 import { navigationRailKey } from './context';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { useShownWhileOpen } from '../overlay/shown';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `active`.
 export interface Props<T extends NavigationRailValue> extends Omit<
@@ -100,26 +91,24 @@ provide(navigationRailKey, {
 
 const root = useTemplateRef<HTMLElement>('root');
 const modalElement = useTemplateRef<HTMLDialogElement>('modal');
-let handle: NavigationRailDomHandle | undefined;
-onMounted(async () => {
-  handle = attachNavigationRail(root.value!, {
-    onExpandedChange: (next) => (expanded.value = next),
-    onModalClosed: modalContent.closed,
-  });
-  // Once the content has moved into a modal that is open from the start
-  await nextTick();
-  handle?.sync(rail.modalOpen());
-});
+const handle = useAttached(
+  root,
+  (element) => {
+    const dom = attachNavigationRail(element, {
+      onExpandedChange: (next) => (expanded.value = next),
+      onModalClosed: modalContent.closed,
+    });
+    // Once the content has moved into a modal that is open from the start
+    void nextTick(() => handle()?.sync(rail.modalOpen()));
+    return dom;
+  },
+  // The content moves to its new layout, and may be back in place, to take the focus it had.
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so the content is in the modal when it opens.
-watch(rail.modalOpen, (open) => handle?.sync(open), { flush: 'post' });
+watch(rail.modalOpen, (open) => handle()?.sync(open), { flush: 'post' });
 // Where the content is before the render, so it can move to its new layout after it
-onBeforeUpdate(() => handle?.capture(rail.parts.panel()['data-expanded'] !== undefined));
-// The content moves to its new layout, and may be back in place, to take the focus it had.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => {
-  handle?.detach();
-  handle = undefined;
-});
+onBeforeUpdate(() => handle()?.capture(rail.parts.panel()['data-expanded'] !== undefined));
 </script>
 
 <template>

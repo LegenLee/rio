@@ -4,7 +4,6 @@ import {
   createListItem,
   type AccentColor,
   type ListItemDivider,
-  type ListItemDomHandle,
   type ListItemProps,
   type ListValue,
   type SwipeMode,
@@ -17,17 +16,7 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/swipe.css';
 import '@rio-m3e/styles/list.css';
-import {
-  computed,
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  ref,
-  useAttrs,
-  useId,
-  useTemplateRef,
-} from 'vue';
+import { computed, inject, ref, useAttrs, useId, useTemplateRef } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import RioIcon from '../icon/Icon.vue';
 import { vCornerMorph } from '../corner-morph/corner-morph';
@@ -37,6 +26,7 @@ import Switch from '../switch/Switch.vue';
 import { listKey } from './context';
 import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 import { useSwipe } from '../swipe/swipe';
+import { useAttached } from '../attach/attach';
 
 defineOptions({ inheritAttrs: false });
 
@@ -187,17 +177,16 @@ const pressed = computed(() =>
 );
 useRipple(pressed, root);
 
-let itemHandle: ListItemDomHandle | undefined;
-onMounted(() => {
-  itemHandle = attachListItem(root.value!, {
-    onMultilineChange: (next) => (multiline.value = next),
-    measuresTextStart: item.measuresTextStart,
-    onTextStartChange: (next) => (textStart.value = next),
-  });
-});
-
-onUpdated(() => itemHandle?.sync());
-onBeforeUnmount(() => itemHandle?.detach());
+useAttached(
+  root,
+  (element) =>
+    attachListItem(element, {
+      onMultilineChange: (next) => (multiline.value = next),
+      measuresTextStart: item.measuresTextStart,
+      onTextStartChange: (next) => (textStart.value = next),
+    }),
+  { afterRender: (dom) => dom.sync() },
+);
 </script>
 
 <template>

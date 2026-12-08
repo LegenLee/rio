@@ -2,14 +2,10 @@
 // The calendar `RioDateRangePickerDialog` renders, and the full-screen `RioDatePickerDialog` for
 // one date: the months one under another. Not exported: the dialog owns its state and passes it
 // in.
-import {
-  attachRangeCalendar,
-  createRangeCalendar,
-  type CalendarDomHandle,
-  type RangeCalendarProps,
-} from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, onUpdated, shallowRef, useTemplateRef } from 'vue';
+import { attachRangeCalendar, createRangeCalendar, type RangeCalendarProps } from '@rio-m3e/core';
+import { shallowRef, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
+import { useAttached } from '../attach/attach';
 
 const { start, end, selection, min, max, locale, firstDayOfWeek, isDateDisabled } = defineProps<{
   start?: string;
@@ -61,18 +57,20 @@ const calendar = createRangeCalendar({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: CalendarDomHandle | undefined;
-onMounted(() => {
-  handle = attachRangeCalendar(root.value!, {
-    calendar: () => calendar,
-    focused: () => focused.value,
-    onConfirm: (date) => emit('select', date, true),
-    onEdge: calendar.extend,
-    onInViewChange: (next) => (inView.value = next),
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  root,
+  (element) =>
+    attachRangeCalendar(element, {
+      calendar: () => calendar,
+      focused: () => focused.value,
+      onConfirm: (date) => emit('select', date, true),
+      onEdge: calendar.extend,
+      onInViewChange: (next) => (inView.value = next),
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 </script>
 
 <template>

@@ -4,7 +4,6 @@ import {
   createSubMenu,
   mergePartAttrs,
   type MenuSelected,
-  type SubMenuDomHandle,
   type SubMenuProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/anchored-position.css';
@@ -13,22 +12,14 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/menu.css';
-import {
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  provide,
-  ref,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { inject, provide, ref, useId, useTemplateRef, watch } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { vRipple } from '../ripple/ripple';
 import { menuKey } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
 import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selected'> {
@@ -96,17 +87,16 @@ provide(menuKey, sub.menu);
 
 const itemElement = useTemplateRef<HTMLElement>('itemElement');
 const root = useTemplateRef<HTMLElement>('root');
-let handle: SubMenuDomHandle | undefined;
-onMounted(() => {
-  handle = attachSubMenu(itemElement.value!, root.value!, {
+const handle = useAttached(itemElement, (element) => {
+  const dom = attachSubMenu(element, root.value!, {
     onOpenChange: (next) => (open.value = next),
     onInactiveChange: (next) => (inactive.value = next),
   });
-  handle.sync(open.value);
+  dom.sync(open.value);
+  return dom;
 });
 // After the render, so items that came with the change can take the focus.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 const rest = useRestAttrs();
 </script>
 

@@ -5,7 +5,6 @@ import {
   createSwitch,
   mergePartAttrs,
   switchDefaults,
-  type CheckableHandle,
   type SwitchProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -14,9 +13,10 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/switch.css';
-import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
+import { nextTick, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { useRestAttrs, type ControlAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 // `class` and `style` dress the whole switch; every other attribute, such as `id`, `name`,
 // `value`, `required`, or `aria-label`, and every listener belongs to the input.
@@ -37,7 +37,7 @@ const slots = defineSlots<{
 const onChange = (next: boolean) => {
   selected.value = next;
   // The input shows the switch's state again: an app that binds it may not have followed.
-  void nextTick(() => checkable?.sync());
+  void nextTick(() => checkable()?.sync());
 };
 const sw = createSwitch({
   // `satisfies` fails the build if a prop added to SwitchProps is missing here.
@@ -57,26 +57,16 @@ const root = useTemplateRef<HTMLSpanElement>('root');
 const input = useTemplateRef<HTMLInputElement>('input');
 const state = useTemplateRef<HTMLSpanElement>('state');
 useRipple(input, state);
-let checkable: CheckableHandle | undefined;
-let handles: { detach(): void }[] = [];
-
-onMounted(() => {
-  checkable = attachCheckable(input.value!, {
-    checked: () => selected.value,
-    blocked: sw.blocked,
-    onChange,
-  });
-  handles = [
-    checkable,
-    attachSwitchHandle(root.value!, {
-      input: input.value!,
-      selected: () => selected.value,
-      onChange,
-    }),
-  ];
-});
-onUpdated(() => checkable?.sync());
-onBeforeUnmount(() => handles.forEach((handle) => handle.detach()));
+const checkable = useAttached(
+  input,
+  (element) =>
+    attachCheckable(element, { checked: () => selected.value, blocked: sw.blocked, onChange }),
+  { afterRender: (dom) => dom.sync() },
+);
+// The handle's motion, and its drag on the input
+useAttached(root, (element) =>
+  attachSwitchHandle(element, { input: input.value!, selected: () => selected.value, onChange }),
+);
 const rest = useRestAttrs();
 </script>
 

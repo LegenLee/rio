@@ -2,16 +2,16 @@
 import {
   attachTabPanels,
   createTabPanels,
-  type TabPanelsDomHandle,
   type TabPanelsProps,
   type TabValue,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/tabs.css';
-import { inject, onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue';
+import { inject, provide, ref, useTemplateRef, watch } from 'vue';
 import { tabGroupKey, tabGroupSwipeKey, tabPanelsKey } from './context';
 import { useRegistry } from '../registry/registry';
+import { useAttached } from '../attach/attach';
 
 // Absent, Vue would make it false; core's default is true.
 const { swipeable = undefined } = defineProps<TabPanelsProps>();
@@ -44,20 +44,18 @@ const panels = createTabPanels({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: TabPanelsDomHandle | undefined;
-onMounted(() => {
-  handle = attachTabPanels(root.value!, {
+const handle = useAttached(root, (element) =>
+  attachTabPanels(element, {
     values,
     selected: () => group?.selected(),
     onSelect: (value) => group?.choose(value),
     onInViewChange: (value) => swipe?.setInView(value),
     onPositionChange: (between) => swipe?.follow?.(between),
     onHeightChange: (next) => (height.value = next),
-  });
-});
+  }),
+);
 // After the panels have rendered the selection, or as they come and go
-watch([() => group?.selected(), registered.entries], () => handle?.sync(), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
+watch([() => group?.selected(), registered.entries], () => handle()?.sync(), { flush: 'post' });
 </script>
 
 <template>

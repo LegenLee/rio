@@ -5,17 +5,16 @@ import {
   attachCalendar,
   attachMonthPages,
   createCalendar,
-  type CalendarDomHandle,
   type CalendarView,
   type DatePickerMessages,
   type DatePickerVariant,
-  type MonthPagesDomHandle,
   type CalendarProps,
 } from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef, watch } from 'vue';
+import { ref, useTemplateRef } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { vRipple } from '../ripple/ripple';
 import RioIcon from '../icon/Icon.vue';
+import { useAttached } from '../attach/attach';
 
 const { selected, min, max, locale, firstDayOfWeek, variant, messages, isDateDisabled } =
   defineProps<{
@@ -70,49 +69,39 @@ const calendar = createCalendar({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: CalendarDomHandle | undefined;
-onMounted(() => {
-  handle = attachCalendar(root.value!, {
-    calendar: () => calendar,
-    focused: () => focused.value,
-    onConfirm: (date) => emit('select', date, true),
-  });
-});
+// The focus first, before the months measure themselves, after each render: a day that kept it in
+// a month gone out of reach still has it.
+useAttached(
+  root,
+  (element) =>
+    attachCalendar(element, {
+      calendar: () => calendar,
+      focused: () => focused.value,
+      onConfirm: (date) => emit('select', date, true),
+    }),
+  { afterRender: (dom) => dom.sync() },
+);
 
 // The modal's months, side by side, while it shows the days
 const pages = useTemplateRef<HTMLElement>('pages');
-let pagesHandle: MonthPagesDomHandle | undefined;
-watch(
+const pagesHandle = useAttached(
   pages,
-  (element) => {
-    pagesHandle?.detach();
-    inView.value = undefined;
-    pagesHandle = element
-      ? attachMonthPages(element, {
-          onInViewChange: (offset) => (inView.value = calendar.inViewAt(offset)),
-          onTurn: (months) => {
-            inView.value = undefined;
-            calendar.goMonths(months);
-          },
-        })
-      : undefined;
-  },
-  { flush: 'post' },
+  (element) =>
+    attachMonthPages(element, {
+      onInViewChange: (offset) => (inView.value = calendar.inViewAt(offset)),
+      onTurn: (months) => {
+        inView.value = undefined;
+        calendar.goMonths(months);
+      },
+    }),
+  { afterRender: (dom) => dom.sync(), onDetach: () => (inView.value = undefined) },
 );
 /** An arrow: the months slide over, where they lie side by side. */
-const turn = (months: -1 | 1) =>
-  pagesHandle ? pagesHandle.turn(months) : calendar.goMonths(months);
-
-// The focus first, before the months measure themselves: a day that kept it in a month gone out
-// of reach still has it.
-onUpdated(() => {
-  handle?.sync();
-  pagesHandle?.sync();
-});
-onBeforeUnmount(() => {
-  pagesHandle?.detach();
-  handle?.detach();
-});
+const turn = (months: -1 | 1) => {
+  const pagesDom = pagesHandle();
+  if (pagesDom) pagesDom.turn(months);
+  else calendar.goMonths(months);
+};
 </script>
 
 <template>

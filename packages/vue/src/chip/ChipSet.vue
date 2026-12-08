@@ -2,7 +2,6 @@
 import {
   attachChipSet,
   createChipSet,
-  type ChipSetDomHandle,
   type ChipSetProps,
   type ChipSetSelected,
   type SelectionChange,
@@ -10,9 +9,10 @@ import {
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/chip.css';
-import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef } from 'vue';
+import { provide, ref, useTemplateRef } from 'vue';
 import { chipSetKey } from './context';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends ChipSetSelected, R extends boolean> extends Omit<
@@ -57,15 +57,17 @@ const set = createChipSet({
 provide(chipSetKey, set);
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: ChipSetDomHandle | undefined;
-onMounted(() => {
-  handle = attachChipSet(root.value!, {
-    tabStop: () => tabStop.value,
-    onTabStopChange: (key) => (tabStop.value = key),
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  root,
+  (element) =>
+    attachChipSet(element, {
+      tabStop: () => tabStop.value,
+      onTabStopChange: (key) => (tabStop.value = key),
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 </script>
 
 <template>

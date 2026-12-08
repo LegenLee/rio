@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { attachTimePickerDialog, timePickerDefaults, type DialogDomHandle } from '@rio-m3e/core';
+import { attachTimePickerDialog, timePickerDefaults } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
@@ -8,7 +8,7 @@ import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/dialog.css';
 import '@rio-m3e/styles/time-picker.css';
-import { onBeforeUnmount, onMounted, useTemplateRef, watch } from 'vue';
+import { useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { keepPresses } from '../overlay/presses';
@@ -16,6 +16,7 @@ import TimePickerBody from './TimePickerBody.vue';
 import RioIcon from '../icon/Icon.vue';
 import { useShownWhileOpen } from '../overlay/shown';
 import { useTimePicker, type TimePickerVueProps } from './time-picker';
+import { useAttached } from '../attach/attach';
 
 const props = defineProps<TimePickerVueProps>();
 /** The time, `HH:MM` on a 24-hour clock, with `v-model`. It changes on OK. */
@@ -44,16 +45,15 @@ defineSlots<{
 const content = useShownWhileOpen(() => open.value);
 const root = useTemplateRef<HTMLDialogElement>('root');
 // The dialog first, so it is shown before the picker's behavior attaches.
-let dialogHandle: DialogDomHandle | undefined;
-onMounted(() => {
-  dialogHandle = attachTimePickerDialog(root.value!, {
+const dialog = useAttached(root, (element) => {
+  const dom = attachTimePickerDialog(element, {
     onOpenChange: (next) => (open.value = next),
     onClosed: content.closed,
   });
-  dialogHandle.sync(open.value);
+  dom.sync(open.value);
+  return dom;
 });
-watch(open, (next) => dialogHandle?.sync(next), { flush: 'post' });
-onBeforeUnmount(() => dialogHandle?.detach());
+watch(open, (next) => dialog()?.sync(next), { flush: 'post' });
 
 const { picker } = useTimePicker('dialog', {
   props: () => props,

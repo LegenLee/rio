@@ -4,7 +4,6 @@ import {
   createSelect,
   mergePartAttrs,
   selectDefaults,
-  type SelectDomHandle,
   type SelectProps,
   type SelectSelected,
   type SelectValue,
@@ -17,17 +16,7 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
 import '@rio-m3e/styles/select.css';
 import '@rio-m3e/styles/text-field.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  provide,
-  shallowRef,
-  useAttrs,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { provide, shallowRef, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import { keepPresses } from '../overlay/presses';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import AfterOptions from './AfterOptions.vue';
@@ -35,6 +24,7 @@ import { selectKey, type SelectOptionEntry } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
 import { useRegistry } from '../registry/registry';
+import { useAttached } from '../attach/attach';
 
 export interface Props<T extends SelectSelected> extends Omit<SelectProps, 'selected' | 'open'> {
   /** The selected value, or with `multiple`, the selected values, with `v-model`. */
@@ -146,33 +136,30 @@ const container = useTemplateRef<HTMLElement>('container');
 const field = useTemplateRef<HTMLElement>('field');
 const listbox = useTemplateRef<HTMLElement>('listbox');
 const native = useTemplateRef<HTMLSelectElement>('native');
-let handle: SelectDomHandle | undefined;
-onMounted(() => {
-  handle = attachSelect(
-    {
-      container: container.value!,
-      field: field.value!,
-      listbox: listbox.value!,
-      native: native.value!,
-    },
-    {
-      disabled: () => !!disabled,
-      selected: () => select.selectedValues().map(select.nativeValue),
-      onOpenChange: select.setOpen,
-      onNativeChange: select.nativeChanged,
-      onLabelsChange: (labels) => (rendered.value = labels),
-    },
-  );
-  handle.sync(open.value);
-});
+const handle = useAttached(
+  container,
+  (element) => {
+    const dom = attachSelect(
+      { container: element, field: field.value!, listbox: listbox.value!, native: native.value! },
+      {
+        disabled: () => !!disabled,
+        selected: () => select.selectedValues().map(select.nativeValue),
+        onOpenChange: select.setOpen,
+        onNativeChange: select.nativeChanged,
+        onLabelsChange: (labels) => (rendered.value = labels),
+      },
+    );
+    dom.sync(open.value);
+    return dom;
+  },
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so options that came with the change can take the focus.
 watch(
   () => open.value,
-  (next) => handle?.sync(next),
+  (next) => handle()?.sync(next),
   { flush: 'post' },
 );
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
 const rest = useRestAttrs();
 </script>
 

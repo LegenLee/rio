@@ -3,21 +3,20 @@ import {
   attachList,
   attachListReorder,
   createList,
-  type ListDomHandle,
   type ListMessages,
   type ListProps,
   type ListReorder,
-  type ListReorderDomHandle,
   type ListSelected,
   type SelectionChange,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reorder.css';
 import '@rio-m3e/styles/list.css';
-import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef, watch } from 'vue';
+import { provide, ref, useTemplateRef } from 'vue';
 import { listKey } from './context';
 import { useLocale, useMessages } from '../locale/locale';
 import { useValueModel, type ModelModifiers } from '../model/model';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends ListSelected, R extends boolean> extends Omit<
@@ -91,37 +90,25 @@ const list = createList({
 provide(listKey, list);
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: ListDomHandle | undefined;
-let reorder: ListReorderDomHandle | undefined;
-onMounted(() => {
-  handle = attachList(root.value!, {
-    tabStop: () => tabStop.value,
-    onTabStopChange: (key) => (tabStop.value = key),
-  });
-});
-// A reorderable list moves its items.
-watch(
-  [root, list.reorderable],
-  ([element, on]) => {
-    reorder?.detach();
-    reorder =
-      element && on
-        ? attachListReorder(element, {
-            onReorder: (from, to) => emit('reorder', { from, to }),
-            announcement: list.movedText,
-          })
-        : undefined;
-  },
-  { flush: 'post' },
+useAttached(
+  root,
+  (element) =>
+    attachList(element, {
+      tabStop: () => tabStop.value,
+      onTabStopChange: (key) => (tabStop.value = key),
+    }),
+  { afterRender: (dom) => dom.sync() },
 );
-onUpdated(() => {
-  handle?.sync();
-  reorder?.sync();
-});
-onBeforeUnmount(() => {
-  handle?.detach();
-  reorder?.detach();
-});
+// A reorderable list moves its items.
+useAttached(
+  () => (list.reorderable() ? root.value : null),
+  (element) =>
+    attachListReorder(element, {
+      onReorder: (from, to) => emit('reorder', { from, to }),
+      announcement: list.movedText,
+    }),
+  { afterRender: (dom) => dom.sync() },
+);
 </script>
 
 <template>

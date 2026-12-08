@@ -4,7 +4,6 @@ import {
   createMenu,
   menuDefaults,
   type MenuAnchorPoint,
-  type MenuDomHandle,
   type MenuProps,
   type MenuSelected,
 } from '@rio-m3e/core';
@@ -12,19 +11,11 @@ import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  provide,
-  ref,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { provide, ref, useId, useTemplateRef, watch } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { keepPresses } from '../overlay/presses';
 import { menuKey } from './context';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends MenuSelected> extends Omit<MenuProps, 'selected' | 'open'> {
@@ -83,22 +74,24 @@ const anchorTarget = () =>
   anchor && '$el' in anchor ? (anchor.$el as HTMLElement) : (anchor ?? undefined);
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: MenuDomHandle | undefined;
-onMounted(() => {
-  handle = attachMenu(root.value!, {
-    anchor: anchorTarget,
-    props: () => ({ side, align, offset }),
-    onOpenChange: (next) => (open.value = next),
-    onInactiveChange: (next) => (inactive.value = next),
-  });
-  handle.sync(open.value);
-});
+const handle = useAttached(
+  root,
+  (element) => {
+    const dom = attachMenu(element, {
+      anchor: anchorTarget,
+      props: () => ({ side, align, offset }),
+      onOpenChange: (next) => (open.value = next),
+      onInactiveChange: (next) => (inactive.value = next),
+    });
+    dom.sync(open.value);
+    return dom;
+  },
+  // The anchor may have changed, as a template ref filling in or a context menu's point moving,
+  // and the menu's id with an `id` of the app's.
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so items that came with the change can take the focus.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// The anchor may have changed, as a template ref filling in or a context menu's point moving, and
-// the menu's id with an `id` of the app's.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 </script>
 
 <template>

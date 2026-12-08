@@ -3,12 +3,12 @@ import {
   attachCircularProgress,
   createCircularProgress,
   type CircularProgressProps,
-  type ProgressDomHandle,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/progress.css';
-import { onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
+import { useTemplateRef } from 'vue';
+import { useAttached } from '../attach/attach';
 
 // The app names the progress bar with `aria-label` or `aria-labelledby`, which go to the root.
 const { value, max, wavy, thickness, size, color } = defineProps<CircularProgressProps>();
@@ -25,16 +25,18 @@ const progress = createCircularProgress({
 const root = useTemplateRef<HTMLElement>('root');
 const indicator = useTemplateRef<SVGCircleElement>('indicator');
 const wave = useTemplateRef<SVGPathElement>('wave');
-let handle: ProgressDomHandle | undefined;
-onMounted(() => {
-  handle = attachCircularProgress(root.value!, {
-    wavy: progress.showsWave,
-    indicator: () => indicator.value,
-    wave: () => wave.value,
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  root,
+  (element) =>
+    attachCircularProgress(element, {
+      wavy: progress.showsWave,
+      indicator: () => indicator.value,
+      wave: () => wave.value,
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 </script>
 
 <template>

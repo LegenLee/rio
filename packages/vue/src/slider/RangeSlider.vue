@@ -3,7 +3,6 @@ import {
   attachSlider,
   createRangeSlider,
   type RangeSliderProps,
-  type SliderDomHandle,
   type SliderMessages,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -11,9 +10,10 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/slider.css';
-import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
+import { nextTick, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
 // The app's attributes, such as `aria-label` or `aria-labelledby`, which name the group, go to the
 // root, as Vue passes them on.
@@ -71,27 +71,29 @@ const slider = createRangeSlider({
   onChange(next) {
     model.value = next;
     // The inputs show the app's values again, whether or not it followed.
-    void nextTick(() => handle?.sync());
+    void nextTick(() => handle()?.sync());
   },
 });
 
 const root = useTemplateRef<HTMLSpanElement>('root');
 const start = useTemplateRef<HTMLInputElement>('start');
 const end = useTemplateRef<HTMLInputElement>('end');
-let handle: SliderDomHandle | undefined;
 
-onMounted(() => {
-  handle = attachSlider(root.value!, {
-    inputs: [start.value!, end.value!],
-    values: slider.value,
-    range: slider.range,
-    vertical: slider.vertical,
-    blocked: slider.blocked,
-    onMove: slider.moveHandle,
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  root,
+  (element) =>
+    attachSlider(element, {
+      inputs: [start.value!, end.value!],
+      values: slider.value,
+      range: slider.range,
+      vertical: slider.vertical,
+      blocked: slider.blocked,
+      onMove: slider.moveHandle,
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 </script>
 
 <template>

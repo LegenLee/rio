@@ -3,16 +3,16 @@ import {
   attachCarouselItem,
   createCarouselItem,
   mergePartAttrs,
-  type CarouselItemDomHandle,
   type CarouselItemProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/carousel.css';
-import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { carouselKey } from './context';
 import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 defineOptions({ inheritAttrs: false });
 
@@ -56,17 +56,8 @@ useRipple(
   computed(() => (item.acts() ? action.value : null)),
   surface,
 );
-let handle: CarouselItemDomHandle | undefined;
 // The action is a new element as the item turns into a link or back.
-watch(
-  action,
-  (element) => {
-    handle?.detach();
-    handle = element ? attachCarouselItem(element) : undefined;
-  },
-  { flush: 'post' },
-);
-onBeforeUnmount(() => handle?.detach());
+useAttached(action, attachCarouselItem);
 </script>
 
 <template>

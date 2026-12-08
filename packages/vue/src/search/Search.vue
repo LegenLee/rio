@@ -4,7 +4,6 @@ import {
   createSearch,
   mergePartAttrs,
   searchDefaults,
-  type SearchDomHandle,
   type SearchMessages,
   type SearchProps,
   type SearchPlace,
@@ -12,22 +11,14 @@ import {
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/search.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  ref,
-  shallowRef,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useComposingInput } from '../ime/composing';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 // `class` and `style` dress the whole search; every other attribute, such as `name` or
 // `autocomplete`, and every listener belongs to the view's input.
@@ -116,35 +107,37 @@ const field = useTemplateRef<HTMLElement>('field');
 const view = useTemplateRef<HTMLDialogElement>('view');
 const input = useTemplateRef<HTMLInputElement>('input');
 const list = useTemplateRef<HTMLElement>('results');
-let handle: SearchDomHandle | undefined;
-onMounted(() => {
-  handle = attachSearch(
-    {
-      bar: bar.value!,
-      field: field.value!,
-      view: view.value!,
-      input: input.value!,
-      results: list.value!,
-    },
-    {
-      onOpenChange: (next) => (open.value = next),
-      onResultsChange: (next) => (results.value = next),
-      onAnnounceChange: (next) => (announcing.value = next),
-      onCompactChange: (next) => (compact.value = next),
-      onPlaceChange: (next) => (place.value = next),
-    },
-  );
-  handle.sync(open.value);
-});
+const handle = useAttached(
+  bar,
+  (element) => {
+    const dom = attachSearch(
+      {
+        bar: element,
+        field: field.value!,
+        view: view.value!,
+        input: input.value!,
+        results: list.value!,
+      },
+      {
+        onOpenChange: (next) => (open.value = next),
+        onResultsChange: (next) => (results.value = next),
+        onAnnounceChange: (next) => (announcing.value = next),
+        onCompactChange: (next) => (compact.value = next),
+        onPlaceChange: (next) => (place.value = next),
+      },
+    );
+    dom.sync(open.value);
+    return dom;
+  },
+  // The bar may have moved or changed size.
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so the view is laid out as it opens.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// The bar may have moved or changed size.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 
 const clear = () => {
   search.clear();
-  handle?.focusInput();
+  handle()?.focusInput();
 };
 const rest = useRestAttrs();
 </script>

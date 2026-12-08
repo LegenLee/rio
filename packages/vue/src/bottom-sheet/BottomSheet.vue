@@ -4,7 +4,6 @@ import {
   bottomSheetDefaults,
   createBottomSheet,
   type BottomSheetDetent,
-  type BottomSheetDomHandle,
   type BottomSheetLayout,
   type BottomSheetProps,
   type SheetMessages,
@@ -13,10 +12,11 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/sheet.css';
-import { onBeforeUnmount, onMounted, onUpdated, ref, shallowRef, useTemplateRef, watch } from 'vue';
+import { ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import { useShownWhileOpen } from '../overlay/shown';
+import { useAttached } from '../attach/attach';
 
 interface Props extends Omit<BottomSheetProps, 'open'> {
   /** A language tag, for the drag handle's name. Without it, the one provided, or the page's. */
@@ -63,24 +63,26 @@ const sheet = createBottomSheet({
 });
 
 const root = useTemplateRef<HTMLDialogElement>('root');
-let handle: BottomSheetDomHandle | undefined;
-onMounted(() => {
-  handle = attachBottomSheet(root.value!, {
-    onOpenChange: (next) => (open.value = next),
-    onDetentChange: (next) => (detent.value = next),
-    onLayoutChange: (next) => (layout.value = next),
-    onScrolledChange: (next) => (scrolled.value = next),
-    onClosed: content.closed,
-    detent: sheet.detent,
-    dragHandle: sheet.showsHandle,
-  });
-  handle.sync(open.value);
-});
+const handle = useAttached(
+  root,
+  (element) => {
+    const dom = attachBottomSheet(element, {
+      onOpenChange: (next) => (open.value = next),
+      onDetentChange: (next) => (detent.value = next),
+      onLayoutChange: (next) => (layout.value = next),
+      onScrolledChange: (next) => (scrolled.value = next),
+      onClosed: content.closed,
+      detent: sheet.detent,
+      dragHandle: sheet.showsHandle,
+    });
+    dom.sync(open.value);
+    return dom;
+  },
+  // The content may have changed, and with it the sheet's height.
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so the content is there when the sheet opens.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// The content may have changed, and with it the sheet's height.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 </script>
 
 <template>

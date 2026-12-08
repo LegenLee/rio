@@ -2,13 +2,13 @@ import {
   attachTimePicker,
   createTimePicker,
   initialTimePickerState,
-  type TimePickerDomHandle,
   type TimePickerMessages,
   type TimePickerOptions,
   type TimePickerProps,
   type TimePickerState,
 } from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, reactive, useId, watch, type Ref, type ShallowRef } from 'vue';
+import { reactive, useId, watch, type Ref, type ShallowRef } from 'vue';
+import { useAttached } from '../attach/attach';
 import { useLocale, useMessages } from '../locale/locale';
 
 /** What an app gives a time picker besides the props core reads */
@@ -83,20 +83,18 @@ export function useTimePicker(
     watch([model, resolvedLocale, () => options.props().hourCycle], () => picker.valueChanged());
   }
 
-  let handle: TimePickerDomHandle | undefined;
-  onMounted(() => {
-    handle = attachTimePicker(options.root.value!, {
+  const handle = useAttached(options.root, (element) =>
+    attachTimePicker(element, {
       selection: () => state.selection,
       hourCycle: picker.hourCycle,
       onPick: picker.dialPick,
       onPeriod: picker.selectPeriod,
       onHoveredChange: picker.hover,
-    });
-  });
+    }),
+  );
   // The dial and the fields render in TimePickerBody, so this follows the state, not the picker's
   // updates.
-  watch(state, () => handle?.sync(), { flush: 'post' });
-  onBeforeUnmount(() => handle?.detach());
+  watch(state, () => handle()?.sync(), { flush: 'post' });
 
   return { picker, state };
 }

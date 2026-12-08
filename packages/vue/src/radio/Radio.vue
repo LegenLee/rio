@@ -1,21 +1,16 @@
 <script setup lang="ts">
-import {
-  attachCheckable,
-  createRadio,
-  mergePartAttrs,
-  type CheckableHandle,
-  type RadioProps,
-} from '@rio-m3e/core';
+import { attachCheckable, createRadio, mergePartAttrs, type RadioProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/radio.css';
-import { inject, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
+import { inject, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { radioGroupKey } from './context';
 import { useRestAttrs, type ControlAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 // `class` and `style` dress the whole radio button; every other attribute, such as `id` or
 // `aria-label`, and every listener belongs to the input.
@@ -40,20 +35,22 @@ const radio = createRadio({
 const input = useTemplateRef<HTMLInputElement>('input');
 const state = useTemplateRef<HTMLSpanElement>('state');
 useRipple(input, state);
-let checkable: CheckableHandle | undefined;
-onMounted(() => {
-  checkable = attachCheckable(input.value!, {
-    checked: radio.selected,
-    blocked: radio.blocked,
-    onChange(checked) {
-      radio.handleChange(checked);
-      // Outside a group nothing changes the state, so the input goes back to it.
-      if (!group) checkable?.sync();
-    },
-  });
-});
-onUpdated(() => checkable?.sync());
-onBeforeUnmount(() => checkable?.detach());
+const checkable = useAttached(
+  input,
+  (element) =>
+    attachCheckable(element, {
+      checked: radio.selected,
+      blocked: radio.blocked,
+      onChange(checked) {
+        radio.handleChange(checked);
+        // Outside a group nothing changes the state, so the input goes back to it.
+        if (!group) checkable()?.sync();
+      },
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 const rest = useRestAttrs();
 </script>
 

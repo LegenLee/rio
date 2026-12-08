@@ -5,10 +5,11 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/fab.css';
-import { inject, onBeforeUnmount, onUpdated, ref, useTemplateRef, watch } from 'vue';
+import { inject, ref, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
 import { toolbarFabKey } from '../toolbar/context';
 import type { ActionAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 interface Props extends FabProps {
   /** The element whose scrolling shrinks the FAB, with `shrinkOnScroll`. Defaults to the window. */
@@ -49,25 +50,18 @@ const fab = createFab({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: FabDomHandle | undefined;
 // The root is a new element when it turns into a link or back.
-watch(
+useAttached(
   root,
-  (element) => {
-    handle?.detach();
-    handle = element
-      ? attachFab(element, {
-          shrinksOnScroll: fab.shrinksOnScroll,
-          target: () => scrollTarget ?? undefined,
-          onShrunkChange: (next) => (shrunk.value = next),
-        })
-      : undefined;
-  },
-  { flush: 'post' },
+  (element) =>
+    attachFab(element, {
+      shrinksOnScroll: fab.shrinksOnScroll,
+      target: () => scrollTarget ?? undefined,
+      onShrunkChange: (next) => (shrunk.value = next),
+    }),
+  // `shrinkOnScroll` or the scroll target may have changed.
+  { afterRender: (dom) => dom.update() },
 );
-// `shrinkOnScroll` or the scroll target may have changed.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
 </script>
 
 <template>

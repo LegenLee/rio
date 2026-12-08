@@ -3,7 +3,6 @@ import {
   attachTextField,
   createTextField,
   mergePartAttrs,
-  type TextFieldDomHandle,
   type TextFieldFit,
   type TextFieldMessages,
   type TextFieldProps,
@@ -13,19 +12,12 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/text-field.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  shallowRef,
-  useAttrs,
-  useId,
-  useTemplateRef,
-} from 'vue';
+import { shallowRef, useAttrs, useId, useTemplateRef } from 'vue';
 import { useComposingInput } from '../ime/composing';
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 export interface Props<T extends string | number> extends Omit<TextFieldProps, 'value'> {
   /**
@@ -128,19 +120,19 @@ const { onComposition, onInput } = useComposingInput((next) => (model.value = ne
 
 const container = useTemplateRef<HTMLElement>('container');
 const input = useTemplateRef<HTMLInputElement | HTMLTextAreaElement>('input');
-let handle: TextFieldDomHandle | undefined;
-onMounted(() => {
-  handle = attachTextField(container.value!, () => input.value, {
-    growth: field.growth,
-    onFitChange: (next) => (fit.value = next),
-    validates: field.validates,
-    onValidationChange: (next) => (validation.value = next),
-  });
-});
-// A growing field fits its text again, and the validity is read again: the value, its lines, its
-// rules, or the field itself may differ.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
+// After each render, a growing field fits its text again, and the validity is read again: the
+// value, its lines, its rules, or the field itself may differ.
+useAttached(
+  container,
+  (element) =>
+    attachTextField(element, () => input.value, {
+      growth: field.growth,
+      onFitChange: (next) => (fit.value = next),
+      validates: field.validates,
+      onValidationChange: (next) => (validation.value = next),
+    }),
+  { afterRender: (dom) => dom.update() },
+);
 const rest = useRestAttrs();
 </script>
 

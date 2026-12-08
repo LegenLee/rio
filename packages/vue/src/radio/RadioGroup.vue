@@ -2,16 +2,16 @@
 import {
   attachRadioGroup,
   createRadioGroup,
-  type RadioGroupDomHandle,
   type RadioGroupProps,
   type RadioValue,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/radio.css';
-import { nextTick, onBeforeUnmount, onMounted, provide, useId, useTemplateRef, watch } from 'vue';
+import { nextTick, provide, useId, useTemplateRef, watch } from 'vue';
 import { radioGroupKey } from './context';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
 export interface Props<T extends RadioValue> extends Omit<RadioGroupProps, 'selected'> {
   /** The selected radio button's value, with `v-model`. */
@@ -46,15 +46,13 @@ const group = createRadioGroup({
 provide(radioGroupKey, group);
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: RadioGroupDomHandle | undefined;
-onMounted(
-  () => (handle = attachRadioGroup(root.value!, { name: group.name, selected: group.selected })),
+const handle = useAttached(root, (element) =>
+  attachRadioGroup(element, { name: group.name, selected: group.selected }),
 );
-onBeforeUnmount(() => handle?.detach());
 // A change unchecks one input and checks another, and the app may not follow, or the radio button
 // may be blocked: once the change is handled, or the app changed the selection itself, every input
 // shows the selection again.
-const sync = () => void nextTick(() => handle?.sync());
+const sync = () => void nextTick(() => handle()?.sync());
 watch(model, sync);
 </script>
 
