@@ -6,6 +6,11 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Changed
+
+- **A default theme**: `createRio` without a `theme` writes one, every option at its default, so the components show as they should from the start. It goes in a stylesheet of its own, on `:where(:root)`, beneath the page's own styles, as the app's own `--rio-*` variables from `createThemeCss`, but not those in a cascade layer, which lose to it; `theme: false` writes none, as before. It writes no `color-scheme`, leaving the page's. A `RioThemeProvider` doesn't nest over it, and still needs a source color of its own or from the app's `theme`. In `@rio-m3e/tokens`: `createDefaultThemeCss` and `attachDefaultTheme`, with `DefaultThemeOptions` and `DefaultThemeHandle`, and `DEFAULT_SOURCE_COLOR`.
+- `sourceColor` is optional in a theme, and in `@rio-m3e/tokens`' `ColorSchemeOptions`: without it, `#6750a4`, the M3 baseline scheme's primary color, as `createRio({ theme: { colorScheme: 'dark' } })`. A `RioThemeProvider` nests over such a theme as over `#6750a4`'s.
+
 ## [0.9.1] - 2026-12-08
 
 ### Fixed

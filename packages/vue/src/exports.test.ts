@@ -65,7 +65,12 @@ const APP_FUNCTIONS = [
 /** Core's and tokens' constants that aren't lists: the values of a few props, by name */
 const APP_RECORDS = ['BREAKPOINT_WIDTHS', 'SNACKBAR_DURATIONS'];
 /** Core's and tokens' constants an adapter keeps to itself */
-const ADAPTER_CONSTANTS = ['CAROUSEL_ITEM_WIDTH', 'OVERLAY_PRESS_EVENTS', 'TOKEN_PREFIX'];
+const ADAPTER_CONSTANTS = [
+  'CAROUSEL_ITEM_WIDTH',
+  'DEFAULT_SOURCE_COLOR',
+  'OVERLAY_PRESS_EVENTS',
+  'TOKEN_PREFIX',
+];
 const isConstant = (name: string) => /^[A-Z][A-Z0-9_]*$/.test(name);
 const valueOf = (name: string) =>
   name in core ? core[name as keyof typeof core] : tokens[name as keyof typeof tokens];
@@ -88,7 +93,13 @@ test('of core’s and tokens’ values, only lists of values and the functions a
   // What an adapter is built from stays out, as these do.
   for (const name of ['attachMenu', 'createButton', 'buttonSkeleton', 'mergePartAttrs'])
     expect(names, name).not.toContain(name);
-  for (const name of ['attachTheme', 'createThemeVariables', 'nestThemeOptions'])
+  for (const name of [
+    'attachTheme',
+    'attachDefaultTheme',
+    'createDefaultThemeCss',
+    'createThemeVariables',
+    'nestThemeOptions',
+  ])
     expect(names, name).not.toContain(name);
 });
 

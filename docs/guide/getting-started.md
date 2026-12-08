@@ -32,7 +32,7 @@ createApp(App).use(rio).mount('#app');
 
 | Option           | Type                                                                           | Default                     |
 | ---------------- | ------------------------------------------------------------------------------ | --------------------------- |
-| `theme`          | The theme below, or a ref or getter to one                                     | No theme                    |
+| `theme`          | The theme below, `false` for none, or a ref or getter to one                   | The default theme, below    |
 | `locale`         | `string`, a language tag, or a ref or getter to one                            | The page's or the browser's |
 | `fallbackLocale` | `string`: for a language Rio has no messages for, the one that fills in        | `'en'`                      |
 | `messages`       | Message tables by language: `{ ja: { datePicker: { cancel: 'キャンセル' } } }` | —                           |
@@ -41,11 +41,11 @@ The language options are in [Languages](./languages.md).
 
 ### The theme
 
-The theme is written as `--rio-*` CSS variables on the page's root as the app installs Rio. Components spring their shapes toward targets that the theme sets, so a theme in place before they mount keeps them from springing at load. Given as a ref or a getter, the theme is written again whenever it changes, and the shapes spring once into the new targets. Unmounting the app takes it off.
+The theme is written as `--rio-*` CSS variables on the page's root as the app installs Rio. Without `theme`, Rio writes the default one, every option at its default, in a stylesheet of its own on `:where(:root)`, beneath the page's own styles: the app's own `--rio-*` variables, as from `createThemeCss`, win over it. Those in a cascade layer (`@layer`), as Tailwind's, don't, since a style outside a layer wins over any inside one: give `createRio` the theme instead, or `theme: false` to write none. The default theme writes no `color-scheme`, leaving the page's: its colors take their light values unless the page sets one, as `color-scheme: light dark` to follow the system. Components spring their shapes toward targets that the theme sets, so a theme in place before they mount keeps them from springing at load. Given as a ref or a getter, the theme is written again whenever it changes, and the shapes spring once into the new targets. Unmounting the app takes it off.
 
 | Option           | Type                                                                                                                                                     | Default                                             |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
-| `sourceColor`    | `string`, as `#rgb` or `#rrggbb`: the seed every palette is derived from. Required.                                                                      | —                                                   |
+| `sourceColor`    | `string`, as `#rgb` or `#rrggbb`: the seed every palette is derived from                                                                                 | `'#6750a4'`, the M3 baseline scheme's primary color |
 | `variant`        | `'tonal-spot' \| 'neutral' \| 'vibrant' \| 'expressive'`                                                                                                 | `'tonal-spot'`                                      |
 | `contrast`       | `number`, from -1 (reduced) through 0 to 1 (high)                                                                                                        | `0`                                                 |
 | `keyColors`      | The primary, secondary, tertiary, neutral, neutral variant, and error key colors, in place of the ones derived from the source: `{ primary: '#ff5722' }` | Derived from the source color                       |
@@ -84,7 +84,7 @@ To use the theme in the app's own styles, see [Color](./color.md), [Typography](
 ```
 
 - **`theme` takes the same options as `createRio`'s, over the theme around it**: what it leaves out, as the shapes, the typefaces, or the motion, stays the app's, or an outer provider's, and an option given as `undefined` counts as left out. Key colors, static colors, shape steps, and typefaces merge by name, so a provider can add a static color and keep the app's. A provider inside another nests over it.
-- **It needs a source color**, its own or the one around it; without one, it writes only its `colorScheme`. It knows only the options `createRio` and the providers around it give: over a theme the app writes itself, as with `createThemeCss`, a provider's source color brings the default shapes, typefaces, and motion back, unless it gives those too.
+- **It needs a source color**, its own or the one around it, from `createRio`'s `theme` or an outer provider; without one, it writes only its `colorScheme`. The default theme `createRio` writes without a `theme` isn't one it nests over. It knows only the options `createRio` and the providers around it give: over a theme the app writes itself, as with `createThemeCss`, a provider's source color brings the default shapes, typefaces, and motion back, unless it gives those too.
 - **Light or dark**: without its own `colorScheme`, the part follows the page's. With `'dark'` or `'light'`, the part takes that one, as a dark panel on a light page; give that panel its own background, as `var(--rio-color-surface)`, since the provider draws none.
 - **It lays out as if it weren't there** (`display: contents`): what is inside sits in the flex or grid around it. A menu, a dialog, or a tooltip opened from inside takes the part's theme too, as Rio's overlays stay where they are in the page.
 - Without its own `languageHeight`, its line heights follow the language there, a `RioLocaleProvider`'s or the app's.
@@ -94,7 +94,7 @@ Without Vue, `nestThemeOptions(outer, inner)` in `@rio-m3e/tokens` nests one the
 
 ### Server rendering
 
-On the server there is no page to write the theme on. `rio.css` holds it as a stylesheet, `:root` with the theme's `color-scheme`; put it in the page's `<head>`, so the first paint has Rio's colors:
+On the server there is no page to write the theme on. `rio.css` holds it as a stylesheet, `:root` with the theme's `color-scheme`, or without a theme, the default one, on `:where(:root)`; put it in the page's `<head>`, so the first paint has Rio's colors:
 
 ```ts
 const rio = createRio({ theme: { sourceColor: '#6750a4' } });
@@ -102,7 +102,7 @@ const rio = createRio({ theme: { sourceColor: '#6750a4' } });
 const head = `<style>${rio.css}</style>`;
 ```
 
-Without Vue, `@rio-m3e/tokens` does the same: `attachTheme(element, theme)` writes the variables and the `color-scheme` on an element, and its handle writes another theme over them (`update`) or takes them off (`detach`); `createThemeCss(theme)` returns the stylesheet.
+Without Vue, `@rio-m3e/tokens` does the same: `attachTheme(element, theme)` writes the variables and the `color-scheme` on an element, and its handle writes another theme over them (`update`) or takes them off (`detach`); `createThemeCss(theme)` returns the stylesheet. `attachDefaultTheme(document, options)` and `createDefaultThemeCss(options)` do the same for the default theme.
 
 ## Load Roboto
 

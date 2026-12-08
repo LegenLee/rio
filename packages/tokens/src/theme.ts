@@ -198,3 +198,56 @@ export function attachTheme(target: HTMLElement, options?: ThemeOptions): ThemeH
   update(options);
   return { update, detach: () => update(undefined) };
 }
+
+/** The options of the default theme: only the line heights, for the language's script */
+export interface DefaultThemeOptions {
+  /** Defaults to `'small'`, as a theme's. */
+  languageHeight?: LanguageHeight;
+}
+
+/**
+ * The default theme, for a page without a theme of the app's, as a stylesheet: every option at its
+ * default, the source color `DEFAULT_SOURCE_COLOR`, on `:where(:root)`, at no specificity, so that
+ * the page's own `--rio-*` variables win over it, unless they are in a cascade layer, which loses
+ * to any style outside one. It writes no `color-scheme`, leaving the page's own: its colors take
+ * their light values unless the page sets one.
+ */
+export function createDefaultThemeCss(options: DefaultThemeOptions = {}): string {
+  return createThemeCss({ ...options, colorScheme: false, selector: ':where(:root)' });
+}
+
+export interface DefaultThemeHandle {
+  /** Writes the default theme again, or takes it out without options. */
+  update(options: DefaultThemeOptions | undefined): void;
+  /** Takes the stylesheet off the document. */
+  detach(): void;
+}
+
+/**
+ * Writes the default theme (`createDefaultThemeCss`) in a stylesheet of its own: one the document
+ * adopts, which a strict Content-Security-Policy allows where it blocks a `<style>`, or a `<style>`
+ * where the document can't adopt one, as jsdom's. Without options, the stylesheet is empty.
+ */
+export function attachDefaultTheme(
+  document: Document,
+  options?: DefaultThemeOptions,
+): DefaultThemeHandle {
+  let write: (css: string) => void;
+  let remove: () => void;
+  if ('adoptedStyleSheets' in document && typeof CSSStyleSheet === 'function') {
+    const sheet = new CSSStyleSheet();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    write = (css) => sheet.replaceSync(css);
+    remove = () => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+    };
+  } else {
+    const style = document.head.appendChild(document.createElement('style'));
+    write = (css) => (style.textContent = css);
+    remove = () => style.remove();
+  }
+  const update = (next: DefaultThemeOptions | undefined) =>
+    write(next ? createDefaultThemeCss(next) : '');
+  update(options);
+  return { update, detach: remove };
+}

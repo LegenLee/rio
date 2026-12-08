@@ -4,8 +4,11 @@ import { ELEVATION_LEVELS } from './elevation/elevation';
 import { MOTION_TOKENS, SPATIAL_MOTION_TOKENS, createMotionVariables } from './motion/motion';
 import { SHAPE_CORNERS } from './shape/shape';
 import { createStateVariables } from './state/state';
+import { DEFAULT_SOURCE_COLOR } from './color/color';
 import {
+  attachDefaultTheme,
   attachTheme,
+  createDefaultThemeCss,
   createThemeCss,
   createThemeStyle,
   createThemeVariables,
@@ -229,5 +232,75 @@ describe('attachTheme', () => {
     handle.update(options);
     handle.detach();
     expect(Object.fromEntries(props)).toEqual({ '--app-gutter': '16px' });
+  });
+});
+
+describe('createDefaultThemeCss', () => {
+  test('every option at its default, on the root at no specificity, without a color-scheme', () => {
+    const css = createDefaultThemeCss();
+    expect(DEFAULT_SOURCE_COLOR).toBe('#6750a4');
+    expect(css).toBe(
+      createThemeCss({ sourceColor: DEFAULT_SOURCE_COLOR, colorScheme: false }).replace(
+        ':root',
+        ':where(:root)',
+      ),
+    );
+    expect(css).not.toContain('color-scheme');
+  });
+
+  test('the line heights for the language’s script', () => {
+    expect(createDefaultThemeCss({ languageHeight: 'medium' })).toContain(
+      '--rio-typescale-body-large-line-height: 1.6875rem;',
+    );
+  });
+});
+
+describe('attachDefaultTheme', () => {
+  /** A document without adopted stylesheets, as jsdom's: its `<style>` elements in the head */
+  const plainDocument = () => {
+    const styles: { textContent: string; remove(): void }[] = [];
+    const document = {
+      createElement: () => {
+        const style = { textContent: '', remove: () => styles.splice(styles.indexOf(style), 1) };
+        return style;
+      },
+      head: { appendChild: (style: (typeof styles)[number]) => (styles.push(style), style) },
+    } as unknown as Document;
+    return { document, styles };
+  };
+
+  test('adopts a stylesheet of its own where the document can, and writes it there', () => {
+    const written: string[] = [];
+    class Sheet {
+      replaceSync(css: string) {
+        written.push(css);
+      }
+    }
+    const global = globalThis as { CSSStyleSheet?: unknown };
+    const before = global.CSSStyleSheet;
+    global.CSSStyleSheet = Sheet;
+    try {
+      const document = { adoptedStyleSheets: [] as unknown[] } as unknown as Document;
+      const handle = attachDefaultTheme(document, {});
+      expect(document.adoptedStyleSheets).toHaveLength(1);
+      expect(written.at(-1)).toBe(createDefaultThemeCss());
+      handle.detach();
+      expect(document.adoptedStyleSheets).toHaveLength(0);
+    } finally {
+      global.CSSStyleSheet = before;
+    }
+  });
+
+  test('else a <style>; update writes it again, or empties it without options', () => {
+    const { document, styles } = plainDocument();
+    const handle = attachDefaultTheme(document);
+    expect(styles).toHaveLength(1);
+    expect(styles[0]!.textContent).toBe('');
+    handle.update({ languageHeight: 'large' });
+    expect(styles[0]!.textContent).toBe(createDefaultThemeCss({ languageHeight: 'large' }));
+    handle.update(undefined);
+    expect(styles[0]!.textContent).toBe('');
+    handle.detach();
+    expect(styles).toHaveLength(0);
   });
 });
