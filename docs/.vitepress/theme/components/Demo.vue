@@ -1,7 +1,13 @@
 <script setup lang="ts">
-const { column = false } = defineProps<{
+const { column = false, scroll = false } = defineProps<{
   /** Stacks the demo's elements, each as wide as the box, instead of wrapping them in a row. */
   column?: boolean;
+  /**
+   * Scrolls an element wider than the box, as on a narrow screen, sideways inside it, rather than
+   * letting it spill out. Not for a demo with something that shows past its element, as a slider's
+   * value indicator, which the box would cut off.
+   */
+  scroll?: boolean;
 }>();
 
 defineSlots<{
@@ -13,7 +19,7 @@ defineSlots<{
 <template>
   <!-- vp-raw keeps VitePress's content and reset styles out, so a demo looks the way it does in
        an app without a CSS reset (see postcss.config.mjs). -->
-  <div class="demo vp-raw" :class="{ column }">
+  <div class="demo vp-raw" :class="{ column, scroll }">
     <slot />
   </div>
 </template>
@@ -36,5 +42,9 @@ defineSlots<{
 
 .column {
   display: grid;
+}
+
+.scroll {
+  overflow-x: auto;
 }
 </style>

@@ -36,7 +36,7 @@ The other examples render no menu: their trailing buttons only switch `open`, wh
 
 ### Sizes
 
-<Demo><Sizes /></Demo>
+<Demo scroll><Sizes /></Demo>
 
 ::: details Code
 <<< ./demos/split-button/Sizes.vue
