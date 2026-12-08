@@ -191,26 +191,8 @@ export {
   type SuggestionChipProps,
 } from './chip/chip';
 export { attachChipSet, type ChipSetDomHandle, type ChipSetDomOptions } from './chip/interaction';
-export {
-  addDays,
-  addMonths,
-  clampDate,
-  dateFormat,
-  daysInMonth,
-  firstOfMonth,
-  formatDate,
-  isIsoDate,
-  monthGrid,
-  monthOf,
-  readDate,
-  today,
-  weekday,
-  writeDate,
-  writePattern,
-  type DateFormat,
-  type DatePart,
-} from './date-picker/date';
-export { formatNumber } from './utils/intl';
+export type { DateFormat, DatePart } from './date-picker/date';
+
 export { inDocumentOrder } from './primitives/document-order/document-order';
 export {
   calendarDefaults,
@@ -220,16 +202,11 @@ export {
   createDatePickerDialog,
   DATE_PICKER_MODES,
   DATE_PICKER_VARIANTS,
-  dateHeadline,
-  dateInputPattern,
   datePickerDefaults,
   datePickerDialogDefaults,
   datePickerDialogSkeleton,
   datePickerSkeleton,
   initialDatePickerState,
-  initialFocus,
-  readDateInput,
-  writeDateInput,
   type CalendarApi,
   type CalendarOptions,
   type CalendarParts,
@@ -364,7 +341,6 @@ export {
   iconFontSkeleton,
   iconOf,
   iconOfAlias,
-  iconOfName,
   iconSvgSkeleton,
   isIconSource,
   MIRRORED_ICON_ALIASES,
@@ -441,9 +417,8 @@ export {
   type ListValue,
   type ListVariant,
 } from './list/list';
-export { firstDayOfWeek, languageOf, resolveLocale } from './locale/locale';
+export { resolveLocale } from './locale/locale';
 export {
-  formatMessage,
   messagesFor,
   type ChipMessages,
   type DatePickerMessages,
@@ -707,7 +682,6 @@ export { attachSwipe, type SwipeHandle, type SwipeOptions } from './primitives/s
 export {
   SWIPE_MODES,
   SWIPE_SIDES,
-  swipeRest,
   type SwipeMode,
   type SwipeSide,
   type SwipeWidths,
@@ -721,11 +695,9 @@ export {
 } from './progress/interaction';
 export {
   circularProgressSkeleton,
-  circularWavePath,
   createCircularProgress,
   createLinearProgress,
   linearProgressSkeleton,
-  linearWavePath,
   progressDefaults,
   type CircularProgressApi,
   type CircularProgressParts,
@@ -762,16 +734,10 @@ export {
   type ScrollFieldDomOptions,
 } from './scroll-field/interaction';
 export {
-  completeScrollFieldText,
   createScrollField,
-  readScrollFieldText,
   SCROLL_FIELD_SIZES,
-  scrollFieldCopies,
   scrollFieldDefaults,
-  scrollFieldIndex,
   scrollFieldSkeleton,
-  scrollFieldText,
-  scrollFieldValues,
   type ScrollFieldApi,
   type ScrollFieldKeyEvent,
   type ScrollFieldOptions,
@@ -814,9 +780,7 @@ export {
   rangeSliderSkeleton,
   SLIDER_SIZES,
   sliderDefaults,
-  sliderRange,
   sliderSkeleton,
-  snapSliderValue,
   type RangeSliderApi,
   type RangeSliderOptions,
   type RangeSliderParts,
@@ -1018,18 +982,7 @@ export {
   type TimePickerDomHandle,
   type TimePickerDomOptions,
 } from './time-picker/interaction';
-export {
-  dayPeriods,
-  hour12,
-  hour24,
-  hourCycleOf,
-  isPm,
-  isTime,
-  parseTime,
-  writeTime,
-  type HourCycle,
-  type Time,
-} from './time-picker/time';
+export type { HourCycle, Time } from './time-picker/time';
 export {
   createTimePicker,
   initialTimePickerState,
