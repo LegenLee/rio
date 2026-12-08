@@ -110,6 +110,7 @@ Large, medium, and small items at once. Scroll it with a trackpad, a finger, or 
 
 - The default slot of `RioCarouselItem` is its content: an image, which fills the item, and a short label. `class` and `style` go to the `<li>`; every other attribute and listener goes to the element that takes the focus, such as `aria-label` for an item with an image alone.
 - **Give the carousel its height**, as `block-size`: the spec gives none, and the items fill it, less 8px above and below.
+- **Its width is the one it's given, never its items'**, since its items take their widths from it (`contain: inline-size`). As a block, or in a grid or a flex column, it fills the width; where it would take its content's width, as in a flex row, give it one, as `flex: 1`.
 
 ### Layouts and keylines
 

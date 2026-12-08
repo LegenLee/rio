@@ -8,13 +8,21 @@ import CarouselItem from './CarouselItem.vue';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
-/** A carousel 412px wide, so its list is 380px, as the spec's video, of `count` items */
-const setup = async (props: Record<string, unknown> = {}, count = 6, dir = 'ltr') => {
+/**
+ * A carousel 412px wide, so its list is 380px, as the spec's video, of `count` items, in a box
+ * styled `frame`
+ */
+const setup = async (
+  props: Record<string, unknown> = {},
+  count = 6,
+  dir = 'ltr',
+  frame: Record<string, string> = {},
+) => {
   const onClick = vi.fn();
   const screen = await render(
     defineComponent(
       () => () =>
-        h('div', { dir, style: { ...theme, inlineSize: '412px' } }, [
+        h('div', { dir, style: { ...theme, inlineSize: '412px', ...frame } }, [
           h('button', null, 'Before'),
           h(Carousel, { label: 'Places', style: { blockSize: '200px' }, ...props }, () =>
             Array.from({ length: count }, (_, i) =>
@@ -172,6 +180,19 @@ describe('RioCarousel', () => {
     expect(shown(items()[0]!)).toEqual({ left: 0, width: 40 });
     expect(shown(items()[2]!)).toEqual({ left: 340, width: 40 });
   });
+
+  test.each(['hero', 'centered-hero', 'multi-browse'])(
+    '%s in a grid: as wide as the grid, not as its items',
+    async (layout) => {
+      const { screen, items } = await setup({ layout }, 6, 'ltr', { display: 'grid' });
+      await vi.waitFor(() => expect(items()[0]!.style.getPropertyValue('--rio-carousel-shift')));
+      // A few frames, for the items' widths to widen it, as they did
+      for (let i = 0; i < 3; i++) await new Promise((done) => requestAnimationFrame(done));
+      const root = screen.container.querySelector('.rio-carousel')!;
+      expect(root.getBoundingClientRect().width).toBe(412);
+      expect(items()[0]!.getBoundingClientRect().width).toBeLessThanOrEqual(380);
+    },
+  );
 
   test('uncontained: items of one width, from 16px in, cut off at the end', async () => {
     const { items, shown } = await setup({ layout: 'uncontained', itemWidth: 150 });
