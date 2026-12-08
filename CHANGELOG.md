@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-08
+
 ### Fixed
 
 - A `RioCarousel` takes no width from its items, whose widths come from its own: in a grid, they widened it, and a hero carousel grew without end, until the browser gave up.
@@ -399,3 +401,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.8.2]: https://github.com/LegenLee/rio/releases/tag/v0.8.2
 [0.8.3]: https://github.com/LegenLee/rio/releases/tag/v0.8.3
 [0.9.0]: https://github.com/LegenLee/rio/releases/tag/v0.9.0
+[0.9.1]: https://github.com/LegenLee/rio/releases/tag/v0.9.1
