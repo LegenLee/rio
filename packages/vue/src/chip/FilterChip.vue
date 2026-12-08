@@ -92,8 +92,6 @@ const text = useMessages(
 const id = useId();
 
 const item = useChipSetItem();
-// In a chip set that keeps a selection, a chip with a `value` is selected as the set says.
-const grouped = () => !!item.set && item.set.selection() !== 'none' && value !== undefined && !menu;
 // The app's registered icons, where its slots give none
 const checkIcon = useIconOfAlias('check');
 const dropdownIcon = useIconOfAlias('dropdown');
@@ -101,7 +99,7 @@ const chip = createFilterChip({
   // `satisfies` fails the build if a prop added to FilterChipProps is missing here.
   props: () =>
     ({
-      selected: grouped() ? item.set!.isSelected(value!) : selected.value,
+      selected: selected.value,
       elevated,
       value,
       menu,
@@ -119,11 +117,9 @@ const chip = createFilterChip({
   }),
   key: item.key,
   tabStop: item.tabStop,
+  set: () => item.set ?? undefined,
   onClick: (event) => emit('click', event),
-  onChange(next) {
-    if (grouped()) item.set!.select(value!, next);
-    else selected.value = next;
-  },
+  onChange: (next) => (selected.value = next),
   onOpenChange: (next) => (open.value = next),
   messages: () => text.value,
   ids: {

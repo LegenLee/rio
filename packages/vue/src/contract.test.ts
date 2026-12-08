@@ -1665,7 +1665,11 @@ describe('RioRadioGroup and RioRadio', () => {
     expectSkeleton(
       rootOf(screen),
       radioGroupSkeleton,
-      createRadioGroup({ props: () => ({ label: 'Ringtone', density: -2 }) }),
+      createRadioGroup({
+        props: () => ({ label: 'Ringtone', density: -2 }),
+        id: 'g',
+        onChange: noop,
+      }),
     );
   });
 
@@ -1692,11 +1696,19 @@ describe('RioRadioGroup and RioRadio', () => {
     expectSkeleton(
       group,
       radioGroupSkeleton,
-      createRadioGroup({ props: () => ({ label: 'Ringtone' }) }),
+      createRadioGroup({ props: () => ({ label: 'Ringtone' }), id: 'g', onChange: noop }),
     );
     const root = group.firstElementChild!;
     const name = root.querySelector('input')!.name;
-    const api = createRadio({ props: () => props, name: () => name, value: () => 'luna' });
+    const api = createRadio({
+      props: () => ({ ...props, value: 'luna' }),
+      group: () => ({
+        name: () => name,
+        disabled: () => false,
+        isSelected: () => !!props.selected,
+        choose: noop,
+      }),
+    });
     expectSkeleton(root, radioSkeleton, api);
   });
 });

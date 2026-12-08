@@ -113,6 +113,18 @@ describe('createList', () => {
 });
 
 describe('createListItem', () => {
+  test('outside a list, it acts on its own: no selection, and its own tab stop', () => {
+    const item = createListItem({
+      props: () => ({ value: 'a', action: true }),
+      key: 'k',
+      content: () => none,
+      multiline: () => false,
+    });
+    expect(item.kind()).toBe('button');
+    expect(item.selected()).toBe(false);
+    expect(item.parts.action().tabindex).toBe('0');
+  });
+
   test('an item is static, a link, a button, or with a selection, an option', () => {
     expect(itemSetup().item.kind()).toBe('static');
     expect(itemSetup({ href: '/inbox' }).item.kind()).toBe('link');

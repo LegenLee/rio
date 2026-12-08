@@ -38,7 +38,7 @@ import { vCornerMorph } from '../corner-morph/corner-morph';
 import Radio from '../radio/Radio.vue';
 import { useRipple } from '../ripple/ripple';
 import Switch from '../switch/Switch.vue';
-import { listKey, noList } from './context';
+import { listKey } from './context';
 import type { ActionAttrs } from '../attrs/attrs';
 
 defineOptions({ inheritAttrs: false });
@@ -131,7 +131,7 @@ const rest = computed(() => {
   return others;
 });
 
-const list = inject(listKey, noList);
+const list = inject(listKey, undefined);
 const multiline = ref(false);
 /** Where the text starts, as `attachListItem` measures it for a `'text-inset'` divider */
 const textStart = ref<number>();

@@ -283,8 +283,16 @@ export interface FilterChipOptions<
   content?: () => FilterChipContent;
   /** Called for a click that isn't blocked, with the event `handleClick` got. */
   onClick: (event: E) => void;
-  /** Called after an unblocked click on a chip without a menu, with the requested `selected`. */
+  /**
+   * Called after an unblocked click on a chip without a menu, with the requested `selected`. In a
+   * chip set that keeps the selection (`set`), the set gets it instead.
+   */
   onChange: (selected: boolean) => void;
+  /**
+   * The chip set around it, as the adapter finds it, or none. A set that keeps a selection decides
+   * whether a chip with a `value`, not a `menu` one, is selected.
+   */
+  set?: () => ChipSetContext | undefined;
   /** Called after an unblocked click on a `menu` chip, with the requested `open`. */
   onOpenChange: (open: boolean) => void;
   /**
@@ -404,7 +412,17 @@ export interface FilterChipApi<E extends CancelableEvent = MouseEvent> {
 export function createFilterChip<E extends CancelableEvent = MouseEvent>(
   options: FilterChipOptions<E>,
 ): FilterChipApi<E> {
-  const props = () => resolveProps(chipDefaults, options.props());
+  /** The set that keeps the chip's selection, if any */
+  const keeper = () => {
+    const set = options.set?.();
+    const { value, menu } = options.props();
+    return set && set.selection() !== 'none' && value !== undefined && !menu ? set : undefined;
+  };
+  const props = () => {
+    const own = options.props();
+    const set = keeper();
+    return resolveProps(chipDefaults, set ? { ...own, selected: set.isSelected(own.value!) } : own);
+  };
   const content = () =>
     options.content?.() ?? { icon: false, selectedIcon: false, dropdownIcon: false };
   const showsSelectedIcon = () => props().selected && content().selectedIcon;
@@ -482,6 +500,7 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
       }
       options.onClick(event);
       if (p.menu) options.onOpenChange(!p.open);
+      else if (keeper()) keeper()!.select(p.value!, !p.selected);
       else options.onChange(!p.selected);
     },
   };
@@ -824,6 +843,9 @@ export interface ChipSetApi {
   /** For a chip's `tabStop` option: whether the chip with this key is the set's tab stop. */
   isTabStop: (key: string) => boolean | undefined;
 }
+
+/** What a chip set gives the chips in it, as the adapter finds the set around a chip */
+export type ChipSetContext = Pick<ChipSetApi, 'selection' | 'isSelected' | 'select' | 'isTabStop'>;
 
 export function createChipSet(options: ChipSetOptions): ChipSetApi {
   const props = () => resolveProps(chipSetDefaults, options.props());

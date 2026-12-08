@@ -24,7 +24,7 @@ import {
 } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { keepPresses } from '../overlay/presses';
-import { menuContextOf, menuKey } from './context';
+import { menuKey } from './context';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends MenuSelected> extends Omit<MenuProps, 'selected' | 'open'> {
@@ -76,7 +76,7 @@ const menu = createMenu({
   id: `${useId()}-menu`,
 });
 
-provide(menuKey, menuContextOf(menu));
+provide(menuKey, menu);
 
 /** A component's root element, or the element or point itself */
 const anchorTarget = () =>

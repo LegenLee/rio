@@ -1,14 +1,7 @@
-import type { ChipSetSelection, ChipValue } from '@rio-m3e/core';
+import type { ChipSetContext } from '@rio-m3e/core';
 import { inject, useId, type InjectionKey } from 'vue';
 
-/** What `RioChipSet` provides to the chips inside it. */
-export interface ChipSetContext {
-  selection: () => ChipSetSelection;
-  isSelected: (value: ChipValue) => boolean;
-  select: (value: ChipValue, selected: boolean) => void;
-  isTabStop: (key: string) => boolean | undefined;
-}
-
+/** What `RioChipSet` provides to the chips inside it, which core's chips read */
 export const chipSetKey: InjectionKey<ChipSetContext> = Symbol('RioChipSet');
 
 /**

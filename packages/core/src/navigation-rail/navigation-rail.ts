@@ -278,7 +278,8 @@ export interface NavigationRailItemContent {
 
 export interface NavigationRailItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => NavigationRailItemProps;
-  rail: () => NavigationRailContext;
+  /** The rail around the item, or none: on its own, it is never active, and chooses nothing. */
+  rail?: () => NavigationRailContext | undefined;
   /** Without it, the item has only its icon. */
   content?: () => NavigationRailItemContent;
   messages: () => NavigationRailMessages;
@@ -366,7 +367,7 @@ export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>
 ): NavigationRailItemApi<E> {
   const destination = createDestination({
     props: options.props,
-    isActive: (value) => options.rail().isActive(value),
+    isActive: (value) => options.rail?.()?.isActive(value) ?? false,
     newNotification: () => options.messages().newNotification,
     activeIcon: () => (options.content?.() ?? NO_ITEM_CONTENT).activeIcon,
   });
@@ -395,7 +396,7 @@ export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>
     showsBadge: destination.showsBadge,
     badgeValue: destination.badgeValue,
     handleClick(event) {
-      options.rail().choose(options.props().value);
+      options.rail?.()?.choose(options.props().value);
       options.onClick?.(event);
     },
   };

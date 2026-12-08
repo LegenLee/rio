@@ -363,7 +363,7 @@ packages/
       Button.vue
     button-group/
       ButtonGroup.vue
-      context.ts            what the group provides; buttons read it with useButtonGroupItem
+      context.ts            the key under which the group provides itself, core's ButtonGroupContext, which core's buttons read (`group`)
     card/
       Card.vue              a <div>, an <a> with href, or a role="button" <div> with a click listener (see card.md)
       CardMedia.vue         media to the card's edges
@@ -383,7 +383,7 @@ packages/
       InputChip.vue         class and style on the root, other attributes on the chip's action
       SuggestionChip.vue
       ChipSet.vue           holds the selection and the tab stop, and gives the chips their keys
-      context.ts            what the set provides to its chips
+      context.ts            the key under which the set provides itself, core's ChipSetContext; useChipSetItem, a chip's key and tab stop in it
       Chip.vrt.test.ts      screenshot test (see Visual regression)
     corner-morph/
       corner-morph.ts       v-corner-morph, used inside components (not exported yet)
@@ -418,7 +418,7 @@ packages/
     list/
       List.vue              the list, which keeps the selection and the tab stop, and tells of a reorderable list's moves
       ListItem.vue          class and style on the <li>, other attributes on the link or button when there is one
-      context.ts            what a list provides to its items
+      context.ts            the key under which a list provides itself, core's ListContext, which core's items read (`list`)
     loading-indicator/
       LoadingIndicator.vue
       LoadingIndicator.vrt.test.ts  screenshot test (see Visual regression)
@@ -453,7 +453,7 @@ packages/
     radio/
       RadioGroup.vue        holds the selection and gives the radio buttons their name
       Radio.vue
-      context.ts            what the group provides to its radio buttons
+      context.ts            the key under which the group provides itself, core's RadioGroupContext, which core's radio buttons read (`group`)
     ripple/
       ripple.ts             the v-ripple directive, and useRipple for presses that ripple on a part
     scroll-field/
@@ -505,7 +505,7 @@ packages/
       rio.ts                createRio: the theme and the language for the whole app, which it provides
     theme/
       ThemeProvider.vue     a theme for a part of the page, nested over the one around it
-      context.ts            what createRio and each provider give what is inside: the theme's options
+      context.ts            what createRio and each provider give what is inside: the theme's options; withLanguageHeight, the line heights for the language, for both
       source-colors.test.ts source colors read from an image in the browser, passed on from tokens
     toolbar/
       Toolbar.vue           the toolbar, or with a FAB, the group of the two
@@ -538,7 +538,7 @@ packages/
       SubMenu.vue           an item and the submenu it opens
       MenuGroup.vue
       MenuDivider.vue
-      context.ts            what a menu or submenu provides to what is inside it
+      context.ts            the key under which a menu or submenu provides itself, core's MenuContext
     index.ts
     browser.ts              the browser build's entry: index.ts, and RioComponents (see Browser build)
   testing/src/              private, shared by the adapters' tests
@@ -629,6 +629,7 @@ Each component also exports its **skeleton** (`buttonSkeleton`, a `PartNode` tre
 How an adapter turns `core`'s API into components.
 
 - **An adapter holds only what its framework needs.** If a second adapter would have to write the same code again (DOM work, a default, a type), it belongs in `core`, or in `tokens` for the theme.
+- **A group's rules for its items are `core`'s.** An item's `create*` takes the group around it, as the adapter finds it (in Vue, by `inject`), or none: a button's `group`, a filter chip's `set`, a radio button's `group`, a list item's `list`, a navigation destination's `bar` or `rail`, a menu item's `menu`, a carousel item's `carousel`. `core` fills in what the group gives, as its size or its `disabled`, decides what the group keeps, as the selection, and what an item does on its own. The group's API is what the adapter provides (`ButtonGroupContext`, `ChipSetContext`, `RadioGroupContext`, `ListContext`, `MenuContext`).
 - **Defaults live in `core`.** Adapters declare props without defaults, and `core` fills in whatever is still undefined. Every component with defaults (`switchDefaults`, `sliderDefaults`, ...) reads its props through `resolveProps` (`utils/object.ts`), which takes a prop passed as `undefined` as its default. Vue passes an absent string prop that way, and so does an adapter that hands on a prop the app left out, as a React one would. That leaves room for a button group to supply the size or shape a button didn't set. In Vue, list each prop twice (in the destructuring and in the getter passed to `core`) and end the getter with `satisfies Record<keyof ButtonProps, unknown>`, so a prop missing from the getter fails the build instead of silently disappearing.
   - A prop only a DOM behavior reads is in `*Props` too, though `create*` doesn't read it, so its type and its default are every adapter's: a model such as a dialog's `open`, which the adapter owns and hands to `attachDialog`'s `sync` (its default, `dialogDefaults.open`, is the model's), or the snackbar host's `shortcut`, which it passes to `attachSnackbarHost`.
   - One catch: Vue turns an absent boolean prop into `false`. That is harmless while every boolean default in `core` is `false`. A boolean whose default is `true` needs `= undefined` in the destructuring, which stops the cast and lets `core`'s default through.

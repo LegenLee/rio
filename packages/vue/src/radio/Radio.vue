@@ -5,7 +5,6 @@ import {
   mergePartAttrs,
   type CheckableHandle,
   type RadioProps,
-  type RadioValue,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
@@ -22,53 +21,39 @@ import type { ControlAttrs } from '../attrs/attrs';
 // `aria-label`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-interface Props extends RadioProps {
-  /** The group's `v-model` takes this value when the radio button is selected. */
-  value?: RadioValue;
-}
-
 // `selected` is for a radio button outside a group, which only shows it, as in a list item.
 const { value, selected, color, density, disabled, softDisabled } = defineProps<
-  Props & /* @vue-ignore */ ControlAttrs
+  RadioProps & /* @vue-ignore */ ControlAttrs
 >();
 
-const group = inject(radioGroupKey, null);
-if (group && value === undefined) throw new Error('RioRadio in a RioRadioGroup needs a value.');
-const isSelected = () => (group ? group.isSelected(value!) : !!selected);
-
+const group = inject(radioGroupKey, undefined);
 const radio = createRadio({
   // `satisfies` fails the build if a prop added to RadioProps is missing here.
   props: () =>
-    ({
-      selected: isSelected(),
-      color,
-      density,
-      disabled: disabled || group?.disabled() || undefined,
-      softDisabled,
-    }) satisfies Record<keyof RadioProps, unknown>,
-  name: () => group?.name(),
-  value: () => String(value ?? ''),
+    ({ value, selected, color, density, disabled, softDisabled }) satisfies Record<
+      keyof RadioProps,
+      unknown
+    >,
+  group: () => group,
 });
 
 const input = useTemplateRef<HTMLInputElement>('input');
 const state = useTemplateRef<HTMLSpanElement>('state');
 useRipple(input, state);
 let checkable: CheckableHandle | undefined;
-let unregister: (() => void) | undefined;
 onMounted(() => {
   checkable = attachCheckable(input.value!, {
-    checked: isSelected,
+    checked: radio.selected,
     blocked: radio.blocked,
-    // Outside a group nothing changes the state, so the input goes back to it.
-    onChange: (checked) => (group ? checked && group.select(value!) : checkable?.sync()),
+    onChange(checked) {
+      radio.handleChange(checked);
+      // Outside a group nothing changes the state, so the input goes back to it.
+      if (!group) checkable?.sync();
+    },
   });
-  unregister = group?.register(checkable);
 });
 onUpdated(() => checkable?.sync());
-onBeforeUnmount(() => {
-  unregister?.();
-  checkable?.detach();
-});
+onBeforeUnmount(() => checkable?.detach());
 </script>
 
 <template>

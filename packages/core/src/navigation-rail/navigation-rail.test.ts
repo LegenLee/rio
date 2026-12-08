@@ -277,3 +277,15 @@ describe('createNavigationRailSection', () => {
     expect(section.parts.items()['aria-labelledby']).toBeUndefined();
   });
 });
+
+test('an item outside a rail is never active, and its click chooses nothing', () => {
+  const onClick = vi.fn();
+  const item = createNavigationRailItem({
+    props: () => ({ label: 'Inbox', value: 'inbox' }),
+    messages,
+    onClick,
+  });
+  expect(item.active()).toBe(false);
+  item.handleClick({ preventDefault: () => {} } as unknown as MouseEvent);
+  expect(onClick).toHaveBeenCalledOnce();
+});

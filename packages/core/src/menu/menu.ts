@@ -172,6 +172,12 @@ export interface MenuItemContent {
   trailingIcon: boolean;
 }
 
+/** What a menu gives the items and submenus in it, as the adapter finds the menu around them */
+export type MenuContext = Pick<
+  MenuApi,
+  'selection' | 'isSelected' | 'choose' | 'close' | 'variant' | 'instant'
+>;
+
 export interface MenuItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => MenuItemProps;
   /** Without it, the item has only a label. */

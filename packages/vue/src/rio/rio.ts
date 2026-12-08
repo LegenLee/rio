@@ -1,9 +1,8 @@
-import { resolveLocale, type PartialMessages } from '@rio-m3e/core';
+import type { PartialMessages } from '@rio-m3e/core';
 import {
   DEFAULT_SOURCE_COLOR,
   attachThemeSheet,
   createThemeCss,
-  languageHeightOf,
   pageThemeOptions,
   type ThemeOptions,
 } from '@rio-m3e/tokens';
@@ -18,7 +17,7 @@ import {
 } from 'vue';
 import { iconsKey, type RioIcons } from '../icon/icons';
 import { localeKey, messagesKey } from '../locale/locale';
-import { themeKey } from '../theme/context';
+import { themeKey, withLanguageHeight } from '../theme/context';
 
 /** The theme: `@rio-m3e/tokens`' options, with the `color-scheme` written with it */
 export type RioThemeOptions = ThemeOptions;
@@ -69,12 +68,7 @@ function pageTheme(
   locale: string | undefined,
 ): RioThemeOptions | undefined {
   const page = pageThemeOptions(theme);
-  return (
-    page && {
-      ...page,
-      languageHeight: page.languageHeight ?? languageHeightOf(resolveLocale(locale)),
-    }
-  );
+  return page && withLanguageHeight(page, locale);
 }
 
 /**

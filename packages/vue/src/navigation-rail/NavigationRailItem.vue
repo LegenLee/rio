@@ -71,7 +71,7 @@ const item = createNavigationRailItem({
       locale: locale.value,
       color,
     }) satisfies Record<keyof NavigationRailItemProps, unknown>,
-  rail: () => rail ?? { isActive: () => false, choose: () => {} },
+  rail: () => rail,
   content: () => ({ activeIcon: !!slots['active-icon'] }),
   messages: () => messages.value,
   onClick: (event) => onClick?.(event),

@@ -103,6 +103,15 @@ export interface ButtonGroupApi {
   select: (value: ButtonGroupValue, selected: boolean) => void;
 }
 
+/**
+ * What a button group gives the buttons in it, as the adapter finds the group around a button
+ * (`createButton`'s and `createIconButton`'s `group`)
+ */
+export type ButtonGroupContext = Pick<
+  ButtonGroupApi,
+  'size' | 'shape' | 'selection' | 'disabled' | 'isSelected' | 'select'
+>;
+
 export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
   const props = () => resolveProps(buttonGroupDefaults, options.props());
 

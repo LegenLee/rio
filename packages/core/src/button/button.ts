@@ -1,7 +1,7 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
-import type { ButtonGroupValue } from '../button-group/button-group';
+import type { ButtonGroupContext, ButtonGroupValue } from '../button-group/button-group';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { linkAttrs } from '../utils/link';
@@ -83,10 +83,48 @@ export interface ButtonOptions<E extends CancelableEvent = MouseEvent> {
   content?: () => ButtonContent;
   /** Called for a click that isn't blocked, with the event `handleClick` got. */
   onClick: (event: E) => void;
-  /** Called after an unblocked click on a toggle button, with the requested value. */
+  /**
+   * Called after an unblocked click on a toggle button, with the requested value. In a group that
+   * keeps the state (`group`), the group gets it instead.
+   */
   onChange: (selected: boolean) => void;
+  /** The button group around it, as the adapter finds it, or none (`inButtonGroup`) */
+  group?: () => ButtonGroupContext | undefined;
   /** The density, for an icon button built on this one: a button has none of its own. */
   density?: () => Density | undefined;
+}
+
+/** What a button group fills in or decides of a button's props */
+interface GroupedProps {
+  size?: ButtonSize;
+  shape?: ButtonShape;
+  disabled?: boolean;
+  toggle?: boolean;
+  selected?: boolean;
+  value?: ButtonGroupValue;
+}
+
+/** Whether the group keeps the button's state: one with a selection, and a button with a value */
+const groupKeeps = (own: GroupedProps, group: ButtonGroupContext | undefined) =>
+  !!group && group.selection() !== 'none' && own.value !== undefined;
+
+/**
+ * A button's props in a group: the group's size and shape under its own, the group's `disabled`
+ * over its own, and, where the group keeps its state, a toggle the group says is selected or not.
+ * Outside a group, its own. For `createButton` and `createIconButton`.
+ */
+export function inButtonGroup<P extends GroupedProps>(
+  own: P,
+  group: ButtonGroupContext | undefined,
+): P {
+  if (!group) return own;
+  return {
+    ...own,
+    size: own.size ?? group.size(),
+    shape: own.shape ?? group.shape(),
+    disabled: own.disabled || group.disabled() || undefined,
+    ...(groupKeeps(own, group) ? { toggle: true, selected: group.isSelected(own.value!) } : {}),
+  };
 }
 
 /**
@@ -142,6 +180,14 @@ const isToggle = (p: ButtonProps) => !!p.toggle && p.variant !== 'text' && !isLi
 export function createButton<E extends CancelableEvent = MouseEvent>(
   options: ButtonOptions<E>,
 ): ButtonApi<E> {
+  const props = () => inButtonGroup(options.props(), options.group?.());
+  /** A toggle's requested state: to the group that keeps it, or else to the adapter */
+  const onChange = (selected: boolean) => {
+    const own = options.props();
+    const group = options.group?.();
+    if (groupKeeps(own, group)) group!.select(own.value!, selected);
+    else options.onChange(selected);
+  };
   const style = (p: ButtonProps) =>
     partStyle({
       ...accentVars(p.color, { button: true }),
@@ -151,7 +197,7 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
     parts: {
       root() {
         /** Defaults under the given props, skipping props that are explicitly `undefined`. */
-        const p = resolveProps(buttonDefaults, options.props());
+        const p = resolveProps(buttonDefaults, props());
         if (isLink(p)) {
           return {
             class: 'rio-button rio-state-layer rio-focus-ring',
@@ -181,22 +227,22 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
       label: () => ({ class: 'rio-button__label' }),
     },
     showsIcon: () => !!options.content?.().icon,
-    isLink: () => isLink(options.props()),
-    skeleton: () => (isLink(options.props()) ? buttonLinkSkeleton : buttonSkeleton),
+    isLink: () => isLink(props()),
+    skeleton: () => (isLink(props()) ? buttonLinkSkeleton : buttonSkeleton),
     toggleState() {
-      const p = resolveProps(buttonDefaults, options.props());
+      const p = resolveProps(buttonDefaults, props());
       return isToggle(p) ? !!p.selected : undefined;
     },
-    blocked: () => isBlocked(options.props()),
+    blocked: () => isBlocked(props()),
     handleClick(event) {
-      const p = options.props();
+      const p = props();
       if (isBlocked(p)) {
         // Keyboard and pointer clicks still reach a soft-disabled button. Stop form submission too.
         event.preventDefault();
         return;
       }
       options.onClick(event);
-      if (isToggle(p)) options.onChange(!p.selected);
+      if (isToggle(p)) onChange(!p.selected);
     },
   };
 }

@@ -8,6 +8,7 @@ import {
   createInputChip,
   createSuggestionChip,
   type AssistChipProps,
+  type ChipSetContext,
   type ChipSetProps,
   type FilterChipContent,
   type FilterChipProps,
@@ -284,6 +285,51 @@ describe('filter chips', () => {
       class: 'rio-chip__trailing',
       'aria-hidden': 'true',
     });
+  });
+});
+
+describe('a filter chip in a chip set', () => {
+  /** A set with a single selection holding 'b' */
+  const set = (selection: ChipSetContext['selection'] = () => 'single'): ChipSetContext => ({
+    selection,
+    isSelected: (value) => value === 'b',
+    select: vi.fn(),
+    isTabStop: () => undefined,
+  });
+  const inSet = (props: FilterChipProps, context = set()) => {
+    const onChange = vi.fn();
+    const chip = createFilterChip({
+      props: () => props,
+      set: () => context,
+      onClick: () => {},
+      onChange,
+      onOpenChange: () => {},
+    });
+    return { chip, onChange, context };
+  };
+
+  test('a chip with a value is selected as the set says, and asks the set to change it', () => {
+    expect(inSet({ value: 'b', selected: false }).chip.parts.root()['data-selected']).toBe('');
+    const { chip, onChange, context } = inSet({ value: 'a', selected: true });
+    expect(chip.parts.root()['data-selected']).toBeUndefined();
+    chip.handleClick(event() as unknown as MouseEvent);
+    expect(context.select).toHaveBeenCalledWith('a', true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('without a value, as a menu chip, or in a set without a selection, it keeps its own', () => {
+    for (const [props, context] of [
+      [{ selected: true }, set()],
+      [{ value: 'b', selected: false, menu: true }, set()],
+      [{ value: 'b', selected: false }, set(() => 'none')],
+    ] as const) {
+      const { chip, context: used } = inSet(props, context);
+      expect(chip.parts.root()['data-selected']).toBe(props.selected ? '' : undefined);
+      if (!('menu' in props)) {
+        chip.handleClick(event() as unknown as MouseEvent);
+        expect(used.select).not.toHaveBeenCalled();
+      }
+    }
   });
 });
 

@@ -5,13 +5,14 @@ import {
   type ChipSetDomHandle,
   type ChipSetProps,
   type ChipSetSelected,
+  type SelectionChange,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/chip.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef } from 'vue';
 import { chipSetKey } from './context';
-import { type ModelModifiers, type SelectionChange, useValueModel } from '../model/model';
+import { type ModelModifiers, useValueModel } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends ChipSetSelected, R extends boolean> extends Omit<
@@ -53,12 +54,7 @@ const set = createChipSet({
   onChange: (selected) => (model.value = selected as T | undefined),
 });
 
-provide(chipSetKey, {
-  selection: set.selection,
-  isSelected: set.isSelected,
-  select: set.select,
-  isTabStop: set.isTabStop,
-});
+provide(chipSetKey, set);
 
 const root = useTemplateRef<HTMLElement>('root');
 let handle: ChipSetDomHandle | undefined;

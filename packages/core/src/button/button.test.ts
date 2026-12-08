@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import type { ButtonGroupContext } from '../button-group/button-group';
 import { createButton, type ButtonContent, type ButtonProps } from './button';
 
 const setup = (props: ButtonProps = {}, content?: ButtonContent) => {
@@ -216,5 +217,62 @@ describe('as a link', () => {
     button.handleClick(event);
     expect(event.preventDefault).toHaveBeenCalled();
     expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('in a button group', () => {
+  /** A group of medium square buttons, with a single selection holding 'b' */
+  const group = (over: Partial<ButtonGroupContext> = {}): ButtonGroupContext => ({
+    size: () => 'medium',
+    shape: () => 'square',
+    selection: () => 'single',
+    disabled: () => false,
+    isSelected: (value) => value === 'b',
+    select: vi.fn(),
+    ...over,
+  });
+  const grouped = (props: ButtonProps, context = group()) => {
+    const onChange = vi.fn();
+    const button = createButton({
+      props: () => props,
+      group: () => context,
+      onClick: () => {},
+      onChange,
+    });
+    return { button, onChange, context };
+  };
+
+  test('the group’s size and shape under the button’s own', () => {
+    expect(grouped({}).button.parts.root()).toMatchObject({
+      'data-size': 'medium',
+      'data-shape': 'square',
+    });
+    expect(grouped({ size: 'large' }).button.parts.root()).toMatchObject({
+      'data-size': 'large',
+      'data-shape': 'square',
+    });
+  });
+
+  test('the group’s disabled over the button’s own', () => {
+    const { button } = grouped({}, group({ disabled: () => true }));
+    expect(button.parts.root().disabled).toBe('');
+    expect(button.blocked()).toBe(true);
+  });
+
+  test('a button with a value is a toggle whose state the group keeps', () => {
+    const { button, onChange, context } = grouped({ value: 'a' });
+    expect(button.parts.root()['aria-pressed']).toBe('false');
+    expect(grouped({ value: 'b' }).button.parts.root()['aria-pressed']).toBe('true');
+    button.handleClick(click());
+    expect(context.select).toHaveBeenCalledWith('a', true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('without a value, or in a group without a selection, the button keeps its own state', () => {
+    const own = grouped({ toggle: true, selected: false });
+    own.button.handleClick(click());
+    expect(own.onChange).toHaveBeenCalledWith(true);
+    const none = grouped({ value: 'a' }, group({ selection: () => 'none' }));
+    expect(none.button.parts.root()['aria-pressed']).toBeUndefined();
   });
 });

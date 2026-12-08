@@ -249,6 +249,39 @@ describe('RioRadioGroup and RioRadio', () => {
     expect(icon.getBoundingClientRect().width).toBe(20);
   });
 
+  test('a radio button of the app’s under another name, inside the group, is left alone', async () => {
+    const state = reactive({ selected: 'Luna' as RadioValue | undefined });
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(
+            RadioGroup,
+            {
+              label: 'Ringtone',
+              modelValue: state.selected,
+              'onUpdate:modelValue': (next: RadioValue | undefined) => (state.selected = next),
+            },
+            () => [
+              h('label', [h(Radio, { value: 'Callisto' }), 'Callisto']),
+              h('label', [h(Radio, { value: 'Luna' }), 'Luna']),
+              h('label', [h('input', { type: 'radio', name: 'volume', checked: true }), 'Loud']),
+            ],
+          ),
+      ),
+    );
+    const container = screen.container as HTMLElement;
+    const other = container.querySelector<HTMLInputElement>('input[name="volume"]')!;
+    const [callisto, luna] = [...container.querySelectorAll<HTMLInputElement>('.rio-radio input')];
+    await userEvent.click(callisto!);
+    await expect.poll(() => luna!.checked).toBe(false);
+    expect(callisto!.checked).toBe(true);
+    expect(other.checked).toBe(true);
+    // At the group's end, the arrows go round its own radio buttons, not on to the app's.
+    luna!.focus();
+    luna!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await expect.poll(() => document.activeElement).toBe(callisto);
+  });
+
   test('in a group, a radio button without a value is an error', async () => {
     const errors: unknown[] = [];
     const host = document.body.appendChild(document.createElement('div'));

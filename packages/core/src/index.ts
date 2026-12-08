@@ -58,6 +58,7 @@ export {
   buttonGroupSkeleton,
   createButtonGroup,
   type ButtonGroupApi,
+  type ButtonGroupContext,
   type ButtonGroupOptions,
   type ButtonGroupParts,
   type ButtonGroupProps,
@@ -171,6 +172,7 @@ export {
   type ActionChipParts,
   type AssistChipProps,
   type ChipSetApi,
+  type ChipSetContext,
   type ChipSetOptions,
   type ChipSetParts,
   type ChipSetProps,
@@ -399,6 +401,7 @@ export {
   listItemSkeleton,
   listSkeleton,
   type ListApi,
+  type ListContext,
   type ListControl,
   type ListControlPosition,
   type ListItemApi,
@@ -478,6 +481,7 @@ export {
   menuItemSkeleton,
   menuSkeleton,
   type MenuApi,
+  type MenuContext,
   type MenuDividerParts,
   type MenuGroupApi,
   type MenuGroupParts,
@@ -594,6 +598,7 @@ export {
   type OverflowHandle,
   type OverflowOptions,
 } from './primitives/overflow/overflow';
+export type { SelectionChange } from './utils/selection';
 export type { OverflowProps, OverflowSettings } from './utils/overflow';
 export {
   attachOverlay,
@@ -710,7 +715,11 @@ export {
   type ProgressCommonProps,
   type ProgressOptions,
 } from './progress/progress';
-export { attachRadioGroup, type RadioGroupDomHandle } from './radio/interaction';
+export {
+  attachRadioGroup,
+  type RadioGroupDomHandle,
+  type RadioGroupDomOptions,
+} from './radio/interaction';
 export {
   createRadio,
   createRadioGroup,
@@ -720,6 +729,7 @@ export {
   radioSkeleton,
   type RadioApi,
   type RadioGroupApi,
+  type RadioGroupContext,
   type RadioGroupOptions,
   type RadioGroupParts,
   type RadioGroupProps,

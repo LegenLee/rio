@@ -70,7 +70,7 @@ const item = createNavigationBarItem({
       locale: locale.value,
       color,
     }) satisfies Record<keyof NavigationBarItemProps, unknown>,
-  bar: () => bar ?? { isActive: () => false, choose: () => {} },
+  bar: () => bar,
   content: () => ({ activeIcon: !!slots['active-icon'] }),
   messages: () => messages.value,
   onClick: (event) => onClick?.(event),

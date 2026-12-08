@@ -25,7 +25,7 @@ import {
 } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { vRipple } from '../ripple/ripple';
-import { menuContextOf, menuKey } from './context';
+import { menuKey } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
 import type { ElementAttrs } from '../attrs/attrs';
@@ -92,7 +92,7 @@ const sub = createSubMenu({
   inactive: () => inactive.value,
 });
 const { item } = sub;
-provide(menuKey, menuContextOf(sub.menu));
+provide(menuKey, sub.menu);
 
 const itemElement = useTemplateRef<HTMLElement>('itemElement');
 const root = useTemplateRef<HTMLElement>('root');

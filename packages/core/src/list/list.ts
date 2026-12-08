@@ -264,19 +264,33 @@ export interface ListItemContent {
   handle: boolean;
 }
 
+/** What a list gives the items in it, as the adapter finds the list around an item */
+export type ListContext = Pick<
+  ListApi,
+  | 'selection'
+  | 'control'
+  | 'controlPosition'
+  | 'isSelected'
+  | 'toggle'
+  | 'isTabStop'
+  | 'reorderable'
+>;
+
+/** An item outside a list acts on its own: no selection, and its own tab stop. */
+const LONE: ListContext = {
+  selection: () => 'none',
+  control: () => 'none',
+  controlPosition: () => 'trailing',
+  isSelected: () => false,
+  toggle: () => {},
+  isTabStop: () => true,
+  reorderable: () => false,
+};
+
 export interface ListItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => ListItemProps;
-  /** The list around the item */
-  list: () => Pick<
-    ListApi,
-    | 'selection'
-    | 'control'
-    | 'controlPosition'
-    | 'isSelected'
-    | 'toggle'
-    | 'isTabStop'
-    | 'reorderable'
-  >;
+  /** The list around the item, or none: on its own, it has no selection, and its own tab stop. */
+  list?: () => ListContext | undefined;
   /** The item's key among the list's items, unique in the list */
   key: string;
   content: () => ListItemContent;
@@ -467,7 +481,7 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
   options: ListItemOptions<E>,
 ): ListItemApi<E> {
   const props = () => resolveProps(listItemDefaults, options.props());
-  const list = () => options.list();
+  const list = () => options.list?.() ?? LONE;
   const kind = (): ListItemKind => {
     if (list().selection() !== 'none') return 'option';
     if (props().href !== undefined) return 'link';

@@ -9,6 +9,7 @@ import {
   type ListReorder,
   type ListReorderDomHandle,
   type ListSelected,
+  type SelectionChange,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reorder.css';
@@ -16,7 +17,7 @@ import '@rio-m3e/styles/list.css';
 import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef, watch } from 'vue';
 import { listKey } from './context';
 import { useLocale, useMessages } from '../locale/locale';
-import { useValueModel, type ModelModifiers, type SelectionChange } from '../model/model';
+import { useValueModel, type ModelModifiers } from '../model/model';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends ListSelected, R extends boolean> extends Omit<
@@ -87,15 +88,7 @@ const list = createList({
   messages: () => text.value,
 });
 
-provide(listKey, {
-  selection: list.selection,
-  control: list.control,
-  controlPosition: list.controlPosition,
-  isSelected: list.isSelected,
-  toggle: list.toggle,
-  isTabStop: list.isTabStop,
-  reorderable: list.reorderable,
-});
+provide(listKey, list);
 
 const root = useTemplateRef<HTMLElement>('root');
 let handle: ListDomHandle | undefined;

@@ -141,7 +141,8 @@ export interface NavigationBarItemContent {
 
 export interface NavigationBarItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => NavigationBarItemProps;
-  bar: () => NavigationBarContext;
+  /** The bar around the item, or none: on its own, it is never active, and chooses nothing. */
+  bar?: () => NavigationBarContext | undefined;
   /** Without it, the item has only its icon. */
   content?: () => NavigationBarItemContent;
   messages: () => NavigationBarMessages;
@@ -223,7 +224,7 @@ export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
 ): NavigationBarItemApi<E> {
   const destination = createDestination({
     props: options.props,
-    isActive: (value) => options.bar().isActive(value),
+    isActive: (value) => options.bar?.()?.isActive(value) ?? false,
     newNotification: () => options.messages().newNotification,
     activeIcon: () => (options.content?.() ?? NO_ITEM_CONTENT).activeIcon,
   });
@@ -251,7 +252,7 @@ export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
     showsBadge: destination.showsBadge,
     badgeValue: destination.badgeValue,
     handleClick(event) {
-      options.bar().choose(options.props().value);
+      options.bar?.()?.choose(options.props().value);
       options.onClick?.(event);
     },
   };
