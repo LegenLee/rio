@@ -2,23 +2,20 @@
 import {
   attachRadioGroup,
   createRadioGroup,
-  type CheckableHandle,
-  type RadioGroupDomHandle,
   type RadioGroupProps,
   type RadioValue,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/radio.css';
-import { nextTick, onBeforeUnmount, onMounted, provide, useId, useTemplateRef, watch } from 'vue';
+import { nextTick, provide, useId, useTemplateRef, watch } from 'vue';
 import { radioGroupKey } from './context';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
-export interface Props<T extends RadioValue> extends RadioGroupProps {
+export interface Props<T extends RadioValue> extends Omit<RadioGroupProps, 'selected'> {
   /** The selected radio button's value, with `v-model`. */
   modelValue?: T;
-  /** The `name` the radio buttons submit their value under. Defaults to a unique one. */
-  name?: string;
   /** The modifiers given to `v-model`, as `.trim` */
   modelModifiers?: ModelModifiers;
 }
@@ -34,37 +31,33 @@ defineSlots<{
 const group = createRadioGroup({
   // `satisfies` fails the build if a prop added to RadioGroupProps is missing here.
   props: () =>
-    ({ label, color, density, disabled }) satisfies Record<keyof RadioGroupProps, unknown>,
-});
-
-const id = useId();
-const inputs = new Set<CheckableHandle>();
-// A change unchecks one input and checks another, and the app may not follow, or the radio button
-// may be blocked: every input shows the selection again once the change has been handled.
-const resync = () => void nextTick(() => inputs.forEach((input) => input.sync()));
-// The app may change the selection itself.
-watch(model, resync);
-
-provide(radioGroupKey, {
-  name: () => name ?? `${id}-radio`,
-  disabled: group.disabled,
-  isSelected: (value) => model.value === value,
+    ({
+      label,
+      color,
+      density,
+      disabled,
+      selected: model.value,
+      name,
+    }) satisfies Record<keyof RadioGroupProps, unknown>,
+  id: useId(),
   // Each radio button's value is the app's, one of the type it binds.
-  select: (value) => (model.value = value as T),
-  register(input) {
-    inputs.add(input);
-    return () => inputs.delete(input);
-  },
+  onChange: (value) => (model.value = value as T),
 });
+provide(radioGroupKey, group);
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: RadioGroupDomHandle | undefined;
-onMounted(() => (handle = attachRadioGroup(root.value!)));
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(root, (element) =>
+  attachRadioGroup(element, { name: group.name, selected: group.selected }),
+);
+// A change unchecks one input and checks another, and the app may not follow, or the radio button
+// may be blocked: once the change is handled, or the app changed the selection itself, every input
+// shows the selection again.
+const sync = () => void nextTick(() => handle()?.sync());
+watch(model, sync);
 </script>
 
 <template>
-  <div ref="root" v-bind="group.parts.root()" @change="resync">
+  <div ref="root" v-bind="group.parts.root()" @change="sync">
     <slot />
   </div>
 </template>

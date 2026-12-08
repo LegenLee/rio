@@ -18,14 +18,9 @@
 
 import type { HeadingLevel } from '../app-bar/app-bar';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
-import {
-  swipeRest,
-  type SwipeMode,
-  type SwipeSide,
-  type SwipeWidths,
-} from '../primitives/swipe/swipe';
+import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../utils/swipe';
 import { isBlocked } from '../utils/disabled';
-import { linkAttrs } from '../utils/link';
+import { actionAttrs, actionClick, actionKind } from '../utils/actionable';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 import { swipeActionsAttrs } from '../utils/swipe';
@@ -147,14 +142,13 @@ export const cardSwipeSkeleton = (tag: 'a' | 'div'): PartNode<keyof CardParts, C
   ],
 });
 
+/** A card: its parts, what it is (a container, a link, or a button), and its click */
 export function createCard<E extends CancelableEvent = MouseEvent>(
   options: CardOptions<E>,
 ): CardApi<E> {
   const props = () => resolveProps(cardDefaults, options.props());
-  const kind = (): CardKind => {
-    if (options.props().href !== undefined) return 'link';
-    return options.listeners?.().action ? 'button' : 'container';
-  };
+  const kind = (): CardKind =>
+    actionKind(options.props().href, options.listeners?.().action) ?? 'container';
   const tag = () => (kind() === 'link' ? 'a' : 'div');
   const content = () => options.content?.() ?? { swipeStart: false, swipeEnd: false };
   const swipes = () => content().swipeStart || content().swipeEnd;
@@ -173,20 +167,12 @@ export function createCard<E extends CancelableEvent = MouseEvent>(
           'data-swipe-surface': swipes() ? '' : undefined,
         };
         if (k === 'container') return { class: 'rio-card', ...base };
-        const disabled = p.disabled;
         return {
           class: 'rio-card rio-state-layer rio-focus-ring',
           ...base,
           'data-actionable': '',
-          'data-disabled': disabled ? '' : undefined,
-          ...(k === 'link'
-            ? linkAttrs({ href: options.props().href, disabled })
-            : {
-                role: 'button',
-                // Out of the tab order while disabled, as a disabled button is
-                tabindex: disabled ? undefined : '0',
-                'aria-disabled': disabled ? 'true' : undefined,
-              }),
+          'data-disabled': p.disabled ? '' : undefined,
+          ...actionAttrs(k, options.props().href, !!p.disabled),
         };
       },
       swipe() {
@@ -212,14 +198,12 @@ export function createCard<E extends CancelableEvent = MouseEvent>(
       if (swipes()) return cardSwipeSkeleton(tag());
       return tag() === 'a' ? cardLinkSkeleton : cardSkeleton;
     },
-    handleClick(event) {
-      if (kind() === 'container') return;
-      if (isBlocked(props())) {
-        event.preventDefault();
-        return;
-      }
-      options.onClick?.(event);
-    },
+    handleClick: (event) =>
+      actionClick(event, {
+        acts: kind() !== 'container',
+        disabled: isBlocked(props()),
+        onClick: options.onClick,
+      }),
   };
 }
 
@@ -230,6 +214,7 @@ export function createCardMedia(): { parts: { root: () => PartAttrs } } {
   return { parts: { root: () => ({ class: 'rio-card__media' }) } };
 }
 
+/** A card's media: a `<div>`, with the image or the video */
 export const cardMediaSkeleton: PartNode<'root'> = { part: 'root', tag: 'div', content: true };
 
 /** What the adapter puts in a card's header */
@@ -287,16 +272,20 @@ export const cardHeaderSkeleton = (
 
 const NO_HEADER_CONTENT: CardHeaderContent = { leading: false, subhead: false, trailing: false };
 
+/** A card's header: its parts, and which of them render */
 export function createCardHeader(
   options: { props?: () => CardHeaderProps; content?: () => CardHeaderContent } = {},
 ): Record<CardHeaderWhen, () => boolean> & {
   parts: CardHeaderParts;
   /** The headline's tag: a heading of `headingLevel`, or a `<div>` */
-  headlineTag: () => string;
+  headlineTag: () => `h${HeadingLevel}` | 'div';
+  /** `cardHeaderSkeleton`'s, with the headline at `headingLevel` */
+  skeleton: () => PartNode<keyof CardHeaderParts, CardHeaderWhen>;
 } {
   const content = () => options.content?.() ?? NO_HEADER_CONTENT;
   return {
     headlineTag: () => headlineTagOf(options.props?.().headingLevel),
+    skeleton: () => cardHeaderSkeleton(options.props?.().headingLevel),
     parts: {
       root: () => ({ class: 'rio-card__header' }),
       leading: () => ({ class: 'rio-card__leading' }),
@@ -316,6 +305,7 @@ export function createCardContent(): { parts: { root: () => PartAttrs } } {
   return { parts: { root: () => ({ class: 'rio-card__content' }) } };
 }
 
+/** A card's content: a `<div>`, with what it holds */
 export const cardContentSkeleton: PartNode<'root'> = { part: 'root', tag: 'div', content: true };
 
 /** A card's row of actions, at its end */
@@ -323,4 +313,5 @@ export function createCardActions(): { parts: { root: () => PartAttrs } } {
   return { parts: { root: () => ({ class: 'rio-card__actions' }) } };
 }
 
+/** A card's row of actions: a `<div>`, with the actions */
 export const cardActionsSkeleton: PartNode<'root'> = { part: 'root', tag: 'div', content: true };

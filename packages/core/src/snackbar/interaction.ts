@@ -1,14 +1,13 @@
-// The snackbar host's behavior in the DOM. `root` holds the snackbar and shows it in the top layer,
-// as a manual popover, at the bottom of the window. The host shows the queue's snackbars one at a
-// time (`queue.ts`).
+// The snackbar host's behavior in the DOM. The host shows the queue's snackbars one at a time
+// (`queue.ts`), in the top layer, as a manual popover, at the bottom of the window.
 //
 // - Each snackbar stays for its duration, then leaves, and the next one shows once its closing
 //   motion has ended. The time stops while the pointer is over the snackbar, the focus is in it,
 //   or the page is hidden, and runs on from where it stopped.
-// - A snackbar doesn't take the focus. `onAnnounce` gives the message for the adapter's status
-//   region (`live`), politely, a moment after it shows, and empties it first: some screen readers
-//   miss a change made at once, and only an emptied region that fills again after a moment reads
-//   the same message twice.
+// - A snackbar doesn't take the focus. `onAnnouncementChange` gives the message for the adapter's
+//   status region (`live`), politely, a moment after it shows, and empties it first: some screen
+//   readers miss a change made at once, and only an emptied region that fills again after a moment
+//   reads the same message twice.
 // - The snackbar sits `offset` above the bottom of the window, or above the FABs, toolbars, and
 //   navigation bars under its place that stay put on the screen, and the `anchor` the app names,
 //   wherever it is: each one that overlaps the snackbar's width, and reaches up into its place,
@@ -34,7 +33,7 @@
 // anything, so it doesn't close a tooltip as another overlay does, and takes Escape only with the
 // focus in it, leaving it to the overlays otherwise.
 
-import { isVisible, tabbablesIn } from '../utils/focus';
+import { isVisible, tabbablesIn } from '../primitives/focus/focus';
 import { MODIFIER_KEYS, type ModifierKeys } from '../utils/keyboard';
 import type { SnackbarEntry, SnackbarQueue } from './queue';
 import { isRtl } from '../primitives/direction/direction';
@@ -47,15 +46,16 @@ export interface SnackbarHostDomOptions {
   placement: () => SnackbarPlacement;
   /**
    * How far, in px, the snackbar is now moved to clear what stays put on the screen: lifted off
-   * the bottom of the window, and kept off its start and end edges. The adapter keeps it for
-   * `createSnackbarHost`'s `clearance`.
+   * the bottom of the window, and kept off its start and end edges, or not at all once detached.
+   * The adapter keeps it for `createSnackbarHost`'s `clearance`.
    */
   onClearanceChange?: (clearance: SnackbarClearance) => void;
   /**
    * The message for the status region to hold: the shown snackbar's, a moment after it shows, or
-   * `''` to empty it first and as it leaves. The adapter renders it in the `live` part.
+   * `''` to empty it first, as it leaves, and once detached. The adapter renders it in the `live`
+   * part.
    */
-  onAnnounce?: (message: string) => void;
+  onAnnouncementChange?: (message: string) => void;
   /** The key combination that moves the focus to the snackbar, read at each key press */
   shortcut?: () => string | undefined;
 }
@@ -152,6 +152,13 @@ const matchesShortcut = (event: KeyboardEvent, shortcut: Shortcut) => {
 
 type Phase = 'idle' | 'showing' | 'closing';
 
+/**
+ * `root` is the host's root, as `createSnackbarHost` renders it, holding the snackbar at the front
+ * of the queue. It finds what the snackbar keeps clear of by Rio's classes and the app's `anchor`,
+ * and writes nothing on them: how far the snackbar moves comes back through `onClearanceChange`.
+ * Call `sync()` after each render that follows a change in the queue, and `update()` after each
+ * render.
+ */
 export function attachSnackbarHost(
   root: HTMLElement,
   options: SnackbarHostDomOptions,
@@ -199,11 +206,17 @@ export function attachSnackbarHost(
   // The announcement
 
   let announceTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The message the status region holds, as last reported */
+  let announcement = '';
+  const reportAnnouncement = (message: string) => {
+    announcement = message;
+    options.onAnnouncementChange?.(message);
+  };
   const announce = (message: string | undefined) => {
     clearTimeout(announceTimer);
-    options.onAnnounce?.('');
+    reportAnnouncement('');
     if (message === undefined) return;
-    announceTimer = setTimeout(() => options.onAnnounce?.(message), ANNOUNCE_DELAY_MS);
+    announceTimer = setTimeout(() => reportAnnouncement(message), ANNOUNCE_DELAY_MS);
   };
 
   // Focus. The element the focus came from, while it is in the snackbar
@@ -381,8 +394,10 @@ export function attachSnackbarHost(
     watchSizes([...elements, ...rails]);
     const bottom = document.documentElement.clientHeight;
     const width = document.documentElement.clientWidth;
-    // The window's width a rail by its place keeps: one in the left half up to its right edge, one
-    // in the right half from its left edge
+    /**
+     * The window's width a rail by its place keeps: one in the left half up to its right edge, one
+     * in the right half from its left edge
+     */
     let [left, right] = [0, 0];
     for (const rect of rails.map((rail) => rail.getBoundingClientRect())) {
       if (!rect.width || rect.bottom <= bottom - offset - root.offsetHeight) continue;
@@ -395,8 +410,10 @@ export function attachSnackbarHost(
     const rects = elements
       .map((element) => element.getBoundingClientRect())
       .filter((rect) => rect.width && rect.height && rect.left < to && rect.right > from);
-    // The line the snackbar sits `offset` above: the window's bottom, or the top of what reaches
-    // up into its place, and then of what reaches into the place above that.
+    /**
+     * The line the snackbar sits `offset` above: the window's bottom, or the top of what reaches
+     * up into its place, and then of what reaches into the place above that.
+     */
     let floor = bottom;
     for (;;) {
       const top = floor - offset - root.offsetHeight;
@@ -513,6 +530,12 @@ export function attachSnackbarHost(
       document.defaultView?.removeEventListener('resize', onWindowResize);
       unwatchSizes();
       if (isOpen()) root.hidePopover();
+      // Nothing is announced, nor kept clear of, any more.
+      if (announcement !== '') reportAnnouncement('');
+      if (clearance.lift !== 0 || clearance.start !== 0 || clearance.end !== 0) {
+        clearance = { lift: 0, start: 0, end: 0 };
+        options.onClearanceChange?.(clearance);
+      }
     },
   };
 }

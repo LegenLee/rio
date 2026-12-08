@@ -4,16 +4,6 @@ import { useModel, type ModelRef } from 'vue';
 export type ModelModifiers = Partial<Record<string, true>>;
 
 /**
- * What a selection that can be cleared reports: a list as it is; a single value, or `undefined`
- * once its last one is turned off, unless `required` keeps one (`R` true).
- */
-export type SelectionChange<T, R extends boolean> = T extends readonly unknown[]
-  ? T
-  : R extends true
-    ? T
-    : T | undefined;
-
-/**
  * `v-model`'s value, as `defineModel` keeps it: the app's while it binds one, and the component's
  * own otherwise. The component declares the `modelValue` prop and its `update:modelValue` event
  * itself, with the value alone as the event's type, so an app's ref of a narrower type binds under

@@ -6,7 +6,7 @@ import { computed } from 'vue';
 import { useIcons, type RioIconValue } from './icons';
 import type { ElementAttrs } from '../attrs/attrs';
 
-const props = defineProps<
+const { icon, alias } = defineProps<
   {
     /** The icon, or a name the app's `resolve` turns into one (`createRio`'s `icons`) */
     icon?: RioIconValue | string;
@@ -16,9 +16,9 @@ const props = defineProps<
 >();
 
 const icons = useIcons();
-const value = computed(() => iconOf(icons?.value, { icon: props.icon, alias: props.alias }));
+const value = computed(() => iconOf(icons?.value, { icon, alias }));
 const source = computed(() => (isIconSource(value.value) ? value.value : undefined));
-const drawn = createIcon({ source: () => source.value, alias: () => props.alias });
+const drawn = createIcon({ source: () => source.value, alias: () => alias });
 </script>
 
 <template>

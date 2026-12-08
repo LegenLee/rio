@@ -1,30 +1,21 @@
 <script setup lang="ts">
 import {
   attachCard,
-  attachSwipe,
   createCard,
-  type CardDomHandle,
   type CardProps,
-  type SwipeHandle,
   type SwipeSide,
-  type SwipeWidths,
+  mergePartAttrs,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/swipe.css';
 import '@rio-m3e/styles/card.css';
-import {
-  computed,
-  onBeforeUnmount,
-  onUpdated,
-  shallowRef,
-  useAttrs,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { useAttrs, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
-import type { ActionAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
+import { useSwipe } from '../swipe/swipe';
+import { useAttached } from '../attach/attach';
 
 defineOptions({ inheritAttrs: false });
 
@@ -58,8 +49,14 @@ const slots = defineSlots<{
   'swipe-end'?: () => unknown;
 }>();
 
-/** The width of the actions behind each side, as `attachSwipe` measures them */
-const swipeWidths = shallowRef<SwipeWidths>();
+// The card swipes while it has actions behind it, on the element around it.
+const swipeRoot = useTemplateRef<HTMLElement>('swipeRoot');
+const swiping = useSwipe(() => swipeRoot.value, {
+  mode: () => card.swipe(),
+  revealed,
+  disabled: () => !!disabled,
+  onDismiss: (side) => emit('dismiss', side),
+});
 const card = createCard({
   // `satisfies` fails the build if a prop added to CardProps is missing here.
   props: () =>
@@ -69,54 +66,18 @@ const card = createCard({
     >,
   listeners: () => ({ action: !!onClick }),
   content: () => ({ swipeStart: !!slots['swipe-start'], swipeEnd: !!slots['swipe-end'] }),
-  swipeWidths: () => swipeWidths.value,
+  swipeWidths: () => swiping.widths.value,
   onClick: (event) => onClick?.(event),
 });
 
 // With actions behind it, `class` and `style` go to the element around the card, which the layout
 // places, and every other attribute and listener to the card.
 const attrs = useAttrs();
-const rest = computed(() => {
-  const { class: _class, style: _style, ...others } = attrs;
-  return others;
-});
+const rest = useRestAttrs();
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: CardDomHandle | undefined;
 // The card is a new element as it turns into a link or back.
-watch(
-  root,
-  (element) => {
-    handle?.detach();
-    handle = element ? attachCard(element) : undefined;
-  },
-  { flush: 'post' },
-);
-
-const swipeRoot = useTemplateRef<HTMLElement>('swipeRoot');
-let swipeHandle: SwipeHandle | undefined;
-watch(
-  swipeRoot,
-  (element) => {
-    swipeHandle?.detach();
-    swipeHandle = element
-      ? attachSwipe(element, {
-          mode: card.swipe,
-          revealed: () => revealed.value,
-          onRevealedChange: (side) => (revealed.value = side),
-          onWidthsChange: (widths) => (swipeWidths.value = widths),
-          onDismiss: (side) => emit('dismiss', side),
-          disabled: () => !!disabled,
-        })
-      : undefined;
-  },
-  { flush: 'post' },
-);
-onUpdated(() => swipeHandle?.sync());
-onBeforeUnmount(() => {
-  handle?.detach();
-  swipeHandle?.detach();
-});
+useAttached(root, attachCard);
 </script>
 
 <template>
@@ -134,7 +95,7 @@ onBeforeUnmount(() => {
       :is="card.tag()"
       ref="root"
       v-ripple="card.acts()"
-      v-bind="{ ...card.parts.root(), ...rest }"
+      v-bind="mergePartAttrs(rest, card.parts.root())"
       @click="card.handleClick"
     >
       <slot />

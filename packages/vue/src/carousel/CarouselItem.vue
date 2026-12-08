@@ -3,16 +3,16 @@ import {
   attachCarouselItem,
   createCarouselItem,
   mergePartAttrs,
-  type CarouselItemDomHandle,
   type CarouselItemProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/carousel.css';
-import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from 'vue';
+import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { carouselKey } from './context';
-import type { ActionAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,10 +30,7 @@ defineSlots<{
 // `class` and `style` go to the `<li>`; every other attribute and listener to the item's link,
 // button, or the element that takes the focus.
 const attrs = useAttrs();
-const rest = computed(() => {
-  const { class: _class, style: _style, ...others } = attrs;
-  return others;
-});
+const rest = useRestAttrs();
 
 const carousel = inject(carouselKey, undefined);
 const root = useTemplateRef<HTMLElement>('root');
@@ -59,17 +56,8 @@ useRipple(
   computed(() => (item.acts() ? action.value : null)),
   surface,
 );
-let handle: CarouselItemDomHandle | undefined;
 // The action is a new element as the item turns into a link or back.
-watch(
-  action,
-  (element) => {
-    handle?.detach();
-    handle = element ? attachCarouselItem(element) : undefined;
-  },
-  { flush: 'post' },
-);
-onBeforeUnmount(() => handle?.detach());
+useAttached(action, attachCarouselItem);
 </script>
 
 <template>

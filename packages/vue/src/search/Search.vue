@@ -4,7 +4,6 @@ import {
   createSearch,
   mergePartAttrs,
   searchDefaults,
-  type SearchDomHandle,
   type SearchMessages,
   type SearchProps,
   type SearchPlace,
@@ -12,22 +11,14 @@ import {
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/search.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  ref,
-  shallowRef,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useComposingInput } from '../ime/composing';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
-import type { FieldAttrs } from '../attrs/attrs';
+import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 // `class` and `style` dress the whole search; every other attribute, such as `name` or
 // `autocomplete`, and every listener belongs to the view's input.
@@ -98,7 +89,7 @@ const search = createSearch({
     }) satisfies Record<keyof SearchProps, unknown>,
   content: () => ({ leading: !!slots.leading, trailing: !!slots.trailing }),
   messages: () => text.value,
-  ids: { view: `${id}-view`, text: `${id}-text` },
+  id,
   compact: () => compact.value,
   results: () => results.value,
   announcing: () => announcing.value,
@@ -116,36 +107,39 @@ const field = useTemplateRef<HTMLElement>('field');
 const view = useTemplateRef<HTMLDialogElement>('view');
 const input = useTemplateRef<HTMLInputElement>('input');
 const list = useTemplateRef<HTMLElement>('results');
-let handle: SearchDomHandle | undefined;
-onMounted(() => {
-  handle = attachSearch(
-    {
-      bar: bar.value!,
-      field: field.value!,
-      view: view.value!,
-      input: input.value!,
-      results: list.value!,
-    },
-    {
-      onOpenChange: (next) => (open.value = next),
-      onResultsChange: (next) => (results.value = next),
-      onAnnounceChange: (next) => (announcing.value = next),
-      onCompactChange: (next) => (compact.value = next),
-      onPlaceChange: (next) => (place.value = next),
-    },
-  );
-  handle.sync(open.value);
-});
+const handle = useAttached(
+  bar,
+  (element) => {
+    const dom = attachSearch(
+      {
+        bar: element,
+        field: field.value!,
+        view: view.value!,
+        input: input.value!,
+        results: list.value!,
+      },
+      {
+        onOpenChange: (next) => (open.value = next),
+        onResultsChange: (next) => (results.value = next),
+        onAnnounceChange: (next) => (announcing.value = next),
+        onCompactChange: (next) => (compact.value = next),
+        onPlaceChange: (next) => (place.value = next),
+      },
+    );
+    dom.sync(open.value);
+    return dom;
+  },
+  // The bar may have moved or changed size.
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so the view is laid out as it opens.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// The bar may have moved or changed size.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 
 const clear = () => {
   search.clear();
-  handle?.focusInput();
+  handle()?.focusInput();
 };
+const rest = useRestAttrs();
 </script>
 
 <template>
@@ -169,8 +163,12 @@ const clear = () => {
     <dialog ref="view" v-bind="search.parts.view()" v-on="keepPresses">
       <div v-bind="search.parts.header()">
         <div v-bind="search.parts.back()">
-          <IconButton :label="text.back" variant="standard" @click="search.close">
-            <slot name="back-icon"><RioIcon alias="back" /></slot>
+          <IconButton
+            :label="search.backButton().label"
+            :variant="search.backButton().variant"
+            @click="search.close"
+          >
+            <slot name="back-icon"><RioIcon :alias="search.backButton().icon" /></slot>
           </IconButton>
         </div>
         <form v-bind="search.parts.form()" @submit="search.handleSubmit">
@@ -181,17 +179,16 @@ const clear = () => {
             @compositionstart="onComposition"
             @compositionend="onComposition"
             @input="onInput"
-            v-bind="
-              mergePartAttrs(
-                { ...$attrs, class: undefined, style: undefined },
-                search.parts.input(),
-              )
-            "
+            v-bind="mergePartAttrs(rest, search.parts.input())"
           />
         </form>
         <div v-if="search.showsClear()" v-bind="search.parts.clear()">
-          <IconButton :label="text.clear" variant="standard" @click="clear">
-            <slot name="clear-icon"><RioIcon alias="close" /></slot>
+          <IconButton
+            :label="search.clearButton().label"
+            :variant="search.clearButton().variant"
+            @click="clear"
+          >
+            <slot name="clear-icon"><RioIcon :alias="search.clearButton().icon" /></slot>
           </IconButton>
         </div>
         <div v-if="search.showsTrailing()" v-bind="search.parts.viewTrailing()">

@@ -35,6 +35,11 @@ const ACTION = '.rio-navigation-bar__action';
 /** Positions whose margin gives no room to the content around */
 const OUT_OF_FLOW = new Set(['fixed', 'absolute']);
 
+/**
+ * `root` is the bar's root, with its items inside, as `createNavigationBar` and
+ * `createNavigationBarItem` render them; it finds the destinations by their class. Hiding on scroll
+ * writes `--rio-navigation-bar-offset` on the root's style. Call `update()` after each render.
+ */
 export function attachNavigationBar(
   root: HTMLElement,
   options: NavigationBarDomOptions = {},

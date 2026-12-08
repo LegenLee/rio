@@ -55,7 +55,7 @@ describe('RioCheckbox', () => {
     await userEvent.click(input);
     expect(state.changes).toEqual([true]);
     expect(input.checked).toBe(true);
-    expect(root.dataset.selected).toBe('true');
+    expect(root.hasAttribute('data-selected')).toBe(true);
     await userEvent.click(input);
     expect(state.changes).toEqual([true, false]);
     expect(input.checked).toBe(false);
@@ -104,14 +104,14 @@ describe('RioCheckbox', () => {
     const { state, input, root } = await setup();
     state.selected = true;
     await expect.poll(() => input.checked).toBe(true);
-    expect(root.dataset.selected).toBe('true');
+    expect(root.hasAttribute('data-selected')).toBe(true);
   });
 
   test('indeterminate: a press makes it checked, even when it was checked', async () => {
     const { state, input, root } = await setup({ selected: true, indeterminate: true, keep: true });
     expect(input.indeterminate).toBe(true);
     expect(root.hasAttribute('data-indeterminate')).toBe(true);
-    expect(root.dataset.selected).toBe('false');
+    expect(root.hasAttribute('data-selected')).toBe(false);
     await userEvent.click(input);
     expect(state.changes).toEqual([true]);
     // The prop still says indeterminate, so it stays so.

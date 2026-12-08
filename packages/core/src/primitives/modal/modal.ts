@@ -3,18 +3,18 @@
 // mode, see "Overlays" in docs/conventions.md). On top of that:
 //
 // - Escape, or the back gesture, asks to close (`'escape'`), and so does a click on the scrim
-//   (`'scrim'`) while nothing covers the dialog (`primitives/scrim`). The browser closing it on its
+//   (`'scrim'`) while nothing covers the dialog (`scrim.ts`). The browser closing it on its
 //   own is `'dismiss'`. The adapter sets its state to closed, or turns a request down.
-// - The page behind doesn't scroll from opening until it closes (`primitives/scroll-lock`).
-// - Tab and Shift+Tab go round its elements (`primitives/tab-wrap`).
+// - The page behind doesn't scroll from opening until it closes (`scroll-lock.ts`).
+// - Tab and Shift+Tab go round its elements (`tab-wrap.ts`).
 // - `onClosed` reports the end of the closing motion: the transitions of the dialog, what it holds,
 //   and its scrim, which start as it closes, and then what `settle` waits for, as long as it has
 //   stayed closed.
 
 import { attachOverlay } from '../overlay/overlay';
-import { attachScrimClick } from '../scrim/scrim';
-import { lockScroll, unlockScroll } from '../scroll-lock/scroll-lock';
-import { wrapTab } from '../tab-wrap/tab-wrap';
+import { attachScrimClick } from './scrim';
+import { lockScroll, unlockScroll } from './scroll-lock';
+import { wrapTab } from './tab-wrap';
 
 /** Why a modal asks to close, or closed on its own */
 export type ModalCloseReason = 'escape' | 'scrim' | 'dismiss';
@@ -42,6 +42,10 @@ export interface ModalHandle {
   detach(): void;
 }
 
+/**
+ * Shows `dialog` modally, above a scrim, as the adapter's state says: the adapter calls `show()`
+ * and `hide()` to match it, and `onClose` asks it to change.
+ */
 export function attachModal(dialog: HTMLDialogElement, options: ModalOptions): ModalHandle {
   const document = dialog.ownerDocument;
   const overlay = attachOverlay(dialog, {

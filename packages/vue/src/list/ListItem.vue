@@ -1,17 +1,14 @@
 <script setup lang="ts">
 import {
   attachListItem,
-  attachSwipe,
   createListItem,
   type AccentColor,
   type ListItemDivider,
-  type ListItemDomHandle,
   type ListItemProps,
   type ListValue,
-  type SwipeHandle,
   type SwipeMode,
   type SwipeSide,
-  type SwipeWidths,
+  mergePartAttrs,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
@@ -19,30 +16,21 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/swipe.css';
 import '@rio-m3e/styles/list.css';
-import {
-  computed,
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  ref,
-  shallowRef,
-  useAttrs,
-  useId,
-  useTemplateRef,
-} from 'vue';
+import { computed, inject, ref, useAttrs, useId, useTemplateRef } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import RioIcon from '../icon/Icon.vue';
 import { vCornerMorph } from '../corner-morph/corner-morph';
 import Radio from '../radio/Radio.vue';
 import { useRipple } from '../ripple/ripple';
 import Switch from '../switch/Switch.vue';
-import { listKey, noList } from './context';
-import type { ActionAttrs } from '../attrs/attrs';
+import { listKey } from './context';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
+import { useSwipe } from '../swipe/swipe';
+import { useAttached } from '../attach/attach';
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
+const { value, href, onClick, disabled, color, divider, swipe, handle } = defineProps<
   {
     /** Identifies the item in a list with `selection`. */
     value?: ListValue;
@@ -125,30 +113,33 @@ const slots = defineSlots<{
 // `class` and `style` go to the `<li>`; every other attribute and listener goes to the action,
 // when the item has one, and to the `<li>` otherwise.
 const attrs = useAttrs();
-const rest = computed(() => {
-  const { class: _class, style: _style, ...others } = attrs;
-  return others;
-});
+const rest = useRestAttrs();
 
-const list = inject(listKey, noList);
+const list = inject(listKey, undefined);
 const multiline = ref(false);
 /** Where the text starts, as `attachListItem` measures it for a `'text-inset'` divider */
 const textStart = ref<number>();
-/** The width of the actions behind each side, as `attachSwipe` measures them */
-const swipeWidths = shallowRef<SwipeWidths>();
+// The item swipes once it has actions behind it, and isn't an option. Whether a slot is given
+// isn't reactive, so each render looks again.
+const swiping = useSwipe(() => (item.swipes() ? root.value : null), {
+  mode: () => item.swipe(),
+  revealed,
+  disabled: () => !!disabled,
+  onDismiss: (side) => emit('dismiss', side),
+});
 const item = createListItem({
   // `satisfies` fails the build if a prop added to ListItemProps is missing here.
   props: () =>
     ({
-      value: props.value,
-      href: props.href,
-      action: !!props.onClick,
-      disabled: props.disabled,
-      color: props.color,
-      divider: props.divider,
-      swipe: props.swipe,
+      value,
+      href,
+      action: !!onClick,
+      disabled,
+      color,
+      divider,
+      swipe,
       revealed: revealed.value,
-      handle: props.handle,
+      handle,
     }) satisfies Record<keyof ListItemProps, unknown>,
   list: () => list,
   key: useId(),
@@ -163,10 +154,11 @@ const item = createListItem({
   }),
   multiline: () => multiline.value,
   textStart: () => textStart.value,
-  swipeWidths: () => swipeWidths.value,
+  swipeWidths: () => swiping.widths.value,
+  onClick: (event) => onClick?.(event),
 });
 
-const slotProps = computed(() => ({ selected: item.selected(), disabled: !!props.disabled }));
+const slotProps = computed(() => ({ selected: item.selected(), disabled: !!disabled }));
 // The list's selection control, where the app's slot leaves room for it, showing the item's state:
 // a checkbox's or a switch's value, and a radio button's `selected`, as it is outside a group
 const controls = { checkbox: Checkbox, radio: Radio, switch: Switch };
@@ -176,9 +168,6 @@ const controlProps = (control: keyof typeof controls) => {
 };
 const leadingControl = computed(() => item.controlIn('leading'));
 const trailingControl = computed(() => item.controlIn('trailing'));
-const onClick = (event: MouseEvent) => {
-  if (item.handleClick(event)) props.onClick?.(event);
-};
 
 const root = useTemplateRef<HTMLElement>('root');
 const action = useTemplateRef<HTMLElement>('action');
@@ -188,47 +177,16 @@ const pressed = computed(() =>
 );
 useRipple(pressed, root);
 
-let itemHandle: ListItemDomHandle | undefined;
-onMounted(() => {
-  itemHandle = attachListItem(root.value!, {
-    onMultilineChange: (next) => (multiline.value = next),
-    measuresTextStart: item.measuresTextStart,
-    onTextStartChange: (next) => (textStart.value = next),
-  });
-});
-
-// The item swipes once it has actions behind it, and isn't an option. Whether a slot is given
-// isn't reactive, so each render looks again.
-let swipeHandle: SwipeHandle | undefined;
-let swiping: HTMLElement | null = null;
-const syncSwipe = () => {
-  const element = item.swipes() ? root.value : null;
-  if (element === swiping) {
-    swipeHandle?.sync();
-    return;
-  }
-  swipeHandle?.detach();
-  swiping = element;
-  swipeHandle = element
-    ? attachSwipe(element, {
-        mode: item.swipe,
-        revealed: () => revealed.value,
-        onRevealedChange: (side) => (revealed.value = side),
-        onWidthsChange: (widths) => (swipeWidths.value = widths),
-        onDismiss: (side) => emit('dismiss', side),
-        disabled: () => !!props.disabled,
-      })
-    : undefined;
-};
-onMounted(syncSwipe);
-onUpdated(() => {
-  itemHandle?.sync();
-  syncSwipe();
-});
-onBeforeUnmount(() => {
-  itemHandle?.detach();
-  swipeHandle?.detach();
-});
+useAttached(
+  root,
+  (element) =>
+    attachListItem(element, {
+      onMultilineChange: (next) => (multiline.value = next),
+      measuresTextStart: item.measuresTextStart,
+      onTextStartChange: (next) => (textStart.value = next),
+    }),
+  { afterRender: (dom) => dom.sync() },
+);
 </script>
 
 <template>
@@ -238,7 +196,7 @@ onBeforeUnmount(() => {
     v-bind="{ ...item.parts.root(), ...(item.acts() ? {} : rest) }"
     :class="attrs.class"
     :style="attrs.style"
-    @click="item.kind() === 'option' ? onClick($event) : undefined"
+    @click="item.kind() === 'option' ? item.handleClick($event) : undefined"
   >
     <div v-if="item.showsSwipeStart()" v-bind="item.parts.swipeStart()">
       <slot name="swipe-start" />
@@ -247,8 +205,8 @@ onBeforeUnmount(() => {
       :is="item.kind() === 'link' ? 'a' : 'button'"
       v-if="item.acts()"
       ref="action"
-      v-bind="{ ...item.parts.action(), ...rest }"
-      @click="onClick"
+      v-bind="mergePartAttrs(rest, item.parts.action())"
+      @click="item.handleClick"
     >
       <span v-if="item.showsLeading()" v-bind="item.parts.leading()">
         <slot name="leading" v-bind="slotProps" />

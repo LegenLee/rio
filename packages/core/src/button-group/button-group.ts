@@ -1,10 +1,10 @@
 import { accentVars, type AccentColor } from '../accent/accent';
-import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
+import type { OverflowProps, OverflowSettings } from '../overflow/overflow';
 import { partStyle } from '../utils/style';
 import type { ButtonShape, ButtonSize } from '../button/button';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { nextSelection, selectedValues } from '../utils/selection';
+import { isSelected as isInSelection, nextSelection } from '../utils/selection';
 
 /**
  * M3E button group variants. A standard group spaces its buttons and lets a pressed button push
@@ -103,13 +103,20 @@ export interface ButtonGroupApi {
   select: (value: ButtonGroupValue, selected: boolean) => void;
 }
 
+/**
+ * What a button group gives the buttons in it, as the adapter finds the group around a button
+ * (`createButton`'s and `createIconButton`'s `group`)
+ */
+export type ButtonGroupContext = Pick<
+  ButtonGroupApi,
+  'size' | 'shape' | 'selection' | 'disabled' | 'isSelected' | 'select'
+>;
+
+/** A button group: its parts, its selection, and what it gives the buttons in it */
 export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
   const props = () => resolveProps(buttonGroupDefaults, options.props());
 
-  const isSelected = (value: ButtonGroupValue) => {
-    const p = props();
-    return p.selection !== 'none' && selectedValues(p.selected).includes(value);
-  };
+  const isSelected = (value: ButtonGroupValue) => isInSelection(props(), value);
 
   return {
     parts: {

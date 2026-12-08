@@ -1,30 +1,19 @@
 <script setup lang="ts">
 import {
-  type AccentColor,
   attachDatePickerMenu,
   createDatePicker,
+  datePickerDefaults,
   initialDatePickerState,
-  type DatePickerMenuDomHandle,
-  type DatePickerMessages,
+  type DatePickerMode,
   type DatePickerProps,
-  type DatePickerVariant,
   type DatePickerState,
   type DialogVariant,
-  type TextFieldVariant,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/date-picker.css';
-import {
-  computed,
-  mergeProps,
-  onBeforeUnmount,
-  onMounted,
-  reactive,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { mergeProps, reactive, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useLocale, useMessages } from '../locale/locale';
@@ -33,61 +22,49 @@ import TextField from '../text-field/TextField.vue';
 import DatePickerCalendar from './DatePickerCalendar.vue';
 import DatePickerDialog from './DatePickerDialog.vue';
 import RioIcon from '../icon/Icon.vue';
-import type { FieldAttrs } from '../attrs/attrs';
+import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
+import type { DatePickerAppProps } from './props';
+import { useAttached } from '../attach/attach';
 
 // `class` and `style` dress the whole picker; every other attribute, such as `id` or
 // `autocomplete`, and every listener belongs to the field's input.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-  {
-    /**
-     * `'docked'` shows the calendar below the field; `'modal'`, in a dialog. Defaults to docked.
-     */
-    variant?: DatePickerVariant;
-    /** The field's look. Defaults to `'outlined'`, as the docked picker's spec has it. */
-    fieldVariant?: TextFieldVariant;
-    label?: string;
-    /** Text below the field. Defaults to the date format, such as MM/DD/YYYY. */
-    supportingText?: string;
-    error?: boolean;
-    errorText?: string;
-    required?: boolean;
-    disabled?: boolean;
-    /** Submits the date with a form under this name, as `YYYY-MM-DD`. */
-    name?: string;
-    /** The earliest date that can be chosen, `YYYY-MM-DD` */
-    min?: string;
-    /** The latest date that can be chosen, `YYYY-MM-DD` */
-    max?: string;
-    /** Makes dates unavailable, besides those outside `min` and `max`. */
-    isDateDisabled?: (date: string) => boolean;
-    /** A language tag. Without it, the one provided, or the document's, or the browser's. */
-    locale?: string;
-    /** Overrides the language's first day of the week: 1 (Monday) to 7 (Sunday). */
-    firstDayOfWeek?: number;
-    /** Replaces any of the text the picker shows. */
-    messages?: Partial<DatePickerMessages>;
-    /** A Clear button at the start of Cancel and OK */
-    clearable?: boolean;
-    /**
-     * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
-     * `'error'`, or a static color of the theme. Its buttons take it too.
-     */
-    color?: AccentColor;
-    /** Modal: what the dialog starts in, the calendar or the text input. */
-    initialMode?: 'calendar' | 'input';
-    /**
-     * Modal: the dialog's look, as `RioDatePickerDialog`'s `variant`: `'basic'`, `'full-screen'`,
-     * or `'adaptive'`, full-screen in a compact window. Defaults to `'basic'`.
-     */
-    dialogVariant?: DialogVariant;
-  } & /* @vue-ignore */ FieldAttrs
+const {
+  locale,
+  messages,
+  variant,
+  fieldVariant,
+  name,
+  disabled,
+  supportingText,
+  error,
+  errorText,
+  min,
+  max,
+  clearable,
+  color,
+  isDateDisabled,
+} = defineProps<
+  Omit<DatePickerProps, 'value' | 'open' | 'locale'> &
+    DatePickerAppProps & {
+      /** The field's label, which names it */
+      label?: string;
+      /** Asks for a date; the label ends with an asterisk. */
+      required?: boolean;
+      /** Modal: what the dialog starts in, the calendar or the text input. */
+      initialMode?: DatePickerMode;
+      /**
+       * Modal: the dialog's look, as `RioDatePickerDialog`'s `variant`: `'basic'`, `'full-screen'`,
+       * or `'adaptive'`, full-screen in a compact window. Defaults to `'basic'`.
+       */
+      dialogVariant?: DialogVariant;
+    } & /* @vue-ignore */ FieldAttrs
 >();
 /** The date, `YYYY-MM-DD`, with `v-model`. */
 const model = defineModel<string | undefined>();
 /** Whether the calendar is shown, with `v-model:open`. The picker keeps it when not bound. */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: datePickerDefaults.open });
 defineSlots<{
   /**
    * The field's button that opens the calendar, and the dialog's switch back to it. Without one,
@@ -111,55 +88,58 @@ defineSlots<{
   'close-icon'?: () => unknown;
 }>();
 
-const locale = useLocale(() => props.locale);
-const messages = useMessages('datePicker', locale, () => props.messages);
-const state = reactive<DatePickerState>(initialDatePickerState(model.value, locale.value, props));
+const resolvedLocale = useLocale(() => locale);
+const text = useMessages('datePicker', resolvedLocale, () => messages);
+const state = reactive<DatePickerState>(
+  initialDatePickerState(model.value, resolvedLocale.value, { min, max }),
+);
 const picker = createDatePicker({
   // `satisfies` fails the build if a prop added to DatePickerProps is missing here.
   props: () =>
     ({
-      variant: props.variant,
-      name: props.name,
-      disabled: props.disabled,
-      supportingText: props.supportingText,
-      error: props.error,
-      errorText: props.errorText,
+      variant,
+      fieldVariant,
+      name,
+      disabled,
+      supportingText,
+      error,
+      errorText,
       value: model.value,
       open: open.value,
-      min: props.min,
-      max: props.max,
-      locale: locale.value,
-      clearable: props.clearable,
-      color: props.color,
+      min,
+      max,
+      locale: resolvedLocale.value,
+      clearable,
+      color,
     }) satisfies Record<keyof DatePickerProps, unknown>,
-  isDateDisabled: (date) => !!props.isDateDisabled?.(date),
-  messages: () => messages.value,
+  isDateDisabled: (date) => !!isDateDisabled?.(date),
+  messages: () => text.value,
   state: () => state,
   onChange: (next) => (model.value = next),
   onOpenChange: (next) => (open.value = next),
   onStateChange: (next) => Object.assign(state, next),
 });
-watch([model, locale], () => picker.valueChanged());
+watch([model, resolvedLocale], () => picker.valueChanged());
 
 const root = useTemplateRef<HTMLElement>('root');
 const menu = useTemplateRef<HTMLElement>('menu');
-let handle: DatePickerMenuDomHandle | undefined;
-onMounted(() => {
-  if (!menu.value) return;
-  handle = attachDatePickerMenu(root.value!, menu.value, {
-    anchor: () => root.value?.querySelector<HTMLElement>('.rio-text-field__frame'),
-    field: () => root.value?.querySelector<HTMLElement>('.rio-text-field__input'),
+// The menu is there only while the picker is docked, so it comes and goes with `variant`.
+const handle = useAttached(menu, (element) => {
+  const dom = attachDatePickerMenu(root.value!, element, {
     focusOnOpen: picker.focusOnOpen,
-    onClose: picker.cancel,
+    // Closing on its own cancels, as Cancel does.
+    onOpenChange: (next) => {
+      if (!next) picker.cancel();
+    },
   });
-  handle.sync(open.value);
+  dom.sync(open.value);
+  return dom;
 });
 watch(open, (next) => {
   if (next) picker.opened();
 });
 // After the render, so the calendar is there to take the focus.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 
 /**
  * What the field's input takes besides the text field's props: no autofill, and the picker's commit
@@ -170,21 +150,16 @@ const fieldInput = {
   onChange: picker.commitText,
   onKeydown: picker.handleFieldKeydown,
 };
+const rest = useRestAttrs();
 </script>
 
 <template>
   <div ref="root" v-bind="picker.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div v-bind="picker.parts.field()" @click="picker.handleFieldClick">
       <TextField
-        v-bind="
-          mergeProps(
-            { ...$attrs, class: undefined, style: undefined },
-            { ...picker.field() },
-            fieldInput,
-          )
-        "
+        v-bind="mergeProps(rest, { ...picker.field() }, fieldInput)"
         :model-value="state.text"
-        :variant="fieldVariant ?? 'outlined'"
+        :variant="picker.fieldVariant()"
         :label
         :required
         :disabled
@@ -193,12 +168,12 @@ const fieldInput = {
         <template #trailing-icon>
           <IconButton
             v-bind="picker.parts.calendarButton()"
-            variant="standard"
-            :label="picker.calendarButtonLabel()"
+            :label="picker.calendarButton().label"
+            :variant="picker.calendarButton().variant"
             :disabled
             @click="picker.toggle"
           >
-            <slot name="calendar-icon"><RioIcon alias="calendar" /></slot>
+            <slot name="calendar-icon"><RioIcon :alias="picker.calendarButton().icon" /></slot>
           </IconButton>
         </template>
       </TextField>
@@ -214,22 +189,30 @@ const fieldInput = {
           :selected="state.draft"
           :min
           :max
-          :locale
+          :locale="resolvedLocale"
           :first-day-of-week="firstDayOfWeek"
           :is-date-disabled="isDateDisabled"
-          :messages
+          :messages="text"
           @select="picker.select"
         >
           <template #previous-icon><slot name="previous-icon" /></template>
           <template #next-icon><slot name="next-icon" /></template>
           <template #dropdown-icon><slot name="dropdown-icon" /></template>
         </DatePickerCalendar>
-        <div v-if="state.view === 'days'" v-bind="picker.parts.actions()">
-          <Button v-if="picker.showsClear()" variant="text" @click="picker.clear">
-            {{ messages.clear }}
+        <div v-if="picker.showsActions()" v-bind="picker.parts.actions()">
+          <Button
+            v-if="picker.showsClear()"
+            :variant="picker.clearButton().variant"
+            @click="picker.clear"
+          >
+            {{ picker.clearButton().label }}
           </Button>
-          <Button variant="text" @click="picker.cancel">{{ messages.cancel }}</Button>
-          <Button variant="text" @click="picker.confirm">{{ messages.ok }}</Button>
+          <Button :variant="picker.cancelButton().variant" @click="picker.cancel">{{
+            picker.cancelButton().label
+          }}</Button>
+          <Button :variant="picker.confirmButton().variant" @click="picker.confirm">{{
+            picker.confirmButton().label
+          }}</Button>
         </div>
       </template>
     </div>
@@ -240,9 +223,9 @@ const fieldInput = {
         :min
         :max
         :is-date-disabled="isDateDisabled"
-        :locale
+        :locale="resolvedLocale"
         :first-day-of-week="firstDayOfWeek"
-        :messages
+        :messages="text"
         :initial-mode="initialMode"
         :variant="dialogVariant"
         :clearable

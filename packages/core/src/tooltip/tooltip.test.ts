@@ -1,16 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { createTooltip, type TooltipContent, type TooltipProps } from './tooltip';
 
-const ids = { root: 't', subhead: 't-subhead', supportingText: 't-text' };
+const id = 't';
 const setup = (props: TooltipProps = {}, content?: TooltipContent) =>
-  createTooltip({ props: () => props, content: content && (() => content), ids });
+  createTooltip({ props: () => props, content: content && (() => content), id });
 
 describe('createTooltip', () => {
   test('a plain tooltip by default, with the tooltip role, above its element', () => {
     const tooltip = setup();
     expect(tooltip.parts.root()).toEqual({
       class: 'rio-tooltip',
-      id: 't',
+      id: 't-tooltip',
       role: 'tooltip',
       'aria-labelledby': undefined,
       'aria-hidden': undefined,
@@ -26,7 +26,7 @@ describe('createTooltip', () => {
 
   test('in an app bar, a plain tooltip shows below its element, unless it says otherwise', () => {
     const inBar = (props: TooltipProps = {}) =>
-      createTooltip({ props: () => props, ids, inAppBar: () => true }).placement();
+      createTooltip({ props: () => props, id, inAppBar: () => true }).placement();
     expect(inBar()).toEqual({ side: 'bottom', align: 'center', offset: 4 });
     expect(inBar({ side: 'top' }).side).toBe('top');
   });
@@ -36,7 +36,7 @@ describe('createTooltip', () => {
       createTooltip({
         props: () => props,
         content: content && (() => content),
-        ids,
+        id,
         repeatsName: () => true,
       }).parts.root()['aria-hidden'];
     expect(repeating({})).toBe('true');

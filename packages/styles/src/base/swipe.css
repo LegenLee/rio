@@ -15,53 +15,57 @@
  *   or a border would show while closed, so they have none: spacing goes on what is in them.
  */
 
-[data-swipe] {
-  --_swipe-offset: var(--rio-swipe-offset, var(--rio-swipe-rest, 0px));
+@layer rio.theme, rio.base, rio.components;
 
-  position: relative;
-  isolation: isolate;
-  touch-action: pan-y pinch-zoom;
-}
+@layer rio.base {
+  [data-swipe] {
+    --_swipe-offset: var(--rio-swipe-offset, var(--rio-swipe-rest, 0px));
 
-[data-swipe-surface] {
-  translate: calc(var(--_swipe-offset) * var(--rio-dir-sign, 1)) 0;
-}
+    position: relative;
+    isolation: isolate;
+    touch-action: pan-y pinch-zoom;
+  }
 
-/* Fading on its way out: the part that moves, or what in it isn't its actions */
-[data-swipe-surface]:not(:has(> [data-swipe-actions])),
-[data-swipe-surface]:has(> [data-swipe-actions]) > :not([data-swipe-actions]) {
-  opacity: calc(1 - var(--rio-swipe-fade, 0));
-}
+  [data-swipe-surface] {
+    translate: calc(var(--_swipe-offset) * var(--rio-dir-sign, 1)) 0;
+  }
 
-[data-swipe-actions] {
-  position: absolute;
-  inset-block: 0;
-  z-index: -1;
-  display: flex;
-  box-sizing: border-box;
-  overflow: hidden;
-}
+  /* Fading on its way out: the part that moves, or what in it isn't its actions */
+  [data-swipe-surface]:not(:has(> [data-swipe-actions])),
+  [data-swipe-surface]:has(> [data-swipe-actions]) > :not([data-swipe-actions]) {
+    opacity: calc(1 - var(--rio-swipe-fade, 0));
+  }
 
-[data-swipe-actions='start'] {
-  inset-inline-start: 0;
-  inline-size: max(0px, var(--_swipe-offset));
-}
+  [data-swipe-actions] {
+    position: absolute;
+    inset-block: 0;
+    z-index: -1;
+    display: flex;
+    box-sizing: border-box;
+    overflow: hidden;
+  }
 
-[data-swipe-actions='end'] {
-  inset-inline-end: 0;
-  justify-content: flex-end;
-  inline-size: max(0px, -1 * var(--_swipe-offset));
-}
+  [data-swipe-actions='start'] {
+    inset-inline-start: 0;
+    inline-size: max(0px, var(--_swipe-offset));
+  }
 
-[data-swipe-surface] > [data-swipe-actions] {
-  translate: calc(-1 * var(--_swipe-offset) * var(--rio-dir-sign, 1)) 0;
-}
+  [data-swipe-actions='end'] {
+    inset-inline-end: 0;
+    justify-content: flex-end;
+    inline-size: max(0px, -1 * var(--_swipe-offset));
+  }
 
-[data-swipe-actions] > * {
-  flex: none;
-}
+  [data-swipe-surface] > [data-swipe-actions] {
+    translate: calc(-1 * var(--_swipe-offset) * var(--rio-dir-sign, 1)) 0;
+  }
 
-[data-swipe-actions='start'] > :first-child,
-[data-swipe-actions='end'] > :last-child {
-  flex-grow: 1;
+  [data-swipe-actions] > * {
+    flex: none;
+  }
+
+  [data-swipe-actions='start'] > :first-child,
+  [data-swipe-actions='end'] > :last-child {
+    flex-grow: 1;
+  }
 }

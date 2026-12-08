@@ -4,7 +4,7 @@ import {
   createNavigationRail,
   createNavigationRailItem,
   createNavigationRailSection,
-  modalNavigationRailSkeleton,
+  navigationRailModalSkeleton,
   navigationRailSkeleton,
   type NavigationRailContext,
   type NavigationRailItemProps,
@@ -65,7 +65,7 @@ describe('createNavigationRail', () => {
     expect(rail.showsModal()).toBe(true);
     expect(rail.modalOpen()).toBe(true);
     expect(rail.inModal()).toBe(true);
-    expect(rail.skeleton()).toBe(modalNavigationRailSkeleton);
+    expect(rail.skeleton()).toBe(navigationRailModalSkeleton);
     expect(rail.parts.root()['data-expanded']).toBeUndefined();
     expect(rail.parts.panel()['data-expanded']).toBe('');
   });
@@ -113,12 +113,20 @@ describe('createNavigationRail', () => {
 
   test('the menu button says whether the rail is expanded, and switches it', () => {
     const collapsed = setup({ menu: true });
-    expect(collapsed.rail.menuButton()).toEqual({ 'aria-expanded': 'false' });
+    expect(collapsed.rail.menuButton()).toEqual({
+      label: 'Navigation menu',
+      variant: 'standard',
+      icon: 'expand-rail',
+      attrs: { 'aria-expanded': 'false' },
+    });
     expect(collapsed.rail.menuIcon()).toBe('expand-rail');
     collapsed.rail.toggle();
     expect(collapsed.onExpandedChange).toHaveBeenCalledWith(true);
     const expanded = setup({ menu: true, expanded: true });
-    expect(expanded.rail.menuButton()).toEqual({ 'aria-expanded': 'true' });
+    expect(expanded.rail.menuButton()).toMatchObject({
+      icon: 'collapse-rail',
+      attrs: { 'aria-expanded': 'true' },
+    });
     expect(expanded.rail.menuIcon()).toBe('collapse-rail');
     expanded.rail.toggle();
     expect(expanded.onExpandedChange).toHaveBeenCalledWith(false);
@@ -160,12 +168,14 @@ describe('createNavigationRailItem', () => {
     props: Partial<NavigationRailItemProps> = {},
     rail: Partial<NavigationRailContext> = {},
     activeIcon = false,
+    onClick?: (event: MouseEvent) => void,
   ) =>
     createNavigationRailItem({
       props: () => ({ label: 'Inbox', value: 'inbox', ...props }),
       rail: () => ({ isActive: () => false, choose: () => {}, ...rail }),
       content: () => ({ activeIcon }),
       messages,
+      onClick,
     });
 
   test('a button, by default, as wide as the rail', () => {
@@ -196,8 +206,11 @@ describe('createNavigationRailItem', () => {
   });
 
   test('a link, with `href`', () => {
-    const { parts, isLink } = item({ href: '/inbox' });
+    const { parts, isLink, skeleton } = item({ href: '/inbox' });
     expect(isLink()).toBe(true);
+    expect(skeleton()).toBe(skeleton());
+    expect(skeleton().children?.[0]).toMatchObject({ part: 'action', tag: 'a' });
+    expect(item({}).skeleton().children?.[0]).toMatchObject({ part: 'action', tag: 'button' });
     expect(parts.action()).toMatchObject({ href: '/inbox' });
     expect(parts.action()).not.toHaveProperty('type');
   });
@@ -233,11 +246,12 @@ describe('createNavigationRailItem', () => {
     expect(badge(false)).toEqual([false, undefined]);
   });
 
-  test('a click chooses the destination, and the app’s own click runs', () => {
+  test('a click chooses the destination, then reports the click to the app', () => {
     const choose = vi.fn();
-    const api = item({}, { choose });
-    expect(api.handleClick({ preventDefault() {} })).toBe(true);
-    expect(choose).toHaveBeenCalledWith('inbox');
+    const onClick = vi.fn(() => expect(choose).toHaveBeenCalledWith('inbox'));
+    const event = { preventDefault() {} } as unknown as MouseEvent;
+    item({}, { choose }, false, onClick).handleClick(event);
+    expect(onClick).toHaveBeenCalledWith(event);
   });
 
   test('its color, as the accent variables', () => {
@@ -251,7 +265,7 @@ describe('createNavigationRailSection', () => {
   test('its header names its list', () => {
     const section = createNavigationRailSection({
       props: () => ({ label: 'Labels' }),
-      ids: { label: 'section-label' },
+      id: 'section',
     });
     expect(section.showsLabel()).toBe(true);
     expect(section.parts.label()).toEqual({
@@ -266,8 +280,20 @@ describe('createNavigationRailSection', () => {
   });
 
   test('without a header, an unnamed list', () => {
-    const section = createNavigationRailSection({ props: () => ({}), ids: { label: 'x' } });
+    const section = createNavigationRailSection({ props: () => ({}), id: 'x' });
     expect(section.showsLabel()).toBe(false);
     expect(section.parts.items()['aria-labelledby']).toBeUndefined();
   });
+});
+
+test('an item outside a rail is never active, and its click chooses nothing', () => {
+  const onClick = vi.fn();
+  const item = createNavigationRailItem({
+    props: () => ({ label: 'Inbox', value: 'inbox' }),
+    messages,
+    onClick,
+  });
+  expect(item.active()).toBe(false);
+  item.handleClick({ preventDefault: () => {} } as unknown as MouseEvent);
+  expect(onClick).toHaveBeenCalledOnce();
 });

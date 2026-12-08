@@ -1,17 +1,17 @@
 // The FAB menu's behavior in the DOM: what closes it, where the focus goes, and the items' room.
 //
 // - Escape with the focus in the menu, a press outside it, and the focus moving to something
-//   outside it ask the adapter to close it (`onClose`): the menu has no scrim to close it with.
+//   outside it ask the adapter to close it (`onOpenChange`): the menu has no scrim to close it
+//   with.
 // - The focus stays on the close button as the menu opens. As the menu closes with the focus on an
 //   item, chosen or not, the focus goes back to the button, so it isn't lost with the item fading
 //   out; a press outside or the focus leaving keeps it where it went.
 // - The items have the room above the close button up to the window's top, and scroll in it when
 //   they need more, as on a phone held sideways. They scroll behind the close button, so the
-//   button stays in reach: the list reaches down to the button's bottom, and the stylesheet keeps
-//   the last item above it. `onRoomChange` reports the room as the menu opens and as the window
-//   changes size, for the list's part to render.
+//   button stays in reach.
 
 export interface FabMenuDomParts {
+  /** The menu's root, which holds the FAB and the list */
   root: HTMLElement;
   /** The FAB, and the close button it turns into */
   button: HTMLElement;
@@ -20,8 +20,8 @@ export interface FabMenuDomParts {
 }
 
 export interface FabMenuDomOptions {
-  /** Escape, a press outside, or the focus leaving asks to close the menu. */
-  onClose: () => void;
+  /** Asks to close the menu, with `false`: Escape, a press outside, or the focus leaving. */
+  onOpenChange: (open: boolean) => void;
   /**
    * The items' room, in px: how far the close button's bottom is from the window's top, as the
    * menu opens and as the window changes size; none once detached. The adapter keeps it for
@@ -39,6 +39,11 @@ export interface FabMenuDomHandle {
 /** The close button's length, which the list reaches down to */
 const CLOSE_BUTTON_SIZE = 56;
 
+/**
+ * `parts` are the elements of the menu's `root`, `button`, and `list` parts. The close button sits
+ * at the root's top, and the stylesheet reaches the list down to its bottom and keeps the last item
+ * above it. Call `sync(open)` after each render.
+ */
 export function attachFabMenu(
   parts: FabMenuDomParts,
   options: FabMenuDomOptions,
@@ -57,7 +62,7 @@ export function attachFabMenu(
     if (focusInList()) button.focus();
   };
 
-  // How far the close button's bottom is from the window's top: the list's room.
+  /** How far the close button's bottom is from the window's top: the list's room */
   let room: number | undefined;
   const report = (next: number | undefined) => {
     if (next === room) return;
@@ -74,16 +79,16 @@ export function attachFabMenu(
     // The menu's alone: a dialog around it stays open.
     event.preventDefault();
     returnFocus();
-    options.onClose();
+    options.onOpenChange(false);
   };
   // Capturing, so an overlay that keeps its presses to itself still counts as outside.
   const onPointerDown = (event: PointerEvent) => {
-    if (open && !event.composedPath().includes(root)) options.onClose();
+    if (open && !event.composedPath().includes(root)) options.onOpenChange(false);
   };
   const onFocusOut = (event: FocusEvent) => {
     const next = event.relatedTarget;
     // Without a next element, the window lost the focus, or a press outside took it.
-    if (open && next instanceof Node && !root.contains(next)) options.onClose();
+    if (open && next instanceof Node && !root.contains(next)) options.onOpenChange(false);
   };
   // A chosen item closes the menu: the focus goes back to the button before it fades.
   const onListClick = () => returnFocus();

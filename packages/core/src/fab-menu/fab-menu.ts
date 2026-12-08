@@ -13,7 +13,7 @@ import { accentVars, type AccentColor } from '../accent/accent';
 import type { FabSize, FabVariant } from '../fab/fab';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 export interface FabMenuProps {
   /**
@@ -48,7 +48,7 @@ export interface FabMenuOptions {
   props: () => FabMenuProps;
   /** The FAB was pressed: the adapter opens or closes the menu. */
   onOpenChange: (open: boolean) => void;
-  /** The items' id, unique in the page, for the FAB's `aria-controls` */
+  /** An id unique in the document, from which the items' is made, for the FAB's `aria-controls` */
   id: string;
   /** The items' room, in px, as `attachFabMenu` reports it */
   room?: () => number | undefined;
@@ -88,22 +88,18 @@ export const fabMenuSkeleton: PartNode<keyof FabMenuParts> = {
   ],
 };
 
-export interface FabMenuApi<E extends CancelableEvent = MouseEvent> {
+export interface FabMenuApi {
   parts: FabMenuParts;
   /** Whether the items show */
   open: () => boolean;
   /** Closes the menu, as choosing an item does. */
   close: () => void;
   /** Attach to the button's `click`: opens the menu, or closes it. */
-  handleButtonClick: (event: E) => void;
+  handleButtonClick: () => void;
 }
 
-/** A length in px, for a part's style, or nothing */
-const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
-
-export function createFabMenu<E extends CancelableEvent = MouseEvent>(
-  options: FabMenuOptions,
-): FabMenuApi<E> {
+/** A FAB menu: its parts, and the FAB's press, which opens or closes it */
+export function createFabMenu(options: FabMenuOptions): FabMenuApi {
   const props = () => resolveProps(fabMenuDefaults, options.props());
   const open = () => props().open;
 
@@ -127,7 +123,7 @@ export function createFabMenu<E extends CancelableEvent = MouseEvent>(
           // The label names it open or closed; `aria-expanded` tells which.
           'aria-label': p.label,
           'aria-expanded': String(p.open),
-          'aria-controls': options.id,
+          'aria-controls': `${options.id}-items`,
         };
       },
       // The icons only decorate; the label names the button.
@@ -137,7 +133,7 @@ export function createFabMenu<E extends CancelableEvent = MouseEvent>(
         const p = props();
         return {
           class: 'rio-fab-menu__list',
-          id: options.id,
+          id: `${options.id}-items`,
           role: 'group',
           'aria-label': p.label,
           // Closed, the items fade out of reach, the keyboard's and assistive technology's.
@@ -170,7 +166,7 @@ export interface FabMenuItemContent {
 }
 
 /** What a FAB menu gives the items inside it */
-export type FabMenuContext = Pick<FabMenuApi<CancelableEvent>, 'close'>;
+export type FabMenuContext = Pick<FabMenuApi, 'close'>;
 
 export interface FabMenuItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => FabMenuItemProps;
@@ -216,6 +212,7 @@ export interface FabMenuItemApi<E extends CancelableEvent = MouseEvent> {
   handleClick: (event: E) => void;
 }
 
+/** A FAB menu's item: its parts, and its click, which closes the menu */
 export function createFabMenuItem<E extends CancelableEvent = MouseEvent>(
   options: FabMenuItemOptions<E>,
 ): FabMenuItemApi<E> {

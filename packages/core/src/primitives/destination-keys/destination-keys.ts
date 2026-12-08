@@ -7,9 +7,10 @@
 //   left arrow goes to the next one.
 // - A key with Alt, Ctrl, Meta, or Shift, or one handled already, is left alone.
 
-import { isVisible } from '../../utils/focus';
+import { isVisible } from '../focus/focus';
 import { hasModifier } from '../../utils/keyboard';
 import { isRtl } from '../direction/direction';
+import { moveFocus } from '../roving-focus/roving-focus';
 
 export interface DestinationKeysOptions {
   /** Selects a destination's action, the `<a>` or `<button>` the focus is on */
@@ -30,21 +31,10 @@ export function handleDestinationKeys(event: KeyboardEvent, options: Destination
     action.click();
     return;
   }
-  const [back, forth] =
-    options.axis === 'vertical' ? ['ArrowUp', 'ArrowDown'] : ['ArrowLeft', 'ArrowRight'];
-  if (![back, forth, 'Home', 'End'].includes(event.key)) return;
+  if (!/^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(event.key)) return;
   const group = options.group(action);
   const list = [...(group?.querySelectorAll<HTMLElement>(options.action) ?? [])].filter(isVisible);
   const index = list.indexOf(action);
   if (index < 0) return;
-  let next: number;
-  if (event.key === 'Home') next = 0;
-  else if (event.key === 'End') next = list.length - 1;
-  else {
-    const reversed = options.axis === 'horizontal' && isRtl(action);
-    const forward = (event.key === forth) !== reversed;
-    next = (index + (forward ? 1 : -1) + list.length) % list.length;
-  }
-  event.preventDefault();
-  list[next]!.focus();
+  moveFocus(event, list, index, { axis: options.axis, rtl: isRtl(action) });
 }

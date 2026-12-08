@@ -15,8 +15,14 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { NavigationRailMessages } from '../locale/messages';
-import type { PartAttrs, PartNode } from '../parts';
-import { createDestination } from '../utils/destination';
+import type { CancelableEvent, InnerButton, PartAttrs, PartNode } from '../parts';
+import {
+  createDestinationItem,
+  type DestinationItemApi,
+  type DestinationItemContent,
+  type DestinationItemParts,
+  type DestinationItemProps,
+} from '../utils/destination';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
@@ -85,6 +91,23 @@ export interface NavigationRailOptions {
   onExpandedChange: (expanded: boolean) => void;
 }
 
+/**
+ * The classes the rail's DOM behaviors select on (`interaction.ts`, `motion.ts`), as its parts
+ * write them: one place for both.
+ */
+export const NAVIGATION_RAIL_CLASS = {
+  modal: 'rio-navigation-rail__modal',
+  panel: 'rio-navigation-rail__panel',
+  menu: 'rio-navigation-rail__menu',
+  action: 'rio-navigation-rail__action',
+  state: 'rio-navigation-rail__state',
+  indicator: 'rio-navigation-rail__indicator',
+  icon: 'rio-navigation-rail__icon',
+  label: 'rio-navigation-rail__label',
+  underLabel: 'rio-navigation-rail__under-label',
+  section: 'rio-navigation-rail__section',
+} as const;
+
 export interface NavigationRailParts {
   /** The rail in the layout: its room, collapsed or expanded, and its container */
   root: () => PartAttrs;
@@ -130,7 +153,7 @@ export const navigationRailSkeleton: PartNode<NavigationRailPart, NavigationRail
 };
 
 /** A modal rail while the modal shows: the content is in its `<dialog>`. */
-export const modalNavigationRailSkeleton: PartNode<NavigationRailPart, NavigationRailWhen> = {
+export const navigationRailModalSkeleton: PartNode<NavigationRailPart, NavigationRailWhen> = {
   part: 'root',
   tag: 'div',
   children: [{ part: 'modal', tag: 'dialog', children: [panelSkeleton] }],
@@ -143,7 +166,7 @@ export interface NavigationRailApi extends Record<NavigationRailWhen, () => bool
   modalOpen: () => boolean;
   /** Whether the content is in the modal, from expanding until the closing motion ends */
   inModal: () => boolean;
-  /** `modalNavigationRailSkeleton` or `navigationRailSkeleton`, as the content is placed */
+  /** `navigationRailModalSkeleton` or `navigationRailSkeleton`, as the content is placed */
   skeleton: () => PartNode<NavigationRailPart, NavigationRailWhen>;
   /** Whether the item with this value is the active destination */
   isActive: (value: NavigationRailValue | undefined) => boolean;
@@ -154,14 +177,15 @@ export interface NavigationRailApi extends Record<NavigationRailWhen, () => bool
   choose: (value: NavigationRailValue | undefined) => void;
   /** The menu button's press: expands the rail, or collapses it. */
   toggle: () => void;
-  /** Attributes for the menu button the adapter renders in `menu` */
-  menuButton: () => PartAttrs;
+  /** The menu button the adapter renders in `menu`: its label, its icon (`menuIcon`), `aria-expanded` */
+  menuButton: () => InnerButton<'standard'>;
   /** The icon the menu button draws: to expand the rail, or to collapse it */
   menuIcon: () => NavigationRailMenuIcon;
 }
 
 const NO_CONTENT: NavigationRailContent = { fab: false };
 
+/** A navigation rail: its parts, its decisions, and its menu button */
 export function createNavigationRail(options: NavigationRailOptions): NavigationRailApi {
   const props = () => resolveProps(navigationRailDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
@@ -190,20 +214,20 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
         };
       },
       modal: () => ({
-        class: 'rio-navigation-rail__modal',
+        class: NAVIGATION_RAIL_CLASS.modal,
         'aria-label': props().label ?? options.messages().navigation,
         // Dialogs start from the theme's colors (`base/accent.css`); the rail's goes on.
         style: partStyle(accentVars(props().color)),
       }),
       panel: () => ({
-        class: 'rio-navigation-rail__panel',
+        class: NAVIGATION_RAIL_CLASS.panel,
         'aria-label': props().label,
         // A rail that hides never shows its content collapsed, so it keeps it expanded, as the rail
         // or its modal closes.
         'data-expanded': expanded() || props().hideWhenCollapsed ? '' : undefined,
       }),
       header: () => ({ class: 'rio-navigation-rail__header' }),
-      menu: () => ({ class: 'rio-navigation-rail__menu' }),
+      menu: () => ({ class: NAVIGATION_RAIL_CLASS.menu }),
       fab: () => ({ class: 'rio-navigation-rail__fab' }),
       items: () => ({ class: 'rio-navigation-rail__items', role: 'list' }),
     },
@@ -214,74 +238,50 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
     expanded,
     modalOpen,
     inModal,
-    skeleton: () => (inModal() ? modalNavigationRailSkeleton : navigationRailSkeleton),
+    skeleton: () => (inModal() ? navigationRailModalSkeleton : navigationRailSkeleton),
     isActive,
     choose(value) {
       if (value !== undefined && !isActive(value)) options.onChange(value);
       if (modalOpen()) options.onExpandedChange(false);
     },
     toggle: () => options.onExpandedChange(!expanded()),
-    menuButton: () => ({ 'aria-expanded': String(expanded()) }),
+    menuButton: () => ({
+      label: options.messages().menu,
+      variant: 'standard',
+      icon: expanded() ? 'collapse-rail' : 'expand-rail',
+      attrs: { 'aria-expanded': String(expanded()) },
+    }),
     menuIcon: () => (expanded() ? 'collapse-rail' : 'expand-rail'),
   };
 }
 
 // The items
 
-export interface NavigationRailItemProps {
-  /** Identifies the destination: the active one's is the rail's `active`. */
-  value?: NavigationRailValue;
-  /** The destination's name, under the icon or beside it */
-  label: string;
-  /** Makes the item a link to this address. */
-  href?: string;
-  /**
-   * A badge on the icon: `true` for a small one, a dot, or a count or a short label for a large
-   * one. Its text is read after the destination's name.
-   */
-  badge?: boolean | number | string;
-  /** The language a badge's count is written in. The adapter resolves it. */
-  locale?: string;
-  /**
-   * The theme color it takes while active, in place of secondary and secondary container:
-   * `'primary'`, `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's,
-   * or the rail's color.
-   */
-  color?: AccentColor;
-}
+/** An item: its destination's value, its name, a link, a badge, and its color */
+export type NavigationRailItemProps = DestinationItemProps;
 
 /** What an item needs from its rail */
 export type NavigationRailContext = Pick<NavigationRailApi, 'isActive' | 'choose'>;
 
 /** What the adapter has to put in the item */
-export interface NavigationRailItemContent {
-  /** An icon for the active destination, as a filled one, in place of the default one */
-  activeIcon: boolean;
-}
+export type NavigationRailItemContent = DestinationItemContent;
 
-export interface NavigationRailItemOptions {
+export interface NavigationRailItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => NavigationRailItemProps;
-  rail: () => NavigationRailContext;
+  /** The rail around the item, or none: on its own, it is never active, and chooses nothing. */
+  rail?: () => NavigationRailContext | undefined;
   /** Without it, the item has only its icon. */
   content?: () => NavigationRailItemContent;
   messages: () => NavigationRailMessages;
+  /** The app's own click on the destination, once the rail has chosen it */
+  onClick?: (event: E) => void;
 }
 
-export interface NavigationRailItemParts {
-  /** An `<li>` in the rail's list */
-  root: () => PartAttrs;
-  /** The `<a>` or the `<button>`, as wide as the rail: what a press lands on */
-  action: () => PartAttrs;
-  /** The icon and the label, which the active indicator sits behind */
-  content: () => PartAttrs;
-  /** The active indicator, a pill */
-  indicator: () => PartAttrs;
-  /** Over it, the state layer, the press ripple, and the focus ring, in the indicator's shape */
-  state: () => PartAttrs;
-  /** Holds the icon, with the badge on it */
-  icon: () => PartAttrs;
-  /** The destination's name, beside the icon in the expanded rail: the one read out */
-  label: () => PartAttrs;
+/**
+ * An item's parts: its action is as wide as the rail, and its label, beside the icon in the
+ * expanded rail, is the one read out; the label under the icon shows in the collapsed rail.
+ */
+export interface NavigationRailItemParts extends DestinationItemParts {
   /** The name again, under the icon in the collapsed rail, hidden from assistive technology */
   underLabel: () => PartAttrs;
 }
@@ -318,61 +318,47 @@ export const navigationRailItemSkeleton = (
   ],
 });
 
-export interface NavigationRailItemApi {
+/** Each item's skeleton, made once, so `skeleton()` gives the same one each time */
+const itemLinkSkeleton = navigationRailItemSkeleton('a');
+const itemButtonSkeleton = navigationRailItemSkeleton('button');
+
+export interface NavigationRailItemApi<
+  E extends CancelableEvent = MouseEvent,
+> extends DestinationItemApi<E> {
   parts: NavigationRailItemParts;
-  /** Whether it is the active destination */
-  active: () => boolean;
-  /** Whether the action is a link, an `<a>` (`navigationRailItemSkeleton('a')`) */
-  isLink: () => boolean;
-  /** Whether the icon is the one for the active destination */
-  showsActiveIcon: () => boolean;
-  /** Whether the icon has a badge, which the adapter draws with `badgeValue()` */
-  showsBadge: () => boolean;
-  /** What a large badge shows, or `undefined` for a small one */
-  badgeValue: () => number | string | undefined;
-  /** Attach to the action's `click`. Returns whether the app's own click should run. */
-  handleClick: (event: { preventDefault(): void }) => boolean;
+  /** `navigationRailItemSkeleton`'s, with an `<a>` or a `<button>` as `isLink()` says */
+  skeleton: () => PartNode<NavigationRailItemPart>;
 }
 
-const NO_ITEM_CONTENT: NavigationRailItemContent = { activeIcon: false };
-
-export function createNavigationRailItem(
-  options: NavigationRailItemOptions,
-): NavigationRailItemApi {
-  const props = () => options.props();
-  const destination = createDestination({
-    props,
-    isActive: (value) => options.rail().isActive(value),
-    newNotification: () => options.messages().newNotification,
-    activeIcon: () => (options.content?.() ?? NO_ITEM_CONTENT).activeIcon,
-  });
-
+/** A navigation rail's item: its parts, its decisions, and its click */
+export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>(
+  options: NavigationRailItemOptions<E>,
+): NavigationRailItemApi<E> {
+  const item = createDestinationItem<E>(
+    {
+      root: 'rio-navigation-rail__item',
+      action: NAVIGATION_RAIL_CLASS.action,
+      content: 'rio-navigation-rail__content',
+      indicator: NAVIGATION_RAIL_CLASS.indicator,
+      state: NAVIGATION_RAIL_CLASS.state,
+      icon: NAVIGATION_RAIL_CLASS.icon,
+      label: NAVIGATION_RAIL_CLASS.label,
+    },
+    {
+      props: options.props,
+      navigation: () => options.rail?.(),
+      content: options.content,
+      newNotification: () => options.messages().newNotification,
+      onClick: options.onClick,
+    },
+  );
   return {
+    ...item,
     parts: {
-      root: () => ({
-        class: 'rio-navigation-rail__item',
-        style: partStyle(accentVars(props().color)),
-      }),
-      action: () => destination.action('rio-navigation-rail__action'),
-      content: () => ({ class: 'rio-navigation-rail__content' }),
-      state: () => ({
-        class: 'rio-navigation-rail__state rio-focus-ring-target',
-        'data-focus-ring': 'inner',
-      }),
-      indicator: () => ({ class: 'rio-navigation-rail__indicator' }),
-      icon: () => ({ class: 'rio-navigation-rail__icon', 'aria-hidden': 'true' }),
-      label: () => ({ class: 'rio-navigation-rail__label' }),
-      underLabel: () => ({ class: 'rio-navigation-rail__under-label', 'aria-hidden': 'true' }),
+      ...item.parts,
+      underLabel: () => ({ class: NAVIGATION_RAIL_CLASS.underLabel, 'aria-hidden': 'true' }),
     },
-    active: destination.active,
-    isLink: destination.isLink,
-    showsActiveIcon: destination.showsActiveIcon,
-    showsBadge: destination.showsBadge,
-    badgeValue: destination.badgeValue,
-    handleClick() {
-      options.rail().choose(props().value);
-      return true;
-    },
+    skeleton: () => (item.isLink() ? itemLinkSkeleton : itemButtonSkeleton),
   };
 }
 
@@ -385,8 +371,8 @@ export interface NavigationRailSectionProps {
 
 export interface NavigationRailSectionOptions {
   props: () => NavigationRailSectionProps;
-  /** An id for the header, unique in the document, which names the section's list. The adapter makes it. */
-  ids: { label: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
 }
 
 export interface NavigationRailSectionParts {
@@ -415,18 +401,20 @@ export interface NavigationRailSectionApi {
   showsLabel: () => boolean;
 }
 
+/** A section of a navigation rail's destinations, under a header */
 export function createNavigationRailSection(
   options: NavigationRailSectionOptions,
 ): NavigationRailSectionApi {
+  const ids = { label: `${options.id}-label` };
   const showsLabel = () => !!options.props().label;
   return {
     parts: {
-      root: () => ({ class: 'rio-navigation-rail__section' }),
-      label: () => ({ class: 'rio-navigation-rail__section-label', id: options.ids.label }),
+      root: () => ({ class: NAVIGATION_RAIL_CLASS.section }),
+      label: () => ({ class: 'rio-navigation-rail__section-label', id: ids.label }),
       items: () => ({
         class: 'rio-navigation-rail__section-items',
         role: 'list',
-        'aria-labelledby': showsLabel() ? options.ids.label : undefined,
+        'aria-labelledby': showsLabel() ? ids.label : undefined,
       }),
     },
     showsLabel,

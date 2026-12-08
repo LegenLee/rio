@@ -3,6 +3,7 @@
 // `menu` slot in the menu when it doesn't fit. It goes as one: the buttons it holds don't register
 // of their own.
 import '@rio-m3e/styles/base/overflow.css';
+import { createOverflowItem } from '@rio-m3e/core';
 import { provide, useTemplateRef } from 'vue';
 import { overflowKey, useOverflowItem } from './overflow';
 
@@ -19,8 +20,9 @@ useOverflowItem({
   menu: () => slots.menu?.(),
 });
 provide(overflowKey, null);
+const item = createOverflowItem();
 </script>
 
 <template>
-  <div ref="root" class="rio-overflow-item"><slot /></div>
+  <div ref="root" v-bind="item.parts.root()"><slot /></div>
 </template>

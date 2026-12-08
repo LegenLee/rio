@@ -6,20 +6,26 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/button.css';
-import { useTemplateRef } from 'vue';
-import { useButtonGroupItem } from '../button-group/context';
+import { inject, useTemplateRef } from 'vue';
+import { buttonGroupKey } from '../button-group/context';
 import { useOverflowItem } from '../overflow/overflow';
 import { vRipple } from '../ripple/ripple';
 import { vCornerMorph } from '../corner-morph/corner-morph';
 import type { ActionAttrs } from '../attrs/attrs';
 
-// No defaults here: core fills them in, after a surrounding button group has filled in its size
-// and shape.
+// No defaults here: core fills them in, after a button group around it has filled in its size and
+// shape.
 const { variant, size, shape, color, toggle, disabled, softDisabled, type, value, href } =
   defineProps<Omit<ButtonProps, 'selected'> & /* @vue-ignore */ ActionAttrs>();
 /** Whether a toggle button is on, with `v-model`. The button keeps it when it isn't bound. */
 const selected = defineModel<boolean>({ default: buttonDefaults.selected });
-const emit = defineEmits<{ click: [event: MouseEvent] }>();
+const emit = defineEmits<{
+  /**
+   * A click the button takes, by the pointer, the keyboard, or assistive technology: none while
+   * it is disabled or soft-disabled
+   */
+  click: [event: MouseEvent];
+}>();
 const slots = defineSlots<{
   /** The label. */
   default?: () => unknown;
@@ -27,9 +33,10 @@ const slots = defineSlots<{
   icon?: () => unknown;
 }>();
 
+const group = inject(buttonGroupKey, undefined);
 // `satisfies` fails the build if a prop added to ButtonProps is missing here.
-const item = useButtonGroupItem(
-  () =>
+const button = createButton({
+  props: () =>
     ({
       variant,
       size,
@@ -43,13 +50,10 @@ const item = useButtonGroupItem(
       value,
       href,
     }) satisfies Record<keyof ButtonProps, unknown>,
-  (next) => (selected.value = next),
-);
-const button = createButton({
-  props: item.props,
   content: () => ({ icon: !!slots.icon }),
+  group: () => group,
   onClick: (event) => emit('click', event),
-  onChange: item.onChange,
+  onChange: (next) => (selected.value = next),
 });
 
 // In a row with an overflow menu: its label, its icon, and a toggle's state there
@@ -57,15 +61,11 @@ const root = useTemplateRef<HTMLElement>('root');
 useOverflowItem({
   element: () => root.value,
   label: () => slots.default?.(),
-  icon: slots.icon ? () => slots.icon?.() : undefined,
-  disabled: () => {
-    const p = item.props();
-    return !!(p.disabled || p.softDisabled);
-  },
-  selected: () => {
-    const p = item.props();
-    return p.toggle ? !!p.selected : undefined;
-  },
+  // Read as the menu renders, so an icon slot that comes later goes there too
+  icon: () => slots.icon?.(),
+  disabled: button.blocked,
+  // What core says toggles: not a text button, nor a link, whatever `toggle` says
+  selected: button.toggleState,
 });
 </script>
 

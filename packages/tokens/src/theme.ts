@@ -115,12 +115,23 @@ export function createThemeVariables(options: ThemeOptions): Record<ThemeVar, st
   );
 }
 
-/** A CSS string for SSR or static stylesheets: the variables and the `color-scheme` */
+/**
+ * The order of Rio's cascade layers, which each of its stylesheets declares first: the theme, then
+ * what the components share, then the components. A page puts `rio` among its own layers by
+ * declaring it before any of Rio's stylesheets loads.
+ */
+export const RIO_LAYER_ORDER = '@layer rio.theme, rio.base, rio.components;';
+
+/**
+ * The theme as a stylesheet, as `createRio` writes it in the page and for a server-rendered or a
+ * static page: the variables and the `color-scheme` on `selector`, in Rio's `rio.theme` cascade
+ * layer, after the layers' order. The page's own styles outside Rio's layers win over it.
+ */
 export function createThemeCss(options: ThemeOptions & { selector?: string }): string {
   const { selector = ':root', colorScheme = DEFAULT_COLOR_SCHEME, ...rest } = options;
-  const lines = Object.entries(createThemeVariables(rest)).map(([k, v]) => `  ${k}: ${v};`);
-  if (colorScheme) lines.unshift(`  color-scheme: ${colorScheme};`);
-  return `${selector} {\n${lines.join('\n')}\n}\n`;
+  const lines = Object.entries(createThemeVariables(rest)).map(([k, v]) => `    ${k}: ${v};`);
+  if (colorScheme) lines.unshift(`    color-scheme: ${colorScheme};`);
+  return `${RIO_LAYER_ORDER}\n\n@layer rio.theme {\n  ${selector} {\n${lines.join('\n')}\n  }\n}\n`;
 }
 
 /** The options that hold records, which a nested theme merges by name rather than replaces */
@@ -176,9 +187,11 @@ export interface ThemeHandle {
 }
 
 /**
- * Writes the theme on an element, as inline styles: the variables and the `color-scheme`. Pass the
- * document's root for the whole page. Only what it wrote changes later: `update` writes another
- * theme over it, taking off what the new one leaves out, and `detach` takes it all off.
+ * Writes the theme on an element, as inline styles: the variables and the `color-scheme`, for a
+ * part of the page, or a test's. Inline, it wins over every stylesheet, the page's own too; for the
+ * whole page, `attachThemeSheet` writes it beneath them. Only what it wrote changes later: `update`
+ * writes another theme over it, taking off what the new one leaves out, and `detach` takes it all
+ * off.
  */
 export function attachTheme(target: HTMLElement, options?: ThemeOptions): ThemeHandle {
   let written = new Set<string>();
@@ -197,4 +210,42 @@ export function attachTheme(target: HTMLElement, options?: ThemeOptions): ThemeH
   };
   update(options);
   return { update, detach: () => update(undefined) };
+}
+
+/**
+ * The page's theme for an app's `theme` option: the app's own; without one, the default theme,
+ * every option at its default and no `color-scheme`, which stays the page's, so its colors take
+ * their light values unless the page sets one; with `false`, none, for an app that writes its own.
+ */
+export function pageThemeOptions(
+  theme: ThemeOptions | false | undefined,
+): ThemeOptions | undefined {
+  if (theme === false) return undefined;
+  return theme ?? { colorScheme: false };
+}
+
+/**
+ * Writes the theme as a stylesheet of its own (`createThemeCss`), in Rio's `rio.theme` layer: one
+ * the document adopts, which a strict Content-Security-Policy allows where it blocks a `<style>`,
+ * or a `<style>` where the document can't adopt one, as jsdom's. `update` writes another theme in
+ * its place, or empties it without one, and `detach` takes the stylesheet off the document.
+ */
+export function attachThemeSheet(document: Document, options?: ThemeOptions): ThemeHandle {
+  let write: (css: string) => void;
+  let remove: () => void;
+  if ('adoptedStyleSheets' in document && typeof CSSStyleSheet === 'function') {
+    const sheet = new CSSStyleSheet();
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+    write = (css) => sheet.replaceSync(css);
+    remove = () => {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((s) => s !== sheet);
+    };
+  } else {
+    const style = document.head.appendChild(document.createElement('style'));
+    write = (css) => (style.textContent = css);
+    remove = () => style.remove();
+  }
+  const update = (next: ThemeOptions | undefined) => write(next ? createThemeCss(next) : '');
+  update(options);
+  return { update, detach: remove };
 }

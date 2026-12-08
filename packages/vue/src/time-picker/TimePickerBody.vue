@@ -34,18 +34,18 @@ const scrollField = (field: TimeSelection) => {
             :value="picker.hourText()"
             @input="picker.hourInput(($event.target as HTMLInputElement).value)"
             @change="picker.commitText"
-            @keydown.enter="picker.commitText"
+            @keydown="picker.handleFieldKeydown"
           />
           <span v-bind="picker.parts.hourLabel()">{{ picker.fieldNames()[0] }}</span>
         </span>
-        <span v-bind="picker.parts.separator()">:</span>
+        <span v-bind="picker.parts.separator()">{{ picker.separatorText() }}</span>
         <span v-bind="picker.parts.unit()">
           <input
             v-bind="picker.parts.minuteField()"
             :value="picker.minuteText()"
             @input="picker.minuteInput(($event.target as HTMLInputElement).value)"
             @change="picker.commitText"
-            @keydown.enter="picker.commitText"
+            @keydown="picker.handleFieldKeydown"
           />
           <span v-bind="picker.parts.minuteLabel()">{{ picker.fieldNames()[1] }}</span>
         </span>
@@ -54,14 +54,12 @@ const scrollField = (field: TimeSelection) => {
       <template v-else-if="picker.showsScroll()">
         <ScrollField
           v-bind="scrollField('hour')"
-          :editing="false"
           @update:model-value="picker.scrollPick('hour', $event)"
           @update:editing="picker.handleScrollEditing"
         />
-        <span v-bind="picker.parts.separator()">:</span>
+        <span v-bind="picker.parts.separator()">{{ picker.separatorText() }}</span>
         <ScrollField
           v-bind="scrollField('minute')"
-          :editing="false"
           @update:model-value="picker.scrollPick('minute', $event)"
           @update:editing="picker.handleScrollEditing"
         />
@@ -70,7 +68,7 @@ const scrollField = (field: TimeSelection) => {
         <button v-ripple v-bind="picker.parts.hourField()" @click="picker.selectField('hour')">
           {{ picker.hourText() }}
         </button>
-        <span v-bind="picker.parts.separator()">:</span>
+        <span v-bind="picker.parts.separator()">{{ picker.separatorText() }}</span>
         <button v-ripple v-bind="picker.parts.minuteField()" @click="picker.selectField('minute')">
           {{ picker.minuteText() }}
         </button>

@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { en } from '../locale/messages/en';
 import {
   createSideSheet,
-  modalSideSheetSkeleton,
+  sideSheetModalSkeleton,
   sideSheetSkeleton,
   type SideSheetContent,
   type SideSheetProps,
@@ -14,7 +14,7 @@ const setup = (props: SideSheetProps = {}, content?: SideSheetContent) => {
     props: () => props,
     content: content && (() => content),
     messages: () => en.sheet,
-    ids: { headline: 'h' },
+    id: 's',
     onOpenChange,
   });
   return { sheet, onOpenChange };
@@ -39,7 +39,7 @@ describe('createSideSheet', () => {
 
   test('modal: a <dialog>, which is a dialog already', () => {
     const { sheet } = setup({ modal: true, open: true });
-    expect(sheet.skeleton()).toBe(modalSideSheetSkeleton);
+    expect(sheet.skeleton()).toBe(sideSheetModalSkeleton);
     expect(sheet.parts.root()).toMatchObject({
       role: undefined,
       'data-modal': '',
@@ -50,8 +50,11 @@ describe('createSideSheet', () => {
 
   test('named by its headline; a back button and the actions as asked', () => {
     const { sheet } = setup({ backButton: true }, { headline: true, actions: true });
-    expect(sheet.parts.root()).toMatchObject({ 'aria-labelledby': 'h', 'aria-label': undefined });
-    expect(sheet.parts.headline().id).toBe('h');
+    expect(sheet.parts.root()).toMatchObject({
+      'aria-labelledby': 's-headline',
+      'aria-label': undefined,
+    });
+    expect(sheet.parts.headline().id).toBe('s-headline');
     expect([sheet.showsBack(), sheet.showsHeadline(), sheet.showsActions()]).toEqual([
       true,
       true,
@@ -67,4 +70,10 @@ describe('createSideSheet', () => {
     closed.sheet.handleClose();
     expect(closed.onOpenChange).not.toHaveBeenCalled();
   });
+});
+
+test('its back and close buttons, in its language', () => {
+  const { sheet } = setup();
+  expect(sheet.backButton()).toEqual({ label: 'Back', variant: 'standard', icon: 'back' });
+  expect(sheet.closeButton()).toEqual({ label: 'Close', variant: 'standard', icon: 'close' });
 });

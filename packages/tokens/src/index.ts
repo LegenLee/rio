@@ -1,6 +1,7 @@
 export { TOKEN_PREFIX } from './prefix';
 export {
   COLOR_ROLES,
+  DEFAULT_SOURCE_COLOR,
   colorVar,
   createColorScheme,
   createStaticColors,
@@ -85,11 +86,14 @@ export {
   type TypographyVar,
 } from './typography/typography';
 export {
+  RIO_LAYER_ORDER,
   attachTheme,
+  attachThemeSheet,
   createThemeCss,
   createThemeStyle,
   createThemeVariables,
   nestThemeOptions,
+  pageThemeOptions,
   type ThemeColorScheme,
   type ThemeHandle,
   type ThemeOptions,

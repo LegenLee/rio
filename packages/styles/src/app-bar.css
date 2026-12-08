@@ -7,7 +7,8 @@
  * Values come from the spec's app bar tokens (`md.comp.app-bar.*`) and its measurement drawings:
  * the buttons in 48px places, 4px from the ends; a small bar's text 4px from the buttons; a flexible
  * bar's text 16px from the start edge and 12px above the bottom. Variant and alignment rules sit
- * inside `:where()`, so an app's single class overrides them.
+ * inside `:where()`, so they add no specificity. An app's own styles win over every rule here,
+ * whatever their specificity, as Rio's are in a cascade layer (`rio.components`).
  *
  * Scroll behaviors, which `attachAppBar` drives through `--rio-app-bar-offset` and, collapsing,
  * `--rio-app-bar-collapsed` and `--rio-app-bar-collapsed-title`:
@@ -17,254 +18,259 @@
  *   is left, and the headline's copy fades in beside the buttons, as small bar's headline.
  */
 
-/*
- * The app bar's buttons lay out for icon buttons at their default size: a density set around them
- * stays outside (`base/density.css`). The rule adds no specificity.
- */
-:where(.rio-app-bar) {
-  --rio-density: 0;
-}
+@layer rio.theme, rio.base, rio.components;
 
-.rio-app-bar {
-  --_container: var(--rio-color-surface);
-  --_headline-font: var(--rio-typescale-title-large);
-  --_headline-tracking: var(--rio-typescale-title-large-tracking);
-  --_subtitle-font: var(--rio-typescale-label-medium);
-  --_subtitle-tracking: var(--rio-typescale-label-medium-tracking);
+@layer rio.components {
+  /*
+   * The app bar's buttons lay out for icon buttons at their default size: a density set around them
+   * stays outside (`base/density.css`). The rule adds no specificity.
+   */
+  :where(.rio-app-bar) {
+    --rio-density: 0;
+  }
 
-  display: grid;
-  grid-template-areas: 'leading text trailing';
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  align-items: center;
-  box-sizing: border-box;
-  min-block-size: 64px;
-  padding-inline: 4px;
-  background-color: var(--_container);
-  color: var(--rio-color-on-surface);
-  transition: background-color var(--rio-motion-default-effects);
-}
+  .rio-app-bar {
+    --_container: var(--rio-color-surface);
+    --_headline-font: var(--rio-typescale-title-large);
+    --_headline-tracking: var(--rio-typescale-title-large-tracking);
+    --_subtitle-font: var(--rio-typescale-label-medium);
+    --_subtitle-tracking: var(--rio-typescale-label-medium-tracking);
 
-/* Content scrolled under it fills the container. */
-.rio-app-bar[data-scrolled] {
-  --_container: var(--rio-color-surface-container);
-}
+    display: grid;
+    grid-template-areas: 'leading text trailing';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    box-sizing: border-box;
+    min-block-size: 64px;
+    padding-inline: 4px;
+    background-color: var(--_container);
+    color: var(--rio-color-on-surface);
+    transition: background-color var(--rio-motion-default-effects);
+  }
 
-.rio-app-bar__leading {
-  /* The leading button is on surface; trailing ones keep on surface variant (`button.css`). */
-  --rio-button-standard-content-color: var(--rio-color-on-surface);
+  /* Content scrolled under it fills the container. */
+  .rio-app-bar[data-scrolled] {
+    --_container: var(--rio-color-surface-container);
+  }
 
-  display: flex;
-  grid-area: leading;
-  align-items: center;
-}
+  .rio-app-bar__leading {
+    /* The leading button is on surface; trailing ones keep on surface variant (`button.css`). */
+    --rio-button-standard-content-color: var(--rio-color-on-surface);
 
-.rio-app-bar__trailing {
-  display: flex;
-  grid-area: trailing;
-  align-items: center;
-  justify-content: flex-end;
-}
+    display: flex;
+    grid-area: leading;
+    align-items: center;
+  }
 
-/* An icon button takes a 48px place, its 40px container in the middle, with a tooltip too. */
-:is(.rio-app-bar__leading, .rio-app-bar__trailing) > .rio-icon-button,
-:is(.rio-app-bar__leading, .rio-app-bar__trailing) > .rio-tooltip-trigger > .rio-icon-button {
-  margin-inline: 4px;
-}
+  .rio-app-bar__trailing {
+    display: flex;
+    grid-area: trailing;
+    align-items: center;
+    justify-content: flex-end;
+  }
 
-.rio-app-bar__text {
-  grid-area: text;
-  min-inline-size: 0;
-  padding-inline: 4px;
-}
+  /* An icon button takes a 48px place, its 40px container in the middle, with a tooltip too. */
+  :is(.rio-app-bar__leading, .rio-app-bar__trailing) > .rio-icon-button,
+  :is(.rio-app-bar__leading, .rio-app-bar__trailing) > .rio-tooltip-trigger > .rio-icon-button {
+    margin-inline: 4px;
+  }
 
-/* Without a leading button, the text starts 16px from the edge, as in the flexible bars. */
-.rio-app-bar__text:first-child {
-  padding-inline-start: 12px;
-}
-
-.rio-app-bar__headline,
-.rio-app-bar__subtitle {
-  margin: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.rio-app-bar__headline {
-  font: var(--_headline-font);
-  letter-spacing: var(--_headline-tracking);
-}
-
-.rio-app-bar__subtitle {
-  color: var(--rio-color-on-surface-variant);
-  font: var(--_subtitle-font);
-  letter-spacing: var(--_subtitle-tracking);
-}
-
-/* Centered: the text in the middle of the whole bar, whatever the buttons beside it */
-.rio-app-bar:where([data-align='center']) {
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
-}
-
-.rio-app-bar:where([data-align='center']) .rio-app-bar__text {
-  padding-inline: 4px;
-  text-align: center;
-}
-
-.rio-app-bar:where([data-align='center']) .rio-app-bar__trailing {
-  justify-content: flex-end;
-}
-
-/*
- * Flexible: the buttons in a 64px row, and the text in a row of its own under them, wrapping to
- * more lines as it needs, the bar growing with it. With one line, the bar is the spec's height.
- */
-.rio-app-bar:where([data-variant='medium-flexible'], [data-variant='large-flexible']) {
-  grid-template-areas:
-    'leading . trailing'
-    'text text text';
-  grid-template-columns: auto minmax(0, 1fr) auto;
-  grid-template-rows: 64px auto;
-  padding-block-end: 12px;
-}
-
-.rio-app-bar:where([data-variant='medium-flexible'], [data-variant='large-flexible'])
   .rio-app-bar__text {
-  align-self: end;
-  padding-inline: 12px;
-}
+    grid-area: text;
+    min-inline-size: 0;
+    padding-inline: 4px;
+  }
 
-.rio-app-bar:where([data-variant='medium-flexible'], [data-variant='large-flexible'])
-  :is(.rio-app-bar__headline, .rio-app-bar__subtitle) {
-  white-space: normal;
-}
+  /* Without a leading button, the text starts 16px from the edge, as in the flexible bars. */
+  .rio-app-bar__text:first-child {
+    padding-inline-start: 12px;
+  }
 
-.rio-app-bar:where([data-variant='medium-flexible']) {
-  --_headline-font: var(--rio-typescale-headline-medium);
-  --_headline-tracking: var(--rio-typescale-headline-medium-tracking);
-  --_subtitle-font: var(--rio-typescale-label-large);
-  --_subtitle-tracking: var(--rio-typescale-label-large-tracking);
+  .rio-app-bar__headline,
+  .rio-app-bar__subtitle {
+    margin: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
 
-  min-block-size: 112px;
-}
+  .rio-app-bar__headline {
+    font: var(--_headline-font);
+    letter-spacing: var(--_headline-tracking);
+  }
 
-.rio-app-bar:where([data-variant='medium-flexible']):has(.rio-app-bar__subtitle) {
-  min-block-size: 136px;
-}
+  .rio-app-bar__subtitle {
+    color: var(--rio-color-on-surface-variant);
+    font: var(--_subtitle-font);
+    letter-spacing: var(--_subtitle-tracking);
+  }
 
-.rio-app-bar:where([data-variant='large-flexible']) {
-  --_headline-font: var(--rio-typescale-display-small);
-  --_headline-tracking: var(--rio-typescale-display-small-tracking);
-  --_subtitle-font: var(--rio-typescale-title-medium);
-  --_subtitle-tracking: var(--rio-typescale-title-medium-tracking);
+  /* Centered: the text in the middle of the whole bar, whatever the buttons beside it */
+  .rio-app-bar:where([data-align='center']) {
+    grid-template-columns: minmax(max-content, 1fr) minmax(0, auto) minmax(max-content, 1fr);
+  }
 
-  min-block-size: 120px;
-}
+  .rio-app-bar:where([data-align='center']) .rio-app-bar__text {
+    padding-inline: 4px;
+    text-align: center;
+  }
 
-.rio-app-bar:where([data-variant='large-flexible']):has(.rio-app-bar__subtitle) {
-  min-block-size: 152px;
-}
+  .rio-app-bar:where([data-align='center']) .rio-app-bar__trailing {
+    justify-content: flex-end;
+  }
 
-/* Hiding: up by the offset */
-.rio-app-bar[data-scroll-behavior='hide'] {
-  translate: 0 calc(-1 * var(--rio-app-bar-offset, 0px));
-}
+  /*
+   * Flexible: the buttons in a 64px row, and the text in a row of its own under them, wrapping to
+   * more lines as it needs, the bar growing with it. With one line, the bar is the spec's height.
+   */
+  .rio-app-bar:where([data-variant='medium-flexible'], [data-variant='large-flexible']) {
+    grid-template-areas:
+      'leading . trailing'
+      'text text text';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: 64px auto;
+    padding-block-end: 12px;
+  }
 
-/*
- * Collapsing: the bottom edge goes up with the content, down to the buttons' row. Only the edge
- * that moves is cut, and nothing at rest, so focus rings inside show whole.
- */
-.rio-app-bar[data-scroll-behavior='collapse'] {
-  clip-path: inset(-100vmax -100vmax var(--rio-app-bar-offset, -100vmax) -100vmax);
-}
+  .rio-app-bar:where([data-variant='medium-flexible'], [data-variant='large-flexible'])
+    .rio-app-bar__text {
+    align-self: end;
+    padding-inline: 12px;
+  }
 
-/* The text row goes up with it, under the buttons' row, fading out. */
-.rio-app-bar[data-scroll-behavior='collapse'] .rio-app-bar__text {
-  translate: 0 calc(-1 * var(--rio-app-bar-offset, 0px));
-  clip-path: inset(var(--rio-app-bar-offset, -100vmax) -100vmax -100vmax -100vmax);
-  opacity: calc(1 - var(--rio-app-bar-collapsed, 0));
-}
+  .rio-app-bar:where([data-variant='medium-flexible'], [data-variant='large-flexible'])
+    :is(.rio-app-bar__headline, .rio-app-bar__subtitle) {
+    white-space: normal;
+  }
 
-/* The headline's copy beside the buttons, as a small bar's, fading in near the end */
-.rio-app-bar__collapsed-headline {
-  grid-area: 1 / 2;
-  align-self: center;
-  min-inline-size: 0;
-  padding-inline: 4px;
-  overflow: hidden;
-  font: var(--rio-typescale-title-large);
-  letter-spacing: var(--rio-typescale-title-large-tracking);
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  opacity: var(--rio-app-bar-collapsed-title, 0);
-}
+  .rio-app-bar:where([data-variant='medium-flexible']) {
+    --_headline-font: var(--rio-typescale-headline-medium);
+    --_headline-tracking: var(--rio-typescale-headline-medium-tracking);
+    --_subtitle-font: var(--rio-typescale-label-large);
+    --_subtitle-tracking: var(--rio-typescale-label-large-tracking);
 
-/* Without a leading button, 16px from the edge, as a small bar's text */
-.rio-app-bar__collapsed-headline:first-child {
-  padding-inline-start: 12px;
-}
+    min-block-size: 112px;
+  }
 
-.rio-app-bar:where([data-align='center']) .rio-app-bar__collapsed-headline {
-  text-align: center;
-}
+  .rio-app-bar:where([data-variant='medium-flexible']):has(.rio-app-bar__subtitle) {
+    min-block-size: 136px;
+  }
 
-/*
- * With an overflow menu on the trailing buttons (`data-overflow`, `base/overflow.css`), the
- * columns stay as they are: `attachOverflow` keeps the buttons to the room the bar leaves them
- * (`appBarTrailingRoom`), and the text has what is left. The menu's button takes a 48px place too.
- */
-.rio-app-bar__trailing > .rio-overflow > .rio-tooltip-trigger > .rio-icon-button {
-  margin-inline: 4px;
-}
+  .rio-app-bar:where([data-variant='large-flexible']) {
+    --_headline-font: var(--rio-typescale-display-small);
+    --_headline-tracking: var(--rio-typescale-display-small-tracking);
+    --_subtitle-font: var(--rio-typescale-title-medium);
+    --_subtitle-tracking: var(--rio-typescale-title-medium-tracking);
 
-/*
- * Search app bar: a search (`RioSearch`, `search.css`) in place of the text, 8px from the buttons
- * on each side, its columns the same whatever the alignment. Its bar is on surface container, and
- * on surface container highest while content is scrolled under the app bar; it leaves out its own
- * search icon, and its text starts 24px in, or, centered (`data-align`), sits in the middle. It is
- * as wide as all the room between the buttons up to 312px, then 312px until that is half the room,
- * and then half the room: `min(100%, max(312px, 50%))`, up to the search bar's 720px, and never
- * held to its 360px least width.
- */
-.rio-app-bar:where([data-variant='search']) {
-  grid-template-areas: 'leading search trailing';
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
+    min-block-size: 120px;
+  }
 
-.rio-app-bar__search {
-  display: flex;
-  grid-area: search;
-  justify-content: center;
-  min-inline-size: 0;
-  padding-inline: 8px;
-}
+  .rio-app-bar:where([data-variant='large-flexible']):has(.rio-app-bar__subtitle) {
+    min-block-size: 152px;
+  }
 
-.rio-app-bar__search > .rio-search {
-  inline-size: min(100%, max(312px, 50%));
-  min-inline-size: 0;
-}
+  /* Hiding: up by the offset */
+  .rio-app-bar[data-scroll-behavior='hide'] {
+    translate: 0 calc(-1 * var(--rio-app-bar-offset, 0px));
+  }
 
-.rio-app-bar__search .rio-search__bar {
-  background-color: var(--rio-color-surface-container);
-  transition: background-color var(--rio-motion-default-effects);
-}
+  /*
+   * Collapsing: the bottom edge goes up with the content, down to the buttons' row. Only the edge
+   * that moves is cut, and nothing at rest, so focus rings inside show whole.
+   */
+  .rio-app-bar[data-scroll-behavior='collapse'] {
+    clip-path: inset(-100vmax -100vmax var(--rio-app-bar-offset, -100vmax) -100vmax);
+  }
 
-.rio-app-bar[data-scrolled] .rio-app-bar__search .rio-search__bar {
-  background-color: var(--rio-color-surface-container-highest);
-}
+  /* The text row goes up with it, under the buttons' row, fading out. */
+  .rio-app-bar[data-scroll-behavior='collapse'] .rio-app-bar__text {
+    translate: 0 calc(-1 * var(--rio-app-bar-offset, 0px));
+    clip-path: inset(var(--rio-app-bar-offset, -100vmax) -100vmax -100vmax -100vmax);
+    opacity: calc(1 - var(--rio-app-bar-collapsed, 0));
+  }
 
-.rio-app-bar__search .rio-search__leading[data-default] {
-  display: none;
-}
+  /* The headline's copy beside the buttons, as a small bar's, fading in near the end */
+  .rio-app-bar__collapsed-headline {
+    grid-area: 1 / 2;
+    align-self: center;
+    min-inline-size: 0;
+    padding-inline: 4px;
+    overflow: hidden;
+    font: var(--rio-typescale-title-large);
+    letter-spacing: var(--rio-typescale-title-large-tracking);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    opacity: var(--rio-app-bar-collapsed-title, 0);
+  }
 
-.rio-app-bar__search .rio-search__bar:has(> .rio-search__leading[data-default]) {
-  padding-inline-start: 24px;
-}
+  /* Without a leading button, 16px from the edge, as a small bar's text */
+  .rio-app-bar__collapsed-headline:first-child {
+    padding-inline-start: 12px;
+  }
 
-.rio-app-bar__search .rio-search__bar:not(:has(> .rio-search__trailing)) {
-  padding-inline-end: 24px;
-}
+  .rio-app-bar:where([data-align='center']) .rio-app-bar__collapsed-headline {
+    text-align: center;
+  }
 
-.rio-app-bar:where([data-align='center']) .rio-app-bar__search .rio-search__field {
-  justify-content: center;
+  /*
+   * With an overflow menu on the trailing buttons (`data-overflow`, `base/overflow.css`), the
+   * columns stay as they are: `attachOverflow` keeps the buttons to the room the bar leaves them
+   * (`appBarTrailingRoom`), and the text has what is left. The menu's button takes a 48px place
+   * too.
+   */
+  .rio-app-bar__trailing > .rio-overflow > .rio-tooltip-trigger > .rio-icon-button {
+    margin-inline: 4px;
+  }
+
+  /*
+   * Search app bar: a search (`RioSearch`, `search.css`) in place of the text, 8px from the buttons
+   * on each side, its columns the same whatever the alignment. Its bar is on surface container, and
+   * on surface container highest while content is scrolled under the app bar; it leaves out its own
+   * search icon, and its text starts 24px in, or, centered (`data-align`), sits in the middle. It
+   * is as wide as all the room between the buttons up to 312px, then 312px until that is half the
+   * room, and then half the room: `min(100%, max(312px, 50%))`, up to the search bar's 720px, and
+   * never held to its 360px least width.
+   */
+  .rio-app-bar:where([data-variant='search']) {
+    grid-template-areas: 'leading search trailing';
+    grid-template-columns: auto minmax(0, 1fr) auto;
+  }
+
+  .rio-app-bar__search {
+    display: flex;
+    grid-area: search;
+    justify-content: center;
+    min-inline-size: 0;
+    padding-inline: 8px;
+  }
+
+  .rio-app-bar__search > .rio-search {
+    inline-size: min(100%, max(312px, 50%));
+    min-inline-size: 0;
+  }
+
+  .rio-app-bar__search .rio-search__bar {
+    background-color: var(--rio-color-surface-container);
+    transition: background-color var(--rio-motion-default-effects);
+  }
+
+  .rio-app-bar[data-scrolled] .rio-app-bar__search .rio-search__bar {
+    background-color: var(--rio-color-surface-container-highest);
+  }
+
+  .rio-app-bar__search .rio-search__leading[data-default] {
+    display: none;
+  }
+
+  .rio-app-bar__search .rio-search__bar:has(> .rio-search__leading[data-default]) {
+    padding-inline-start: 24px;
+  }
+
+  .rio-app-bar__search .rio-search__bar:not(:has(> .rio-search__trailing)) {
+    padding-inline-end: 24px;
+  }
+
+  .rio-app-bar:where([data-align='center']) .rio-app-bar__search .rio-search__field {
+    justify-content: center;
+  }
 }

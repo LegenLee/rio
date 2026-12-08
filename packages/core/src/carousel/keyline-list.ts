@@ -369,8 +369,10 @@ class KeylineListScopeImpl implements KeylineListScope {
         // halve it before taking the pivot item's center away.
         const itemSpacingSplit =
           itemSpacing === 0 || positiveModulo(focalItemCount, 2) === 0 ? 0 : itemSpacing / 2;
-        // The spacing between the center of the viewport and the first focal item, which the
-        // pivot offset needs to take away to be accurate.
+        /**
+         * The spacing between the center of the viewport and the first focal item, which the
+         * pivot offset needs to take away to be accurate
+         */
         const itemSpaceCounts = Math.trunc(focalItemCount / 2) * itemSpacing;
 
         this.pivotOffset =

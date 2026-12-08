@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { dateTimeFormat, numberFormat } from './intl';
+import { dateTimeFormat, formatNumber, numberFormat } from './intl';
 
 describe('dateTimeFormat and numberFormat', () => {
   test('one format for each language and options', () => {
@@ -35,5 +35,13 @@ describe('dateTimeFormat and numberFormat', () => {
     expect(() => numberFormat('not a language')).toThrow(RangeError);
     expect(() => numberFormat('not a language')).toThrow(RangeError);
     expect(() => dateTimeFormat('not a language')).toThrow(RangeError);
+  });
+});
+
+describe('formatNumber', () => {
+  test('in the language’s digits, without grouping', () => {
+    expect(formatNumber(2026, 'en-US')).toBe('2026');
+    expect(formatNumber(12000, 'de-DE')).toBe('12000');
+    expect(formatNumber(3, 'ar-EG')).toBe('٣');
   });
 });

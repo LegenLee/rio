@@ -1,10 +1,10 @@
 // The side sheet's behavior in the DOM.
 //
-// - A modal sheet's `root` is a `<dialog>` shown with `showModal()` (`primitives/modal`): it sits
-//   in the top layer above a scrim, the rest of the page is inert and doesn't scroll, and Tab goes
-//   round its elements. Escape, or a click on the scrim, asks to close. Opening starts the content
-//   at its top. `onClosed` tells the adapter when the closing motion has ended, so it can stop
-//   rendering the content.
+// - A modal sheet is a `<dialog>` shown with `showModal()` (`primitives/modal`): it sits in the top
+//   layer above a scrim, the rest of the page is inert and doesn't scroll, and Tab goes round its
+//   elements. Escape, or a click on the scrim, asks to close. Opening starts the content at its
+//   top. `onClosed` tells the adapter when the closing motion has ended, so it can stop rendering
+//   the content.
 // - A standard sheet leaves the page as it is. Closing with the focus in it, as from its close
 //   button, gives the focus back to the element outside it that had it last, if that is still in
 //   reach, rather than losing it with the sheet going out of reach.
@@ -13,7 +13,7 @@
 //   lost as it went, for the new one's first element.
 
 import { attachModal } from '../primitives/modal/modal';
-import { isVisible, tabbablesIn } from '../utils/focus';
+import { focusIsNowhere, isVisible, tabbablesIn } from '../primitives/focus/focus';
 
 export interface SideSheetDomOptions {
   /** Escape or a click on the scrim asks to close a modal sheet. The adapter sets `open`. */
@@ -45,6 +45,11 @@ const states = new WeakMap<SideSheetDomHandle, FocusState>();
 
 const CONTENT = '.rio-side-sheet__content';
 
+/**
+ * `root` is the sheet's root, as `createSideSheet` renders it: a `<dialog>` for a modal sheet. It
+ * finds the content by its class, to start it at its top. Call `sync(open)` once attached and as
+ * `open` changes. As `modal` changes, attach to the new root, with the handle before as `from`.
+ */
 export function attachSideSheet(
   root: HTMLElement,
   options: SideSheetDomOptions,
@@ -54,10 +59,7 @@ export function attachSideSheet(
   const before = options.from && states.get(options.from);
   const state: FocusState = { returning: before?.returning ?? null, inside: false };
 
-  const lost = () => {
-    const active = document.activeElement;
-    return !active || active === document.body || root.contains(active);
-  };
+  const lost = () => focusIsNowhere(document) || root.contains(document.activeElement);
   const inReach = (element: HTMLElement | null): element is HTMLElement =>
     !!element?.isConnected && isVisible(element) && !element.closest('[inert]');
 

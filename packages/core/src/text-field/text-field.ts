@@ -1,7 +1,7 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import { formatMessage, type TextFieldMessages } from '../locale/messages';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 
@@ -14,7 +14,8 @@ export interface TextFieldProps {
   variant?: TextFieldVariant;
   /** Names the field. It rests inside the field while it is empty, and moves to the top. */
   label?: string;
-  /** The text in the field. The adapter owns it. */
+  // The adapter owns it.
+  /** The text in the field */
   value?: string;
   /**
    * A text area: several lines, at a fixed height that scrolls, instead of one line. With `grow`,
@@ -79,7 +80,18 @@ export const textFieldDefaults = {
   disabled: false,
   readonly: false,
   validationMessages: true,
-} satisfies Partial<Record<keyof TextFieldProps, unknown>>;
+} satisfies Omit<
+  Required<TextFieldProps>,
+  | 'label'
+  | 'maxRows'
+  | 'prefix'
+  | 'suffix'
+  | 'supportingText'
+  | 'errorText'
+  | 'color'
+  | 'density'
+  | 'maxlength'
+>;
 
 /** The browser's validation message a field shows, as `attachTextField` reports it */
 export interface TextFieldValidation {
@@ -102,8 +114,10 @@ export interface TextFieldOptions {
   props: () => TextFieldProps;
   /** Without it, the field has no icons. */
   content?: () => TextFieldContent;
-  /** Ids for the parts the input refers to, unique in the document. The adapter makes them. */
-  ids: { input: string; prefix: string; suffix: string; supportingText: string; counter: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
+  /** The app's own id for the input, which stays its id, for a `<label for>` of its own */
+  appId?: () => string | undefined;
   /** A growing field's text area, fitted to its text, as `attachTextField` reports it */
   fit?: () => TextFieldFit | undefined;
   /**
@@ -177,6 +191,7 @@ type TextFieldWhen =
   | 'showsCounter'
   | 'announces';
 
+/** The field's frame, with its outline, label, and container, over the supporting text */
 export const textFieldSkeleton: PartNode<keyof TextFieldParts, TextFieldWhen> = {
   part: 'root',
   tag: 'div',
@@ -281,10 +296,31 @@ export interface TextFieldFit {
 
 const NO_CONTENT: TextFieldContent = { leadingIcon: false, trailingIcon: false };
 
+/** A text field's parts that only carry their class, as a select's field takes them too */
+export const textFieldFrameParts = {
+  frame: () => ({ class: 'rio-text-field__frame' }),
+  outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),
+  outlineStart: () => ({ class: 'rio-text-field__outline-start' }),
+  outlineNotch: () => ({ class: 'rio-text-field__outline-notch' }),
+  outlineEnd: () => ({ class: 'rio-text-field__outline-end' }),
+  leadingIcon: () => ({ class: 'rio-text-field__leading-icon' }),
+  content: () => ({ class: 'rio-text-field__content' }),
+  supporting: () => ({ class: 'rio-text-field__supporting' }),
+} satisfies Partial<TextFieldParts>;
+
+/** A text field: its parts, its decisions, and the texts it shows */
 export function createTextField(options: TextFieldOptions): TextFieldApi {
   const props = () => resolveProps(textFieldDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
-  const { ids } = options;
+  const ids = {
+    get input() {
+      return options.appId?.() || `${options.id}-input`;
+    },
+    prefix: `${options.id}-prefix`,
+    suffix: `${options.id}-suffix`,
+    supportingText: `${options.id}-supporting`,
+    counter: `${options.id}-counter`,
+  };
 
   const showsLabel = () => !!props().label;
   const showsPrefix = () => !!props().prefix;
@@ -348,7 +384,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
-      frame: () => ({ class: 'rio-text-field__frame' }),
+      ...textFieldFrameParts,
       container: () => {
         const p = props();
         return {
@@ -357,12 +393,6 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           style: partStyle({ '--rio-text-field-rows': p.multiline ? rows() : undefined }),
         };
       },
-      outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),
-      outlineStart: () => ({ class: 'rio-text-field__outline-start' }),
-      outlineNotch: () => ({ class: 'rio-text-field__outline-notch' }),
-      outlineEnd: () => ({ class: 'rio-text-field__outline-end' }),
-      leadingIcon: () => ({ class: 'rio-text-field__leading-icon' }),
-      content: () => ({ class: 'rio-text-field__content' }),
       label: () => ({ class: 'rio-text-field__label', for: ids.input }),
       prefix: () => ({ class: 'rio-text-field__prefix', id: ids.prefix }),
       input: control,
@@ -373,13 +403,12 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           rows: String(rows()),
           'data-scrolls': fit?.scrolls ? '' : undefined,
           style: partStyle({
-            '--rio-text-field-text-height': fit ? `${fit.height}px` : undefined,
+            '--rio-text-field-text-height': px(fit?.height),
           }),
         };
       },
       suffix: () => ({ class: 'rio-text-field__suffix', id: ids.suffix }),
       trailingIcon: () => ({ class: 'rio-text-field__trailing-icon' }),
-      supporting: () => ({ class: 'rio-text-field__supporting' }),
       supportingText: () => ({
         class: 'rio-text-field__supporting-text',
         id: ids.supportingText,

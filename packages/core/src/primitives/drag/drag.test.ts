@@ -13,7 +13,14 @@ const setup = (options: Partial<DragOptions> = {}, attrs: Record<string, string>
   return callbacks;
 };
 
-const pointer = (type: string, clientX: number, pointerType = 'touch', clientY = 0) =>
+/** A pointer's event, its button held but on its up, as a browser sends it, or with `buttons` */
+const pointer = (
+  type: string,
+  clientX: number,
+  pointerType = 'touch',
+  clientY = 0,
+  buttons = type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
+) =>
   el.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
@@ -22,6 +29,7 @@ const pointer = (type: string, clientX: number, pointerType = 'touch', clientY =
       pointerType,
       clientX,
       clientY,
+      buttons,
     }),
   );
 
@@ -68,6 +76,44 @@ describe('attachDrag', () => {
     press(0);
     pointer('pointermove', 130, 'mouse');
     expect(onStart).toHaveBeenCalledOnce();
+  });
+
+  test('a mouse let go outside before it drags is over: back without a button, nothing drags', () => {
+    const { onStart, onMove } = setup({ pointerTypes: ['mouse'] });
+    pointer('pointerdown', 100, 'mouse');
+    pointer('pointermove', 104, 'mouse');
+    // Let go outside the element, before the drag captured the pointer: its up never comes here.
+    pointer('pointermove', 130, 'mouse', 0, 0);
+    expect(onStart).not.toHaveBeenCalled();
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('a new press ends a drag whose up never came, as a cancel', () => {
+    const { onCancel, onMove } = setup();
+    pointer('pointerdown', 100);
+    pointer('pointermove', 130);
+    expect(el.dataset.dragging).toBe('');
+    pointer('pointerdown', 200);
+    expect(onCancel).toHaveBeenCalledOnce();
+    // Where the drag last was, standing still: not where the new press is, nor flung
+    expect(onCancel).toHaveBeenCalledWith({ dx: 30, dy: 0, velocityX: 0, velocityY: 0 });
+    expect('dragging' in el.dataset).toBe(false);
+    onMove.mockClear();
+    pointer('pointermove', 203);
+    expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test('detach takes off the swallowing of the click that follows a drag', () => {
+    setup();
+    const onClick = vi.fn();
+    el.addEventListener('click', onClick);
+    pointer('pointerdown', 100);
+    pointer('pointermove', 130);
+    pointer('pointerup', 130);
+    handle!.detach();
+    handle = undefined;
+    el.click();
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   test('a press that barely moves is not a drag', () => {

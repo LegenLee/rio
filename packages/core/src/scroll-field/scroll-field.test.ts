@@ -16,7 +16,7 @@ const setup = (props: ScrollFieldProps = {}, center?: number) => {
   const onEditingChange = vi.fn();
   const field = createScrollField({
     props: () => props,
-    ids: { options: 'f' },
+    id: 'f',
     center: () => center,
     onChange,
     onEditingChange,
@@ -143,7 +143,7 @@ describe('the parts', () => {
       role: 'listbox',
       tabindex: '0',
       'aria-label': 'Minutes',
-      'aria-activedescendant': 'f-7',
+      'aria-activedescendant': 'f-option-7',
       'data-size': 'small',
     });
   });
@@ -152,13 +152,13 @@ describe('the parts', () => {
     const { field } = setup({ options: ['g', 'kg'], value: 'kg', format: (v) => `${v}.` });
     expect(field.parts.item(0)).toMatchObject({
       role: 'option',
-      id: 'f-0',
+      id: 'f-option-0',
       'aria-label': 'g.',
       'aria-selected': 'false',
     });
     expect(field.parts.item(1)).toMatchObject({
       role: 'option',
-      id: 'f-1',
+      id: 'f-option-1',
       'aria-label': 'kg.',
       'aria-selected': 'true',
     });
@@ -169,7 +169,7 @@ describe('the parts', () => {
     const middle = 4 * 12;
     expect(field.parts.item(middle + 3)).toMatchObject({
       role: 'option',
-      id: 'f-3',
+      id: 'f-option-3',
       'aria-selected': 'true',
       'aria-hidden': undefined,
     });
@@ -178,7 +178,7 @@ describe('the parts', () => {
       id: undefined,
       'aria-hidden': 'true',
     });
-    expect(field.parts.root()['aria-activedescendant']).toBe('f-3');
+    expect(field.parts.root()['aria-activedescendant']).toBe('f-option-3');
   });
 
   test('the size, by the longest value written, unless set', () => {
@@ -214,7 +214,7 @@ describe('the parts', () => {
     const fieldOf = (state: State) =>
       createScrollField({
         props: () => state.props,
-        ids: { options: 'f' },
+        id: 'f',
         center: () => state.center,
         centerAtOnce: () => !!state.atOnce,
         onChange: vi.fn(),

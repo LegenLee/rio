@@ -107,12 +107,16 @@ export interface KeyColors {
   error?: string;
 }
 
+/** The source color without one of the app's: the M3 baseline scheme's primary color */
+export const DEFAULT_SOURCE_COLOR = '#6750a4';
+
 export interface ColorSchemeOptions {
   /**
    * The seed every palette is derived from, as `#rgb` or `#rrggbb`. It isn't the primary color:
-   * the variant takes its hue and sets the chroma, so even white makes a colored primary.
+   * the variant takes its hue and sets the chroma, so even white makes a colored primary. Defaults
+   * to `#6750a4`, the M3 baseline scheme's primary color.
    */
-  sourceColor: string;
+  sourceColor?: string;
   /** Defaults to `'tonal-spot'`. */
   variant?: SchemeVariant;
   /** From -1 (reduced) through 0 (standard) to 1 (high). Defaults to 0. */
@@ -130,7 +134,7 @@ const paletteOf = (color: string | undefined) =>
 function dynamicScheme(options: ColorSchemeOptions, primaryPalette?: TonalPalette) {
   const keys = options.keyColors ?? {};
   return new DynamicScheme({
-    sourceColorHct: Hct.fromInt(argbFromHex(options.sourceColor)),
+    sourceColorHct: Hct.fromInt(argbFromHex(options.sourceColor ?? DEFAULT_SOURCE_COLOR)),
     variant: VARIANTS[options.variant ?? 'tonal-spot'],
     contrastLevel: Math.min(1, Math.max(-1, options.contrast ?? 0)),
     isDark: options.dark ?? false,
@@ -153,6 +157,10 @@ function hexOf(scheme: DynamicScheme, role: ColorRole): string {
   return hexFromArgb(scheme.getArgb(color));
 }
 
+/**
+ * A color scheme from a source color, as the 2025 spec's dynamic color makes it: every color role
+ * as `#rrggbb`, for the scheme, the contrast, and the light or dark mode the options give.
+ */
 export function createColorScheme(options: ColorSchemeOptions): ColorScheme {
   const scheme = dynamicScheme(options);
   const result = {} as ColorScheme;

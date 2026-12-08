@@ -15,7 +15,13 @@ import type { ActionAttrs } from '../attrs/attrs';
 const { elevated, href, color, density, disabled, softDisabled } = defineProps<
   AssistChipProps & /* @vue-ignore */ ActionAttrs
 >();
-const emit = defineEmits<{ click: [event: MouseEvent] }>();
+const emit = defineEmits<{
+  /**
+   * A click the chip takes, by the pointer, the keyboard, or assistive technology: none while it is
+   * disabled or soft-disabled
+   */
+  click: [event: MouseEvent];
+}>();
 const slots = defineSlots<{
   /** The label. */
   default?: () => unknown;

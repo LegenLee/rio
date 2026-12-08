@@ -4,7 +4,7 @@ import type {
 } from '../primitives/anchored-position/anchored-position';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { nextSelection, selectedValues } from '../utils/selection';
+import { isSelected as isInSelection, nextSelection } from '../utils/selection';
 
 /** M3E vertical menu color styles: surface-based, or tertiary-based for more emphasis. */
 export const MENU_VARIANTS = ['standard', 'vibrant'] as const;
@@ -38,7 +38,8 @@ export interface MenuProps {
   side?: AnchoredSide;
   /** Which edges line up with the anchor's. Defaults to `'start'`. */
   align?: AnchoredAlign;
-  /** Space between the anchor and the menu, in px. Defaults to 0; a split button's menu uses 4. */
+  // A split button's menu uses 4.
+  /** Space between the anchor and the menu, in px. Defaults to 0. */
   offset?: number;
   /** Opens and closes without the expanding motion, as dense desktop products may. */
   instant?: boolean;
@@ -61,7 +62,10 @@ export interface MenuOptions {
   onChange: (selected: MenuSelected) => void;
   /** Called with the requested `open`, such as `false` once an item is chosen. */
   onOpenChange: (open: boolean) => void;
-  /** The menu's id, which its trigger points at, or a submenu's item */
+  /**
+   * An id unique in the document, from which the menu's is made, which its trigger points at, or a
+   * submenu's item
+   */
   id?: string;
   /**
    * Whether the menu has the inactive shape, with another open menu of its tree active, from
@@ -70,11 +74,21 @@ export interface MenuOptions {
   inactive?: () => boolean;
 }
 
+/**
+ * The classes the menu's DOM behavior selects on (`interaction.ts`), as its parts write them: one
+ * place for both.
+ */
+export const MENU_CLASS = {
+  root: 'rio-menu',
+  itemLabel: 'rio-menu-item__label',
+} as const;
+
 export interface MenuParts {
   /** The surface, shown in the top layer. Its children are items, dividers, and groups. */
   root: () => PartAttrs;
 }
 
+/** The surface, holding the items, dividers, and groups */
 export const menuSkeleton: PartNode<keyof MenuParts> = {
   part: 'root',
   tag: 'div',
@@ -101,21 +115,19 @@ export interface MenuApi {
   instant: () => boolean;
 }
 
+/** A menu: its parts, its selection, and what it asks the adapter to change */
 export function createMenu(options: MenuOptions): MenuApi {
   const props = () => resolveProps(menuDefaults, options.props());
-  const isSelected = (value: MenuValue) => {
-    const p = props();
-    return p.selection !== 'none' && selectedValues(p.selected).includes(value);
-  };
+  const isSelected = (value: MenuValue) => isInSelection(props(), value);
 
   return {
     parts: {
       root() {
         const p = props();
         return {
-          class: 'rio-menu',
+          class: MENU_CLASS.root,
           role: 'menu',
-          id: options.id,
+          id: options.id && `${options.id}-menu`,
           'aria-label': p.label,
           'data-variant': p.variant,
           'data-instant': p.instant ? '' : undefined,
@@ -166,6 +178,12 @@ export interface MenuItemContent {
   trailingIcon: boolean;
 }
 
+/** What a menu gives the items and submenus in it, as the adapter finds the menu around them */
+export type MenuContext = Pick<
+  MenuApi,
+  'selection' | 'isSelected' | 'choose' | 'close' | 'variant' | 'instant'
+>;
+
 export interface MenuItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => MenuItemProps;
   /** Without it, the item has only a label. */
@@ -205,8 +223,13 @@ export interface MenuItemParts {
   trailingIcon: () => PartAttrs;
 }
 
-type MenuItemWhen = 'showsIcon' | 'showsSupportingText' | 'showsTrailingText' | 'showsTrailingIcon';
+export type MenuItemWhen =
+  | 'showsIcon'
+  | 'showsSupportingText'
+  | 'showsTrailingText'
+  | 'showsTrailingIcon';
 
+/** A `<button>` with its icon, its text, and its trailing text and icon, as it has them */
 export const menuItemSkeleton: PartNode<keyof MenuItemParts, MenuItemWhen> = {
   part: 'root',
   tag: 'button',
@@ -244,13 +267,41 @@ const NO_CONTENT: MenuItemContent = {
   trailingIcon: false,
 };
 
+/**
+ * A menu item's parts but its root, and its content's decisions, as a select's options take them
+ * too
+ */
+export function menuItemBody(content?: () => MenuItemContent) {
+  const has = () => content?.() ?? NO_CONTENT;
+  return {
+    parts: {
+      touch: () => ({ class: 'rio-menu-item__touch', 'aria-hidden': 'true' }),
+      icon: () => ({ class: 'rio-menu-item__icon', 'aria-hidden': 'true' }),
+      text: () => ({ class: 'rio-menu-item__text' }),
+      label: () => ({ class: MENU_CLASS.itemLabel }),
+      supportingText: () => ({ class: 'rio-menu-item__supporting-text' }),
+      trailingText: () => ({ class: 'rio-menu-item__trailing-text' }),
+      trailingIcon: () => ({ class: 'rio-menu-item__trailing-icon', 'aria-hidden': 'true' }),
+    } satisfies Omit<MenuItemParts, 'root'>,
+    decisions: {
+      showsIcon: () => has().icon,
+      showsSupportingText: () => has().supportingText,
+      showsTrailingText: () => has().trailingText,
+      showsTrailingIcon: () => has().trailingIcon,
+    } satisfies Record<MenuItemWhen, () => boolean>,
+  };
+}
+
+/** A menu item: its parts, its decisions, and its click */
 export function createMenuItem<E extends CancelableEvent = MouseEvent>(
   options: MenuItemOptions<E>,
 ): MenuItemApi<E> {
   const props = () => resolveProps(menuItemDefaults, options.props());
-  const content = () => options.content?.() ?? NO_CONTENT;
-  // `menuitemradio` or `menuitemcheckbox` when the menu keeps a selection and the item has a value.
-  // An item that opens a submenu is never chosen, so it is neither.
+  const body = menuItemBody(options.content);
+  /**
+   * `menuitemradio` or `menuitemcheckbox` when the menu keeps a selection and the item has a
+   * value. An item that opens a submenu is never chosen, so it is neither.
+   */
   const kind = () => {
     if (options.submenu) return undefined;
     const selection = options.menu?.()?.selection() ?? 'none';
@@ -286,18 +337,9 @@ export function createMenuItem<E extends CancelableEvent = MouseEvent>(
           'data-focus-ring': 'inner',
         };
       },
-      touch: () => ({ class: 'rio-menu-item__touch', 'aria-hidden': 'true' }),
-      icon: () => ({ class: 'rio-menu-item__icon', 'aria-hidden': 'true' }),
-      text: () => ({ class: 'rio-menu-item__text' }),
-      label: () => ({ class: 'rio-menu-item__label' }),
-      supportingText: () => ({ class: 'rio-menu-item__supporting-text' }),
-      trailingText: () => ({ class: 'rio-menu-item__trailing-text' }),
-      trailingIcon: () => ({ class: 'rio-menu-item__trailing-icon', 'aria-hidden': 'true' }),
+      ...body.parts,
     },
-    showsIcon: () => content().icon,
-    showsSupportingText: () => content().supportingText,
-    showsTrailingText: () => content().trailingText,
-    showsTrailingIcon: () => content().trailingIcon,
+    ...body.decisions,
     selected,
     handleClick(event) {
       if (props().disabled) {
@@ -336,8 +378,8 @@ export interface SubMenuOptions {
   onChange: (selected: MenuSelected) => void;
   /** Called with the requested `open`: `true` for a click on its item. */
   onOpenChange: (open: boolean) => void;
-  /** The submenu's id, unique in the document, which its item points at. The adapter makes it. */
-  ids: { menu: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** As a menu's `inactive` */
   inactive?: () => boolean;
 }
@@ -357,6 +399,7 @@ export interface SubMenuApi {
  * sits and the submenu after it; the submenu shows in the top layer next to the item.
  */
 export function createSubMenu(options: SubMenuOptions): SubMenuApi {
+  const ids = { menu: `${options.id}-menu` };
   const menu = createMenu({
     props: () => {
       const p = options.props();
@@ -371,7 +414,8 @@ export function createSubMenu(options: SubMenuOptions): SubMenuApi {
       };
     },
     onChange: options.onChange,
-    id: options.ids.menu,
+    // The menu makes its own id from it (`ids.menu`).
+    id: options.id,
     inactive: options.inactive,
     // A choice in a submenu closes the whole menu, not only the submenu.
     onOpenChange: (open) => {
@@ -388,7 +432,7 @@ export function createSubMenu(options: SubMenuOptions): SubMenuApi {
     submenu: {
       open: options.open,
       onOpen: () => options.onOpenChange(true),
-      menuId: options.ids.menu,
+      menuId: ids.menu,
     },
   });
   return { item, menu };
@@ -409,6 +453,7 @@ export interface MenuGroupParts {
   items: () => PartAttrs;
 }
 
+/** The group's label, while it has one, over its items */
 export const menuGroupSkeleton: PartNode<keyof MenuGroupParts, 'showsLabel'> = {
   part: 'root',
   tag: 'div',
@@ -423,6 +468,7 @@ export interface MenuGroupApi {
   showsLabel: () => boolean;
 }
 
+/** A group of a menu's items, under a label */
 export function createMenuGroup(options: { props: () => MenuGroupProps }): MenuGroupApi {
   return {
     parts: {
@@ -438,8 +484,10 @@ export interface MenuDividerParts {
   root: () => PartAttrs;
 }
 
+/** A line between a menu's items */
 export const menuDividerSkeleton: PartNode<keyof MenuDividerParts> = { part: 'root', tag: 'div' };
 
+/** A divider between a menu's items */
 export function createMenuDivider(): { parts: MenuDividerParts } {
   return { parts: { root: () => ({ class: 'rio-menu-divider', role: 'separator' }) } };
 }

@@ -4,11 +4,9 @@ import {
   createSelect,
   mergePartAttrs,
   selectDefaults,
-  type SelectDomHandle,
   type SelectProps,
   type SelectSelected,
   type SelectValue,
-  inDocumentOrder,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
@@ -18,23 +16,15 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
 import '@rio-m3e/styles/select.css';
 import '@rio-m3e/styles/text-field.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  provide,
-  shallowReactive,
-  useAttrs,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { provide, shallowRef, useAttrs, useId, useTemplateRef, watch } from 'vue';
 import { keepPresses } from '../overlay/presses';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import AfterOptions from './AfterOptions.vue';
 import { selectKey, type SelectOptionEntry } from './context';
 import RioIcon from '../icon/Icon.vue';
-import type { ElementAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useRegistry } from '../registry/registry';
+import { useAttached } from '../attach/attach';
 
 export interface Props<T extends SelectSelected> extends Omit<SelectProps, 'selected' | 'open'> {
   /** The selected value, or with `multiple`, the selected values, with `v-model`. */
@@ -86,13 +76,18 @@ const slots = defineSlots<{
   value?: (props: { selected: SelectValue[]; labels: string[] }) => unknown;
 }>();
 
-const entries = shallowReactive<SelectOptionEntry[]>([]);
+const entries = useRegistry<SelectOptionEntry>((entry) => entry.element());
+/** The options' labels as rendered, from `attachSelect`, for those without a `label` */
+const rendered = shallowRef<ReadonlyMap<HTMLElement, string>>(new Map());
 /** The options, in the order they appear once rendered */
 const options = () =>
-  inDocumentOrder(entries, (entry) => entry.element()).map((entry) => ({
-    value: entry.value(),
-    label: entry.label(),
-  }));
+  entries.ordered().map((entry) => {
+    const element = entry.element();
+    return {
+      value: entry.value(),
+      label: entry.label() ?? (element && rendered.value.get(element)) ?? '',
+    };
+  });
 
 const id = useId();
 const attrs = useAttrs();
@@ -119,15 +114,9 @@ const select = createSelect({
     }) satisfies Record<keyof SelectProps, unknown>,
   options,
   content: () => ({ leadingIcon: !!slots['leading-icon'] }),
-  ids: {
-    // The app's own id stays the field's, for an aria-labelledby of its own.
-    get field() {
-      return typeof attrs.id === 'string' && attrs.id ? attrs.id : `${id}-field`;
-    },
-    label: `${id}-label`,
-    listbox: `${id}-listbox`,
-    supportingText: `${id}-supporting`,
-  },
+  id,
+  // The app's own id stays the field's, for an aria-labelledby of its own.
+  appId: () => (typeof attrs.id === 'string' ? attrs.id : undefined),
   appName: () => ({
     label: typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : undefined,
     labelledBy: typeof attrs['aria-labelledby'] === 'string' ? attrs['aria-labelledby'] : undefined,
@@ -140,49 +129,38 @@ const select = createSelect({
 provide(selectKey, {
   isSelected: select.isSelected,
   choose: select.choose,
-  register(entry) {
-    entries.push(entry);
-    return () => {
-      const index = entries.indexOf(entry);
-      if (index >= 0) entries.splice(index, 1);
-    };
-  },
+  register: entries.register,
 });
 
 const container = useTemplateRef<HTMLElement>('container');
 const field = useTemplateRef<HTMLElement>('field');
 const listbox = useTemplateRef<HTMLElement>('listbox');
 const native = useTemplateRef<HTMLSelectElement>('native');
-let handle: SelectDomHandle | undefined;
-onMounted(() => {
-  handle = attachSelect(
-    {
-      container: container.value!,
-      field: field.value!,
-      listbox: listbox.value!,
-      native: native.value!,
-    },
-    {
-      disabled: () => !!disabled,
-      selected: () => select.selectedValues().map(select.nativeValue),
-      onOpenChange: select.setOpen,
-      onNativeChange: select.nativeChanged,
-    },
-  );
-  handle.sync(open.value);
-});
+const handle = useAttached(
+  container,
+  (element) => {
+    const dom = attachSelect(
+      { container: element, field: field.value!, listbox: listbox.value!, native: native.value! },
+      {
+        disabled: () => !!disabled,
+        selected: () => select.selectedValues().map(select.nativeValue),
+        onOpenChange: select.setOpen,
+        onNativeChange: select.nativeChanged,
+        onLabelsChange: (labels) => (rendered.value = labels),
+      },
+    );
+    dom.sync(open.value);
+    return dom;
+  },
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so options that came with the change can take the focus.
 watch(
   () => open.value,
-  (next) => handle?.sync(next),
+  (next) => handle()?.sync(next),
   { flush: 'post' },
 );
-watch(
-  () => disabled,
-  (next) => next && select.setOpen(false),
-);
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
+const rest = useRestAttrs();
 </script>
 
 <!-- The list comes first, so its options register their labels before the field shows them, in a
@@ -204,15 +182,7 @@ onBeforeUnmount(() => handle?.detach());
           <slot name="leading-icon" />
         </span>
         <div v-bind="select.parts.content()">
-          <div
-            ref="field"
-            v-bind="
-              mergePartAttrs(
-                { ...$attrs, class: undefined, style: undefined },
-                select.parts.field(),
-              )
-            "
-          >
+          <div ref="field" v-bind="mergePartAttrs(rest, select.parts.field())">
             <span v-bind="select.parts.value()"
               ><AfterOptions
                 ><slot

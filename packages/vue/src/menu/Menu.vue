@@ -4,7 +4,6 @@ import {
   createMenu,
   menuDefaults,
   type MenuAnchorPoint,
-  type MenuDomHandle,
   type MenuProps,
   type MenuSelected,
 } from '@rio-m3e/core';
@@ -12,19 +11,11 @@ import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
-import {
-  onBeforeUnmount,
-  onMounted,
-  onUpdated,
-  provide,
-  ref,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { provide, ref, useId, useTemplateRef, watch } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { keepPresses } from '../overlay/presses';
-import { menuContextOf, menuKey } from './context';
+import { menuKey } from './context';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends MenuSelected> extends Omit<MenuProps, 'selected' | 'open'> {
@@ -73,51 +64,34 @@ const menu = createMenu({
   onOpenChange: (next) => (open.value = next),
   inactive: () => inactive.value,
   // For the trigger's `aria-controls`. An `id` of the app's, given to the menu, takes its place.
-  id: `${useId()}-menu`,
+  id: useId(),
 });
 
-provide(menuKey, menuContextOf(menu));
+provide(menuKey, menu);
 
 /** A component's root element, or the element or point itself */
 const anchorTarget = () =>
   anchor && '$el' in anchor ? (anchor.$el as HTMLElement) : (anchor ?? undefined);
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: MenuDomHandle | undefined;
-onMounted(() => {
-  handle = attachMenu(root.value!, {
-    anchor: anchorTarget,
-    props: () => ({ side, align, offset }),
-    onClose: () => (open.value = false),
-    onOpen: () => (open.value = true),
-    onInactiveChange: (next) => (inactive.value = next),
-  });
-  handle.sync(open.value);
-});
+const handle = useAttached(
+  root,
+  (element) => {
+    const dom = attachMenu(element, {
+      anchor: anchorTarget,
+      props: () => ({ side, align, offset }),
+      onOpenChange: (next) => (open.value = next),
+      onInactiveChange: (next) => (inactive.value = next),
+    });
+    dom.sync(open.value);
+    return dom;
+  },
+  // The anchor may have changed, as a template ref filling in or a context menu's point moving,
+  // and the menu's id with an `id` of the app's.
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so items that came with the change can take the focus.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// A template ref is still empty when the menu first renders, and a context menu's point moves. A
-// point is compared by value: an inline `{ x, y }` is a new object on every render.
-const pointOf = () => {
-  const target = anchorTarget();
-  return target && 'x' in target && 'y' in target && !('getBoundingClientRect' in target)
-    ? target
-    : undefined;
-};
-const anchorKey = () => {
-  const point = pointOf();
-  return point ? `${point.x},${point.y}` : anchorTarget();
-};
-watch([anchorKey, () => pointOf()?.element], () => handle?.update(), { flush: 'post' });
-// An `id` of the app's may change, and the trigger's `aria-controls` with it.
-let renderedId: string | undefined;
-onUpdated(() => {
-  const id = root.value?.id;
-  if (id === renderedId) return;
-  renderedId = id;
-  handle?.update();
-});
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 </script>
 
 <template>

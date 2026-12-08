@@ -4,39 +4,34 @@
 //   the arrows only add a shortcut.
 // - In a standard group, a pressed button grows by 15% of its width and its neighbors shrink to
 //   make room, so the group keeps its width. The widths move on the `fast-spatial` spring and
-//   return when the press ends. The press comes from the ripple's `data-pressed` on each button.
-//   Connected groups skip this, and so does reduced motion.
+//   return when the press ends. Connected groups skip this, and so does reduced motion.
 // - A change of size (a button's `data-size`, or an icon button's `data-width`) resets the widths
 //   at once, even mid-press. A label that changes while a button is pressed isn't noticed until
 //   the next press: with an inline width on the button, nothing reports its own width changing.
-//
-// Every element child of the group counts as an item, in DOM order, or the element inside a
-// tooltip's wrapper, which has no box.
 
 import { isRtl } from '../primitives/direction/direction';
+import { moveFocus } from '../primitives/roving-focus/roving-focus';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { createSpring, readSpringParams, type Spring } from '../primitives/spring/spring';
 import { hasModifier } from '../utils/keyboard';
 
-export interface ButtonGroupInteractionOptions {
-  /**
-   * How much wider a pressed button gets, as a share of its width. Each neighbor gives up at most
-   * the same share of its own width. Defaults to 0.15, the spec's 15%.
-   */
-  pressedWidthRatio?: number;
-}
-
-export interface ButtonGroupHandle {
+export interface ButtonGroupDomHandle {
   detach(): void;
 }
 
+/**
+ * How much wider a pressed button gets, as a share of its width, the spec's 15%. Each neighbor
+ * gives up at most the same share of its own width.
+ */
 const PRESSED_WIDTH_RATIO = 0.15;
 
-export function attachButtonGroup(
-  root: HTMLElement,
-  options: ButtonGroupInteractionOptions = {},
-): ButtonGroupHandle {
-  const ratio = options.pressedWidthRatio ?? PRESSED_WIDTH_RATIO;
+/**
+ * `root` is the group's root. Every element child of it counts as an item, in DOM order, or the
+ * element inside a tooltip's wrapper, which has no box. A press comes from the ripple's
+ * `data-pressed` on each button. While a press moves the widths, it writes the buttons'
+ * `inline-size`, and takes it off once each is back at its own width.
+ */
+export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
   // A tooltip's wrapper (`.rio-tooltip-trigger`) has no box: the item is the element inside it.
   // Buttons moved into an overflow menu (`primitives/overflow`) aren't in the row, nor is the menu.
   const items = () =>
@@ -58,16 +53,17 @@ export function attachButtonGroup(
 
   const onKeydown = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    if (hasModifier(event) || event.shiftKey) return;
+    if (event.defaultPrevented || hasModifier(event) || event.shiftKey) return;
     const focusable = keyed().filter((el) => !el.matches(':disabled') && el.tabIndex >= 0);
-    const index = focusable.findIndex((el) => el.contains(document.activeElement));
+    const index = focusable.findIndex((el) => el.contains(event.target as Node));
     if (index === -1) return;
-    // In right-to-left layouts the next button is on the left.
-    const forward = (event.key === 'ArrowRight') !== isRtl(root);
-    const next = focusable[index + (forward ? 1 : -1)];
-    if (!next) return;
-    event.preventDefault();
-    next.focus();
+    // The arrows stop at the ends, and Home and End are left alone.
+    moveFocus(event, focusable, index, {
+      axis: 'horizontal',
+      rtl: isRtl(root),
+      wrap: false,
+      ends: false,
+    });
   };
   root.addEventListener('keydown', onKeydown);
 
@@ -97,10 +93,8 @@ export function attachButtonGroup(
     return spring;
   };
 
-  /**
-   * A button's own width, without the width a spring wrote on it. The inline width comes off and
-   * goes back within the same task, so it never shows.
-   */
+  // The inline width comes off and goes back within the same task, so it never shows.
+  /** A button's own width, without the width a spring wrote on it */
   const measure = (el: HTMLElement) => {
     const inline = el.style.inlineSize;
     el.style.removeProperty('inline-size');
@@ -119,12 +113,12 @@ export function attachButtonGroup(
     const pressed = all.findIndex((el) => el.hasAttribute('data-pressed'));
     const standard = root.getAttribute('data-variant') !== 'connected';
     if (pressed !== -1 && standard && !prefersReducedMotion()) {
-      const growth = natural.get(all[pressed]!)! * ratio;
+      const growth = natural.get(all[pressed]!)! * PRESSED_WIDTH_RATIO;
       const neighbors = [all[pressed - 1], all[pressed + 1]].filter((el) => el !== undefined);
       let gained = 0;
       for (const el of neighbors) {
         const width = natural.get(el)!;
-        const given = Math.min(growth / neighbors.length, width * ratio);
+        const given = Math.min(growth / neighbors.length, width * PRESSED_WIDTH_RATIO);
         targets.set(el, width - given);
         gained += given;
       }

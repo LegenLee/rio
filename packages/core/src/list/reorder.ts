@@ -1,11 +1,12 @@
-// Moving an item of a row or a column to another place among the others, by a drag or by the
-// keyboard, for lists. The adapter keeps the order: the reorder reports a move (`onReorder`), and
-// the app moves the item in its data, so its next render puts it there.
+// A reorderable list's behavior in the DOM (`ListProps`' `reorderable`): moving an item to another
+// place down the column, by a drag or by the keyboard. The adapter keeps the order: the reorder
+// reports a move (`onReorder`), and the app moves the item in its data, so its next render puts it
+// there. A disabled item stays where it is, and the others move past it.
 //
 // - A drag picks an item up: at once on its handle (`data-reorder-handle`), with any pointer;
 //   elsewhere on it, after a finger or a pen holds still for 400ms, as Android's long press, so a
 //   scroll or a swipe that sets off at once stays one; or after a mouse moves 8px.
-// - Picked up, it follows the pointer along the row, over the others (`data-reorder-dragged`),
+// - Picked up, it follows the pointer down the column, over the others (`data-reorder-dragged`),
 //   which make room for it: each slides out of its way once its middle passes theirs, on a
 //   critically damped spring of stiffness 400, Compose's `animateItem` default, which the spec's
 //   video of a list measures. The page doesn't scroll under the finger then. Past the edge of what
@@ -13,37 +14,30 @@
 //   longer it stays there, up to 20px a frame after two seconds, as Android's `ItemTouchHelper`.
 // - Let go, it glides into the place made for it, on the same spring, and the move is reported
 //   once it is there. Escape, or the browser taking the pointer, puts everything back.
-// - Alt with an arrow along the row moves the item with the focus one place, at once, and
-//   assistive technology hears its new place (`announcement`), from a live region the reorder
-//   keeps in the document's body. Once the adapter has rendered the new order (`sync`), the items
-//   slide there from where they were, and the focus stays on the moved item. Along a row, Alt with
-//   Left and Right is the browser's back and forward on Windows and Linux too: look at the keys
-//   again before a row, as chips', takes this.
+// - Alt with Up or Down moves the item with the focus one place, at once, and assistive technology
+//   hears its new place (`announcement`), from a live region the reorder keeps in the list's
+//   dialog, where a modal one keeps assistive technology, or else in the document's body. Once the
+//   adapter has rendered the new order (`sync`), the items slide there from where they were, and
+//   the focus stays on the moved item.
 //
 // What the drag changes every frame, the items' `transform`, it writes on them directly, and takes
 // off once the order it reported has rendered. The root has `data-reordering` while a drag goes on.
 
-import { isRtl } from '../direction/direction';
-import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
-import { createSpring, type Spring, type SpringParams } from '../spring/spring';
+import { swallowNextClick } from '../primitives/drag/swallow-click';
+import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
+import { createSpring, type Spring, type SpringParams } from '../primitives/spring/spring';
+import { clamp } from '../utils/number';
+import { LIST_ITEM_CLASS } from './list';
 
-export interface ReorderOptions {
-  /** The way the items run: down a column (`'y'`) or along a row (`'x'`) */
-  axis: 'x' | 'y';
-  /** The items, in their order */
-  items: () => HTMLElement[];
-  /** Whether an item can be moved, as one that isn't disabled. Others still make room. */
-  movable?: (item: HTMLElement) => boolean;
-  /** Whether it takes no moves now */
-  disabled?: () => boolean;
+export interface ListReorderDomOptions {
   /** The item at `from` moved to `to`, the others making room: the app moves it in its data. */
   onReorder: (from: number, to: number) => void;
-  /** What assistive technology hears after a move by the keys: the item's place from 1, of all */
-  announcement?: (position: number, count: number) => string;
+  /** What assistive technology hears after a move by the keys, from `createList`'s `movedText` */
+  announcement?: (position: number, count: number) => string | undefined;
 }
 
-export interface ReorderHandle {
-  /** Call it after each render: the items take their new places. */
+export interface ListReorderDomHandle {
+  /** The items take their new places. Call it after each render. */
   sync(): void;
   detach(): void;
 }
@@ -57,10 +51,8 @@ const SPRING: SpringParams = { dampingRatio: 1, stiffness: 400 };
 /** The fastest the reorder scrolls, per frame, and how long it takes to get there */
 const MAX_SCROLL = 20;
 const SCROLL_RAMP_MS = 2000;
-/** How long to wait for the click that follows a drag before giving up on swallowing it */
-const CLICK_WINDOW_MS = 400;
 
-/** An item's place along the row, in px from the root's start, before anything moved */
+/** An item's place down the column, in px from the root's top, before anything moved */
 interface Place {
   start: number;
   end: number;
@@ -69,28 +61,28 @@ interface Place {
 const isEditable = (element: Element) =>
   !!element.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 
-export function attachReorder(root: HTMLElement, options: ReorderOptions): ReorderHandle {
+/** Moves a reorderable list's items (`ListProps`' `reorderable`). */
+export function attachListReorder(
+  root: HTMLElement,
+  options: ListReorderDomOptions,
+): ListReorderDomHandle {
   const document = root.ownerDocument;
   const view = document.defaultView ?? window;
-  const vertical = options.axis === 'y';
-  /** Right to left, a row runs from the right: places count from there. */
-  const sign = () => (!vertical && isRtl(root) ? -1 : 1);
-  const along = (x: number, y: number) => (vertical ? y : x * sign());
-  const placeOf = (rect: DOMRect, from: number): Place =>
-    vertical
-      ? { start: rect.top - from, end: rect.bottom - from }
-      : sign() > 0
-        ? { start: rect.left - from, end: rect.right - from }
-        : { start: from - rect.right, end: from - rect.left };
-  /** Where the root starts along the row, in the viewport */
-  const rootStart = () => {
-    const rect = root.getBoundingClientRect();
-    return vertical ? rect.top : sign() > 0 ? rect.left : rect.right;
-  };
-  const toPhysical = (offset: number) =>
-    vertical ? `translateY(${offset}px)` : `translateX(${offset * sign()}px)`;
+  /** The items, in their order */
+  const itemsOf = () => [
+    ...root.querySelectorAll<HTMLElement>(`:scope > .${LIST_ITEM_CLASS.root}`),
+  ];
+  // A disabled item stays where it is; the others still make room.
+  const movable = (item: HTMLElement) => !item.hasAttribute('data-disabled');
+  const placeOf = (rect: DOMRect, from: number): Place => ({
+    start: rect.top - from,
+    end: rect.bottom - from,
+  });
+  /** Where the root starts, in the viewport */
+  const rootStart = () => root.getBoundingClientRect().top;
+  const toPhysical = (offset: number) => `translateY(${offset}px)`;
 
-  // Each item's offset from its place, on a spring, written as its `transform`
+  /** Each item's offset from its place, on a spring, written as its `transform` */
   const springs = new Map<HTMLElement, Spring>();
   const offsets = new Map<HTMLElement, number>();
   const write = (item: HTMLElement, offset: number) => {
@@ -123,15 +115,19 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     offsets.clear();
   };
 
-  // The live region assistive technology hears a move from
+  // A modal dialog leaves out what is outside it, so the region goes in the list's dialog, if it
+  // is in one; at its corner, adding nothing to scroll.
+  /** The live region assistive technology hears a move from */
   let region: HTMLElement | undefined;
   const announce = (text: string) => {
-    if (!region) {
+    const container = root.closest('dialog, [aria-modal="true"]') ?? document.body;
+    if (region?.parentElement !== container) {
+      region?.remove();
       region = document.createElement('div');
       region.setAttribute('aria-live', 'polite');
       region.style.cssText =
-        'position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;';
-      document.body.append(region);
+        'position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;';
+      container.append(region);
     }
     region.textContent = text;
   };
@@ -193,25 +189,12 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     clear();
   };
 
-  const swallowNextClick = () => {
-    const stop = () => {
-      clearTimeout(timer);
-      root.removeEventListener('click', swallow, { capture: true });
-      root.removeEventListener('pointerdown', stop, { capture: true });
-    };
-    const swallow = (event: Event) => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      stop();
-    };
-    root.addEventListener('click', swallow, { capture: true });
-    root.addEventListener('pointerdown', stop, { capture: true });
-    const timer = setTimeout(stop, CLICK_WINDOW_MS);
-  };
+  /** Takes off the swallowing of the click that follows the last drop */
+  let stopSwallowing: (() => void) | undefined;
 
   const pickUp = () => {
     if (!drag) return;
-    const items = options.items();
+    const items = itemsOf();
     const from = items.indexOf(drag.item);
     if (from < 0) {
       end();
@@ -220,7 +203,7 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     clearTimeout(drag.timer);
     const start = rootStart();
     const places = items.map((item) => placeOf(item.getBoundingClientRect(), start));
-    const pointer = along(drag.pressX, drag.pressY);
+    const pointer = drag.pressY;
     Object.assign(drag, {
       picked: true,
       items,
@@ -260,7 +243,7 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     const size = own.end - own.start;
     const first = places[0]!.start;
     const last = places.at(-1)!.end - size;
-    const at = Math.min(Math.max(pointer - rootStart() - grab, first), last);
+    const at = clamp(pointer - rootStart() - grab, first, last);
     springOf(drag.item).stop();
     write(drag.item, at - own.start);
     // It takes the place of each item its middle passes.
@@ -278,15 +261,11 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     });
   };
 
-  /** The element that scrolls the items along the row, or the page */
+  /** The element that scrolls the items, or the page */
   const scrollerOf = (): HTMLElement => {
     for (let el = root.parentElement; el; el = el.parentElement) {
-      const style = getComputedStyle(el);
-      const overflow = vertical ? style.overflowY : style.overflowX;
-      const scrolls = vertical
-        ? el.scrollHeight > el.clientHeight
-        : el.scrollWidth > el.clientWidth;
-      if (scrolls && /auto|scroll/.test(overflow)) return el;
+      const scrolls = el.scrollHeight > el.clientHeight;
+      if (scrolls && /auto|scroll/.test(getComputedStyle(el).overflowY)) return el;
     }
     return (document.scrollingElement as HTMLElement | null) ?? document.documentElement;
   };
@@ -298,17 +277,12 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     const { places, from } = drag as Required<Drag>;
     const scroller = scrollerOf();
     const page = scroller === document.scrollingElement || scroller === document.documentElement;
-    const box = page
-      ? { top: 0, left: 0, bottom: view.innerHeight, right: view.innerWidth }
-      : scroller.getBoundingClientRect();
+    const box = page ? { top: 0, bottom: view.innerHeight } : scroller.getBoundingClientRect();
     const item = drag.item.getBoundingClientRect();
     const size = places[from]!.end - places[from]!.start;
     let past = 0;
-    if (vertical) {
-      if (item.top < box.top) past = item.top - box.top;
-      else if (item.bottom > box.bottom) past = item.bottom - box.bottom;
-    } else if (item.left < box.left) past = (item.left - box.left) * sign();
-    else if (item.right > box.right) past = (item.right - box.right) * sign();
+    if (item.top < box.top) past = item.top - box.top;
+    else if (item.bottom > box.bottom) past = item.bottom - box.bottom;
     if (!past) {
       drag.scrollingSince = undefined;
       return;
@@ -318,10 +292,9 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     const cap = MAX_SCROLL * ((out - 1) ** 5 + 1);
     const ramp = Math.min(1, (now - drag.scrollingSince) / SCROLL_RAMP_MS) ** 5;
     const by = Math.sign(past) * Math.max(1, Math.trunc(cap * ramp));
-    const before = vertical ? scroller.scrollTop : scroller.scrollLeft;
-    if (vertical) scroller.scrollTop += by;
-    else scroller.scrollLeft += by * sign();
-    if ((vertical ? scroller.scrollTop : scroller.scrollLeft) !== before) follow();
+    const before = scroller.scrollTop;
+    scroller.scrollTop += by;
+    if (scroller.scrollTop !== before) follow();
   };
 
   /** Lets go: the item glides into its place, and the move is reported once it is there. */
@@ -333,7 +306,8 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     }
     const { item, items, places, from } = drag as Required<Drag>;
     const to = cancel ? from : drag.to!;
-    swallowNextClick();
+    stopSwallowing?.();
+    stopSwallowing = swallowNextClick(root);
     end();
     const own = places[from]!;
     const size = own.end - own.start;
@@ -370,11 +344,14 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
   };
 
   const onPointerDown = (event: PointerEvent) => {
-    if (drag || lifted || !event.isPrimary || options.disabled?.()) return;
+    if (lifted || !event.isPrimary) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    const items = options.items();
+    // A press whose up never reached the root, let go before it picked up, is over.
+    if (drag && !drag.picked) end();
+    if (drag) return;
+    const items = itemsOf();
     const item = items.find((each) => each.contains(event.target as Node));
-    if (!item || (options.movable && !options.movable(item))) return;
+    if (!item || !movable(item)) return;
     const handle = (event.target as Element).closest('[data-reorder-handle]');
     drag = {
       pointerId: event.pointerId,
@@ -394,6 +371,12 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
 
   const onPointerMove = (event: PointerEvent) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
+    // A mouse let go where its up didn't reach the root: moving back over it without a button
+    // picks nothing up, and puts back what it held.
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      drop(true);
+      return;
+    }
     if (!drag.picked) {
       const moved = Math.hypot(event.clientX - drag.pressX, event.clientY - drag.pressY);
       if (moved < SLOP) return;
@@ -404,7 +387,7 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
       }
       pickUp();
     }
-    drag.pointer = along(event.clientX, event.clientY);
+    drag.pointer = event.clientY;
     follow();
   };
 
@@ -434,19 +417,17 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
 
   const onKeydown = (event: KeyboardEvent) => {
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
-    if (event.defaultPrevented || options.disabled?.() || drag || lifted) return;
+    if (event.defaultPrevented || drag || lifted) return;
     const target = event.target as HTMLElement;
     if (isEditable(target)) return;
-    const back = vertical ? 'ArrowUp' : sign() > 0 ? 'ArrowLeft' : 'ArrowRight';
-    const forth = vertical ? 'ArrowDown' : sign() > 0 ? 'ArrowRight' : 'ArrowLeft';
-    const by = event.key === back ? -1 : event.key === forth ? 1 : 0;
+    const by = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
     if (!by) return;
-    const items = options.items();
+    const items = itemsOf();
     const from = items.findIndex((item) => item.contains(target));
     if (from < 0) return;
     event.preventDefault();
     const to = from + by;
-    if (options.movable && !options.movable(items[from]!)) return;
+    if (!movable(items[from]!)) return;
     if (to < 0 || to >= items.length) return;
     clear();
     const start = rootStart();
@@ -464,7 +445,7 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     if (before) {
       // The order the keys asked for has rendered: each item slides there from where it was.
       const start = rootStart();
-      for (const item of options.items()) {
+      for (const item of itemsOf()) {
         const was = before.get(item);
         if (was === undefined) continue;
         const now = placeOf(item.getBoundingClientRect(), start).start;
@@ -499,6 +480,7 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     detach() {
       end();
       rest();
+      stopSwallowing?.();
       if (landing) view.cancelAnimationFrame(landing.frame);
       landing = undefined;
       clear();

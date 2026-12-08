@@ -104,6 +104,60 @@ describe('RioList, actions', () => {
     expect(focusedText()).toContain('Inbox');
   });
 
+  test('a field in an item’s trailing element keeps its keys: the caret, typing, and a value', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(List, null, () => [
+            h(
+              ListItem,
+              { onClick: vi.fn() },
+              {
+                default: () => 'Note',
+                trailing: () => h('input', { 'aria-label': 'Note', value: 'abc' }),
+              },
+            ),
+            h(
+              ListItem,
+              { onClick: vi.fn() },
+              {
+                default: () => 'Size',
+                trailing: () =>
+                  h('select', { 'aria-label': 'Size' }, [
+                    h('option', 'Small'),
+                    h('option', 'Medium'),
+                    h('option', 'Large'),
+                  ]),
+              },
+            ),
+            h(
+              ListItem,
+              { onClick: vi.fn() },
+              {
+                default: () => 'Volume',
+                trailing: () => h('input', { type: 'range', 'aria-label': 'Volume', value: '50' }),
+              },
+            ),
+          ]),
+      ),
+    );
+    const field = screen.getByRole('textbox', { name: 'Note' }).element() as HTMLInputElement;
+    field.focus();
+    field.setSelectionRange(3, 3);
+    await userEvent.keyboard('{ArrowLeft}');
+    expect([document.activeElement, field.selectionStart]).toEqual([field, 2]);
+    await userEvent.keyboard('{Home}');
+    expect([document.activeElement, field.selectionStart]).toEqual([field, 0]);
+    const select = screen.getByRole('combobox', { name: 'Size' }).element() as HTMLSelectElement;
+    select.focus();
+    await userEvent.keyboard('l');
+    expect([document.activeElement, select.value]).toEqual([select, 'Large']);
+    const range = screen.getByRole('slider', { name: 'Volume' }).element() as HTMLInputElement;
+    range.focus();
+    await userEvent.keyboard('{ArrowRight}');
+    expect([document.activeElement, range.value]).toEqual([range, '51']);
+  });
+
   test('the secondary actions are out of the tab order, until their item stops acting', async () => {
     const state = reactive({ acts: true });
     const screen = await render(
@@ -388,6 +442,16 @@ describe('RioList, typing to find an item', () => {
       h(ListItem, { href: '#sent' }, { default: () => 'Sent' }),
     ]);
     list.querySelector<HTMLElement>('.rio-icon-button')!.focus();
+    await userEvent.keyboard('s');
+    expect(focused()?.getAttribute('href')).toBe('#sent');
+  });
+
+  test('from a checkbox or a switch in an item’s trailing element too, as from a button', async () => {
+    const { list } = await setup({}, () => [
+      h(ListItem, { onClick: () => {} }, { default: () => 'Inbox', trailing: () => h(Checkbox) }),
+      h(ListItem, { href: '#sent' }, { default: () => 'Sent' }),
+    ]);
+    list.querySelector<HTMLElement>('.rio-list-item__trailing input')!.focus();
     await userEvent.keyboard('s');
     expect(focused()?.getAttribute('href')).toBe('#sent');
   });
@@ -796,6 +860,8 @@ describe('RioList, reorderable', () => {
         pointerId: 9,
         pointerType,
         button: 0,
+        // Held, as a browser reports a press, until its up
+        buttons: type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
         clientX: 100,
         clientY,
       }),

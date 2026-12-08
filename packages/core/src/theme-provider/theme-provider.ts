@@ -10,6 +10,7 @@ export interface ThemeProviderParts {
   root: () => PartAttrs;
 }
 
+/** A `<div>` without a box, holding the themed content */
 export const themeProviderSkeleton: PartNode<keyof ThemeProviderParts> = {
   part: 'root',
   tag: 'div',
@@ -21,6 +22,7 @@ export interface ThemeProviderOptions {
   style: () => string | undefined;
 }
 
+/** A theme provider: its part, which holds the theme's variables */
 export function createThemeProvider(options: ThemeProviderOptions): { parts: ThemeProviderParts } {
   return {
     parts: {

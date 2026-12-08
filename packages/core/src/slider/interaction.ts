@@ -28,6 +28,7 @@ import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { parsePx } from '../utils/css';
 import { hasModifier } from '../utils/keyboard';
 import { snapSliderValue, type SliderRange } from './slider';
+import { clamp } from '../utils/number';
 
 export interface SliderDomOptions {
   /** The handles' inputs, in order: the slider's one, or the range slider's start and end. */
@@ -41,7 +42,10 @@ export interface SliderDomOptions {
   onMove: (index: number, value: number) => void;
   /** The active track, while the slider has an inset icon. */
   activeTrack?: () => HTMLElement | null | undefined;
-  /** Whether the inset icon has to sit on the inactive track, as it changes. */
+  /**
+   * Whether the inset icon has to sit on the inactive track, as it changes. Once detached, it
+   * doesn't.
+   */
   onIconInactiveChange?: (inactive: boolean) => void;
 }
 
@@ -84,6 +88,12 @@ interface Gesture {
   changed: boolean;
 }
 
+/**
+ * `root` is the slider's root, which takes the pointer, and `inputs` its range inputs, as
+ * `createSlider` or `createRangeSlider` renders them. It reads `--rio-slider-inset` and
+ * `--rio-slider-icon-room` from the root, and marks the input being pressed with `data-pressed`,
+ * and while dragging `data-dragging`. Call `sync()` after each render and each `onMove`.
+ */
 export function attachSlider(root: HTMLElement, options: SliderDomOptions): SliderDomHandle {
   const { inputs } = options;
   let gesture: Gesture | undefined;
@@ -101,7 +111,7 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
     if (vertical) offset = rect.bottom - inset - event.clientY;
     else if (isRtl(root)) offset = rect.right - inset - event.clientX;
     else offset = event.clientX - rect.left - inset;
-    return Math.min(1, Math.max(0, offset / travel));
+    return clamp(offset / travel, 0, 1);
   };
 
   const valueAt = (event: PointerEvent) => {
@@ -297,6 +307,11 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
       end();
       reset.detach();
       resize?.disconnect();
+      // Unmeasured, the icon is active again.
+      if (iconInactive) {
+        iconInactive = false;
+        options.onIconInactiveChange?.(false);
+      }
       root.removeEventListener('pointerdown', onPointerDown);
       root.removeEventListener('pointermove', onPointerMove);
       root.removeEventListener('pointerup', onPointerUp);

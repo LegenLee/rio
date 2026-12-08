@@ -1,9 +1,16 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
-import type { MenuVariant } from '../menu/menu';
+import {
+  menuItemBody,
+  menuItemSkeleton,
+  type MenuItemContent,
+  type MenuItemParts,
+  type MenuItemWhen,
+  type MenuVariant,
+} from '../menu/menu';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
-import type { TextFieldVariant } from '../text-field/text-field';
+import { textFieldFrameParts, type TextFieldVariant } from '../text-field/text-field';
 import { resolveProps } from '../utils/object';
 import { nextSelection, selectedValues as valuesOf } from '../utils/selection';
 
@@ -20,9 +27,11 @@ export interface SelectProps {
   label?: string;
   /** Any number of options can be selected, and the list stays open while choosing. */
   multiple?: boolean;
-  /** The selected value, or the selected values with `multiple`. The adapter owns it. */
+  // The adapter owns it.
+  /** The selected value, or the selected values with `multiple` */
   selected?: SelectSelected;
-  /** Whether the list of options is shown. The adapter owns it. */
+  // The adapter owns it.
+  /** Whether the list of options is shown */
   open?: boolean;
   /** Text below the field, about what to choose */
   supportingText?: string;
@@ -63,12 +72,25 @@ export const selectDefaults = {
   disabled: false,
   menuVariant: 'standard',
   instant: false,
-} satisfies Partial<Record<keyof SelectProps, unknown>>;
+} satisfies Omit<
+  Required<SelectProps>,
+  | 'label'
+  | 'selected'
+  | 'supportingText'
+  | 'errorText'
+  | 'color'
+  | 'density'
+  | 'name'
+  | 'autocomplete'
+>;
 
 /** An option as the select sees it. The adapter collects them, in the order they appear. */
 export interface SelectOptionInfo {
   value: SelectValue;
-  /** The option's label as text, which the field shows while it is selected */
+  /**
+   * The option's text, which the field shows while it is selected: its `label`, or else the text of
+   * its label as rendered (`attachSelect`'s `onLabelsChange`)
+   */
   label: string;
 }
 
@@ -83,8 +105,10 @@ export interface SelectOptions {
   options: () => readonly SelectOptionInfo[];
   /** Without it, the field has no icon. */
   content?: () => SelectContent;
-  /** Ids for the parts that refer to each other, unique in the document. The adapter makes them. */
-  ids: { field: string; label: string; listbox: string; supportingText: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
+  /** The app's own id for the field, which stays its id, for an `aria-labelledby` of its own */
+  appId?: () => string | undefined;
   /**
    * The name the app gave the field itself, without a `label`: its `aria-label`, or the ids in its
    * `aria-labelledby`. The list, which the app's attributes don't reach, takes the same name.
@@ -142,6 +166,7 @@ export interface SelectParts {
 
 type SelectWhen = 'showsOutline' | 'showsLabel' | 'showsLeadingIcon' | 'showsSupporting';
 
+/** The list, then the field's frame, and the supporting text under it */
 export const selectSkeleton: PartNode<keyof SelectParts, SelectWhen> = {
   part: 'root',
   tag: 'div',
@@ -238,10 +263,18 @@ export interface SelectApi extends Record<SelectWhen, () => boolean> {
 
 const NO_CONTENT: SelectContent = { leadingIcon: false };
 
+/** A select: its parts, its decisions, its selection, and its native `<select>` */
 export function createSelect(options: SelectOptions): SelectApi {
   const props = () => resolveProps(selectDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
-  const { ids } = options;
+  const ids = {
+    get field() {
+      return options.appId?.() || `${options.id}-field`;
+    },
+    label: `${options.id}-label`,
+    listbox: `${options.id}-listbox`,
+    supportingText: `${options.id}-supporting`,
+  };
 
   const selectedValues = () => valuesOf(props().selected);
   const isSelected = (value: SelectValue) => selectedValues().includes(value);
@@ -285,15 +318,9 @@ export function createSelect(options: SelectOptions): SelectApi {
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
-      frame: () => ({ class: 'rio-text-field__frame' }),
+      ...textFieldFrameParts,
       container: () => ({ class: 'rio-text-field__container' }),
-      outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),
-      outlineStart: () => ({ class: 'rio-text-field__outline-start' }),
-      outlineNotch: () => ({ class: 'rio-text-field__outline-notch' }),
-      outlineEnd: () => ({ class: 'rio-text-field__outline-end' }),
       label: () => ({ class: 'rio-text-field__label', id: ids.label }),
-      leadingIcon: () => ({ class: 'rio-text-field__leading-icon' }),
-      content: () => ({ class: 'rio-text-field__content' }),
       field() {
         const p = props();
         return {
@@ -314,7 +341,6 @@ export function createSelect(options: SelectOptions): SelectApi {
       value: () => ({ class: 'rio-select__value' }),
       sizer: () => ({ class: 'rio-select__sizer', 'aria-hidden': 'true' }),
       arrow: () => ({ class: 'rio-select__arrow', 'aria-hidden': 'true' }),
-      supporting: () => ({ class: 'rio-text-field__supporting' }),
       supportingText: () => ({
         class: 'rio-text-field__supporting-text',
         id: ids.supportingText,
@@ -392,12 +418,12 @@ export function createSelect(options: SelectOptions): SelectApi {
 // Options
 
 export interface SelectOptionProps {
-  /** What the select's `v-model` takes when this option is chosen */
+  /** The select's value when this option is chosen */
   value: SelectValue;
   /**
-   * The option's text, which the field and the native `<select>` show, and the option too when the
-   * adapter gives it no content of its own. A server render has it. Without it, the adapter reads
-   * the option's text from the page once it renders.
+   * The option's text, which the field and the native `<select>` show, and the option too when it
+   * has no content of its own. A server render has it. Without it, the text of the option's label
+   * as rendered, once it renders.
    */
   label?: string;
   /** Still focusable, but can't be chosen. */
@@ -408,22 +434,11 @@ export const selectOptionDefaults = {
   disabled: false,
 } satisfies Omit<Required<SelectOptionProps>, 'value' | 'label'>;
 
-/** What the adapter has to put in the option, which only the adapter can see. */
-export interface SelectOptionContent {
-  /** A leading icon */
-  icon: boolean;
-  /** Supporting text under the label */
-  supportingText: boolean;
-  /** Trailing text */
-  trailingText: boolean;
-  /** A trailing icon */
-  trailingIcon: boolean;
-}
+/** What the adapter has to put in the option, which only the adapter can see: as a menu item's */
+export type SelectOptionContent = MenuItemContent;
 
 export interface SelectOptionOptions<E extends CancelableEvent = MouseEvent> {
   props: () => SelectOptionProps;
-  /** The option's text as the adapter reads it from the page, once rendered, for `labelText` */
-  text?: () => string;
   /** Without it, the option has only a label. */
   content?: () => SelectOptionContent;
   /** The select the option is in */
@@ -433,44 +448,16 @@ export interface SelectOptionOptions<E extends CancelableEvent = MouseEvent> {
 }
 
 /** An option has the parts of a menu item, and looks like one. */
-export interface SelectOptionParts {
+export interface SelectOptionParts extends Omit<MenuItemParts, 'root'> {
   /** A `<button>` with the role `option` */
   root: () => PartAttrs;
-  /** Extends the 44px option to a 48px target, over the space between options. */
-  touch: () => PartAttrs;
-  icon: () => PartAttrs;
-  /** Holds the label and the supporting text, one above the other */
-  text: () => PartAttrs;
-  label: () => PartAttrs;
-  supportingText: () => PartAttrs;
-  trailingText: () => PartAttrs;
-  trailingIcon: () => PartAttrs;
 }
 
-type SelectOptionWhen =
-  | 'showsIcon'
-  | 'showsSupportingText'
-  | 'showsTrailingText'
-  | 'showsTrailingIcon';
+type SelectOptionWhen = MenuItemWhen;
 
-export const selectOptionSkeleton: PartNode<keyof SelectOptionParts, SelectOptionWhen> = {
-  part: 'root',
-  tag: 'button',
-  children: [
-    { part: 'touch', tag: 'span' },
-    { part: 'icon', tag: 'span', when: 'showsIcon', content: true },
-    {
-      part: 'text',
-      tag: 'span',
-      children: [
-        { part: 'label', tag: 'span', content: true },
-        { part: 'supportingText', tag: 'span', when: 'showsSupportingText', content: true },
-      ],
-    },
-    { part: 'trailingText', tag: 'span', when: 'showsTrailingText', content: true },
-    { part: 'trailingIcon', tag: 'span', when: 'showsTrailingIcon', content: true },
-  ],
-};
+/** As a menu item's */
+export const selectOptionSkeleton: PartNode<keyof SelectOptionParts, SelectOptionWhen> =
+  menuItemSkeleton;
 
 export interface SelectOptionApi<E extends CancelableEvent = MouseEvent> extends Record<
   SelectOptionWhen,
@@ -478,27 +465,18 @@ export interface SelectOptionApi<E extends CancelableEvent = MouseEvent> extends
 > {
   parts: SelectOptionParts;
   selected: () => boolean;
-  /**
-   * The option's text, which the field and the native `<select>` show: its `label`, or else its
-   * text as read from the page. The option shows it too while it has no content of its own.
-   */
+  /** The option's `label`, which the option shows while it has no content of its own */
   labelText: () => string;
   /** Attach to the option's `click`. */
   handleClick: (event: E) => void;
 }
 
-const NO_OPTION_CONTENT: SelectOptionContent = {
-  icon: false,
-  supportingText: false,
-  trailingText: false,
-  trailingIcon: false,
-};
-
+/** An option of a select: its parts, its decisions, and its click */
 export function createSelectOption<E extends CancelableEvent = MouseEvent>(
   options: SelectOptionOptions<E>,
 ): SelectOptionApi<E> {
   const props = () => resolveProps(selectOptionDefaults, options.props());
-  const content = () => options.content?.() ?? NO_OPTION_CONTENT;
+  const body = menuItemBody(options.content);
   const selected = () => !!options.select()?.isSelected(options.props().value);
 
   return {
@@ -518,20 +496,11 @@ export function createSelectOption<E extends CancelableEvent = MouseEvent>(
           'data-focus-ring': 'inner',
         };
       },
-      touch: () => ({ class: 'rio-menu-item__touch', 'aria-hidden': 'true' }),
-      icon: () => ({ class: 'rio-menu-item__icon', 'aria-hidden': 'true' }),
-      text: () => ({ class: 'rio-menu-item__text' }),
-      label: () => ({ class: 'rio-menu-item__label' }),
-      supportingText: () => ({ class: 'rio-menu-item__supporting-text' }),
-      trailingText: () => ({ class: 'rio-menu-item__trailing-text' }),
-      trailingIcon: () => ({ class: 'rio-menu-item__trailing-icon', 'aria-hidden': 'true' }),
+      ...body.parts,
     },
-    showsIcon: () => content().icon,
-    showsSupportingText: () => content().supportingText,
-    showsTrailingText: () => content().trailingText,
-    showsTrailingIcon: () => content().trailingIcon,
+    ...body.decisions,
     selected,
-    labelText: () => options.props().label ?? options.text?.() ?? '',
+    labelText: () => options.props().label ?? '',
     handleClick(event) {
       if (props().disabled) {
         event.preventDefault();

@@ -21,7 +21,7 @@ import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { createBadgedName } from '../utils/badged-name';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 /** Identifies a tab, and its panel: the selected one's is the selection. */
 export type TabValue = string | number;
@@ -97,6 +97,7 @@ export interface TabGroupApi {
   ids: (value: TabValue) => TabIds;
 }
 
+/** A tab group: the selection its tabs and panels share, and their ids */
 export function createTabGroup(options: TabGroupOptions): TabGroupApi {
   const selected = () => options.props().selected;
   const isSelected = (value: TabValue) => value === selected();
@@ -169,6 +170,13 @@ export interface TabsOptions {
   values?: () => readonly TabValue[];
   /** Whether the tab with this value is `disabled`, which the Tab key's stop passes over */
   disabled?: (value: TabValue) => boolean;
+  /**
+   * Whether `values` may still miss tabs to come, as while each tab registers as it renders, before
+   * the adapter's first render ends, and on a server: a selection none has yet then takes the stop
+   * as its tab comes, rather than the first tab. Defaults to `false`: a selection no tab has counts
+   * as none.
+   */
+  registering?: () => boolean;
 }
 
 /** The tab list's markup, part by part. `tabsSkeleton` says how the adapter nests them. */
@@ -179,6 +187,7 @@ export interface TabsParts {
   list: () => PartAttrs;
 }
 
+/** The row, holding the `tablist` with the tabs */
 export const tabsSkeleton: PartNode<keyof TabsParts> = {
   part: 'root',
   tag: 'div',
@@ -213,6 +222,7 @@ export interface TabsApi {
   scrollable: () => boolean;
 }
 
+/** A tab list: its parts, its selection, and its tab stop */
 export function createTabs(options: TabsOptions): TabsApi {
   const props = () => resolveProps(tabsDefaults, options.props());
   const group = () => options.group?.();
@@ -246,9 +256,14 @@ export function createTabs(options: TabsOptions): TabsApi {
       else options.onChange(value);
     },
     tabStop(value) {
-      const values = (options.values?.() ?? []).filter((each) => !options.disabled?.(each));
+      const all = options.values?.() ?? [];
+      const values = all.filter((each) => !options.disabled?.(each));
       const current = selected();
       if (current !== undefined && values.includes(current)) return value === current;
+      // The selected tab is still to come: it takes the stop as it renders, not the first before it.
+      if (current !== undefined && !all.includes(current) && options.registering?.()) {
+        return value === current;
+      }
       return value === values[0];
     },
     ids: (value) => group()?.ids(value),
@@ -271,7 +286,8 @@ export interface TabProps {
    * for a large one. Its text is read after the tab's name.
    */
   badge?: boolean | number | string;
-  /** The language a badge's count is written in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language a badge's count is written in */
   locale?: string;
   /** Native disabled: it can't take the focus or be selected, and the keys pass over it. */
   disabled?: boolean;
@@ -336,6 +352,7 @@ export interface TabParts {
 
 type TabWhen = 'showsIcon' | 'showsInlineBadge';
 
+/** A `<button>` with its icon, its label, its inline badge, and its indicator */
 export const tabSkeleton: PartNode<keyof TabParts, TabWhen> = {
   part: 'root',
   tag: 'button',
@@ -379,6 +396,7 @@ export interface TabApi<E extends CancelableEvent = MouseEvent> extends Record<
   handleClick: (event: E) => void;
 }
 
+/** A tab: its parts, its decisions, and its click */
 export function createTab<E extends CancelableEvent = MouseEvent>(
   options: TabOptions<E>,
 ): TabApi<E> {
@@ -491,6 +509,7 @@ export interface TabPanelsApi {
   swipeable: () => boolean;
 }
 
+/** The panels' box: its part, as tall as the selected panel */
 export function createTabPanels(options: TabPanelsOptions): TabPanelsApi {
   const props = () => resolveProps(tabPanelsDefaults, options.props());
   return {
@@ -501,7 +520,7 @@ export function createTabPanels(options: TabPanelsOptions): TabPanelsApi {
           class: 'rio-tab-panels',
           'data-swipeable': props().swipeable ? '' : undefined,
           style: partStyle({
-            '--rio-tab-panels-height': height === undefined ? undefined : `${height}px`,
+            '--rio-tab-panels-height': px(height),
           }),
         };
       },
@@ -533,6 +552,7 @@ export interface TabPanelParts {
   root: () => PartAttrs;
 }
 
+/** A `<div>` holding the panel's content */
 export const tabPanelSkeleton: PartNode<keyof TabPanelParts> = {
   part: 'root',
   tag: 'div',
@@ -545,6 +565,7 @@ export interface TabPanelApi {
   selected: () => boolean;
 }
 
+/** A tab panel: its part, and whether its tab is selected */
 export function createTabPanel(options: TabPanelOptions): TabPanelApi {
   const selected = () => !!options.group()?.isSelected(options.props().value);
   return {

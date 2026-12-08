@@ -2,15 +2,15 @@
 import {
   attachCarousel,
   createCarousel,
-  inDocumentOrder,
-  type CarouselDomHandle,
   type CarouselLayoutInfo,
   type CarouselProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/carousel.css';
-import { onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, useTemplateRef } from 'vue';
+import { onUpdated, provide, shallowRef, useTemplateRef, watch } from 'vue';
 import { carouselKey } from './context';
+import { useRegistry } from '../registry/registry';
+import { useAttached } from '../attach/attach';
 
 // No defaults here: core fills them in.
 const { layout, itemWidth, label } = defineProps<CarouselProps>();
@@ -28,35 +28,41 @@ const carousel = createCarousel({
 });
 
 /** The items, as they register */
-const registered = shallowRef<(() => HTMLElement | null)[]>([]);
+const registered = useRegistry<() => HTMLElement | null>((each) => each());
+// Put in another order, items whose props stay the same don't render again by themselves:
+// this does.
+/** The items in the page's order, as the last render left them, which an item's place reads. */
+const ordered = shallowRef<(() => HTMLElement | null)[]>([]);
+const reorder = () => {
+  const next = registered.ordered();
+  const same =
+    next.length === ordered.value.length && next.every((each, i) => each === ordered.value[i]);
+  if (!same) ordered.value = next;
+};
+watch(registered.entries, reorder, { flush: 'post' });
 provide(carouselKey, {
   snapOf: carousel.snapOf,
-  register(element) {
-    registered.value = [...registered.value, element];
-    return () => (registered.value = registered.value.filter((other) => other !== element));
-  },
-  indexOf: (element) =>
-    element
-      ? inDocumentOrder(registered.value, (each) => each()).findIndex((each) => each() === element)
-      : -1,
+  register: registered.register,
+  indexOf: (element) => (element ? ordered.value.findIndex((each) => each() === element) : -1),
 });
 
-const root = useTemplateRef<HTMLElement>('root');
 const list = useTemplateRef<HTMLElement>('list');
-let handle: CarouselDomHandle | undefined;
-onMounted(() => {
-  handle = attachCarousel(root.value!, list.value!, {
-    layout: carousel.layout,
-    preferredItemWidth: carousel.preferredItemWidth,
-    onLayoutChange: (next) => (measured.value = next),
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+// The items' order first, which their places read.
+onUpdated(reorder);
+useAttached(
+  list,
+  (element) =>
+    attachCarousel(element, {
+      layout: carousel.layout,
+      preferredItemWidth: carousel.preferredItemWidth,
+      onLayoutChange: (next) => (measured.value = next),
+    }),
+  { afterRender: (dom) => dom.sync() },
+);
 </script>
 
 <template>
-  <div ref="root" v-bind="carousel.parts.root()">
+  <div v-bind="carousel.parts.root()">
     <ul ref="list" v-bind="carousel.parts.list()">
       <slot />
     </ul>

@@ -20,6 +20,7 @@ export interface BadgedName {
   name: () => string | undefined;
 }
 
+/** A label with its badge's text read after it, and what the badge shows */
 export function createBadgedName(
   props: () => BadgedNameProps,
   newNotification: () => string,
@@ -30,7 +31,9 @@ export function createBadgedName(
   };
   const badgeValue = () => {
     const { badge } = props();
-    return typeof badge === 'number' || typeof badge === 'string' ? badge : undefined;
+    return typeof badge === 'number' || (typeof badge === 'string' && badge !== '')
+      ? badge
+      : undefined;
   };
   const badge = createBadge({ props: () => ({ value: badgeValue(), locale: props().locale }) });
   return {

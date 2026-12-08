@@ -13,7 +13,7 @@ import type { PartAttrs, PartNode } from '../parts';
 import { isBlocked } from '../utils/disabled';
 import { numberFormat } from '../utils/intl';
 import { hasModifier } from '../utils/keyboard';
-import { addSteps } from '../utils/number';
+import { addSteps, clamp, zeroPad } from '../utils/number';
 import { resolveProps } from '../utils/object';
 
 /** M3E scroll field sizes, by the width they keep at least. */
@@ -122,7 +122,7 @@ export function scrollFieldIndex(
   if (props.options?.length) return Math.max(0, props.options.indexOf(value!));
   if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
   const { min, step, count } = range(props);
-  return Math.min(count - 1, Math.max(0, Math.round((value - min) / step)));
+  return clamp(Math.round((value - min) / step), 0, count - 1);
 }
 
 /** A value as the field writes it: by `format`, or as its default says. */
@@ -134,7 +134,7 @@ export function scrollFieldText(value: ScrollFieldValue, props: ScrollFieldProps
       value,
     );
   } catch {
-    return String(value).padStart(2, '0');
+    return zeroPad(value);
   }
 }
 
@@ -210,8 +210,8 @@ export function scrollFieldCopies(count: number, loop: boolean): number {
 export interface ScrollFieldOptions {
   /** Returns the current prop values. The adapter owns the state. */
   props: () => ScrollFieldProps;
-  /** Unique within the page: the options' ids start with `options`. */
-  ids: { options: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /**
    * The item in the middle, counted across the copies, as `attachScrollField` reports it
    * (`onCenterChange`). The adapter keeps it. Until then, the value's item.
@@ -257,6 +257,7 @@ export interface ScrollFieldParts {
 
 type ScrollFieldPart = 'root' | 'viewport' | 'input' | 'hiddenInput';
 
+/** The viewport of the items, the text input while editing, and the input a form submits */
 export const scrollFieldSkeleton: PartNode<ScrollFieldPart, 'showsInput' | 'showsHiddenInput'> = {
   part: 'root',
   tag: 'div',
@@ -307,13 +308,13 @@ export interface ScrollFieldApi {
   /** Attach to the root's `keydown`. */
   handleKeydown: (event: ScrollFieldKeyEvent) => void;
   /**
-   * Asks for an item's value. Attach to each item's `click`, and to `attachScrollField`'s
-   * `onCenterChange` when the person scrolled the item into the middle.
+   * Asks for an item's value. Attach to each item's `click`; `attachScrollField` calls it for an
+   * item the person scrolled into the middle.
    */
   selectItem: (index: number) => void;
   /**
-   * Asks for the value `by` places from the value, as the arrow keys do. Attach to
-   * `attachScrollField`'s `onStep`. Whether the field takes it: not while blocked or editing.
+   * Asks for the value `by` places from the value, as the arrow keys do; `attachScrollField` calls
+   * it for a notch of a mouse wheel. Whether the field takes it: not while blocked or editing.
    */
   step: (by: number) => boolean;
   /** The value typed text stands for (`readScrollFieldText`). */
@@ -322,7 +323,9 @@ export interface ScrollFieldApi {
   completeText: (text: string) => string | undefined;
 }
 
+/** A scroll field: its parts, its items, and its value */
 export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
+  const ids = { options: `${options.id}-option` };
   /** Defaults under the given props, skipping props that are explicitly `undefined`. */
   const props = () => resolveProps(scrollFieldDefaults, options.props());
   const values = () => scrollFieldValues(props());
@@ -336,9 +339,9 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
     const n = count();
     const middle = Math.floor(copies() / 2) * n + index();
     if (near === undefined || copies() === 1) return middle;
-    // The copy whose item is nearest `near`, within the copies
+    /** The copy whose item is nearest `near`, within the copies */
     const copy = Math.round((near - index()) / n);
-    return Math.min(copies() - 1, Math.max(0, copy)) * n + index();
+    return clamp(copy, 0, copies() - 1) * n + index();
   };
   const centerIndex = () => options.center?.() ?? targetIndex();
   const itemText = (item: number) => {
@@ -346,7 +349,7 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
     const raw = options.props();
     return scrollFieldText(valueOf(raw, item % countOf(raw)), raw);
   };
-  const optionId = (at: number) => `${options.ids.options}-${at}`;
+  const optionId = (at: number) => `${ids.options}-${at}`;
   const size = () => {
     const p = props();
     if (p.size) return p.size;
@@ -371,7 +374,7 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
   const move = (to: number) => {
     const n = count();
     const p = props();
-    const next = p.loop ? ((to % n) + n) % n : Math.min(n - 1, Math.max(0, to));
+    const next = p.loop ? ((to % n) + n) % n : clamp(to, 0, n - 1);
     if (next !== index()) options.onChange(valueOf(p, next));
   };
 
@@ -469,14 +472,13 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
       if (event.defaultPrevented || p.editing) return;
       if (hasModifier(event)) return;
       const last = count() - 1;
-      const to: Record<string, number | undefined> = {
+      const to: Record<string, number> = {
         ArrowUp: index() - 1,
         ArrowDown: index() + 1,
         Home: 0,
         End: last,
       };
       if (event.key in to) {
-        if (to[event.key] === undefined) return;
         event.preventDefault();
         if (!blocked()) move(to[event.key]!);
       } else if (event.key === 'Enter' || event.key === ' ') {

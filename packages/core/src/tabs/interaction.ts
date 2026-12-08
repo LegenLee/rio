@@ -13,10 +13,10 @@
 //   back part way, it goes on from where it is. Under reduced motion, or without the theme's
 //   springs, it moves at once.
 // - While a swipe moves the panels (`attachTabPanels`), the indicator follows them, on the tab that
-//   shows as selected (`follow`): part way from one tab to the next as the panels are from one
-//   panel to the next, its leading end on a sine and its trailing end on one less a cosine, as MDC
-//   Android's elastic indicator follows its pager, so it stretches on the way. Let go, it goes on
-//   from there to the selected tab, as above.
+//   shows as selected (`follow`, which takes what `onPositionChange` reports): part way from one
+//   tab to the next as the panels are from one panel to the next, its leading end on a sine and its
+//   trailing end on one less a cosine, as MDC Android's elastic indicator follows its pager, so it
+//   stretches on the way. Let go, it goes on from there to the selected tab, as above.
 // - A scrollable row brings the selected tab to its middle as far as it can scroll, smoothly unless
 //   motion is reduced, and at once as it first shows: as it is attached, or later as it gets its
 //   size, for a row hidden at first, as in a closed dialog.
@@ -41,16 +41,20 @@ import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motio
 import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { createSpring, readSpringParams } from '../primitives/spring/spring';
 import { hasModifier } from '../utils/keyboard';
+import { clamp } from '../utils/number';
+import type { TabValue } from './tabs';
 
 export interface TabsDomOptions {
   /** Whether the row scrolls (`createTabs`'s `scrollable`) */
   scrollable: () => boolean;
+  /** The tabs' values, in the order they appear (`createTabs`'s `values`) */
+  values: () => readonly TabValue[];
 }
 
-/** Where a swipe has the panels: `fraction` of the way from one tab's panel to another's */
+/** Where a swipe has the panels: `fraction` of the way from one value's panel to another's */
 export interface TabsBetween {
-  from: HTMLElement;
-  to: HTMLElement;
+  from: TabValue;
+  to: TabValue;
   fraction: number;
 }
 
@@ -74,6 +78,12 @@ interface Span {
   right: number;
 }
 
+/**
+ * `root` is the tabs' row, which scrolls, and `list` the `tablist` in it, as `createTabs` and
+ * `createTab` render them. It finds the tabs by their role and their indicators by their class, and
+ * draws a moving indicator with inline `width` and `translate`. Call `sync()` after each render,
+ * and `follow()` with what `attachTabPanels` reports (`onPositionChange`).
+ */
 export function attachTabs(
   root: HTMLElement,
   list: HTMLElement,
@@ -192,6 +202,9 @@ export function attachTabs(
   resizes.observe(root);
 
   const selectedTab = () => list.querySelector<HTMLElement>('[role="tab"][aria-selected="true"]');
+  /** The tab with a value: the one in its place */
+  const tabOf = (value: TabValue) =>
+    list.querySelectorAll<HTMLElement>('[role="tab"]')[options.values().indexOf(value)];
 
   /** Where a swipe has the indicator, drawn on the tab that shows as selected, until it lets go */
   let followed: { drawn: HTMLElement; span: Span } | undefined;
@@ -217,15 +230,17 @@ export function attachTabs(
       });
       return;
     }
-    const from = indicatorOf(between.from);
-    const to = indicatorOf(between.to);
+    const fromTab = tabOf(between.from);
+    const toTab = tabOf(between.to);
+    const from = fromTab && indicatorOf(fromTab);
+    const to = toTab && indicatorOf(toTab);
     const shown = list.querySelector('[role="tab"][data-selected]');
     const drawn = shown && indicatorOf(shown);
     if (!from || !to || !drawn) return;
     stop();
     const a = restingSpanOf(from);
     const b = restingSpanOf(to);
-    const f = Math.min(Math.max(between.fraction, 0), 1);
+    const f = clamp(between.fraction, 0, 1);
     // The end on the way leads: it goes on a sine, and the other on one less a cosine.
     const lead = Math.sin((f * Math.PI) / 2);
     const trail = 1 - Math.cos((f * Math.PI) / 2);
@@ -268,26 +283,21 @@ export function attachTabs(
 }
 
 export interface TabPanelsDomOptions {
-  /** The selected panel's place among the panels, as the adapter has it, or -1 */
-  selected: () => number;
-  /** A swipe brought the panels to rest at another one: select it. */
-  onSelect: (index: number) => void;
-  /** As a swipe moves the panels, the one most in view; none once they rest */
-  onInViewChange: (index: number | undefined) => void;
+  /** The panels' values, in the order they appear */
+  values: () => readonly TabValue[];
+  /** The selected value, as the adapter has it, or none */
+  selected: () => TabValue | undefined;
+  /** A swipe brought the panels to rest at another one: select its value. */
+  onSelect: (value: TabValue) => void;
+  /** As a swipe moves the panels, the value of the one most in view; none once they rest */
+  onInViewChange: (value: TabValue | undefined) => void;
   /**
-   * Every frame a swipe moves the panels, where they are, as `fraction` of the way from the panel
-   * at `from` to the one at `to`; none once they rest
+   * Every frame a swipe moves the panels, where they are, for the tabs' `follow`; none once they
+   * rest
    */
-  onPositionChange: (position: TabPanelsPosition | undefined) => void;
+  onPositionChange: (between: TabsBetween | undefined) => void;
   /** The selected panel's height, in px, as it changes; none once detached */
   onHeightChange: (height: number | undefined) => void;
-}
-
-/** Where a swipe has the panels: `fraction` of the way from one panel's place to the next's */
-export interface TabPanelsPosition {
-  from: number;
-  to: number;
-  fraction: number;
 }
 
 export interface TabPanelsDomHandle {
@@ -304,6 +314,11 @@ const scrollsSideways = (element: Element) =>
   element.scrollWidth > element.clientWidth &&
   /auto|scroll/.test(getComputedStyle(element).overflowX);
 
+/**
+ * `root` is the panels' box, as `createTabPanels` renders it, with the panels as its children in
+ * the order of `values`. It scrolls the box, and reports the selected panel's height
+ * (`onHeightChange`) for the box's style. Call `sync()` after each render.
+ */
 export function attachTabPanels(
   root: HTMLElement,
   options: TabPanelsDomOptions,
@@ -314,18 +329,25 @@ export function attachTabPanels(
   let swiped = false;
   /** The selected panel's height, as reported */
   let height: number | undefined;
+  /** The selected panel's place among the panels, or -1 */
+  const selected = () => {
+    const value = options.selected();
+    return value === undefined ? -1 : options.values().indexOf(value);
+  };
+  const valueAt = (index: number): TabValue | undefined => options.values()[index];
 
   const snap = attachSnapScroll(root, {
     axis: 'x',
     onIndexChange(index, byPerson) {
-      if (byPerson) options.onInViewChange(index);
+      if (byPerson) options.onInViewChange(valueAt(index));
     },
     onSettle() {
       if (!swiped) return;
       swiped = false;
       const index = snap.index ?? placed;
       placed = index;
-      if (index !== options.selected()) options.onSelect(index);
+      const value = valueAt(index);
+      if (index !== selected() && value !== undefined) options.onSelect(value);
       options.onInViewChange(undefined);
       options.onPositionChange(undefined);
     },
@@ -342,9 +364,14 @@ export function attachTabPanels(
     swiped = true;
     const last = snap.count() - 1;
     if (last < 0) return;
-    const at = Math.min(Math.max(position(), 0), last);
-    const from = Math.floor(at);
-    options.onPositionChange({ from, to: Math.min(from + 1, last), fraction: at - from });
+    const at = clamp(position(), 0, last);
+    const from = valueAt(Math.floor(at));
+    const to = valueAt(Math.min(Math.floor(at) + 1, last));
+    options.onPositionChange(
+      from !== undefined && to !== undefined
+        ? { from, to, fraction: at - Math.floor(at) }
+        : undefined,
+    );
   };
   // A trackpad's sideways scroll comes as wheel events: the person's.
   const onWheel = (event: WheelEvent) => {
@@ -367,7 +394,7 @@ export function attachTabPanels(
   root.addEventListener('keydown', onKeydown);
 
   const measure = () => {
-    const panel = root.children[options.selected()] as HTMLElement | undefined;
+    const panel = root.children[selected()] as HTMLElement | undefined;
     const next = panel ? panel.offsetHeight : undefined;
     if (next === height) return;
     height = next;
@@ -390,7 +417,7 @@ export function attachTabPanels(
 
   /** Brings the selected panel into view: at once, or as it changed, smoothly */
   const place = (atOnce = false) => {
-    const index = options.selected();
+    const index = selected();
     if (index < 0 || !snap.itemLength()) return;
     // A finger on the panels leads.
     if (snap.moving && snap.driver === 'person') return;

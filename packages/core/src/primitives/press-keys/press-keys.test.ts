@@ -33,11 +33,12 @@ describe('attachPressKeys', () => {
     expect(onClick).toHaveBeenCalledTimes(2);
   });
 
-  test('a link follows itself with Space too; Enter is the browser’s own', () => {
+  test('a link follows itself with Space too, as it goes down; Enter is the browser’s own', () => {
     const onClick = setup('<a href="#place">Place</a>');
     expect(key('keydown', { key: 'Enter' })).toBe(true);
     expect(onClick).not.toHaveBeenCalled();
-    key('keydown', { key: ' ' });
+    expect(key('keydown', { key: ' ' })).toBe(false);
+    expect(onClick).toHaveBeenCalledOnce();
     key('keyup', { key: ' ' });
     expect(onClick).toHaveBeenCalledOnce();
   });

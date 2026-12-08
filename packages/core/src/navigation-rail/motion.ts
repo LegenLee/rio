@@ -17,18 +17,22 @@
 
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { readSpringParams, solveSpring, type SpringParams } from '../primitives/spring/spring';
+import { isRtl } from '../primitives/direction/direction';
+import { NAVIGATION_RAIL_CLASS } from './navigation-rail';
 
 /** How long the label beside the icon waits to show as the rail expands */
 const LABEL_DELAY = 100;
 /** How far it slides along the line as it shows */
 const LABEL_SLIDE = 24;
 
-const ICON = 'rio-navigation-rail__icon';
-const INDICATOR = 'rio-navigation-rail__indicator';
-const STATE = 'rio-navigation-rail__state';
-const LABEL = 'rio-navigation-rail__label';
-const UNDER_LABEL = 'rio-navigation-rail__under-label';
-const SECTION = 'rio-navigation-rail__section';
+const {
+  icon: ICON,
+  indicator: INDICATOR,
+  state: STATE,
+  label: LABEL,
+  underLabel: UNDER_LABEL,
+  section: SECTION,
+} = NAVIGATION_RAIL_CLASS;
 const MOVING = [ICON, INDICATOR, STATE, LABEL, UNDER_LABEL, SECTION]
   .map((name) => `.${name}`)
   .join(', ');
@@ -125,7 +129,7 @@ export function playRail(
   const fade = springTiming(effects);
   // Reduced motion: nothing moves, but the labels still fade.
   const still = prefersReducedMotion();
-  const rtl = getComputedStyle(panel).direction === 'rtl';
+  const rtl = isRtl(panel);
   const sign = rtl ? -1 : 1;
   // How far the content's box moved, by its inline-start edge: into the modal, as it opens. Moved,
   // it is scrolled back to the top, so places are compared in the content, wherever it was scrolled
@@ -144,7 +148,7 @@ export function playRail(
     if (!panel.contains(element)) continue;
     const now = element.getBoundingClientRect();
     const appeared = was.rect.width === 0 && was.rect.height === 0;
-    // From its old place in the content's box, by its inline-start edge
+    /** From its old place in the content's box, by its inline-start edge */
     const dx = (rtl ? was.rect.right - now.right : was.rect.left - now.left) - shiftX;
     const dy = was.rect.top - now.top - shiftY;
     const opacity = parseFloat(getComputedStyle(element).opacity);

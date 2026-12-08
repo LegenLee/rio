@@ -6,19 +6,46 @@
 //   Firefox, and on the last in WebKit. The group moves the focus on to the last.
 // - At either end, the arrow keys wrap around to the other end in Chromium, and stop in WebKit.
 //   When the focus stays put, the group moves it to the other end and selects that radio button.
+//
+// The group's radio buttons are those under its `name`: a radio button of the app's under another
+// name, inside one of them, is left alone.
 
 import { isRtl } from '../primitives/direction/direction';
+import type { RadioValue } from './radio';
 import { hasModifier } from '../utils/keyboard';
 
+export interface RadioGroupDomOptions {
+  /** The `name` the group's radio buttons share, from `createRadioGroup` */
+  name: () => string;
+  /** The selected radio button's value, from `createRadioGroup` */
+  selected: () => RadioValue | undefined;
+}
+
 export interface RadioGroupDomHandle {
+  /**
+   * Checks the selected radio button's input, and only it, of the group's. Call it after each
+   * change the adapter has handled, followed or turned down, and after the app's own: a change
+   * unchecks one input and checks another before the adapter knows.
+   */
+  sync(): void;
   detach(): void;
 }
 
-export function attachRadioGroup(root: HTMLElement): RadioGroupDomHandle {
-  const radios = () =>
+/**
+ * `root` is the group's root, holding its radio buttons' inputs, which it finds by their `name`. It
+ * sets their `checked` at each `sync()`, which goes after each change (see `sync`).
+ */
+export function attachRadioGroup(
+  root: HTMLElement,
+  options: RadioGroupDomOptions,
+): RadioGroupDomHandle {
+  /** The group's radio buttons' inputs, by its `name` */
+  const inputs = () =>
     [...root.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter(
-      (radio) => !radio.disabled,
+      (radio) => radio.name === options.name(),
     );
+  /** Those the focus and the arrows reach */
+  const radios = () => inputs().filter((radio) => !radio.disabled);
 
   const onFocusIn = (event: FocusEvent) => {
     const all = radios();
@@ -39,6 +66,7 @@ export function attachRadioGroup(root: HTMLElement): RadioGroupDomHandle {
     if (event.defaultPrevented || hasModifier(event)) return;
     const from = event.target;
     if (!(from instanceof HTMLInputElement) || from.type !== 'radio') return;
+    if (from.name !== options.name()) return;
     // In right-to-left layouts the next radio button is on the left.
     const rtl = isRtl(from);
     const forward = event.key === 'ArrowDown' || event.key === (rtl ? 'ArrowLeft' : 'ArrowRight');
@@ -59,6 +87,12 @@ export function attachRadioGroup(root: HTMLElement): RadioGroupDomHandle {
   root.addEventListener('focusin', onFocusIn);
   root.addEventListener('keydown', onKeydown);
   return {
+    sync() {
+      const selected = options.selected();
+      for (const radio of inputs()) {
+        radio.checked = selected !== undefined && radio.value === String(selected);
+      }
+    },
     detach() {
       clearTimeout(wrapTimer);
       root.removeEventListener('focusin', onFocusIn);

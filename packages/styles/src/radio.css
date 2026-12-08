@@ -6,187 +6,191 @@
  * a 2px stroke, and a 10px dot that grows in when selected.
  *
  * The root lays out at the 48px target, or in less room with density. It carries `data-selected`
- * ('true' or 'false') and `data-disabled`. The invisible input over it, 48px across, takes the
- * presses; the ripple marks it and the state circle with `data-pressed`.
+ * and `data-disabled`. The invisible input over it, 48px across, takes the presses; the ripple
+ * marks it and the state circle with `data-pressed`.
  *
  * Colors: primary goes through the accent variables (`base/accent.css`), which a `color` prop sets
  * on the radio button or on its group, with primary as the fallback.
  */
 
-.rio-radio-group {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
+@layer rio.theme, rio.base, rio.components;
 
-.rio-radio {
-  /* Unselected */
-  --_ring: var(--rio-color-on-surface-variant);
-  --_ring-active: var(--rio-color-on-surface);
-  --_dot: var(--rio-accent, var(--rio-color-primary));
-  /* The pressed color is the one the press leads to. */
-  --_state-layer: var(--rio-color-on-surface);
-  --_state-layer-pressed: var(--rio-accent, var(--rio-color-primary));
-
-  /* Density (`base/density.css`): 4px less room and a 4px smaller state circle per step */
-  --_density: clamp(-3, var(--rio-density, 0), 0);
-
-  position: relative;
-  /* Keeps the input's z-index inside, rather than over what the page stacks above the
-     radio button, such as a sticky app bar, where the input would take the presses. */
-  isolation: isolate;
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: calc(48px + 4px * var(--_density));
-  block-size: calc(48px + 4px * var(--_density));
-  vertical-align: middle;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.rio-radio[data-selected='true'] {
-  --_ring: var(--rio-accent, var(--rio-color-primary));
-  --_ring-active: var(--rio-accent, var(--rio-color-primary));
-  --_state-layer: var(--rio-accent, var(--rio-color-primary));
-  --_state-layer-pressed: var(--rio-color-on-surface);
-}
-
-.rio-radio[data-disabled] {
-  --_ring: color-mix(
-    in srgb,
-    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
-    transparent
-  );
-  --_ring-active: var(--_ring);
-  --_dot: var(--_ring);
-}
-
-.rio-radio__input {
-  position: absolute;
-  /* The 48px target, centered, past the room a density leaves. Physical, like `translate`: a
-     logical start would flip right to left and move the target off the radio button. */
-  top: 50%;
-  left: 50%;
-  z-index: 1;
-  inline-size: 48px;
-  block-size: 48px;
-  margin: 0;
-  translate: -50% -50%;
-  opacity: 0;
-  cursor: pointer;
-}
-
-.rio-radio[data-disabled] .rio-radio__input {
-  cursor: default;
-}
-
-/* The 40px circle, less with density: the state layer on ::before, the ripple on ::after */
-.rio-radio__state {
-  position: absolute;
-  inline-size: calc(40px + 4px * var(--_density));
-  block-size: calc(40px + 4px * var(--_density));
-  border-radius: var(--rio-shape-corner-full);
-  color: var(--_state-layer);
-  pointer-events: none;
-}
-
-.rio-radio__state[data-pressed] {
-  color: var(--_state-layer-pressed);
-}
-
-.rio-radio__state::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: currentColor;
-  opacity: 0;
-  transition: opacity var(--rio-motion-fast-effects);
-}
-
-@media (hover: hover) {
-  .rio-radio__input:hover ~ .rio-radio__state::before {
-    opacity: var(--rio-state-hover-state-layer-opacity);
+@layer rio.components {
+  .rio-radio-group {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
   }
 
-  .rio-radio__input:hover ~ .rio-radio__icon {
-    border-color: var(--_ring-active);
-  }
-}
-
-.rio-radio__input:focus-visible ~ .rio-radio__state::before {
-  opacity: var(--rio-state-focus-state-layer-opacity);
-}
-
-.rio-radio__input:focus-visible ~ .rio-radio__state {
-  outline-style: solid;
-}
-
-.rio-radio__input:is(:focus-visible, [data-pressed]) ~ .rio-radio__icon {
-  border-color: var(--_ring-active);
-}
-
-.rio-radio[data-disabled] .rio-radio__state {
-  display: none;
-}
-
-/* The ring, and the dot inside it on ::after */
-
-.rio-radio__icon {
-  position: relative;
-  box-sizing: border-box;
-  inline-size: 20px;
-  block-size: 20px;
-  border: 2px solid var(--_ring);
-  border-radius: var(--rio-shape-corner-full);
-  pointer-events: none;
-  transition: border-color var(--rio-motion-fast-effects);
-}
-
-.rio-radio__icon::after {
-  content: '';
-  position: absolute;
-  inset: 3px;
-  border-radius: inherit;
-  background-color: var(--_dot);
-  opacity: 0;
-  scale: 0;
-  transition:
-    opacity var(--rio-motion-fast-effects),
-    scale var(--rio-motion-fast-spatial);
-}
-
-.rio-radio[data-selected='true'] .rio-radio__icon::after {
-  opacity: 1;
-  scale: 1;
-}
-
-@media (forced-colors: active) {
   .rio-radio {
-    forced-color-adjust: none;
-    --_ring: CanvasText;
-    --_ring-active: CanvasText;
-    --_dot: CanvasText;
+    /* Unselected */
+    --_ring: var(--rio-color-on-surface-variant);
+    --_ring-active: var(--rio-color-on-surface);
+    --_dot: var(--rio-accent, var(--rio-color-primary));
+    /* The pressed color is the one the press leads to. */
+    --_state-layer: var(--rio-color-on-surface);
+    --_state-layer-pressed: var(--rio-accent, var(--rio-color-primary));
+
+    /* Density (`base/density.css`): 4px less room and a 4px smaller state circle per step */
+    --_density: clamp(-3, var(--rio-density, 0), 0);
+
+    position: relative;
+    /* Keeps the input's z-index inside, rather than over what the page stacks above the
+       radio button, such as a sticky app bar, where the input would take the presses. */
+    isolation: isolate;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: calc(48px + 4px * var(--_density));
+    block-size: calc(48px + 4px * var(--_density));
+    vertical-align: middle;
+    -webkit-tap-highlight-color: transparent;
   }
 
-  .rio-radio[data-selected='true'] {
-    --_ring: Highlight;
-    --_ring-active: Highlight;
-    --_dot: Highlight;
+  .rio-radio[data-selected] {
+    --_ring: var(--rio-accent, var(--rio-color-primary));
+    --_ring-active: var(--rio-accent, var(--rio-color-primary));
+    --_state-layer: var(--rio-accent, var(--rio-color-primary));
+    --_state-layer-pressed: var(--rio-color-on-surface);
   }
 
   .rio-radio[data-disabled] {
-    --_ring: GrayText;
-    --_dot: GrayText;
+    --_ring: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+    --_ring-active: var(--_ring);
+    --_dot: var(--_ring);
   }
 
-  .rio-radio__state::before,
-  .rio-radio__state::after {
-    display: none;
+  .rio-radio__input {
+    position: absolute;
+    /* The 48px target, centered, past the room a density leaves. Physical, like `translate`: a
+       logical start would flip right to left and move the target off the radio button. */
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    inline-size: 48px;
+    block-size: 48px;
+    margin: 0;
+    translate: -50% -50%;
+    opacity: 0;
+    cursor: pointer;
+  }
+
+  .rio-radio[data-disabled] .rio-radio__input {
+    cursor: default;
+  }
+
+  /* The 40px circle, less with density: the state layer on ::before, the ripple on ::after */
+  .rio-radio__state {
+    position: absolute;
+    inline-size: calc(40px + 4px * var(--_density));
+    block-size: calc(40px + 4px * var(--_density));
+    border-radius: var(--rio-shape-corner-full);
+    color: var(--_state-layer);
+    pointer-events: none;
+  }
+
+  .rio-radio__state[data-pressed] {
+    color: var(--_state-layer-pressed);
+  }
+
+  .rio-radio__state::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity var(--rio-motion-fast-effects);
+  }
+
+  @media (hover: hover) {
+    .rio-radio__input:hover ~ .rio-radio__state::before {
+      opacity: var(--rio-state-hover-state-layer-opacity);
+    }
+
+    .rio-radio__input:hover ~ .rio-radio__icon {
+      border-color: var(--_ring-active);
+    }
+  }
+
+  .rio-radio__input:focus-visible ~ .rio-radio__state::before {
+    opacity: var(--rio-state-focus-state-layer-opacity);
   }
 
   .rio-radio__input:focus-visible ~ .rio-radio__state {
-    outline-color: Highlight;
+    outline-style: solid;
+  }
+
+  .rio-radio__input:is(:focus-visible, [data-pressed]) ~ .rio-radio__icon {
+    border-color: var(--_ring-active);
+  }
+
+  .rio-radio[data-disabled] .rio-radio__state {
+    display: none;
+  }
+
+  /* The ring, and the dot inside it on ::after */
+
+  .rio-radio__icon {
+    position: relative;
+    box-sizing: border-box;
+    inline-size: 20px;
+    block-size: 20px;
+    border: 2px solid var(--_ring);
+    border-radius: var(--rio-shape-corner-full);
+    pointer-events: none;
+    transition: border-color var(--rio-motion-fast-effects);
+  }
+
+  .rio-radio__icon::after {
+    content: '';
+    position: absolute;
+    inset: 3px;
+    border-radius: inherit;
+    background-color: var(--_dot);
+    opacity: 0;
+    scale: 0;
+    transition:
+      opacity var(--rio-motion-fast-effects),
+      scale var(--rio-motion-fast-spatial);
+  }
+
+  .rio-radio[data-selected] .rio-radio__icon::after {
+    opacity: 1;
+    scale: 1;
+  }
+
+  @media (forced-colors: active) {
+    .rio-radio {
+      forced-color-adjust: none;
+      --_ring: CanvasText;
+      --_ring-active: CanvasText;
+      --_dot: CanvasText;
+    }
+
+    .rio-radio[data-selected] {
+      --_ring: Highlight;
+      --_ring-active: Highlight;
+      --_dot: Highlight;
+    }
+
+    .rio-radio[data-disabled] {
+      --_ring: GrayText;
+      --_dot: GrayText;
+    }
+
+    .rio-radio__state::before,
+    .rio-radio__state::after {
+      display: none;
+    }
+
+    .rio-radio__input:focus-visible ~ .rio-radio__state {
+      outline-color: Highlight;
+    }
   }
 }

@@ -65,12 +65,14 @@ describe('createNavigationBarItem', () => {
     props: Partial<NavigationBarItemProps> = {},
     bar: Partial<NavigationBarContext> = {},
     activeIcon = false,
+    onClick?: (event: MouseEvent) => void,
   ) =>
     createNavigationBarItem({
       props: () => ({ label: 'Inbox', value: 'inbox', ...props }),
       bar: () => ({ isActive: () => false, choose: () => {}, ...bar }),
       content: () => ({ activeIcon }),
       messages,
+      onClick,
     });
 
   test('a button, by default', () => {
@@ -94,8 +96,11 @@ describe('createNavigationBarItem', () => {
   });
 
   test('a link, with `href`', () => {
-    const { parts, isLink } = item({ href: '/inbox' });
+    const { parts, isLink, skeleton } = item({ href: '/inbox' });
     expect(isLink()).toBe(true);
+    expect(skeleton()).toBe(skeleton());
+    expect(skeleton().children?.[0]).toMatchObject({ part: 'action', tag: 'a' });
+    expect(item({}).skeleton().children?.[0]).toMatchObject({ part: 'action', tag: 'button' });
     expect(parts.action()).toMatchObject({ href: '/inbox' });
     expect(parts.action()).not.toHaveProperty('type');
   });
@@ -130,11 +135,12 @@ describe('createNavigationBarItem', () => {
     expect(badge(false)).toEqual([false, undefined]);
   });
 
-  test('a press chooses its destination, and lets the app’s own click run', () => {
+  test('a press chooses its destination, then reports the click to the app', () => {
     const choose = vi.fn();
-    const { handleClick } = item({}, { choose });
-    expect(handleClick({ preventDefault: () => {} })).toBe(true);
-    expect(choose).toHaveBeenCalledWith('inbox');
+    const onClick = vi.fn(() => expect(choose).toHaveBeenCalledWith('inbox'));
+    const event = { preventDefault: () => {} } as unknown as MouseEvent;
+    item({}, { choose }, false, onClick).handleClick(event);
+    expect(onClick).toHaveBeenCalledWith(event);
   });
 
   test('its own color', () => {
@@ -142,4 +148,16 @@ describe('createNavigationBarItem', () => {
       '--rio-accent: var(--rio-color-error)',
     );
   });
+});
+
+test('an item outside a bar is never active, and its click chooses nothing', () => {
+  const onClick = vi.fn();
+  const item = createNavigationBarItem({
+    props: () => ({ label: 'Inbox', value: 'inbox' }),
+    messages,
+    onClick,
+  });
+  expect(item.active()).toBe(false);
+  item.handleClick({ preventDefault: () => {} } as unknown as MouseEvent);
+  expect(onClick).toHaveBeenCalledOnce();
 });

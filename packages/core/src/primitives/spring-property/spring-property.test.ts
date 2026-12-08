@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { attachSpringProperty, type SpringPropertyHandle } from './spring-property';
+import { attachSpringProperty, inlineVar, type SpringPropertyHandle } from './spring-property';
 
 // A target that moves with an attribute, with :hover and :focus-visible, and with a variable set
 // on an ancestor (as a theme does), plus an <angle> target for rotations. The targets get the
@@ -120,5 +120,19 @@ describe('attachSpringProperty', () => {
     await userEvent.hover(box);
     await new Promise((resolve) => setTimeout(resolve, 200));
     expect(applied).toEqual([]);
+  });
+});
+
+describe('inlineVar', () => {
+  test('writes the value in its unit as an inline custom property, and takes it off at rest', () => {
+    const element = document.createElement('div');
+    const px = inlineVar(element, '--_x');
+    const deg = inlineVar(element, '--_turn', 'deg');
+    px(12);
+    deg(90);
+    expect(element.style.getPropertyValue('--_x')).toBe('12px');
+    expect(element.style.getPropertyValue('--_turn')).toBe('90deg');
+    px(undefined);
+    expect(element.style.getPropertyValue('--_x')).toBe('');
   });
 });

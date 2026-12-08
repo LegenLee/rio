@@ -3,7 +3,7 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
-import { numberFormat } from '../utils/intl';
+import { formatNumber } from '../utils/intl';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
@@ -15,7 +15,8 @@ export interface BadgeProps {
   value?: number | string;
   /** The highest count shown; a higher one shows as `max` and a plus, as 999+. Defaults to 999. */
   max?: number;
-  /** The language counts are written in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language counts are written in */
   locale?: string;
   /**
    * The theme color it takes in place of error: `'primary'`, `'tertiary'`, or a static color of the
@@ -28,9 +29,17 @@ export const badgeDefaults = {
   max: 999,
 } satisfies Required<Pick<BadgeProps, 'max'>>;
 
+/** What the adapter has to put around the badge, which only the adapter can see */
+export interface BadgeContent {
+  /** Whether it marks an element of the app's, as an icon, which the anchor holds first */
+  anchor: boolean;
+}
+
 export interface BadgeOptions {
   /** Returns the current prop values. The adapter owns the state. */
   props: () => BadgeProps;
+  /** Without it, the badge stands on its own. */
+  content?: () => BadgeContent;
 }
 
 export interface BadgeParts {
@@ -59,24 +68,30 @@ export const badgeSkeleton: PartNode<'root'> = {
 
 export interface BadgeApi {
   parts: BadgeParts;
+  /** Whether the badge sits in the anchor, at the corner of the element it marks */
+  showsAnchor: () => boolean;
+  /** `badgeAnchorSkeleton` while `showsAnchor()`, else `badgeSkeleton` */
+  skeleton: () => PartNode<'anchor'> | PartNode<'root'>;
   /** Whether it is a large badge, with `label()`, rather than a dot. */
   large: () => boolean;
   /** The text a large badge shows: the count in the language's digits, or the app's label. */
   label: () => string | undefined;
 }
 
+/** A badge: its parts, whether it is large, and the text it shows */
 export function createBadge(options: BadgeOptions): BadgeApi {
   const props = () => resolveProps(badgeDefaults, options.props());
   const label = () => {
     const { value, max, locale } = props();
     if (value === undefined || value === '') return undefined;
     if (typeof value === 'string') return value;
-    const format = numberFormat(locale, { useGrouping: false });
-    return value > max ? `${format.format(max)}+` : format.format(value);
+    return value > max ? `${formatNumber(max, locale)}+` : formatNumber(value, locale);
   };
   const large = () => label() !== undefined;
 
   return {
+    showsAnchor: () => !!options.content?.().anchor,
+    skeleton: () => (options.content?.().anchor ? badgeAnchorSkeleton : badgeSkeleton),
     parts: {
       anchor: () => ({ class: 'rio-badge-anchor' }),
       root() {

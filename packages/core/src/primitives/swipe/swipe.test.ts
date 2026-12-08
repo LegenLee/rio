@@ -1,12 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import {
-  attachSwipe,
-  swipeRest,
-  type SwipeHandle,
-  type SwipeMode,
-  type SwipeSide,
-  type SwipeWidths,
-} from './swipe';
+import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../../utils/swipe';
+import { attachSwipe, type SwipeHandle } from './swipe';
 
 let handle: SwipeHandle | undefined;
 let root: HTMLElement;
@@ -255,13 +249,6 @@ describe('attachSwipe', () => {
     root.style.removeProperty('--rio-swipe-rest');
     handle!.sync();
     expect(offset()).toBe('80px');
-  });
-
-  test('where an item rests: its open side’s width, toward the other side', () => {
-    expect(swipeRest('start', { start: 80, end: 96 })).toBe('80px');
-    expect(swipeRest('end', { start: 80, end: 96 })).toBe('-96px');
-    expect(swipeRest(undefined, { start: 80 })).toBeUndefined();
-    expect(swipeRest('end', { start: 80 })).toBeUndefined();
   });
 
   test('detaching takes off what it wrote, and reports the widths gone', () => {

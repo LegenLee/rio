@@ -8,19 +8,14 @@
 // far the icon sits toward the start). The springs write `--_menu-turn` and `--_menu-shift` on the
 // trailing button and remove them at rest. Under reduced motion they jump.
 
-import { attachSpringProperty } from '../primitives/spring-property/spring-property';
+import { attachSpringProperty, inlineVar } from '../primitives/spring-property/spring-property';
 
-export interface SplitButtonMenuIconHandle {
+export interface SplitButtonMenuIconDomHandle {
   detach(): void;
 }
 
-const inlineVar = (el: HTMLElement, name: string, unit: string) => (value: number | undefined) =>
-  value === undefined
-    ? el.style.removeProperty(name)
-    : el.style.setProperty(name, `${value}${unit}`);
-
 /** Attach to the trailing button. */
-export function attachSplitButtonMenuIcon(trailing: HTMLElement): SplitButtonMenuIconHandle {
+export function attachSplitButtonMenuIcon(trailing: HTMLElement): SplitButtonMenuIconDomHandle {
   const token = 'standard-fast-spatial';
   const turn = attachSpringProperty(trailing, {
     target: '--rio-split-button-menu-turn-target',
@@ -30,7 +25,7 @@ export function attachSplitButtonMenuIcon(trailing: HTMLElement): SplitButtonMen
   const shift = attachSpringProperty(trailing, {
     target: '--rio-split-button-menu-shift-target',
     token,
-    apply: inlineVar(trailing, '--_menu-shift', 'px'),
+    apply: inlineVar(trailing, '--_menu-shift'),
   });
   return {
     detach() {

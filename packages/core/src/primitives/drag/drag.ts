@@ -1,9 +1,12 @@
 // Tracks a drag on an element, for gestures such as sliding a switch's handle. It starts only after
 // the pointer moves past a small threshold, so a tap stays a tap; held to one axis, only once it
 // moves further along that axis than across it, so a press that sets off the other way, as to
-// scroll, is never a drag. While dragging, the element has `data-dragging`. The click that follows
-// the end of a drag is swallowed, so dragging doesn't also count as a click; a new press's click,
-// however soon, is its own. A mouse drags with its main button only.
+// scroll, is never a drag. The click that follows the end of a drag is swallowed, so dragging
+// doesn't also count as a click; a new press's click, however soon, is its own. A mouse drags with
+// its main button only.
+
+import { swallowNextClick } from './swallow-click';
+import { DISABLED_SELECTOR } from '../../utils/disabled';
 
 export interface DragInfo {
   /** Distance from where the press started, in px. */
@@ -39,11 +42,8 @@ export interface DragHandle {
 
 /** Velocity is measured over this window, so a pause before release reads as slow. */
 const VELOCITY_WINDOW_MS = 100;
-/** How long to wait for the click that follows a drag before giving up on swallowing it. */
-const CLICK_WINDOW_MS = 400;
 
-const isDisabled = (el: Element) => el.matches(':disabled, [aria-disabled="true"]');
-
+/** Tracks a drag on `element`, which has `data-dragging` while dragging. */
 export function attachDrag(element: HTMLElement, options: DragOptions): DragHandle {
   const pointerTypes = options.pointerTypes ?? ['touch', 'pen'];
   const threshold = options.threshold ?? 8;
@@ -51,6 +51,8 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
   let start = { x: 0, y: 0 };
   let samples: { t: number; x: number; y: number }[] = [];
   let dragging = false;
+  /** Takes off the swallowing of the click that follows the last drag */
+  let stopSwallowing: (() => void) | undefined;
 
   const info = (event: PointerEvent): DragInfo => {
     const first = samples[0];
@@ -76,32 +78,35 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     delete element.dataset.dragging;
   };
 
-  const swallowNextClick = () => {
-    const stop = () => {
-      clearTimeout(timer);
-      element.removeEventListener('click', swallow, { capture: true });
-      element.removeEventListener('pointerdown', stop, { capture: true });
-    };
-    const swallow = (event: Event) => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      stop();
-    };
-    element.addEventListener('click', swallow, { capture: true });
-    // The click of a press that comes first is the new press's.
-    element.addEventListener('pointerdown', stop, { capture: true });
-    const timer = setTimeout(stop, CLICK_WINDOW_MS);
+  /**
+   * The press is over without its up: reported as a cancel if it was dragging, where the drag last
+   * was and standing still, since the event that tells is another press's, or a pointer back
+   * without its button, and no fling.
+   */
+  const abandon = () => {
+    if (dragging) {
+      const last = samples.at(-1) ?? start;
+      (options.onCancel ?? options.onEnd)({
+        dx: last.x - start.x,
+        dy: last.y - start.y,
+        velocityX: 0,
+        velocityY: 0,
+      });
+    }
+    reset();
   };
 
   const onPointerDown = (event: PointerEvent) => {
     if (
       !event.isPrimary ||
       !pointerTypes.includes(event.pointerType) ||
-      isDisabled(element) ||
+      element.matches(DISABLED_SELECTOR) ||
       options.disabled?.()
     )
       return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // A press whose up never reached the element is over.
+    if (pointerId !== undefined) abandon();
     pointerId = event.pointerId;
     start = { x: event.clientX, y: event.clientY };
     samples = [];
@@ -110,6 +115,12 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
 
   const onPointerMove = (event: PointerEvent) => {
     if (event.pointerId !== pointerId) return;
+    // A mouse let go before the drag captured it, outside the element, which its up never reached:
+    // moving back over it without a button is no drag.
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      abandon();
+      return;
+    }
     record(event);
     if (!dragging) {
       const { dx, dy } = info(event);
@@ -140,7 +151,8 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     if (dragging) {
       record(event);
       options.onEnd(info(event));
-      swallowNextClick();
+      stopSwallowing?.();
+      stopSwallowing = swallowNextClick(element);
     }
     reset();
   };
@@ -159,6 +171,7 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
   return {
     detach() {
       reset();
+      stopSwallowing?.();
       element.removeEventListener('pointerdown', onPointerDown);
       element.removeEventListener('pointermove', onPointerMove);
       element.removeEventListener('pointerup', onPointerUp);

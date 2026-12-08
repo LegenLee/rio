@@ -3,8 +3,13 @@
  * `data-anchored` and writes `left` and `top` in viewport coordinates. The element is shown in the
  * top layer, as a popover, which browsers center by default; this lets the coordinates apply.
  */
-:where([data-anchored]) {
-  position: fixed;
-  inset: auto;
-  margin: 0;
+
+@layer rio.theme, rio.base, rio.components;
+
+@layer rio.base {
+  :where([data-anchored]) {
+    position: fixed;
+    inset: auto;
+    margin: 0;
+  }
 }

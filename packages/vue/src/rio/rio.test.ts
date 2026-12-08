@@ -1,6 +1,6 @@
 import type { PartialMessages } from '@rio-m3e/core';
-import { createThemeVariables } from '@rio-m3e/tokens';
-import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { RIO_LAYER_ORDER, createThemeCss, createThemeVariables } from '@rio-m3e/tokens';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { createApp, defineComponent, h, ref, type Component } from 'vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import LocaleProvider from '../locale/LocaleProvider.vue';
@@ -10,6 +10,8 @@ import { createRio, type RioOptions, type RioThemeOptions } from './rio';
 const root = document.documentElement;
 const primary = (sourceColor: string) =>
   createThemeVariables({ sourceColor })['--rio-color-primary'];
+/** The root's primary color as the page's styles have it, the default theme's included */
+const computedPrimary = () => getComputedStyle(root).getPropertyValue('--rio-color-primary').trim();
 
 /** Mounts a component in an app with Rio, and unmounts it when the test ends. */
 const mount = (options: RioOptions, component: Component = { render: () => null }) => {
@@ -27,49 +29,75 @@ const mount = (options: RioOptions, component: Component = { render: () => null 
   return { host, unmount };
 };
 
-afterEach(() => root.style.removeProperty('color-scheme'));
+/** The root's value of a property, as the page's styles have it */
+const computed = (name: string) => getComputedStyle(root).getPropertyValue(name).trim();
+/** A stylesheet of the page's own, outside any layer, taken off when the test ends */
+const pageStyle = (css: string) => {
+  const style = document.head.appendChild(document.createElement('style'));
+  style.textContent = css;
+  onTestFinished(() => style.remove());
+};
 
-// What the theme writes is `attachTheme`'s, tested in @rio-m3e/tokens; these check the wiring.
+// What the theme writes is `attachThemeSheet`'s, tested in @rio-m3e/tokens; these check the wiring.
 describe('createRio, the theme', () => {
-  test('is on the root before the app mounts, following the system’s light or dark', () => {
+  test('is in the page before the app mounts, following the system’s light or dark', () => {
     let seen = '';
     const { unmount } = mount(
       { theme: { sourceColor: '#6750a4' } },
       defineComponent(() => {
-        seen = root.style.getPropertyValue('--rio-color-primary');
+        seen = computedPrimary();
         return () => null;
       }),
     );
     expect(seen).toBe(primary('#6750a4'));
-    expect(root.style.colorScheme).toBe('light dark');
+    expect(getComputedStyle(root).colorScheme).toBe('light dark');
+    // In a stylesheet, not on the root, where it would win over the page's styles
+    expect(root.getAttribute('style')).toBeNull();
     // Unmounting takes it off again.
     unmount();
-    expect(root.style.getPropertyValue('--rio-color-primary')).toBe('');
-    expect(root.style.colorScheme).toBe('');
+    expect(computedPrimary()).toBe('');
+    expect(getComputedStyle(root).colorScheme).toBe('normal');
   });
 
-  test('a ref writes it again as it changes, and taking it away takes the theme off', async () => {
-    const theme = ref<RioThemeOptions | undefined>({ sourceColor: '#6750a4' });
+  test('the page’s own styles win over it: its variables and its color-scheme', () => {
+    mount({ theme: { sourceColor: '#6750a4' } });
+    pageStyle(':root { --rio-color-primary: #006a6a; color-scheme: dark; }');
+    expect(computedPrimary()).toBe('#006a6a');
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
+  });
+
+  test('a ref writes it again as it changes; taken away, the default one is left', async () => {
+    const theme = ref<RioThemeOptions | undefined>({ sourceColor: '#006a6a' });
     mount({ theme });
-    theme.value = { sourceColor: '#006a6a', colorScheme: 'dark' };
-    await vi.waitFor(() =>
-      expect(root.style.getPropertyValue('--rio-color-primary')).toBe(primary('#006a6a')),
-    );
-    expect(root.style.colorScheme).toBe('dark');
+    theme.value = { sourceColor: '#00639b', colorScheme: 'dark' };
+    await vi.waitFor(() => expect(computedPrimary()).toBe(primary('#00639b')));
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
     theme.value = undefined;
-    await vi.waitFor(() => expect(root.style.getPropertyValue('--rio-color-primary')).toBe(''));
-    expect(root.style.colorScheme).toBe('');
+    await vi.waitFor(() => expect(computedPrimary()).toBe(primary('#6750a4')));
+    expect(getComputedStyle(root).colorScheme).toBe('normal');
+    theme.value = { sourceColor: '#006a6a' };
+    await vi.waitFor(() => expect(computedPrimary()).toBe(primary('#006a6a')));
   });
 
-  test('css: the theme as a stylesheet, for server rendering', () => {
+  test('a theme without a source color takes the default one, #6750a4', () => {
+    mount({ theme: { colorScheme: 'dark' } });
+    expect(computedPrimary()).toBe(primary('#6750a4'));
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
+  });
+
+  test('css: the stylesheet the page gets, for server rendering', () => {
     const css = createRio({ theme: { sourceColor: '#6750a4' } }).css;
-    expect(css.startsWith(':root {\n  color-scheme: light dark;\n')).toBe(true);
-    expect(css).toContain(`--rio-color-primary: ${primary('#6750a4')};`);
-    expect(createRio({ locale: 'ko' }).css).toBe('');
+    expect(css).toBe(createThemeCss({ sourceColor: '#6750a4', languageHeight: 'small' }));
+    expect(css.startsWith(`${RIO_LAYER_ORDER}\n\n@layer rio.theme {\n  :root {\n`)).toBe(true);
+    // Without a theme, the default one, its line heights the language's; with false, none
+    expect(createRio({ locale: 'ko' }).css).toBe(
+      createThemeCss({ colorScheme: false, languageHeight: 'medium' }),
+    );
+    expect(createRio({ theme: false }).css).toBe('');
   });
 
   test('the line heights follow the language’s script, unless the theme gives its own', async () => {
-    const lineHeight = () => root.style.getPropertyValue('--rio-typescale-body-large-line-height');
+    const lineHeight = () => computed('--rio-typescale-body-large-line-height');
     const locale = ref('en');
     const theme = ref<RioThemeOptions>({ sourceColor: '#6750a4' });
     mount({ theme, locale });
@@ -85,10 +113,33 @@ describe('createRio, the theme', () => {
     expect(css).toContain('--rio-typescale-body-large-line-height: 1.6875rem;');
   });
 
-  test('without a theme, the root is left alone', () => {
-    mount({ locale: 'ko' });
-    expect(root.style.getPropertyValue('--rio-color-primary')).toBe('');
-    expect(root.style.colorScheme).toBe('');
+  test('without a theme, the default one: no color-scheme, the language’s line heights', () => {
+    const { unmount } = mount({ locale: 'ko' });
+    expect(computedPrimary()).toBe(primary('#6750a4'));
+    // The page's light or dark stays the page's.
+    expect(getComputedStyle(root).colorScheme).toBe('normal');
+    expect(computed('--rio-typescale-body-large-line-height')).toBe('1.6875rem');
+    unmount();
+    expect(computedPrimary()).toBe('');
+  });
+
+  test('false writes none', () => {
+    mount({ theme: false });
+    expect(computedPrimary()).toBe('');
+  });
+
+  test('where the document can’t adopt a stylesheet, as jsdom’s, in a <style>', () => {
+    vi.stubGlobal('CSSStyleSheet', undefined);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const before = document.head.querySelectorAll('style').length;
+    const { unmount } = mount({});
+    expect(computedPrimary()).toBe(primary('#6750a4'));
+    expect(document.head.querySelectorAll('style').length).toBe(before + 1);
+    unmount();
+    expect(computedPrimary()).toBe('');
+    expect(document.head.querySelectorAll('style').length).toBe(before);
   });
 });
 
@@ -105,6 +156,13 @@ describe('createRio, the language', () => {
     const [german, korean] = host.querySelectorAll('input');
     expect(german!.value).toBe('27.11.2026');
     expect(korean!.value).toBe('2026. 11. 27.');
+  });
+
+  test('a RioLocaleProvider without a locale leaves the one around it', () => {
+    const { host } = mount({ locale: 'de-DE' }, () =>
+      h(LocaleProvider, null, () => h(DatePicker, { label: 'Datum', modelValue: '2026-11-27' })),
+    );
+    expect(host.querySelector('input')!.value).toBe('27.11.2026');
   });
 
   test('the app’s tables add a language, the fallback fills in, and a ref changes them', async () => {

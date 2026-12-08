@@ -17,10 +17,16 @@ export interface Typeahead {
   find(key: string, labels: readonly string[], current: number): number;
   /** Whether characters typed a moment ago still add up, so a space is part of the search */
   typing(): boolean;
+  /**
+   * Whether a key adds to the search: a character, or a space while letters typed a moment ago
+   * still add up. A space otherwise is the item's own key, as to press or choose it.
+   */
+  takes(key: string): boolean;
   /** Forgets the search, as when the list closes. */
   reset(): void;
 }
 
+/** A search for an item by the start of its label, as the person types it */
 export function createTypeahead(): Typeahead {
   let typed = '';
   let typedAt = 0;
@@ -40,6 +46,7 @@ export function createTypeahead(): Typeahead {
       return -1;
     },
     typing,
+    takes: (key) => key.length === 1 && (key !== ' ' || typing()),
     reset() {
       typed = '';
     },

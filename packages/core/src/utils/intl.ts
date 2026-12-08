@@ -35,3 +35,10 @@ export function numberFormat(
   }
   return format;
 }
+
+/**
+ * Writes a number, such as a day, a year, or a count, in the language's digits, without grouping
+ * and without the words a date format adds, such as 일 in Korean.
+ */
+export const formatNumber = (value: number, locale: string | undefined) =>
+  numberFormat(locale, { useGrouping: false }).format(value);

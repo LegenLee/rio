@@ -31,6 +31,8 @@
 
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import type { TextFieldFit, TextFieldGrowth, TextFieldValidation } from './text-field';
+import { clamp } from '../utils/number';
+import { isRtl } from '../primitives/direction/direction';
 
 export interface TextFieldDomOptions {
   /** For a growing field, the lines it takes, from `createTextField`'s `growth` */
@@ -62,6 +64,12 @@ export interface TextFieldDomHandle {
 /** The corner a resizable container is dragged from, in px each way */
 const RESIZE_CORNER = 16;
 
+/**
+ * `container` is the field's container, and `input` its input or text area, as `createTextField`
+ * renders them. It writes nothing that stays on them: a growing field's fit and the validation
+ * message come back through `onFitChange` and `onValidationChange`, for the parts to render. Call
+ * `update()` after each render.
+ */
 export function attachTextField(
   container: HTMLElement,
   input: () => HTMLInputElement | HTMLTextAreaElement | null,
@@ -77,8 +85,7 @@ export function attachTextField(
     const style = getComputedStyle(container);
     if (target === container && style.resize !== 'none') {
       const box = container.getBoundingClientRect();
-      const fromEnd =
-        style.direction === 'rtl' ? event.clientX - box.left : box.right - event.clientX;
+      const fromEnd = isRtl(container) ? event.clientX - box.left : box.right - event.clientX;
       if (fromEnd <= RESIZE_CORNER && box.bottom - event.clientY <= RESIZE_CORNER) return;
     }
     // Keeps the focus from leaving the input it is in, or landing nowhere.
@@ -136,7 +143,7 @@ export function attachTextField(
       const most = growth.maxRows === undefined ? Infinity : growth.maxRows * line;
       control.style.blockSize = '0px';
       const text = control.scrollHeight;
-      report({ height: Math.min(Math.max(text, fewest), most), scrolls: text > most + 0.5 });
+      report({ height: clamp(text, fewest, most), scrolls: text > most + 0.5 });
     } finally {
       control.style.blockSize = kept.blockSize;
       control.style.overflowY = kept.overflowY;

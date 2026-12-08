@@ -2,18 +2,20 @@
 import {
   attachButtonGroup,
   createButtonGroup,
-  type ButtonGroupHandle,
   type ButtonGroupProps,
   type ButtonGroupSelected,
+  type SelectionChange,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/button-group.css';
-import { onBeforeUnmount, onMounted, provide, useTemplateRef } from 'vue';
+import { provide, useTemplateRef } from 'vue';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
 import { buttonGroupKey } from './context';
-import { type ModelModifiers, type SelectionChange, useValueModel } from '../model/model';
+import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
+/** A button group's props, its selection's type given by `T` and `R` (`required`) */
 export interface Props<T extends ButtonGroupSelected, R extends boolean> extends Omit<
   ButtonGroupProps,
   'selected' | 'required'
@@ -75,22 +77,11 @@ const group = createButtonGroup({
   overflowing: () => more.overflowing(),
 });
 
-provide(buttonGroupKey, {
-  size: group.size,
-  shape: group.shape,
-  selection: group.selection,
-  disabled: group.disabled,
-  isSelected: group.isSelected,
-  select: group.select,
-});
+provide(buttonGroupKey, group);
 
 const root = useTemplateRef<HTMLElement>('root');
 const more = useOverflowHost({ overflow: group.overflow, container: root });
-let handle: ButtonGroupHandle | undefined;
-onMounted(() => {
-  handle = attachButtonGroup(root.value!);
-});
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(root, (element) => attachButtonGroup(element));
 </script>
 
 <template>

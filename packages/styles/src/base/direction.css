@@ -5,11 +5,16 @@
  * browsers turns it into `:lang()`, which a page's `dir` doesn't reach. `dir="auto"` keeps the
  * direction around it.
  */
-:root,
-[dir='ltr' i] {
-  --rio-dir-sign: 1;
-}
 
-[dir='rtl' i] {
-  --rio-dir-sign: -1;
+@layer rio.theme, rio.base, rio.components;
+
+@layer rio.base {
+  :root,
+  [dir='ltr' i] {
+    --rio-dir-sign: 1;
+  }
+
+  [dir='rtl' i] {
+    --rio-dir-sign: -1;
+  }
 }

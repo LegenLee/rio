@@ -14,6 +14,8 @@
  * them change (see "Primitives" in docs/conventions.md, and button.css).
  */
 
+@layer rio.theme, rio.base, rio.components;
+
 @property --rio-corner-morph-target {
   syntax: '<length>';
   inherits: false;
@@ -32,7 +34,9 @@
   initial-value: 0px;
 }
 
-:where([data-corner-morph]) {
-  --rio-corner-morph-start-target: var(--rio-corner-morph-target);
-  --rio-corner-morph-end-target: var(--rio-corner-morph-target);
+@layer rio.base {
+  :where([data-corner-morph]) {
+    --rio-corner-morph-start-target: var(--rio-corner-morph-target);
+    --rio-corner-morph-end-target: var(--rio-corner-morph-target);
+  }
 }

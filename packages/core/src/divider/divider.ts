@@ -31,8 +31,10 @@ export interface DividerParts {
   root: () => PartAttrs;
 }
 
+/** The divider's markup: one `<div>` */
 export const dividerSkeleton: PartNode<keyof DividerParts> = { part: 'root', tag: 'div' };
 
+/** A divider: its one part */
 export function createDivider(options: { props: () => DividerProps }): { parts: DividerParts } {
   const props = () => resolveProps(dividerDefaults, options.props());
   return {

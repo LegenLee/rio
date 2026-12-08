@@ -3,11 +3,10 @@ import {
   attachTabs,
   createTabs,
   mergePartAttrs,
-  type TabsDomHandle,
+  type TabsBetween,
   type TabsMessages,
   type TabsProps,
   type TabValue,
-  inDocumentOrder,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
@@ -17,7 +16,6 @@ import {
   inject,
   onBeforeUnmount,
   onMounted,
-  onUpdated,
   provide,
   shallowRef,
   useTemplateRef,
@@ -25,8 +23,10 @@ import {
 } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
-import { tabGroupKey, tabGroupSwipeKey, tabsKey, type TabsSwipeBetween } from './context';
-import type { ElementAttrs } from '../attrs/attrs';
+import { tabGroupKey, tabGroupSwipeKey, tabsKey } from './context';
+import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useRegistry } from '../registry/registry';
+import { useAttached } from '../attach/attach';
 
 export interface Props<T extends TabValue> extends Omit<TabsProps, 'selected'> {
   /** The selected tab's value, with `v-model`, for a tab list outside a `RioTabGroup` */
@@ -72,13 +72,14 @@ interface Registered {
   disabled: () => boolean;
 }
 /** The tabs, as they register */
-const registered = shallowRef<Registered[]>([]);
+const registered = useRegistry<Registered>((tab) => tab.element());
+/** Every tab has registered, once the list has mounted: never on a server */
+const mounted = shallowRef(false);
 /**
  * The tabs' values, in the page's order, once each has its element; until then, as they
  * registered, as on a server
  */
-const values = () =>
-  inDocumentOrder(registered.value, (tab) => tab.element()).map((tab) => tab.value());
+const values = () => registered.ordered().map((tab) => tab.value());
 const tabs = createTabs({
   // `satisfies` fails the build if a prop added to TabsProps is missing here.
   props: () =>
@@ -97,7 +98,9 @@ const tabs = createTabs({
   onChange: (next) => (model.value = next as T),
   group: () => group,
   values,
-  disabled: (value) => registered.value.some((tab) => tab.value() === value && tab.disabled()),
+  disabled: (value) =>
+    registered.entries.value.some((tab) => tab.value() === value && tab.disabled()),
+  registering: () => !mounted.value,
 });
 
 const resolvedLocale = useLocale(() => locale);
@@ -113,44 +116,34 @@ provide(tabsKey, {
   tooltips: tabs.tooltips,
   locale: resolvedLocale,
   messages: text,
-  register(value, element, disabled) {
-    const tab = { value, element, disabled };
-    registered.value = [...registered.value, tab];
-    return () => (registered.value = registered.value.filter((other) => other !== tab));
-  },
+  register: (value, element, disabled) => registered.register({ value, element, disabled }),
 });
 
 const root = useTemplateRef<HTMLElement>('root');
 const list = useTemplateRef<HTMLElement>('list');
-let handle: TabsDomHandle | undefined;
+const handle = useAttached(
+  root,
+  (element) => attachTabs(element, list.value!, { scrollable: tabs.scrollable, values }),
+  { afterRender: (dom) => dom.sync() },
+);
+// After the tabs have rendered the selection
+watch(tabs.selected, () => handle()?.sync(), { flush: 'post' });
 // In a tab group, the indicator follows a swipe across the panels.
 const swipe = inject(tabGroupSwipeKey, undefined);
-const elementOf = (value: TabValue) =>
-  registered.value.find((tab) => tab.value() === value)?.element() ?? undefined;
-const follow = (between: TabsSwipeBetween | undefined) => {
-  const from = between && elementOf(between.from);
-  const to = between && elementOf(between.to);
-  handle?.follow(from && to ? { from, to, fraction: between!.fraction } : undefined);
-};
+const follow = (between: TabsBetween | undefined) => handle()?.follow(between);
 onMounted(() => {
-  handle = attachTabs(root.value!, list.value!, { scrollable: tabs.scrollable });
+  mounted.value = true;
   if (swipe) swipe.follow = follow;
 });
-// After the tabs have rendered the selection
-watch(tabs.selected, () => handle?.sync(), { flush: 'post' });
-onUpdated(() => handle?.sync());
 onBeforeUnmount(() => {
   if (swipe?.follow === follow) swipe.follow = undefined;
-  handle?.detach();
 });
+const rest = useRestAttrs();
 </script>
 
 <template>
   <div ref="root" v-bind="tabs.parts.root()" :class="$attrs.class" :style="$attrs.style">
-    <div
-      ref="list"
-      v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, tabs.parts.list())"
-    >
+    <div ref="list" v-bind="mergePartAttrs(rest, tabs.parts.list())">
       <slot />
     </div>
   </div>

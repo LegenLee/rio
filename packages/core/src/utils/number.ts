@@ -1,3 +1,10 @@
+/** `value`, kept between `min` and `max`; `max` if `min` is above it */
+export const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
+
+/** A whole number in at least `length` digits, zeros in front: `zeroPad(7)` is `'07'`. */
+export const zeroPad = (value: number, length = 2) => String(value).padStart(length, '0');
+
 const DECIMAL = /^[+-]?(\d+\.?\d*|\.\d+)$/;
 
 /**

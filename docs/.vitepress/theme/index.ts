@@ -1,3 +1,5 @@
+// First, so the order of the layers comes before any layer (see layers.css)
+import './layers.css';
 // Rio doesn't load fonts itself; apps load Roboto. The docs are such an app.
 import '@fontsource/roboto/400.css';
 import '@fontsource/roboto/500.css';
@@ -27,7 +29,7 @@ export default {
   enhanceApp({ app }) {
     app.component('Demo', Demo);
     // The icons the components draw on their own, from Material Design Icons, as the Icons guide
-    // registers them. The theme is RioTheme's, so `createRio` takes none.
-    app.use(createRio({ icons }));
+    // registers them. The theme is RioTheme's, so `createRio` writes none, not even its default.
+    app.use(createRio({ icons, theme: false }));
   },
 } satisfies Theme;

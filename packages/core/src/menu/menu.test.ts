@@ -171,7 +171,7 @@ describe('createSubMenu', () => {
       open: () => open,
       onChange,
       onOpenChange,
-      ids: { menu: 'the-submenu' },
+      id: 'the-sub',
     });
     return { sub, parent, onChange, onOpenChange };
   };
@@ -193,7 +193,7 @@ describe('createSubMenu', () => {
     expect(sub.menu.parts.root()).toEqual({
       class: 'rio-menu',
       role: 'menu',
-      id: 'the-submenu',
+      id: 'the-sub-menu',
       'aria-label': 'Share',
       'data-variant': 'vibrant',
       'data-instant': '',
@@ -203,7 +203,7 @@ describe('createSubMenu', () => {
 
   test('its item invokes it as a popover; its shape is the adapter’s to keep', () => {
     expect(setupSub().sub.item.parts.root()).toMatchObject({
-      popovertarget: 'the-submenu',
+      popovertarget: 'the-sub-menu',
       popovertargetaction: 'show',
     });
     const parent = setupMenu();
@@ -214,7 +214,7 @@ describe('createSubMenu', () => {
       open: () => true,
       onChange: vi.fn(),
       onOpenChange: vi.fn(),
-      ids: { menu: 'the-submenu' },
+      id: 'the-sub',
       inactive: () => inactive,
     });
     expect(sub.menu.parts.root()['data-inactive']).toBe('');

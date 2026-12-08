@@ -3,7 +3,6 @@ import {
   attachNavigationRail,
   createNavigationRail,
   navigationRailDefaults,
-  type NavigationRailDomHandle,
   type NavigationRailMessages,
   type NavigationRailProps,
   type NavigationRailValue,
@@ -12,23 +11,15 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-rail.css';
-import {
-  nextTick,
-  onBeforeUnmount,
-  onBeforeUpdate,
-  onMounted,
-  onUpdated,
-  provide,
-  ref,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { nextTick, onBeforeUpdate, provide, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import { navigationRailKey } from './context';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useShownWhileOpen } from '../overlay/shown';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `active`.
 export interface Props<T extends NavigationRailValue> extends Omit<
@@ -66,8 +57,6 @@ const slots = defineSlots<{
 const resolvedLocale = useLocale(() => locale);
 const text = useMessages('navigationRail', resolvedLocale, () => messages);
 
-/** Whether the modal still shows: from expanding until its closing motion ends */
-const modalShown = ref(false);
 const rail = createNavigationRail({
   // `satisfies` fails the build if a prop added to NavigationRailProps is missing here.
   props: () =>
@@ -82,15 +71,16 @@ const rail = createNavigationRail({
       color,
     }) satisfies Record<keyof NavigationRailProps, unknown>,
   content: () => ({ fab: !!slots.fab }),
-  modalShown: () => modalShown.value,
+  modalShown: () => modalContent.shown(),
   messages: () => text.value,
   // Each destination's value is the app's, one of the type it binds.
   onChange: (value) => (model.value = value as T),
   onExpandedChange: (next) => (expanded.value = next),
 });
-watch(rail.modalOpen, (open) => {
-  if (open) modalShown.value = true;
-});
+// Whether the modal still shows: from expanding until its closing motion ends. From the start too,
+// for a rail expanded as it mounts: else, collapsing it would take the content out of the modal at
+// once, before its closing motion.
+const modalContent = useShownWhileOpen(rail.modalOpen);
 
 provide(navigationRailKey, {
   isActive: rail.isActive,
@@ -101,28 +91,24 @@ provide(navigationRailKey, {
 
 const root = useTemplateRef<HTMLElement>('root');
 const modalElement = useTemplateRef<HTMLDialogElement>('modal');
-let handle: NavigationRailDomHandle | undefined;
-onMounted(async () => {
-  handle = attachNavigationRail(root.value!, {
-    onExpandedChange: (next) => (expanded.value = next),
-    onModalClosed: () => {
-      if (!rail.modalOpen()) modalShown.value = false;
-    },
-  });
-  // Once the content has moved into a modal that is open from the start
-  await nextTick();
-  handle?.sync(rail.modalOpen());
-});
+const handle = useAttached(
+  root,
+  (element) => {
+    const dom = attachNavigationRail(element, {
+      onExpandedChange: (next) => (expanded.value = next),
+      onModalClosed: modalContent.closed,
+    });
+    // Once the content has moved into a modal that is open from the start
+    void nextTick(() => handle()?.sync(rail.modalOpen()));
+    return dom;
+  },
+  // The content moves to its new layout, and may be back in place, to take the focus it had.
+  { afterRender: (dom) => dom.update() },
+);
 // After the render, so the content is in the modal when it opens.
-watch(rail.modalOpen, (open) => handle?.sync(open), { flush: 'post' });
+watch(rail.modalOpen, (open) => handle()?.sync(open), { flush: 'post' });
 // Where the content is before the render, so it can move to its new layout after it
-onBeforeUpdate(() => handle?.capture(rail.parts.panel()['data-expanded'] !== undefined));
-// The content moves to its new layout, and may be back in place, to take the focus it had.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => {
-  handle?.detach();
-  handle = undefined;
-});
+onBeforeUpdate(() => handle()?.capture(rail.parts.panel()['data-expanded'] !== undefined));
 </script>
 
 <template>
@@ -135,15 +121,15 @@ onBeforeUnmount(() => {
         <div v-if="rail.showsHeader()" v-bind="rail.parts.header()">
           <div v-if="rail.showsMenu()" v-bind="rail.parts.menu()">
             <IconButton
-              :label="text.menu"
-              variant="standard"
-              v-bind="rail.menuButton()"
+              :label="rail.menuButton().label"
+              :variant="rail.menuButton().variant"
+              v-bind="rail.menuButton().attrs"
               @click="rail.toggle()"
             >
               <slot v-if="rail.expanded()" name="collapse-icon">
-                <RioIcon :alias="rail.menuIcon()" />
+                <RioIcon :alias="rail.menuButton().icon" />
               </slot>
-              <slot v-else name="expand-icon"><RioIcon :alias="rail.menuIcon()" /></slot>
+              <slot v-else name="expand-icon"><RioIcon :alias="rail.menuButton().icon" /></slot>
             </IconButton>
           </div>
           <div v-if="rail.showsFab()" v-bind="rail.parts.fab()">

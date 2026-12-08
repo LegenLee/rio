@@ -1,16 +1,11 @@
 <script setup lang="ts">
-import {
-  appBarTrailingRoom,
-  attachAppBar,
-  createAppBar,
-  type AppBarHandle,
-  type AppBarProps,
-} from '@rio-m3e/core';
+import { appBarTrailingRoom, attachAppBar, createAppBar, type AppBarProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/app-bar.css';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
-import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef, watch } from 'vue';
+import { provide, ref, useTemplateRef } from 'vue';
 import { appBarKey } from './context';
+import { useAttached } from '../attach/attach';
 
 interface Props extends AppBarProps {
   /** The headline's text. The `headline` slot takes its place, as for a logo. */
@@ -59,7 +54,7 @@ const slots = defineSlots<{
 
 const targetScrolled = ref(false);
 // Tooltips inside show below their elements.
-provide(appBarKey, { inside: true });
+provide(appBarKey, true);
 
 const bar = createAppBar({
   // `satisfies` fails the build if a prop added to AppBarProps is missing here.
@@ -85,19 +80,19 @@ const bar = createAppBar({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: AppBarHandle | undefined;
-onMounted(() => {
-  handle = attachAppBar(root.value!, {
-    target: () => scrollTarget ?? undefined,
-    onScrolledChange: (next) => (targetScrolled.value = next),
-    scrollBehavior: bar.scrollBehavior,
-  });
-});
-// The variant or the scroll behavior may have changed, and with them how the bar moves.
-onUpdated(() => handle?.update());
-watch(
-  () => scrollTarget,
-  () => handle?.update(),
+const handle = useAttached(
+  root,
+  (element) =>
+    attachAppBar(element, {
+      target: () => scrollTarget ?? undefined,
+      onScrolledChange: (next) => (targetScrolled.value = next),
+      scrollBehavior: bar.scrollBehavior,
+    }),
+  {
+    // The variant, the scroll behavior, or the scroll target may have changed, and with them how
+    // the bar moves: a new scroll target, as a prop, renders it again too.
+    afterRender: (dom) => dom.update(),
+  },
 );
 // The trailing buttons that don't fit go into a menu, in the room the bar leaves them.
 const more = useOverflowHost({
@@ -105,7 +100,6 @@ const more = useOverflowHost({
   container: useTemplateRef('trailing'),
   room: () => (root.value ? appBarTrailingRoom(root.value) : Infinity),
 });
-onBeforeUnmount(() => handle?.detach());
 </script>
 
 <template>
@@ -117,7 +111,7 @@ onBeforeUnmount(() => handle?.detach());
       <slot name="headline" :copy="true">{{ headline }}</slot>
     </div>
     <div v-if="bar.showsText()" v-bind="bar.parts.text()">
-      <component :is="bar.headingTag()" v-if="bar.showsHeadline()" v-bind="bar.parts.headline()">
+      <component :is="bar.headlineTag()" v-if="bar.showsHeadline()" v-bind="bar.parts.headline()">
         <slot name="headline" :copy="false">{{ headline }}</slot>
       </component>
       <p v-if="bar.showsSubtitle()" v-bind="bar.parts.subtitle()">

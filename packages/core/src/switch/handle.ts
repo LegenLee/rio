@@ -11,10 +11,12 @@
 // side the user chose, starting at the finger's speed.
 
 import { attachDrag } from '../primitives/drag/drag';
-import { attachSpringProperty } from '../primitives/spring-property/spring-property';
+import { attachSpringProperty, inlineVar } from '../primitives/spring-property/spring-property';
 import { parsePx } from '../utils/css';
+import { clamp } from '../utils/number';
+import { isRtl } from '../primitives/direction/direction';
 
-export interface SwitchHandleOptions {
+export interface SwitchHandleDomOptions {
   /** The switch's input, which takes the presses and so the drag */
   input: HTMLElement;
   /** Returns whether the switch is on. */
@@ -23,20 +25,22 @@ export interface SwitchHandleOptions {
   onChange: (selected: boolean) => void;
 }
 
-export interface SwitchHandleHandle {
+export interface SwitchHandleDomHandle {
   detach(): void;
 }
 
 /** A release faster than this (px/s) picks the side it's heading to, wherever the handle is. */
 const FLING_VELOCITY = 300;
 
-const inlineVar = (el: HTMLElement, name: string) => (value: number | undefined) =>
-  value === undefined ? el.style.removeProperty(name) : el.style.setProperty(name, `${value}px`);
-
+/**
+ * `root` is the switch's root, and `input` its input, as `createSwitch` renders them. It writes the
+ * handle's place and size on the root's style, as `--_handle-x` and `--_handle-size`, and marks the
+ * input with `data-dragging` while it is dragged.
+ */
 export function attachSwitchHandle(
   root: HTMLElement,
-  options: SwitchHandleOptions,
-): SwitchHandleHandle {
+  options: SwitchHandleDomOptions,
+): SwitchHandleDomHandle {
   const x = attachSpringProperty(root, {
     target: '--rio-switch-handle-x-target',
     apply: inlineVar(root, '--_handle-x'),
@@ -57,12 +61,12 @@ export function attachSwitchHandle(
       const style = getComputedStyle(root);
       off = parsePx(style.getPropertyValue('--rio-switch-handle-x-off'));
       on = parsePx(style.getPropertyValue('--rio-switch-handle-x-on'));
-      direction = style.direction === 'rtl' ? -1 : 1;
+      direction = isRtl(root) ? -1 : 1;
       from = x.value;
       x.hold(from);
     },
     onMove({ dx }) {
-      x.hold(Math.min(on, Math.max(off, from + direction * dx)));
+      x.hold(clamp(from + direction * dx, off, on));
     },
     onEnd({ velocityX }) {
       const velocity = direction * velocityX;

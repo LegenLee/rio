@@ -262,6 +262,57 @@ describe('an overflow menu, in a toolbar', () => {
     expect(linkItem!.getAttribute('aria-disabled')).toBe('true');
   });
 
+  test('a button that doesn’t toggle, as a text button or a link, is a plain item there', async () => {
+    const clicks: string[] = [];
+    await inBox(
+      () =>
+        h(Toolbar, { overflow: true, maxItems: 2, 'aria-label': 'Text' }, () => [
+          action('Cut', clicks),
+          h(
+            Button,
+            { variant: 'text', toggle: true, onClick: () => clicks.push('Note') },
+            () => 'Note',
+          ),
+          action('Link', clicks, { toggle: true, href: '#link' }),
+        ]),
+      900,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Note', 'Link']));
+    const items = [
+      ...document.querySelectorAll<HTMLElement>('.rio-menu:popover-open .rio-menu-item'),
+    ];
+    expect(items.map((item) => item.getAttribute('aria-checked'))).toEqual([null, null]);
+    await userEvent.click(items[0]!);
+    expect(clicks).toEqual(['Note']);
+  });
+
+  test('a button’s icon slot that comes later shows in its item too', async () => {
+    const withIcon = ref(false);
+    await inBox(
+      () =>
+        h(Toolbar, { overflow: true, maxItems: 2, 'aria-label': 'Text' }, () => [
+          action('Cut', []),
+          h(Button, null, {
+            default: () => 'Note',
+            ...(withIcon.value ? { icon: () => h('span', { class: 'note-icon' }) } : {}),
+          }),
+          action('Link', []),
+        ]),
+      900,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    withIcon.value = true;
+    await nextTick();
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Note', 'Link']));
+    const [note] = document.querySelectorAll<HTMLElement>('.rio-menu:popover-open .rio-menu-item');
+    expect(note!.querySelector('.note-icon')).not.toBeNull();
+  });
+
   test('a vertical floating toolbar overflows down its column', async () => {
     const clicks: string[] = [];
     await render(

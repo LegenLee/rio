@@ -1,5 +1,6 @@
 import { describe, expect, test, vi } from 'vitest';
-import { createSwitch, type SwitchContent, type SwitchKeyEvent, type SwitchProps } from './switch';
+import type { KeyEvent } from '../parts';
+import { createSwitch, type SwitchContent, type SwitchProps } from './switch';
 
 const setup = (props: SwitchProps = {}, content?: SwitchContent) => {
   const onChange = vi.fn();
@@ -9,12 +10,13 @@ const setup = (props: SwitchProps = {}, content?: SwitchContent) => {
   };
 };
 
-const key = (name: string, init: Partial<Omit<SwitchKeyEvent, 'key' | 'preventDefault'>> = {}) => ({
+const key = (name: string, init: Partial<Omit<KeyEvent, 'key' | 'preventDefault'>> = {}) => ({
   key: name,
   repeat: false,
   altKey: false,
   ctrlKey: false,
   metaKey: false,
+  shiftKey: false,
   defaultPrevented: false,
   ...init,
   preventDefault: vi.fn(),
@@ -25,7 +27,7 @@ describe('parts', () => {
     const { parts } = setup().sw;
     expect(parts.root()).toEqual({
       class: 'rio-switch rio-focus-ring-target',
-      'data-selected': 'false',
+      'data-selected': undefined,
       'data-icon': undefined,
       'data-disabled': undefined,
     });
@@ -39,7 +41,7 @@ describe('parts', () => {
   });
 
   test('reflects the selected state on the root; the input is checked by attachCheckable', () => {
-    expect(setup({ selected: true }).sw.parts.root()['data-selected']).toBe('true');
+    expect(setup({ selected: true }).sw.parts.root()['data-selected']).toBe('');
   });
 
   test('disabled is native, softDisabled is aria-disabled; either dims the root', () => {
@@ -137,6 +139,6 @@ describe('handleKeydown', () => {
 
 test('props an adapter passes as undefined take the defaults', () => {
   const { sw } = setup({ selected: undefined, disabled: undefined, softDisabled: undefined });
-  expect(sw.parts.root()).toMatchObject({ 'data-selected': 'false', 'data-disabled': undefined });
+  expect(sw.parts.root()).toMatchObject({ 'data-selected': undefined, 'data-disabled': undefined });
   expect(sw.blocked()).toBe(false);
 });

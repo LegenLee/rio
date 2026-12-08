@@ -32,6 +32,8 @@
 
 import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 import { createSpring, readSpringParams } from '../spring/spring';
+import { clamp } from '../../utils/number';
+import { createScrollEnd } from '../scroll-end/scroll-end';
 
 export type ScrollFollowMode = 'hide' | 'collapse' | 'none';
 
@@ -78,9 +80,10 @@ export interface ScrollFollowHandle {
   detach(): void;
 }
 
-/** How long after the last scroll the scrolling counts as stopped, without `scrollend` */
-const SCROLL_END_MS = 150;
-
+/**
+ * Moves `element` with the scrolling of the content under it, as `mode` says. It writes nothing on
+ * the element: the offset goes to `apply`. Call `update()` after each render.
+ */
 export function attachScrollFollow(
   element: HTMLElement,
   options: ScrollFollowOptions,
@@ -88,7 +91,7 @@ export function attachScrollFollow(
   const document = element.ownerDocument;
   const view = document.defaultView!;
   const token = () => options.token?.() ?? 'default-effects';
-  const hasScrollEnd = 'onscrollend' in view;
+  const scrollEnd = createScrollEnd(view, () => settle());
 
   let target: HTMLElement | Window | undefined;
   let mode: ScrollFollowMode | undefined;
@@ -96,7 +99,6 @@ export function attachScrollFollow(
   /** The scroll position at the last scroll */
   let last = 0;
   let focused = false;
-  let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   const scroller = () =>
     target === view ? (document.scrollingElement ?? document.documentElement) : (target as Element);
@@ -104,15 +106,16 @@ export function attachScrollFollow(
   const position = () => {
     const element = scroller();
     const top = target === view ? view.scrollY : element.scrollTop;
-    return Math.min(Math.max(top, 0), Math.max(0, element.scrollHeight - element.clientHeight));
+    return clamp(top, 0, Math.max(0, element.scrollHeight - element.clientHeight));
   };
   const range = () => Math.max(0, options.range());
+  // Where the offset `o` gives the content room, the content's range is the full one less `o`, and
+  // with `o` at most half of what is left, `full - o` stays above `now`: the position is never
+  // pulled back, and the content can always scroll on to its end, where the cap is 0.
   /**
    * How far a hiding element may go with the content at `now`: all the way, or with `endsInPlace`
    * as far as the content can still scroll down with it in place, or half that, when its offset
-   * gives the content room. Then the content's range is the full one less the offset `o`, and with
-   * `o` at most half of what is left, `full - o` stays above `now`: the position is never pulled
-   * back, and the content can always scroll on to its end, where the cap is 0.
+   * gives the content room.
    */
   const allowed = (now: number) => {
     if (!options.endsInPlace) return range();
@@ -123,7 +126,7 @@ export function attachScrollFollow(
   };
 
   const write = (next: number) => {
-    const clamped = Math.min(Math.max(next, 0), range());
+    const clamped = clamp(next, 0, range());
     if (clamped === offset) return;
     offset = clamped;
     options.apply(offset);
@@ -162,10 +165,7 @@ export function attachScrollFollow(
     if (options.mode() === 'collapse') write(now);
     else if (focused || now <= 0) write(0);
     else write(Math.min(offset + delta, allowed(now)));
-    if (!hasScrollEnd) {
-      clearTimeout(settleTimer);
-      settleTimer = setTimeout(settle, SCROLL_END_MS);
-    }
+    scrollEnd.soon();
   };
   const onScrollEnd = () => settle();
 
@@ -209,7 +209,7 @@ export function attachScrollFollow(
     if (!target) return;
     const method = on ? 'addEventListener' : 'removeEventListener';
     target[method]('scroll', onScroll, { passive: true });
-    if (hasScrollEnd) target[method]('scrollend', onScrollEnd);
+    if (scrollEnd.native) target[method]('scrollend', onScrollEnd);
   };
 
   const update = () => {
@@ -225,11 +225,11 @@ export function attachScrollFollow(
       if (target) last = position();
     }
     if (mode === 'none') {
-      clearTimeout(settleTimer);
+      scrollEnd.cancel();
       spring.stop();
     }
     const now = mode === 'none' ? 0 : mode === 'collapse' ? position() : held();
-    offset = Math.min(Math.max(now, 0), range());
+    offset = clamp(now, 0, range());
     options.apply(offset);
   };
 
@@ -247,7 +247,7 @@ export function attachScrollFollow(
     detach() {
       listen(false);
       target = undefined;
-      clearTimeout(settleTimer);
+      scrollEnd.cancel();
       spring.stop();
       resizes.disconnect();
       element.removeEventListener('focusin', onFocusIn);

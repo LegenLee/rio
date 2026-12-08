@@ -76,8 +76,10 @@ export function multiBrowseKeylineList(options: MultiBrowseKeylineListOptions): 
     smallCounts = [0];
   }
 
-  // The space left for large items after filling the carousel with as many medium and small items
-  // as allowed, for a plausible minimum number of large items
+  /**
+   * The space left for large items after filling the carousel with as many medium and small items
+   * as allowed, for a plausible minimum number of large items
+   */
   const minAvailableLargeSpace =
     carouselMainAxisSize -
     targetMediumSize * Math.max(...mediumCounts) -

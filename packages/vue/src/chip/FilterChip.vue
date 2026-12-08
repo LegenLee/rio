@@ -13,13 +13,13 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/chip.css';
-import { computed, useAttrs, useId, useTemplateRef } from 'vue';
+import { useAttrs, useId, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
-import type { ActionAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole chip; every other attribute and listener belongs to the
 // chip's toggle: the chip, or a `removable` chip's action.
@@ -56,6 +56,10 @@ const selected = defineModel<boolean>({ default: chipDefaults.selected });
  */
 const open = defineModel<boolean>('open', { default: chipDefaults.open });
 const emit = defineEmits<{
+  /**
+   * A click the chip takes, by the pointer, the keyboard, or assistive technology, which toggles
+   * it, or opens its menu: none while it is disabled or soft-disabled
+   */
   click: [event: MouseEvent];
   /** A `removable` chip's remove button, Backspace, or Delete asks to remove it. */
   remove: [];
@@ -83,7 +87,7 @@ const slots = defineSlots<{
 }>();
 
 const attrs = useAttrs();
-const rest = computed(() => ({ ...attrs, class: undefined, style: undefined }));
+const rest = useRestAttrs();
 const text = useMessages(
   'chip',
   useLocale(() => locale),
@@ -92,8 +96,6 @@ const text = useMessages(
 const id = useId();
 
 const item = useChipSetItem();
-// In a chip set that keeps a selection, a chip with a `value` is selected as the set says.
-const grouped = () => !!item.set && item.set.selection() !== 'none' && value !== undefined && !menu;
 // The app's registered icons, where its slots give none
 const checkIcon = useIconOfAlias('check');
 const dropdownIcon = useIconOfAlias('dropdown');
@@ -101,7 +103,7 @@ const chip = createFilterChip({
   // `satisfies` fails the build if a prop added to FilterChipProps is missing here.
   props: () =>
     ({
-      selected: grouped() ? item.set!.isSelected(value!) : selected.value,
+      selected: selected.value,
       elevated,
       value,
       menu,
@@ -119,18 +121,12 @@ const chip = createFilterChip({
   }),
   key: item.key,
   tabStop: item.tabStop,
+  set: () => item.set ?? undefined,
   onClick: (event) => emit('click', event),
-  onChange(next) {
-    if (grouped()) item.set!.select(value!, next);
-    else selected.value = next;
-  },
+  onChange: (next) => (selected.value = next),
   onOpenChange: (next) => (open.value = next),
   messages: () => text.value,
-  ids: {
-    label: `${id}-label`,
-    removeBefore: `${id}-remove-before`,
-    removeAfter: `${id}-remove-after`,
-  },
+  id,
   onRemove: () => emit('remove'),
 });
 

@@ -1,41 +1,20 @@
 <script setup lang="ts">
-import {
-  createNavigationBarItem,
-  type AccentColor,
-  type NavigationBarItemProps,
-  type NavigationBarValue,
-} from '@rio-m3e/core';
+import { createNavigationBarItem, type NavigationBarItemProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-bar.css';
-import { computed, inject, useAttrs, useTemplateRef } from 'vue';
-import Badge from '../badge/Badge.vue';
+import { inject } from 'vue';
+import DestinationItem from '../destination/DestinationItem.vue';
 import { useLocale, useMessages } from '../locale/locale';
-import { useRipple } from '../ripple/ripple';
 import { navigationBarKey } from './context';
 import type { ActionAttrs } from '../attrs/attrs';
 
+// `class` and `style` go to the `<li>`; every other attribute and listener goes to the action.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
-  {
-    /** Identifies the destination: the active one's is the bar's `v-model`. */
-    value?: NavigationBarValue;
-    /** The destination's name, under the icon or beside it */
-    label: string;
-    /** Makes the item a link to this address. */
-    href?: string;
-    /**
-     * A badge on the icon: `true` for a small one, a dot, or a count or a short label for a large
-     * one. Its text is read after the destination's name.
-     */
-    badge?: boolean | number | string;
-    /**
-     * The theme color it takes while active: `'primary'`, `'tertiary'`, `'error'`, or a static
-     * color of the theme. Without it, the spec's, or the bar's color.
-     */
-    color?: AccentColor;
+const { value, label, href, badge, color, onClick } = defineProps<
+  Omit<NavigationBarItemProps, 'locale'> & {
     /** The app's own click, after the item has chosen its destination */
     onClick?: (event: MouseEvent) => void;
   } & /* @vue-ignore */ ActionAttrs
@@ -47,13 +26,6 @@ const slots = defineSlots<{
   'active-icon'?: () => unknown;
 }>();
 
-// `class` and `style` go to the `<li>`; every other attribute and listener goes to the action.
-const attrs = useAttrs();
-const rest = computed(() => {
-  const { class: _class, style: _style, ...others } = attrs;
-  return others;
-});
-
 const bar = inject(navigationBarKey, undefined);
 // The bar's language and messages; an item on its own resolves its own.
 const locale = bar?.locale ?? useLocale(() => undefined);
@@ -62,48 +34,23 @@ const item = createNavigationBarItem({
   // `satisfies` fails the build if a prop added to NavigationBarItemProps is missing here.
   props: () =>
     ({
-      value: props.value,
-      label: props.label,
-      href: props.href,
-      badge: props.badge,
+      value,
+      label,
+      href,
+      badge,
       locale: locale.value,
-      color: props.color,
+      color,
     }) satisfies Record<keyof NavigationBarItemProps, unknown>,
-  bar: () => bar ?? { isActive: () => false, choose: () => {} },
+  bar: () => bar,
   content: () => ({ activeIcon: !!slots['active-icon'] }),
   messages: () => messages.value,
+  onClick: (event) => onClick?.(event),
 });
-
-const onClick = (event: MouseEvent) => {
-  if (item.handleClick(event)) props.onClick?.(event);
-};
-
-useRipple(useTemplateRef<HTMLElement>('action'), useTemplateRef<HTMLElement>('state'));
 </script>
 
 <template>
-  <li v-bind="item.parts.root()" :class="attrs.class" :style="attrs.style">
-    <component
-      :is="item.isLink() ? 'a' : 'button'"
-      ref="action"
-      v-bind="{ ...item.parts.action(), ...rest }"
-      @click="onClick"
-    >
-      <span v-bind="item.parts.content()">
-        <span v-bind="item.parts.indicator()" />
-        <span ref="state" v-bind="item.parts.state()" />
-        <span v-bind="item.parts.icon()">
-          <Badge v-if="item.showsBadge()" :value="item.badgeValue()" :locale="locale">
-            <slot v-if="item.showsActiveIcon()" name="active-icon" />
-            <slot v-else />
-          </Badge>
-          <template v-else>
-            <slot v-if="item.showsActiveIcon()" name="active-icon" />
-            <slot v-else />
-          </template>
-        </span>
-        <span v-bind="item.parts.label()">{{ label }}</span>
-      </span>
-    </component>
-  </li>
+  <DestinationItem v-bind="$attrs" :item :label :locale>
+    <slot />
+    <template #active-icon><slot name="active-icon" /></template>
+  </DestinationItem>
 </template>

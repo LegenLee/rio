@@ -2,6 +2,7 @@
 // says about them through `Intl`: whether it counts 12 or 24 hours, and its AM and PM.
 
 import { dateTimeFormat } from '../utils/intl';
+import { zeroPad } from '../utils/number';
 
 export interface Time {
   /** 0 to 23 */
@@ -11,7 +12,6 @@ export interface Time {
 }
 
 const HH_MM = /^(\d{2}):(\d{2})$/;
-const pad = (value: number) => String(value).padStart(2, '0');
 
 /** A real time in `HH:MM`, or nothing */
 export const parseTime = (value: string | undefined): Time | undefined => {
@@ -21,7 +21,7 @@ export const parseTime = (value: string | undefined): Time | undefined => {
   return hour < 24 && minute < 60 ? { hour, minute } : undefined;
 };
 
-export const writeTime = ({ hour, minute }: Time) => `${pad(hour)}:${pad(minute)}`;
+export const writeTime = ({ hour, minute }: Time) => `${zeroPad(hour)}:${zeroPad(minute)}`;
 
 /** Whether a string is a real time in `HH:MM` */
 export const isTime = (value: string | undefined): value is string => !!parseTime(value);

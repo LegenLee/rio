@@ -17,8 +17,9 @@
 
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
 import { attachModal, type ModalHandle } from '../primitives/modal/modal';
-import { isVisible } from '../utils/focus';
+import { focusIsNowhere, isVisible } from '../primitives/focus/focus';
 import { captureRail, playRail, type RailSnapshot } from './motion';
+import { NAVIGATION_RAIL_CLASS } from './navigation-rail';
 
 export interface NavigationRailDomOptions {
   /** Escape or a click on the scrim asks to collapse a modal rail. The adapter sets `expanded`. */
@@ -55,15 +56,21 @@ export interface NavigationRailDomHandle {
   detach(): void;
 }
 
-const ACTION = '.rio-navigation-rail__action';
-const MODAL = ':scope > .rio-navigation-rail__modal';
-const MENU_BUTTON = '.rio-navigation-rail__menu button';
-const PANEL = '.rio-navigation-rail__panel';
+const ACTION = `.${NAVIGATION_RAIL_CLASS.action}`;
+const MODAL = `:scope > .${NAVIGATION_RAIL_CLASS.modal}`;
+const MENU_BUTTON = `.${NAVIGATION_RAIL_CLASS.menu} button`;
+const PANEL = `.${NAVIGATION_RAIL_CLASS.panel}`;
 
 /** Settles once the animations have ended, or been canceled */
 const ended = (animations: Animation[]) =>
   Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
 
+/**
+ * `root` is the rail's root, with its parts inside, as `createNavigationRail` renders them. It
+ * finds the destinations, the modal's `<dialog>`, the menu button, and the content by their
+ * classes, and moves the content with the Web Animations API. Call `capture()` before each render
+ * and `update()` after it, and `sync()` as `modalOpen` changes.
+ */
 export function attachNavigationRail(
   root: HTMLElement,
   options: NavigationRailDomOptions,
@@ -110,8 +117,7 @@ export function attachNavigationRail(
     const element = returning;
     if (!element || modal?.contains(element)) return;
     returning = null;
-    const focused = document.activeElement;
-    if (focused && focused !== document.body) return;
+    if (!focusIsNowhere(document)) return;
     if (element.isConnected && isVisible(element)) element.focus();
     else root.querySelector<HTMLElement>(MENU_BUTTON)?.focus();
   };

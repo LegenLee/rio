@@ -16,6 +16,7 @@ export interface ScrimClickHandle {
   detach(): void;
 }
 
+/** Calls `onClick` at a click on the scrim of `dialog`, shown with `showModal()`. */
 export function attachScrimClick(
   dialog: HTMLElement,
   options: ScrimClickOptions,

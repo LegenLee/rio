@@ -3,6 +3,8 @@
 // adapter writes the same test against the same skeletons.
 import {
   appBarSkeleton,
+  createOverflowMenu,
+  overflowMenuSkeleton,
   createAppBar,
   type AppBarContent,
   type AppBarProps,
@@ -80,7 +82,7 @@ import {
   createDivider,
   dividerSkeleton,
   type DividerProps,
-  fullScreenDialogSkeleton,
+  dialogFullScreenSkeleton,
   createButton,
   createButtonGroup,
   createCheckbox,
@@ -170,7 +172,7 @@ import {
   selectOptionSkeleton,
   searchSkeleton,
   createSideSheet,
-  modalSideSheetSkeleton,
+  sideSheetModalSkeleton,
   sideSheetSkeleton,
   type SideSheetContent,
   type SideSheetProps,
@@ -350,7 +352,8 @@ describe('RioButton', () => {
       onClick: noop,
       onChange: noop,
     });
-    expectSkeleton(rootOf(screen), api.isLink() ? buttonLinkSkeleton : buttonSkeleton, api);
+    expect(api.skeleton()).toBe(api.isLink() ? buttonLinkSkeleton : buttonSkeleton);
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
   });
 });
 
@@ -420,7 +423,8 @@ describe('RioIconButton', () => {
       onClick: noop,
       onChange: noop,
     });
-    const skeleton = api.isLink() ? iconButtonLinkSkeleton : iconButtonSkeleton;
+    const skeleton = api.skeleton();
+    expect(skeleton).toBe(api.isLink() ? iconButtonLinkSkeleton : iconButtonSkeleton);
     expectSkeleton(rootOf(screen), skeleton, api);
     // Which icon fills the icon part is core's call too.
     const icon = findPart(rootOf(screen), skeleton, 'icon', api);
@@ -443,8 +447,12 @@ describe('RioBadge', () => {
       props,
       slots: anchored ? { default: () => h('span', null, '✉') } : {},
     });
-    const api = createBadge({ props: () => ({ locale: 'en', ...props }) });
+    const api = createBadge({
+      props: () => ({ locale: 'en', ...props }),
+      content: () => ({ anchor: anchored }),
+    });
     const outer = rootOf(screen);
+    expect(api.skeleton()).toBe(anchored ? badgeAnchorSkeleton : badgeSkeleton);
     if (anchored) {
       expectSkeleton(outer, badgeAnchorSkeleton, api);
       expect(outer.firstElementChild?.textContent).toBe('✉');
@@ -479,7 +487,8 @@ describe('RioFab', () => {
   ])('%s', async (_, props, icon) => {
     const screen = await render(Fab, { props, slots: icon ? { default: () => '✎' } : {} });
     const api = createFab({ props: () => props, content: () => ({ icon }), onClick: noop });
-    const skeleton = api.isLink() ? fabLinkSkeleton : fabSkeleton;
+    const skeleton = api.skeleton();
+    expect(skeleton).toBe(api.isLink() ? fabLinkSkeleton : fabSkeleton);
     expectSkeleton(rootOf(screen), skeleton, api);
     // The text part holds the label.
     expect(findPart(rootOf(screen), skeleton, 'text', api)?.textContent).toBe('Go');
@@ -500,9 +509,10 @@ describe('RioFabMenu', () => {
       slots: { icon: () => '+', default: () => h(FabMenuItem, { label: 'Email' }) },
     });
     // The id comes from Vue's `useId`; the API is built with the one rendered.
-    const id = rootOf(screen).querySelector('button')!.getAttribute('aria-controls')!;
+    const items = rootOf(screen).querySelector('button')!.getAttribute('aria-controls')!;
     // So does the items' room, from `attachFabMenu`.
-    const room = rendered(rootOf(screen).querySelector('#' + id), '--rio-fab-menu-room');
+    const room = rendered(rootOf(screen).querySelector('#' + items), '--rio-fab-menu-room');
+    const id = items.replace(/-items$/, '');
     const api = createFabMenu({ props: () => props, onOpenChange: noop, id, room: () => room });
     expectSkeleton(rootOf(screen), fabMenuSkeleton, api);
   });
@@ -668,7 +678,8 @@ describe.each([
       slots: { default: () => 'Book', ...(content.icon ? { icon: () => h('svg') } : {}) },
     });
     const api = create({ props: () => props, content: () => content, onClick: noop });
-    expectSkeleton(rootOf(screen), api.isLink() ? actionChipLinkSkeleton : actionChipSkeleton, api);
+    expect(api.skeleton()).toBe(api.isLink() ? actionChipLinkSkeleton : actionChipSkeleton);
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
   });
 });
 
@@ -726,7 +737,7 @@ describe('RioFilterChip', () => {
     });
     const root = rootOf(screen);
     // The ids come from Vue's `useId`; the API is built with the ones rendered.
-    const id = root.querySelector('.rio-chip__label')!.id.replace(/-label$/, '') || 'none';
+    const id = root.querySelector('.rio-chip__label')!.id.replace(/-label$/, '') || undefined;
     const api = createFilterChip({
       props: () => props,
       content: () => content,
@@ -734,14 +745,11 @@ describe('RioFilterChip', () => {
       onChange: noop,
       onOpenChange: noop,
       messages: () => messagesFor(locale).chip,
-      ids: {
-        label: `${id}-label`,
-        removeBefore: `${id}-remove-before`,
-        removeAfter: `${id}-remove-after`,
-      },
+      id,
       onRemove: noop,
     });
-    expectSkeleton(root, api.removable() ? filterChipRemovableSkeleton : filterChipSkeleton, api);
+    expect(api.skeleton()).toBe(api.removable() ? filterChipRemovableSkeleton : filterChipSkeleton);
+    expectSkeleton(root, api.skeleton(), api);
     if (api.removable()) {
       const before = findPart(root, filterChipRemovableSkeleton, 'removeBefore', api);
       if (before) expect(before.textContent).toBe(api.removeText().before);
@@ -777,15 +785,12 @@ describe('RioInputChip', () => {
       props: () => props,
       content: () => content,
       messages: () => messagesFor(locale).chip,
-      ids: {
-        label: `${id}-label`,
-        removeBefore: `${id}-remove-before`,
-        removeAfter: `${id}-remove-after`,
-      },
+      id,
       onClick: noop,
       onRemove: noop,
     });
-    expectSkeleton(root, api.isAction() ? inputChipSkeleton : inputChipRemoveOnlySkeleton, api);
+    expect(api.skeleton()).toBe(api.isAction() ? inputChipSkeleton : inputChipRemoveOnlySkeleton);
+    expectSkeleton(root, api.skeleton(), api);
     const before = findPart(root, inputChipSkeleton, 'removeBefore', api);
     if (before) expect(before.textContent).toBe(api.removeText().before);
     const after = findPart(root, inputChipSkeleton, 'removeAfter', api);
@@ -886,10 +891,10 @@ describe('RioScrollField', () => {
     const screen = await render(ScrollField, { props: { modelValue, ...props } });
     const root = rootOf(screen);
     // The ids come from Vue's `useId`; the API is built with the ones rendered.
-    const options = root.querySelector('[role="option"]')!.id.replace(/-\d+$/, '');
+    const id = root.querySelector('[role="option"]')!.id.replace(/-option-\d+$/, '');
     const api = createScrollField({
       props: () => ({ ...props, value: modelValue }),
-      ids: { options },
+      id,
       // As `attachScrollField` reports the first placement: the value's item, at once
       centerAtOnce: () => true,
       onChange: noop,
@@ -1053,8 +1058,9 @@ describe('RioCard', () => {
       },
     });
     const api = createCardHeader({ props: () => ({ headingLevel }), content: () => content });
-    expectSkeleton(rootOf(screen), cardHeaderSkeleton(headingLevel), api);
-    const headline = findPart(rootOf(screen), cardHeaderSkeleton(headingLevel), 'headline', api)!;
+    expect(api.skeleton()).toEqual(cardHeaderSkeleton(headingLevel));
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
+    const headline = findPart(rootOf(screen), api.skeleton(), 'headline', api)!;
     expect(headline.localName).toBe(api.headlineTag());
     expect(headline.textContent).toBe('Paris');
   });
@@ -1091,6 +1097,34 @@ describe('RioThemeProvider', () => {
         createThemeStyle({ ...theme, languageHeight: languageHeightOf(resolveLocale(undefined)) }),
     });
     expectSkeleton(rootOf(screen), themeProviderSkeleton, api);
+  });
+});
+
+describe('the overflow menu', () => {
+  test('a button group’s, with its More options button', async () => {
+    const screen = await render(ButtonGroup, {
+      props: { overflow: true, maxItems: 2 },
+      slots: { default: () => ['A', 'B', 'C'].map((label) => h(Button, null, () => label)) },
+    });
+    const root = await vi.waitFor(() => {
+      const found = rootOf(screen).querySelector<HTMLElement>('.rio-overflow');
+      expect(found).not.toBeNull();
+      return found!;
+    });
+    const api = createOverflowMenu({
+      overflowed: () => [],
+      variant: () => 'standard',
+      open: () => false,
+      messages: () => messagesFor('en').overflow,
+      onOpenChange: noop,
+      onChoose: noop,
+    });
+    expectSkeleton(root, overflowMenuSkeleton, api);
+    const button = root.querySelector('.rio-icon-button')!;
+    for (const [name, value] of Object.entries(api.parts.button())) {
+      expect(button.getAttribute(name), name).toBe(value);
+    }
+    expect(button.getAttribute('aria-label')).toBe(api.moreButton().label);
   });
 });
 
@@ -1156,7 +1190,8 @@ describe('RioAppBar', () => {
       slots,
     });
     const api = createAppBar({ props: () => props, content: () => content });
-    expectSkeleton(rootOf(screen), appBarSkeleton(props.headingLevel), api);
+    expect(api.skeleton()).toEqual(appBarSkeleton(props.headingLevel));
+    expectSkeleton(rootOf(screen), api.skeleton(), api);
   });
 });
 
@@ -1209,7 +1244,7 @@ describe('RioSnackbar', () => {
     ],
   ])('%s', async (_, props) => {
     const screen = await render(Snackbar, { props: { ...props, message: 'Archived' } });
-    const api = createSnackbar({ props: () => props });
+    const api = createSnackbar({ props: () => props, messages: () => messagesFor('en').snackbar });
     expectSkeleton(rootOf(screen), snackbarSkeleton, api);
     expect(findPart(rootOf(screen), snackbarSkeleton, 'supportingText', api)?.textContent).toBe(
       'Archived',
@@ -1252,7 +1287,7 @@ describe('RioSnackbarHost', () => {
     expectSkeleton(
       root.firstElementChild!,
       snackbarSkeleton,
-      createSnackbar({ props: () => request }),
+      createSnackbar({ props: () => request, messages: () => messagesFor('en').snackbar }),
     );
   });
 });
@@ -1321,7 +1356,7 @@ describe('RioMenu', () => {
   ])('%s', async (_, props) => {
     const screen = await render(Menu, { props, slots: { default: () => h(MenuItem, () => 'A') } });
     // The id comes from Vue's `useId`; the API is built with the one rendered.
-    const id = rootOf(screen).id;
+    const id = rootOf(screen).id.replace(/-menu$/, '');
     const api = createMenu({ props: () => props, onChange: noop, onOpenChange: noop, id });
     expectSkeleton(rootOf(screen), menuSkeleton, api);
   });
@@ -1414,7 +1449,7 @@ describe('RioSubMenu', () => {
       open: () => false,
       onChange: noop,
       onOpenChange: noop,
-      ids: { menu: menu!.id },
+      id: menu!.id.replace(/-menu$/, ''),
     });
     expect(menu!.id).not.toBe('');
     expectSkeleton(item!, menuItemSkeleton, api.item);
@@ -1472,11 +1507,7 @@ describe('RioTooltip', () => {
     const api = createTooltip({
       props: () => props,
       content: () => content,
-      ids: {
-        root: root.id,
-        subhead: `${root.id.replace(/-tooltip$/, '')}-subhead`,
-        supportingText: `${root.id.replace(/-tooltip$/, '')}-text`,
-      },
+      id: root.id.replace(/-tooltip$/, ''),
     });
     expectSkeleton(trigger, tooltipTriggerSkeleton, api);
     // The app's element, then the tooltip
@@ -1545,15 +1576,15 @@ describe('RioSideSheet', () => {
     const root = rootOf(screen) as HTMLElement;
     if (props.modal) await expect.poll(() => root.matches(':modal')).toBe(true);
     // The id comes from Vue's `useId`; the API is built with the one rendered.
-    const headline = root.querySelector('h2')?.id ?? '';
+    const id = root.querySelector('h2')?.id.replace(/-headline$/, '') ?? 'none';
     const api = createSideSheet({
       props: () => props,
       content: () => content,
       messages: () => messagesFor('en').sheet,
-      ids: { headline },
+      id,
       onOpenChange: noop,
     });
-    expect(api.skeleton()).toBe(props.modal ? modalSideSheetSkeleton : sideSheetSkeleton);
+    expect(api.skeleton()).toBe(props.modal ? sideSheetModalSkeleton : sideSheetSkeleton);
     expectSkeleton(root, api.skeleton(), api);
   });
 });
@@ -1607,20 +1638,26 @@ describe('RioDialog', () => {
       },
     });
     const root = rootOf(screen);
+    // The ids come from Vue's `useId`; the API is built with the ones rendered.
+    const apiOf = (open: boolean, id = '') =>
+      createDialog({
+        props: () => ({ ...props, open }),
+        messages: () => messagesFor('en').dialog,
+        content: () => content,
+        id,
+        compact: () => compact,
+      });
     // A closed dialog renders none of its parts. It opens after the render: the test renderer
     // moves what it renders into place, which would close it.
+    expectSkeleton(root, apiOf(false).skeleton(), apiOf(false));
     expect(root.children).toHaveLength(0);
     await screen.rerender({ ...props, open: true });
     await expect.poll(() => root.matches(':modal')).toBe(true);
-    // The ids come from Vue's `useId`; the API is built with the ones rendered.
-    const id = root.querySelector('.rio-dialog__content')!.id.replace(/-content$/, '');
-    const api = createDialog({
-      props: () => props,
-      content: () => content,
-      ids: { headline: `${id}-headline`, content: `${id}-content` },
-      compact: () => compact,
-    });
-    expect(api.skeleton()).toBe(api.fullScreen() ? fullScreenDialogSkeleton : dialogSkeleton);
+    const api = apiOf(
+      true,
+      root.querySelector('.rio-dialog__content')!.id.replace(/-content$/, ''),
+    );
+    expect(api.skeleton()).toBe(api.fullScreen() ? dialogFullScreenSkeleton : dialogSkeleton);
     expectSkeleton(root, api.skeleton(), api);
     if (content.headline) {
       expect(findPart(root, api.skeleton(), 'headline', api)?.textContent).toBe(props.headline);
@@ -1640,7 +1677,11 @@ describe('RioCheckbox', () => {
     ['dense', { density: -3 }],
   ])('%s', async (_, props) => {
     const screen = await render(Checkbox, { props: toggleProps(props) });
-    expectSkeleton(rootOf(screen), checkboxSkeleton, createCheckbox({ props: () => props }));
+    expectSkeleton(
+      rootOf(screen),
+      checkboxSkeleton,
+      createCheckbox({ props: () => props, onChange: () => {} }),
+    );
   });
 });
 
@@ -1653,7 +1694,11 @@ describe('RioRadioGroup and RioRadio', () => {
     expectSkeleton(
       rootOf(screen),
       radioGroupSkeleton,
-      createRadioGroup({ props: () => ({ label: 'Ringtone', density: -2 }) }),
+      createRadioGroup({
+        props: () => ({ label: 'Ringtone', density: -2 }),
+        id: 'g',
+        onChange: noop,
+      }),
     );
   });
 
@@ -1680,11 +1725,19 @@ describe('RioRadioGroup and RioRadio', () => {
     expectSkeleton(
       group,
       radioGroupSkeleton,
-      createRadioGroup({ props: () => ({ label: 'Ringtone' }) }),
+      createRadioGroup({ props: () => ({ label: 'Ringtone' }), id: 'g', onChange: noop }),
     );
     const root = group.firstElementChild!;
     const name = root.querySelector('input')!.name;
-    const api = createRadio({ props: () => props, name: () => name, value: () => 'luna' });
+    const api = createRadio({
+      props: () => ({ ...props, value: 'luna' }),
+      group: () => ({
+        name: () => name,
+        disabled: () => false,
+        isSelected: () => !!props.selected,
+        choose: noop,
+      }),
+    });
     expectSkeleton(root, radioSkeleton, api);
   });
 });
@@ -1734,13 +1787,7 @@ describe('RioTextField', () => {
     const api = createTextField({
       props: () => ({ ...rest, value: modelValue }),
       content: () => content,
-      ids: {
-        input: `${id}-input`,
-        prefix: `${id}-prefix`,
-        suffix: `${id}-suffix`,
-        supportingText: `${id}-supporting`,
-        counter: `${id}-counter`,
-      },
+      id,
       messages: () => messagesFor('en').textField,
     });
     expectSkeleton(root, textFieldSkeleton, api);
@@ -1770,13 +1817,12 @@ describe('RioSearch', () => {
     });
     const root = rootOf(screen);
     // The ids come from Vue's `useId`; the API is built with the ones rendered.
-    const view = root.querySelector('.rio-search__view')!.id;
-    const text = root.querySelector('.rio-search__text')!.id;
+    const id = root.querySelector('.rio-search__text')!.id.replace(/-text$/, '');
     const api = createSearch({
       props: () => ({ ...props, value }),
       content: () => content,
       messages: () => messagesFor('en').search,
-      ids: { view, text },
+      id,
       compact: () => false,
       results: () => false,
       announcing: () => false,
@@ -1853,12 +1899,7 @@ describe('RioSelect', () => {
       props: () => ({ ...rest, selected: modelValue }),
       options: () => OPTIONS,
       content: () => content,
-      ids: {
-        field: `${id}-field`,
-        label: `${id}-label`,
-        listbox: `${id}-listbox`,
-        supportingText: `${id}-supporting`,
-      },
+      id,
       onChange: noop,
       onOpenChange: noop,
     });
@@ -1905,7 +1946,7 @@ describe('RioSelectOption', () => {
     const select = createSelect({
       props: () => selectProps,
       options: () => [],
-      ids: { field: '', label: '', listbox: '', supportingText: '' },
+      id: 'select',
       onChange: noop,
       onOpenChange: noop,
     });
@@ -1968,7 +2009,7 @@ describe('the date pickers’ calendar', () => {
       messages: () => messagesFor('en').datePicker,
       onSelect: noop,
       onMonthChange: noop,
-      onFocusChange: noop,
+      onFocusedChange: noop,
       onViewChange: noop,
     });
     const root = rootOf(screen);
@@ -2006,10 +2047,10 @@ describe('RioDatePickerDialog', () => {
     const screen = await render(DatePickerDialog, { props: { locale: 'en-US' } });
     const root = rootOf(screen);
     const api = createDatePickerDialog({
-      props: () => ({ locale: 'en-US', rendered: false }),
+      props: () => ({ locale: 'en-US', open: false }),
       messages: () => messagesFor('en').datePicker,
       state: () => initialDatePickerState(undefined, 'en-US'),
-      ids: { title: 'x', headline: 'y' },
+      id: 'x',
       onChange: noop,
       onOpenChange: noop,
       onStateChange: noop,
@@ -2036,10 +2077,10 @@ describe('RioDatePickerDialog', () => {
     await vi.waitFor(() => expect(root.open).toBe(true));
     const title = root.querySelector('.rio-date-picker-dialog__title')!.id;
     const api = createDatePickerDialog({
-      props: () => ({ locale: 'en-US', rendered: true }),
+      props: () => ({ locale: 'en-US', open: true }),
       messages: () => messagesFor('en').datePicker,
       state: () => ({ ...initialDatePickerState(undefined, 'en-US'), mode }),
-      ids: { title, headline: title.replace(/-title$/, '-headline') },
+      id: title.replace(/-title$/, ''),
       onChange: noop,
       onOpenChange: noop,
       onStateChange: noop,
@@ -2067,10 +2108,10 @@ describe('RioDatePickerDialog', () => {
     const title = root.querySelector('.rio-date-picker-dialog__title')!.id;
     const state = initialDatePickerState('2026-08-17', 'en-US');
     const api = createDatePickerDialog({
-      props: () => ({ locale: 'en-US', rendered: true, variant: 'full-screen' }),
+      props: () => ({ locale: 'en-US', open: true, variant: 'full-screen' }),
       messages: () => messagesFor('en').datePicker,
       state: () => state,
-      ids: { title, headline: title.replace(/-title$/, '-headline') },
+      id: title.replace(/-title$/, ''),
       onChange: noop,
       onOpenChange: noop,
       onStateChange: noop,
@@ -2082,7 +2123,7 @@ describe('RioDatePickerDialog', () => {
     const calendar = createRangeCalendar({
       props: () => ({ ...state, start: state.draft, selection: 'single', locale: 'en-US' }),
       onSelect: noop,
-      onFocusChange: noop,
+      onFocusedChange: noop,
       onMonthsChange: noop,
     });
     const calendarRoot = root.querySelector('.rio-date-picker__calendar')!;
@@ -2182,13 +2223,14 @@ describe('RioListItem', () => {
       content: () => content,
       multiline: () => false,
     });
-    const skeleton =
+    expect(api.skeleton()).toEqual(
       api.kind() === 'link'
         ? listItemActionSkeleton('a')
         : api.kind() === 'button'
           ? listItemActionSkeleton('button')
-          : listItemSkeleton;
-    expectSkeleton(root, skeleton, api);
+          : listItemSkeleton,
+    );
+    expectSkeleton(root, api.skeleton(), api);
     expect(root.querySelector('.rio-list-item__label')!.textContent).toBe('Label');
   });
 
@@ -2249,13 +2291,14 @@ describe('RioListItem', () => {
         parseFloat(root.style.getPropertyValue('--rio-list-item-text-start')) || undefined,
       swipeWidths: () => swipeWidthsIn(root, props.swipe),
     });
-    const skeleton =
+    expect(api.skeleton()).toEqual(
       api.kind() === 'link'
         ? listItemActionSkeleton('a')
         : api.kind() === 'button'
           ? listItemActionSkeleton('button')
-          : listItemSkeleton;
-    expectSkeleton(root, skeleton, api);
+          : listItemSkeleton,
+    );
+    expectSkeleton(root, api.skeleton(), api);
   });
 
   test.each<[string, ListItemProps, boolean]>([
@@ -2297,11 +2340,10 @@ describe('RioListItem', () => {
       multiline: () => false,
     });
     expect(api.showsHandle()).toBe(true);
-    expectSkeleton(
-      root,
+    expect(api.skeleton()).toEqual(
       api.kind() === 'link' ? listItemActionSkeleton('a') : listItemSkeleton,
-      api,
     );
+    expectSkeleton(root, api.skeleton(), api);
   });
 });
 
@@ -2354,7 +2396,8 @@ describe('RioNavigationBarItem', () => {
       content: () => ({ activeIcon }),
       messages,
     });
-    const skeleton = navigationBarItemSkeleton(api.isLink() ? 'a' : 'button');
+    const skeleton = api.skeleton();
+    expect(skeleton).toEqual(navigationBarItemSkeleton(api.isLink() ? 'a' : 'button'));
     expectSkeleton(root, skeleton, api);
     const icon = findPart(root, skeleton, 'icon', api)!;
     expect(icon.querySelector(api.showsActiveIcon() ? '.filled' : '.outlined')).not.toBeNull();
@@ -2594,7 +2637,8 @@ describe('RioNavigationRailItem', () => {
       content: () => ({ activeIcon }),
       messages,
     });
-    const skeleton = navigationRailItemSkeleton(api.isLink() ? 'a' : 'button');
+    const skeleton = api.skeleton();
+    expect(skeleton).toEqual(navigationRailItemSkeleton(api.isLink() ? 'a' : 'button'));
     expectSkeleton(root, skeleton, api);
     const icon = findPart(root, skeleton, 'icon', api)!;
     expect(icon.querySelector(api.showsActiveIcon() ? '.filled' : '.outlined')).not.toBeNull();
@@ -2619,8 +2663,11 @@ describe('RioNavigationRailSection', () => {
       ),
     );
     const root = rootOf(screen).querySelector<HTMLElement>('.rio-navigation-rail__section')!;
-    const id = root.querySelector('.rio-navigation-rail__section-label')?.id ?? 'none';
-    const api = createNavigationRailSection({ props: () => ({ label }), ids: { label: id } });
+    const id = root.querySelector('.rio-navigation-rail__section-label')?.id ?? 'none-label';
+    const api = createNavigationRailSection({
+      props: () => ({ label }),
+      id: id.replace(/-label$/, ''),
+    });
     expectSkeleton(root, navigationRailSectionSkeleton, api);
   });
 });
@@ -2640,7 +2687,7 @@ describe('the range picker’s calendar', () => {
     const api = createRangeCalendar({
       props: () => props,
       onSelect: noop,
-      onFocusChange: noop,
+      onFocusedChange: noop,
       onMonthsChange: noop,
     });
     const root = rootOf(screen);
@@ -2682,14 +2729,14 @@ describe('the range picker’s calendar', () => {
 describe('RioDateRangePickerDialog', () => {
   const dialogApi = (
     state: Parameters<typeof createDateRangePickerDialog>[0]['state'],
-    ids = { title: 'x', headline: 'y' },
-    rendered = true,
+    id = 'x',
+    open = true,
   ) =>
     createDateRangePickerDialog({
-      props: () => ({ locale: 'en-US', rendered }),
+      props: () => ({ locale: 'en-US', open }),
       messages: () => messagesFor('en').datePicker,
       state,
-      ids,
+      id,
       onChange: noop,
       onOpenChange: noop,
       onStateChange: noop,
@@ -2730,7 +2777,7 @@ describe('RioDateRangePickerDialog', () => {
     const title = root.querySelector('.rio-date-picker-dialog__title')!.id;
     const api = dialogApi(
       () => ({ ...initialDateRangePickerState('2026-08-17', '2026-08-23', 'en-US'), mode }),
-      { title, headline: title.replace(/-title$/, '-headline') },
+      title.replace(/-title$/, ''),
     );
     expectSkeleton(root, dateRangePickerDialogSkeleton, api);
     // The header: the title, the headline, and the mode button
@@ -2763,10 +2810,10 @@ describe('RioDateRangePickerDialog', () => {
     await vi.waitFor(() => expect(root.open).toBe(true));
     const title = root.querySelector('.rio-date-picker-dialog__title')!.id;
     const api = createDateRangePickerDialog({
-      props: () => ({ locale: 'en-US', rendered: true, variant: 'full-screen' }),
+      props: () => ({ locale: 'en-US', open: true, variant: 'full-screen' }),
       messages: () => messagesFor('en').datePicker,
       state: () => initialDateRangePickerState('2026-08-17', '2026-08-23', 'en-US'),
-      ids: { title, headline: title.replace(/-title$/, '-headline') },
+      id: title.replace(/-title$/, ''),
       onChange: noop,
       onOpenChange: noop,
       onStateChange: noop,
@@ -2793,20 +2840,13 @@ const expectPart = (
   );
 };
 
-/** What the time pickers' fields, AM and PM, and dial hold */
+/**
+ * What the time pickers' scroll fields, mode button, AM and PM, and dial hold, inside the parts the
+ * skeleton leaves to content
+ */
 const expectTimePickerContent = (root: Element, api: TimePickerApi) => {
   const fields = root.querySelector('.rio-time-picker__fields')!;
-  if (api.textInput()) {
-    const [hour, separator, minute] = fields.children;
-    expectPart(hour, 'span', api.parts.unit());
-    expectPart(hour!.children[0], 'input', api.parts.hourField());
-    expectPart(hour!.children[1], 'span', api.parts.hourLabel());
-    expectPart(separator, 'span', api.parts.separator());
-    expectPart(minute, 'span', api.parts.unit());
-    expectPart(minute!.children[0], 'input', api.parts.minuteField());
-    expectPart(minute!.children[1], 'span', api.parts.minuteLabel());
-    expect(fields.children).toHaveLength(3);
-  } else if (api.showsScroll()) {
+  if (api.showsScroll()) {
     const [hour, separator, minute] = fields.children;
     expectPart(separator, 'span', api.parts.separator());
     expect(fields.children).toHaveLength(3);
@@ -2820,21 +2860,15 @@ const expectTimePickerContent = (root: Element, api: TimePickerApi) => {
         'div',
         field === 'hour' ? api.parts.hourField() : api.parts.minuteField(),
       );
-      const options = element!.querySelector('[role="option"]')!.id.replace(/-\d+$/, '');
+      const id = element!.querySelector('[role="option"]')!.id.replace(/-option-\d+$/, '');
       const scroll = createScrollField({
         props: () => api.scrollField(field),
-        ids: { options },
+        id,
         onChange: noop,
         onEditingChange: noop,
       });
       expectSkeleton(element!, scrollFieldSkeleton, scroll);
     }
-  } else {
-    const [hour, separator, minute] = fields.children;
-    expectPart(hour, 'button', api.parts.hourField());
-    expectPart(separator, 'span', api.parts.separator());
-    expectPart(minute, 'button', api.parts.minuteField());
-    expect(fields.children).toHaveLength(3);
   }
   const toggle = root.querySelector('.rio-time-picker__toggle');
   if (api.showsToggle()) {
@@ -2851,11 +2885,7 @@ const expectTimePickerContent = (root: Element, api: TimePickerApi) => {
   }
   const period = root.querySelector('.rio-time-picker__period');
   if (api.showsPeriod()) {
-    const [am, pm] = period!.children;
-    expectPart(am, 'button', api.parts.am());
-    expectPart(pm, 'button', api.parts.pm());
-    expect(period!.children).toHaveLength(2);
-    for (const button of [am!, pm!]) {
+    for (const button of period!.children) {
       expectPart(button.querySelector(':scope > span'), 'span', api.parts.periodTouch());
     }
   }
@@ -2875,14 +2905,14 @@ const timePicker = (
   variant: 'inline' | 'scroll' | 'dialog',
   props: TimePickerProps,
   state: TimePickerState,
-  error = 'error',
+  id = 'time',
 ) =>
   createTimePicker({
     variant,
     props: () => props,
     messages: () => messagesFor('en').timePicker,
     state: () => state,
-    ids: { error },
+    id,
     onChange: noop,
     onOpenChange: noop,
     onStateChange: noop,
@@ -2924,7 +2954,7 @@ describe('RioTimeInput', () => {
         minuteText: '05',
         invalid: 'hour',
       },
-      alert.id,
+      alert.id.replace(/-error$/, ''),
     );
     expectSkeleton(rootOf(screen), timePickerSkeleton, api);
     expectTimePickerContent(rootOf(screen), api);
@@ -2962,7 +2992,7 @@ describe('RioTimePickerDialog', () => {
     const screen = await render(TimePickerDialog, { props: { locale: 'en-US' } });
     const api = timePicker(
       'dialog',
-      { locale: 'en-US', rendered: false },
+      { locale: 'en-US', open: false },
       initialTimePickerState(undefined),
     );
     expectSkeleton(rootOf(screen), timePickerDialogSkeleton, api);
@@ -3002,7 +3032,7 @@ describe('RioTimePickerDialog', () => {
     }
     const api = timePicker(
       'dialog',
-      { locale: 'en-US', value: '07:30', open: true, rendered: true, ...props },
+      { locale: 'en-US', value: '07:30', open: true, ...props },
       { ...initialTimePickerState('07:30'), hourText: '07', minuteText: '30', ...state },
     );
     expectSkeleton(root, timePickerDialogSkeleton, api);

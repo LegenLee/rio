@@ -65,7 +65,14 @@ const APP_FUNCTIONS = [
 /** Core's and tokens' constants that aren't lists: the values of a few props, by name */
 const APP_RECORDS = ['BREAKPOINT_WIDTHS', 'SNACKBAR_DURATIONS'];
 /** Core's and tokens' constants an adapter keeps to itself */
-const ADAPTER_CONSTANTS = ['CAROUSEL_ITEM_WIDTH', 'OVERLAY_PRESS_EVENTS', 'TOKEN_PREFIX'];
+const ADAPTER_CONSTANTS = [
+  'CAROUSEL_ITEM_WIDTH',
+  'DEFAULT_SOURCE_COLOR',
+  'OVERLAY_PRESS_EVENTS',
+  'RANGE_CALENDAR_SELECTIONS',
+  'RIO_LAYER_ORDER',
+  'TOKEN_PREFIX',
+];
 const isConstant = (name: string) => /^[A-Z][A-Z0-9_]*$/.test(name);
 const valueOf = (name: string) =>
   name in core ? core[name as keyof typeof core] : tokens[name as keyof typeof tokens];
@@ -88,8 +95,25 @@ test('of core’s and tokens’ values, only lists of values and the functions a
   // What an adapter is built from stays out, as these do.
   for (const name of ['attachMenu', 'createButton', 'buttonSkeleton', 'mergePartAttrs'])
     expect(names, name).not.toContain(name);
-  for (const name of ['attachTheme', 'createThemeVariables', 'nestThemeOptions'])
+  for (const name of [
+    'attachTheme',
+    'attachThemeSheet',
+    'createThemeVariables',
+    'nestThemeOptions',
+    'pageThemeOptions',
+  ])
     expect(names, name).not.toContain(name);
+});
+
+const indexes = import.meta.glob<string>(
+  ['../../core/src/index.ts', '../../tokens/src/index.ts', './index.ts'],
+  { query: '?raw', import: 'default', eager: true },
+);
+
+// A module exports what its neighbors in the package use too; only what an index names is public.
+test('each index names its exports', () => {
+  expect(Object.keys(indexes)).toHaveLength(3);
+  for (const [file, text] of Object.entries(indexes)) expect(text, file).not.toMatch(/^export \*/m);
 });
 
 const docs = import.meta.glob<string>(
@@ -108,4 +132,23 @@ test('the docs’ examples import Rio from @rio-m3e/vue alone', () => {
     .filter(([, text]) => /(?:from\s+|import\s*\(?\s*)['"]@rio-m3e\/(core|tokens)['"]/.test(text))
     .map(([file]) => file);
   expect(others).toEqual([]);
+});
+
+const own = import.meta.glob<string>(['../tailwind.css', '../package.json'], {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+test('it passes on Rio’s theme for Tailwind, in the files it ships and exports', () => {
+  // An import of styles' own, which an app that installs @rio-m3e/vue alone reaches through it
+  expect(own['../tailwind.css']!.replace(/\/\*[\s\S]*?\*\//g, '').trim()).toBe(
+    "@import '@rio-m3e/styles/tailwind.css';",
+  );
+  const pkg = JSON.parse(own['../package.json']!) as {
+    files: string[];
+    exports: Record<string, unknown>;
+  };
+  expect(pkg.files).toContain('tailwind.css');
+  expect(pkg.exports['./tailwind.css']).toBe('./tailwind.css');
 });

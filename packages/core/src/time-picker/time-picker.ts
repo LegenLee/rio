@@ -1,8 +1,9 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
-import { formatNumber } from '../date-picker/date';
+import { formatNumber } from '../utils/intl';
 import { formatMessage, type TimePickerMessages } from '../locale/messages';
-import type { PartAttrs, PartNode } from '../parts';
+import type { InnerButton, KeyEvent, PartAttrs, PartNode } from '../parts';
 import type { ScrollFieldProps, ScrollFieldValue } from '../scroll-field/scroll-field';
 import {
   dayPeriods,
@@ -15,6 +16,7 @@ import {
   type HourCycle,
   type Time,
 } from './time';
+import { zeroPad } from '../utils/number';
 
 /** Which way the dial picker lays out: on its own from the window, or fixed */
 export const TIME_PICKER_LAYOUTS = ['auto', 'vertical', 'horizontal'] as const;
@@ -50,7 +52,8 @@ export interface TimePickerState {
 }
 
 export interface TimePickerProps {
-  /** The time, `HH:MM` on a 24-hour clock. The adapter owns it. */
+  // The adapter owns it.
+  /** The time, `HH:MM` on a 24-hour clock */
   value?: string;
   /**
    * The theme color it takes in place of primary and primary container: `'secondary'`,
@@ -58,20 +61,25 @@ export interface TimePickerProps {
    * take it too.
    */
   color?: AccentColor;
-  /** The dialog's `open`. The adapter owns it. */
+  // The adapter owns it.
+  /** The dialog's `open` */
   open?: boolean;
   /** The language, already resolved */
   locale: string;
   /** Overrides the language's clock: 12 hours with AM and PM, or 24. */
   hourCycle?: HourCycle;
-  /** The dialog's layout. Defaults to `'auto'`. */
+  /**
+   * The dialog's: the dial beside the fields, or below them. Defaults to `'auto'`, from the
+   * window's height.
+   */
   layout?: TimePickerLayout;
-  /** The dialog's picker, which switches to the text input. Defaults to `'dial'`. */
+  /**
+   * The dialog's picker, which switches to the text input: the dial, or scroll fields. Defaults to
+   * `'dial'`.
+   */
   picker?: TimePickerKind;
-  /** What the dialog starts in. Defaults to `'picker'`. */
+  /** What each opening of the dialog starts in: the picker, or the text input. Defaults to `'picker'`. */
   initialMode?: TimePickerMode;
-  /** Whether the dialog's content renders: from opening until the closing motion ends */
-  rendered?: boolean;
 }
 
 export interface TimePickerOptions {
@@ -83,13 +91,18 @@ export interface TimePickerOptions {
   variant: 'inline' | 'scroll' | 'dialog';
   messages: () => TimePickerMessages;
   state: () => TimePickerState;
-  /** Ids for the parts that refer to each other, unique in the document */
-  ids: { error: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** Called with the requested time. */
   onChange: (value: string | undefined) => void;
   /** Called with the requested `open` (the dialog). */
   onOpenChange?: (open: boolean) => void;
   onStateChange: (state: Partial<TimePickerState>) => void;
+  /**
+   * The dialog's: whether its content still shows, closed, until the closing motion ends
+   * (`onClosed`), as the adapter keeps it. Without it, the content shows while `open`.
+   */
+  shown?: () => boolean;
 }
 
 /** A number on the dial */
@@ -103,6 +116,18 @@ export interface DialItem {
   /** The inner ring holds 12 to 23 on a 24-hour clock. */
   inner: boolean;
 }
+
+/**
+ * The classes the picker's DOM behavior selects on (`interaction.ts`), as its parts write them: one
+ * place for both.
+ */
+export const TIME_PICKER_CLASS = {
+  input: 'rio-time-picker__input',
+  scroll: 'rio-time-picker__scroll',
+  periodButton: 'rio-time-picker__period-button',
+  dial: 'rio-time-picker__dial',
+  number: 'rio-time-picker__number',
+} as const;
 
 export interface TimePickerParts {
   /** Inline: the picker. Dialog: a `<dialog>` with a basic dialog's container and motion. */
@@ -151,16 +176,70 @@ type TimePickerWhen =
   | 'textInput'
   | 'showsToggle'
   | 'showsError'
-  | 'rendered';
+  | 'showsContent';
+
+/** A field of the text input: its `<input>`, and its supporting text */
+const unitSkeleton = (
+  field: 'hourField' | 'minuteField',
+  label: 'hourLabel' | 'minuteLabel',
+): PartNode<TimePickerPart, TimePickerWhen> => ({
+  part: 'unit',
+  tag: 'span',
+  children: [
+    { part: field, tag: 'input' },
+    { part: label, tag: 'span', content: true },
+  ],
+});
+
+const separatorSkeleton: PartNode<TimePickerPart, TimePickerWhen> = {
+  part: 'separator',
+  tag: 'span',
+  content: true,
+};
+
+/** An AM or PM button, holding its text and the press target (`periodTouch`) */
+const periodSkeleton = (part: 'am' | 'pm'): PartNode<TimePickerPart, TimePickerWhen> => ({
+  part,
+  tag: 'button',
+  content: true,
+});
 
 const bodySkeleton: PartNode<TimePickerPart, TimePickerWhen> = {
   part: 'body',
   tag: 'div',
-  when: 'rendered',
+  when: 'showsContent',
   children: [
-    // The fields, with their supporting text in the text input
-    { part: 'fields', tag: 'div', content: true },
-    { part: 'period', tag: 'div', when: 'showsPeriod', content: true },
+    // The fields, as the mode has them: the text input's...
+    {
+      part: 'fields',
+      tag: 'div',
+      when: 'textInput',
+      children: [
+        unitSkeleton('hourField', 'hourLabel'),
+        separatorSkeleton,
+        unitSkeleton('minuteField', 'minuteLabel'),
+      ],
+    },
+    // ...the scroll fields (`scrollFieldSkeleton`, as `scrollField` gives their props), with
+    // the separator between...
+    { part: 'fields', tag: 'div', when: 'showsScroll', content: true },
+    // ...or the dial's buttons, which choose what it sets.
+    {
+      part: 'fields',
+      tag: 'div',
+      when: 'showsDial',
+      children: [
+        { part: 'hourField', tag: 'button', content: true },
+        separatorSkeleton,
+        { part: 'minuteField', tag: 'button', content: true },
+      ],
+    },
+    {
+      part: 'period',
+      tag: 'div',
+      when: 'showsPeriod',
+      children: [periodSkeleton('am'), periodSkeleton('pm')],
+    },
     // The mode button
     { part: 'toggle', tag: 'div', when: 'showsToggle', content: true },
     // The track, the handle, the center, and the numbers
@@ -172,7 +251,15 @@ type TimePickerPart =
   | 'root'
   | 'body'
   | 'fields'
+  | 'unit'
+  | 'hourField'
+  | 'hourLabel'
+  | 'separator'
+  | 'minuteField'
+  | 'minuteLabel'
   | 'period'
+  | 'am'
+  | 'pm'
   | 'toggle'
   | 'dial'
   | 'error'
@@ -193,7 +280,7 @@ export const timePickerDialogSkeleton: PartNode<TimePickerPart, TimePickerWhen> 
     bodySkeleton,
     { part: 'error', tag: 'div', when: 'showsError', content: true },
     // The mode button (`iconButtonSkeleton`), Cancel, and OK
-    { part: 'actions', tag: 'div', when: 'rendered', content: true },
+    { part: 'actions', tag: 'div', when: 'showsContent', content: true },
   ],
 };
 
@@ -207,9 +294,14 @@ export interface TimePickerApi extends Record<TimePickerWhen, () => boolean> {
   periodNames: () => [am: string, pm: string];
   /** The fields' names, for their labels in the text input */
   fieldNames: () => [hour: string, minute: string];
+  /** The separator's text, between the hour and the minute */
+  separatorText: () => string;
   /** The numbers on the dial for the field it sets */
   dialItems: () => DialItem[];
-  /** The hour's or the minute's scroll field: its value, its range, and its name */
+  /**
+   * The hour's or the minute's scroll field: its value, its range, and its name. It doesn't take
+   * typed text (`handleScrollEditing`).
+   */
   scrollField: (field: TimeSelection) => ScrollFieldProps;
   /** The text of the error under the fields, or nothing */
   error: () => string;
@@ -220,6 +312,12 @@ export interface TimePickerApi extends Record<TimePickerWhen, () => boolean> {
    * or a swipe back to the scroll fields.
    */
   modeButtonIcon: () => 'keyboard' | 'clock' | 'swipe';
+  /** The button that switches modes (`modeButtonLabel`, `modeButtonIcon`) */
+  modeButton: () => InnerButton<'standard'>;
+  /** The dialog's Cancel button */
+  cancelButton: () => InnerButton<'text'>;
+  /** The dialog's OK button */
+  confirmButton: () => InnerButton<'text'>;
   /** The dial mode's hour and minute toggles */
   selectField: (selection: TimeSelection) => void;
   /** AM or PM chosen */
@@ -236,12 +334,19 @@ export interface TimePickerApi extends Record<TimePickerWhen, () => boolean> {
   handleNumberClick: (event: { detail: number }, value: number) => void;
   /** A value the hour's or the minute's scroll field moved to */
   scrollPick: (field: TimeSelection, value: ScrollFieldValue) => void;
-  /** The number a pointer hovers nearest on the dial, or none (`attachTimePicker`'s `onHover`) */
+  /**
+   * The number a pointer hovers nearest on the dial, or none (`attachTimePicker`'s
+   * `onHoveredChange`)
+   */
   hover: (value: number | undefined) => void;
   hourInput: (text: string) => void;
   minuteInput: (text: string) => void;
-  /** Reads the text fields: call it on Enter and on their `change`. */
+  /** Reads the text fields: call it on their `change`. */
   commitText: () => void;
+  /**
+   * Attach to the text fields' `keydown`. Enter reads them, and in the dialog confirms, as OK does.
+   */
+  handleFieldKeydown: (event: KeyEvent) => void;
   /** The mode button: the picker switches to the text input, or back. */
   switchMode: () => void;
   /**
@@ -256,8 +361,6 @@ export interface TimePickerApi extends Record<TimePickerWhen, () => boolean> {
   confirm: () => void;
   cancel: () => void;
 }
-
-const pad = (value: number) => String(value).padStart(2, '0');
 
 /** The state a time picker starts from */
 export const initialTimePickerState = (value: string | undefined): TimePickerState => {
@@ -274,8 +377,17 @@ export const initialTimePickerState = (value: string | undefined): TimePickerSta
   };
 };
 
+export const timePickerDefaults = {
+  open: false,
+  picker: 'dial',
+  layout: 'auto',
+  initialMode: 'picker',
+} satisfies Pick<Required<TimePickerProps>, 'open' | 'picker' | 'layout' | 'initialMode'>;
+
+/** A time picker: its parts, its decisions, its texts, its buttons, and its handlers */
 export function createTimePicker(options: TimePickerOptions): TimePickerApi {
-  const props = () => options.props();
+  const ids = { error: `${options.id}-error` };
+  const props = () => resolveProps(timePickerDefaults, options.props());
   const state = () => options.state();
   const messages = () => options.messages();
   const dialog = options.variant === 'dialog';
@@ -285,17 +397,18 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
   const twoDigits = (value: number) => (value < 10 ? number(0) : '') + number(value);
   /** The time the fields show: the draft in the dialog, the value inline */
   const shown = (): Time | undefined => parseTime(dialog ? state().draft : props().value);
-  const kind = (): TimePickerKind => (scroll ? 'scroll' : (props().picker ?? 'dial'));
+  const kind = (): TimePickerKind => (scroll ? 'scroll' : props().picker);
   /** What shows: the dial, the scroll fields, or the text input */
   const view = (): TimePickerKind | 'input' =>
     options.variant === 'inline' || state().mode === 'input' ? 'input' : kind();
   const textInput = () => view() === 'input';
-  const rendered = () => !dialog || !!props().rendered;
+  /** The dialog's, from opening until the closing motion ends; the others' always */
+  const showsContent = () => !dialog || !!props().open || !!options.shown?.();
 
   const hourShown = (time: Time) => (cycle() === 12 ? hour12(time.hour) : time.hour);
   const fieldsFrom = (time: Time | undefined) => ({
-    hourText: time ? pad(hourShown(time)) : '',
-    minuteText: time ? pad(time.minute) : '',
+    hourText: time ? zeroPad(hourShown(time)) : '',
+    minuteText: time ? zeroPad(time.minute) : '',
   });
   /** The time the dial or the scroll fields show: 12:00 AM, or PM, until there is one */
   const shownTime = (): Time => shown() ?? { hour: state().pm ? 12 : 0, minute: 0 };
@@ -343,17 +456,17 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
 
   const close = () => options.onOpenChange?.(false);
   const inputField = (field: TimeSelection, label: string): PartAttrs => ({
-    class: 'rio-time-picker__field rio-time-picker__input rio-focus-ring',
+    class: `rio-time-picker__field ${TIME_PICKER_CLASS.input} rio-focus-ring`,
     inputmode: 'numeric',
     maxlength: '2',
     autocomplete: 'off',
     'aria-label': label,
     'aria-invalid': state().invalid === field ? 'true' : undefined,
-    'aria-describedby': state().invalid === field ? options.ids.error : undefined,
+    'aria-describedby': state().invalid === field ? ids.error : undefined,
     'data-field': field,
   });
   const scrollPart = (field: TimeSelection): PartAttrs => ({
-    class: 'rio-time-picker__scroll',
+    class: TIME_PICKER_CLASS.scroll,
     'data-field': field,
   });
   const toggleField = (selection: TimeSelection, label: string): PartAttrs => ({
@@ -367,13 +480,13 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
 
   const api: TimePickerApi = {
     hourCycle: cycle,
-    showsPeriod: () => rendered() && cycle() === 12,
-    showsDial: () => rendered() && view() === 'dial',
-    showsScroll: () => rendered() && view() === 'scroll',
+    showsPeriod: () => showsContent() && cycle() === 12,
+    showsDial: () => showsContent() && view() === 'dial',
+    showsScroll: () => showsContent() && view() === 'scroll',
     textInput,
     showsToggle: () => scroll,
-    showsError: () => rendered() && !!state().invalid,
-    rendered,
+    showsError: () => showsContent() && !!state().invalid,
+    showsContent,
     parts: {
       root: () => ({
         class: dialog ? 'rio-dialog rio-time-picker rio-time-picker-dialog' : 'rio-time-picker',
@@ -383,7 +496,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
             : messages().selectTime
           : undefined,
         'data-mode': view(),
-        'data-layout': dialog ? (props().layout ?? 'auto') : undefined,
+        'data-layout': dialog ? props().layout : undefined,
         'data-hour-cycle': String(cycle()),
         style: partStyle(accentVars(props().color)),
       }),
@@ -419,7 +532,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         'aria-label': messages().period,
       }),
       am: () => ({
-        class: 'rio-time-picker__period-button rio-state-layer rio-focus-ring',
+        class: `${TIME_PICKER_CLASS.periodButton} rio-state-layer rio-focus-ring`,
         type: 'button',
         role: 'radio',
         'aria-checked': String(!pmNow()),
@@ -431,7 +544,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         'aria-hidden': 'true',
       }),
       pm: () => ({
-        class: 'rio-time-picker__period-button rio-state-layer rio-focus-ring',
+        class: `${TIME_PICKER_CLASS.periodButton} rio-state-layer rio-focus-ring`,
         type: 'button',
         role: 'radio',
         'aria-checked': String(pmNow()),
@@ -442,7 +555,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
       dial: () => {
         const selected = selectedItem();
         return {
-          class: 'rio-time-picker__dial',
+          class: TIME_PICKER_CLASS.dial,
           role: 'group',
           'aria-label': state().selection === 'hour' ? messages().hour : messages().minute,
           'data-selection': state().selection,
@@ -461,7 +574,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         const selected =
           selectedItem()?.value === item.value && selectedItem()?.inner === item.inner;
         return {
-          class: 'rio-time-picker__number rio-state-layer rio-focus-ring',
+          class: `${TIME_PICKER_CLASS.number} rio-state-layer rio-focus-ring`,
           type: 'button',
           // Out of the tab order: Enter on the field's toggle moves the focus onto the dial.
           tabindex: '-1',
@@ -482,7 +595,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
       },
       error: () => ({
         class: 'rio-time-picker__error',
-        id: options.ids.error,
+        id: ids.error,
         role: 'alert',
       }),
       actions: () => ({ class: 'rio-time-picker__actions' }),
@@ -492,10 +605,11 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
     minuteText: () => (textInput() ? state().minuteText : twoDigits(shownTime().minute)),
     periodNames: () => dayPeriods(props().locale),
     fieldNames: () => [messages().hour, messages().minute],
+    separatorText: () => ':',
     dialItems,
     scrollField(field) {
       const time = shownTime();
-      const common = { loop: true, locale: props().locale };
+      const common = { loop: true, editing: false, locale: props().locale };
       if (field === 'minute') {
         return { ...common, value: time.minute, min: 0, max: 59, label: messages().minute };
       }
@@ -521,6 +635,13 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
           ? messages().switchToDial
           : messages().switchToScroll,
     modeButtonIcon: () => (!textInput() ? 'keyboard' : kind() === 'dial' ? 'clock' : 'swipe'),
+    modeButton: () => ({
+      label: api.modeButtonLabel(),
+      variant: 'standard',
+      icon: api.modeButtonIcon(),
+    }),
+    cancelButton: () => ({ label: messages().cancel, variant: 'text' }),
+    confirmButton: () => ({ label: messages().ok, variant: 'text' }),
     selectField: (selection) => options.onStateChange({ selection }),
     selectPeriod(pm) {
       // The scroll fields show a time without one: AM or PM sets it.
@@ -547,6 +668,15 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
     hourInput: (hourText) => options.onStateChange({ hourText }),
     minuteInput: (minuteText) => options.onStateChange({ minuteText }),
     commitText,
+    handleFieldKeydown(event) {
+      if (event.key !== 'Enter' || event.defaultPrevented) return;
+      if (!dialog) {
+        commitText();
+        return;
+      }
+      event.preventDefault();
+      api.confirm();
+    },
     switchMode() {
       if (state().mode !== 'input') {
         options.onStateChange({ mode: 'input', invalid: undefined, ...fieldsFrom(shown()) });
@@ -567,7 +697,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
       options.onStateChange({
         ...start,
         draft: props().value ?? writeTime({ hour: 0, minute: 0 }),
-        mode: props().initialMode ?? 'picker',
+        mode: props().initialMode,
         ...fieldsFrom(time),
       });
     },

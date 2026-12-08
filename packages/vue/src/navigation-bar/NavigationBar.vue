@@ -2,7 +2,6 @@
 import {
   attachNavigationBar,
   createNavigationBar,
-  type NavigationBarDomHandle,
   type NavigationBarMessages,
   type NavigationBarProps,
   type NavigationBarValue,
@@ -10,10 +9,11 @@ import {
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-bar.css';
-import { onBeforeUnmount, onMounted, onUpdated, provide, useTemplateRef } from 'vue';
+import { provide, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { navigationBarKey } from './context';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
 // `v-model` binds `modelValue`; core calls the same thing `active`.
 export interface Props<T extends NavigationBarValue> extends Omit<NavigationBarProps, 'active'> {
@@ -63,20 +63,17 @@ provide(navigationBarKey, {
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: NavigationBarDomHandle | undefined;
-onMounted(() => {
-  handle = attachNavigationBar(root.value!, {
-    hidesOnScroll: bar.hidesOnScroll,
-    target: () => scrollTarget ?? undefined,
-  });
-});
-// `hideOnScroll` or the scroll target may have changed, or a new `color` written over the root's
-// style, the offset with it.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => {
-  handle?.detach();
-  handle = undefined;
-});
+// After each render: `hideOnScroll` or the scroll target may have changed, or a new `color`
+// written over the root's style, the offset with it.
+useAttached(
+  root,
+  (element) =>
+    attachNavigationBar(element, {
+      hidesOnScroll: bar.hidesOnScroll,
+      target: () => scrollTarget ?? undefined,
+    }),
+  { afterRender: (dom) => dom.update() },
+);
 </script>
 
 <template>

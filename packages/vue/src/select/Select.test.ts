@@ -570,6 +570,22 @@ describe('RioSelect, rendered on a server', () => {
     ).toBe('US');
   });
 
+  test('without a label, the field shows the option’s text as rendered, as it changes', async () => {
+    const text = reactive({ us: 'United States' });
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(Select, { label: 'Country', modelValue: 'us' }, () => [
+            h(SelectOption, { value: 'us' }, () => text.us),
+          ]),
+      ),
+    );
+    const value = (screen.container as HTMLElement).querySelector('.rio-select__value')!;
+    await vi.waitFor(() => expect(value.textContent).toBe('United States'));
+    text.us = 'USA';
+    await vi.waitFor(() => expect(value.textContent).toBe('USA'));
+  });
+
   test('the page takes over the server’s HTML as it is, and the select works', async () => {
     for (const slotted of [false, true]) {
       const app = fruit({ modelValue: 'cherry', multiple: false }, slotted);

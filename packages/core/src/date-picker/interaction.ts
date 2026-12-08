@@ -52,7 +52,10 @@
 //   with the focus in the calendar gives it back to the field.
 
 import { attachDialog, type DialogDomHandle, type DialogDomOptions } from '../dialog/interaction';
-import { attachAnchoredPosition } from '../primitives/anchored-position/anchored-position';
+import {
+  attachAnchoredPosition,
+  type AnchoredPlacement,
+} from '../primitives/anchored-position/anchored-position';
 import { isRtl } from '../primitives/direction/direction';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
@@ -60,6 +63,33 @@ import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { hasModifier } from '../utils/keyboard';
 import type { CalendarApi } from './date-picker';
 import type { RangeCalendarApi } from './date-range-picker';
+import { clamp } from '../utils/number';
+import { focusIsNowhere } from '../primitives/focus/focus';
+
+/**
+ * A key on a day in a grid, for either calendar: Enter confirms the day, unless it is unavailable,
+ * and the keys that move the focus give the date they move it to, which the caller focuses. A key
+ * that stays on the date, as Home on the 1st or a step past `min`, gives none: it renders nothing,
+ * so no `sync()` would take back the caller's flag that the focus moves, and a later one would pull
+ * the focus here.
+ */
+const dayKeyTarget = (
+  event: KeyboardEvent,
+  date: string,
+  root: HTMLElement,
+  calendar: Pick<CalendarApi, 'keyTarget' | 'isDisabled'>,
+  onConfirm: (date: string) => void,
+): string | undefined => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    if (!calendar.isDisabled(date)) onConfirm(date);
+    return undefined;
+  }
+  const next = calendar.keyTarget(event.key, event.shiftKey, date, isRtl(root));
+  if (!next) return undefined;
+  event.preventDefault();
+  return next === date ? undefined : next;
+};
 
 export interface CalendarDomOptions {
   calendar: () => Pick<CalendarApi, 'keyTarget' | 'focusDate' | 'isDisabled'>;
@@ -77,6 +107,11 @@ export interface CalendarDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the calendar's root. It finds the days, the list of months or years, and the month and
+ * the year buttons by what the calendar's parts write on them (`data-date`, `data-list`,
+ * `rio-date-picker__menu-button`). Call `sync()` after each render.
+ */
 export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): CalendarDomHandle {
   const document = root.ownerDocument;
   /** The keys moved the focus, and the element to take it may render only now. */
@@ -111,7 +146,7 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     const by = step[event.key];
     if (by === undefined) return;
     event.preventDefault();
-    all[Math.max(0, Math.min(at + by, all.length - 1))]?.focus();
+    all[clamp(at + by, 0, all.length - 1)]?.focus();
   };
 
   const onKeydown = (event: KeyboardEvent) => {
@@ -132,14 +167,8 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     }
     const date = element.dataset.date;
     if (!date) return;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      if (!options.calendar().isDisabled(date)) options.onConfirm(date);
-      return;
-    }
-    const next = options.calendar().keyTarget(event.key, event.shiftKey, date, isRtl(root));
+    const next = dayKeyTarget(event, date, root, options.calendar(), options.onConfirm);
     if (!next) return;
-    event.preventDefault();
     moving = true;
     options.calendar().focusDate(next);
   };
@@ -159,8 +188,7 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     sync() {
       const active = document.activeElement;
       // A month gone out of reach, beside the one shown, loses its focus too.
-      const lost =
-        !active || active === document.body || !active.isConnected || !!active.closest('[inert]');
+      const lost = focusIsNowhere(document) || !!active?.closest('[inert]');
       const held = !!active && root.contains(active);
       if (moving || ((inside || held) && lost)) focus();
       moving = false;
@@ -283,6 +311,11 @@ export interface RangeCalendarDomOptions {
   onInViewChange: (inView: { first: string; last: string } | undefined) => void;
 }
 
+/**
+ * `root` is the range calendar's root. It scrolls the months (`rio-date-picker__months`), and finds
+ * each month and each day by what the range calendar's parts write on them (`data-month`,
+ * `data-date`). Call `sync()` after each render.
+ */
 export function attachRangeCalendar(
   root: HTMLElement,
   options: RangeCalendarDomOptions,
@@ -360,14 +393,8 @@ export function attachRangeCalendar(
     if (event.defaultPrevented || hasModifier(event)) return;
     const date = (event.target as HTMLElement).dataset.date;
     if (!date) return;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      if (!options.calendar().isDisabled(date)) options.onConfirm(date);
-      return;
-    }
-    const next = options.calendar().keyTarget(event.key, event.shiftKey, date, isRtl(root));
+    const next = dayKeyTarget(event, date, root, options.calendar(), options.onConfirm);
     if (!next) return;
-    event.preventDefault();
     moving = true;
     options.calendar().focusDate(next);
   };
@@ -400,9 +427,7 @@ export function attachRangeCalendar(
       }
       anchor = undefined;
       place();
-      const active = document.activeElement;
-      const lost = !active || active === document.body || !active.isConnected;
-      if (moving || (inside && lost)) focus();
+      if (moving || (inside && focusIsNowhere(document))) focus();
       moving = false;
       check();
     },
@@ -466,8 +491,7 @@ export function attachDatePickerDialog(
     update() {
       dialog.update();
       if (!root.open) return;
-      const active = document.activeElement;
-      const dropped = !!focused && !focused.isConnected && (!active || active === document.body);
+      const dropped = !!focused && !focused.isConnected && focusIsNowhere(document);
       if (root.dataset.mode !== shown || dropped) target()?.focus();
       shown = root.dataset.mode;
     },
@@ -486,15 +510,14 @@ const columnsOf = (options: HTMLElement[]) => {
   return count > 0 ? count : 1;
 };
 
+/** The calendar's place: below the field, or above it without room there */
+const BELOW_OR_ABOVE: AnchoredPlacement = { side: 'bottom', align: 'start', fallbacks: ['top'] };
+
 export interface DatePickerMenuDomOptions {
-  /** The field's box, which the calendar is placed against */
-  anchor: () => HTMLElement | null | undefined;
-  /** The field's input, which gets the focus back */
-  field: () => HTMLElement | null | undefined;
   /** Whether the opening came from the keyboard (`DatePickerApi.focusOnOpen`) */
   focusOnOpen: () => boolean;
-  /** The calendar closes on its own: a press outside, the focus leaving, or Escape. */
-  onClose: () => void;
+  /** Asks to close the calendar, with `false`: a press outside, the focus leaving, or Escape. */
+  onOpenChange: (open: boolean) => void;
 }
 
 export interface DatePickerMenuDomHandle {
@@ -503,25 +526,29 @@ export interface DatePickerMenuDomHandle {
   detach(): void;
 }
 
-/** `root` holds the field and the calendar, `menu`. */
+/**
+ * `root` holds the field and the calendar, `menu`. The calendar is placed against the field's frame,
+ * and the field's input gets the focus back.
+ */
 export function attachDatePickerMenu(
   root: HTMLElement,
   menu: HTMLElement,
   options: DatePickerMenuDomOptions,
 ): DatePickerMenuDomHandle {
   const document = root.ownerDocument;
-  const overlay = attachOverlay(menu, { mode: 'manual', onClose: options.onClose });
+  const overlay = attachOverlay(menu, {
+    mode: 'manual',
+    onClose: () => options.onOpenChange(false),
+  });
   // Stays attached while closed, so a closing animation keeps its place.
   const anchored = attachAnchoredPosition(menu, {
-    anchor: options.anchor,
-    side: 'bottom',
-    align: 'start',
-    fallbacks: ['top'],
+    anchor: () => root.querySelector<HTMLElement>('.rio-text-field__frame'),
+    placement: () => BELOW_OR_ABOVE,
   });
   const isOpen = () => menu.matches(':popover-open');
-  // Whether the focus is in the calendar, kept from its events: the adapter may take the
-  // calendar's content away before it closes it, and the focus goes nowhere then. Only the focus
-  // moving to another element counts as leaving.
+  // The adapter may take the calendar's content away before it closes it, and the focus goes
+  // nowhere then. Only the focus moving to another element counts as leaving.
+  /** Whether the focus is in the calendar, kept from its events */
   let inside = false;
   const onMenuFocusIn = () => (inside = true);
   const onMenuFocusOut = (event: FocusEvent) => {
@@ -533,13 +560,13 @@ export function attachDatePickerMenu(
   const onPointerDown = (event: PointerEvent) => {
     if (!isOpen() || root.contains(event.target as Node)) return;
     inside = false;
-    options.onClose();
+    options.onOpenChange(false);
   };
   const onFocusOut = (event: FocusEvent) => {
     const next = event.relatedTarget as Node | null;
     // Only to somewhere else on the page: the focus going nowhere, as on a press on the calendar's
     // background, leaves it open.
-    if (isOpen() && next && !root.contains(next)) options.onClose();
+    if (isOpen() && next && !root.contains(next)) options.onOpenChange(false);
   };
   document.addEventListener('pointerdown', onPointerDown, { capture: true });
   root.addEventListener('focusout', onFocusOut);
@@ -560,7 +587,7 @@ export function attachDatePickerMenu(
         const hadFocus = inside || menu.contains(document.activeElement);
         inside = false;
         overlay.hide();
-        if (hadFocus) options.field()?.focus();
+        if (hadFocus) root.querySelector<HTMLElement>('.rio-text-field__input')?.focus();
       }
     },
     detach() {

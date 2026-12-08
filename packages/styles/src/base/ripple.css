@@ -10,6 +10,8 @@
  * ripple.
  */
 
+@layer rio.theme, rio.base, rio.components;
+
 @property --rio-ripple-x {
   syntax: '<length>';
   inherits: false;
@@ -28,36 +30,38 @@
   initial-value: 0px;
 }
 
-[data-ripple] {
-  position: relative;
-  isolation: isolate;
-  -webkit-tap-highlight-color: transparent;
-}
+@layer rio.base {
+  [data-ripple] {
+    position: relative;
+    isolation: isolate;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-[data-ripple]::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  border-radius: inherit;
-  background: radial-gradient(
-    circle var(--rio-ripple-radius) at var(--rio-ripple-x) var(--rio-ripple-y),
-    currentColor max(calc(100% - 70px), 65%),
-    transparent 100%
-  );
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 375ms linear;
-}
-
-[data-ripple][data-pressed]::after {
-  opacity: var(--rio-state-pressed-state-layer-opacity);
-  transition-duration: 105ms;
-}
-
-/* Forced colors replace backgrounds, so the ripple would only get in the way. */
-@media (forced-colors: active) {
   [data-ripple]::after {
-    display: none;
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: radial-gradient(
+      circle var(--rio-ripple-radius) at var(--rio-ripple-x) var(--rio-ripple-y),
+      currentColor max(calc(100% - 70px), 65%),
+      transparent 100%
+    );
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 375ms linear;
+  }
+
+  [data-ripple][data-pressed]::after {
+    opacity: var(--rio-state-pressed-state-layer-opacity);
+    transition-duration: 105ms;
+  }
+
+  /* Forced colors replace backgrounds, so the ripple would only get in the way. */
+  @media (forced-colors: active) {
+    [data-ripple]::after {
+      display: none;
+    }
   }
 }

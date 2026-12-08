@@ -5,7 +5,7 @@ import type { SliderMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { numberFormat } from '../utils/intl';
-import { addSteps } from '../utils/number';
+import { addSteps, clamp } from '../utils/number';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
@@ -33,7 +33,8 @@ export interface SliderCommonProps {
    * written as a number in `locale`.
    */
   format?: (value: number) => string;
-  /** The language numbers are written in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language numbers are written in */
   locale?: string;
   /**
    * The theme color it takes in place of primary and secondary container: `'secondary'`,
@@ -103,7 +104,7 @@ export function snapSliderValue(value: number, range: SliderRange): number {
   const { min, max, step } = range;
   if (!Number.isFinite(value)) return min;
   const last = Math.floor((max - min) / step + 1e-9);
-  const steps = Math.min(last, Math.max(0, Math.round((value - min) / step)));
+  const steps = clamp(Math.round((value - min) / step), 0, last);
   return addSteps(min, step, steps);
 }
 
@@ -172,6 +173,7 @@ export interface SliderParts {
   valueIndicator: () => PartAttrs;
 }
 
+/** The tracks, the icon, the native input, and the handle, holding its value indicator */
 export const sliderSkeleton: PartNode<
   keyof SliderParts,
   'showsLowerTrack' | 'showsIcon' | 'showsValueIndicator'
@@ -213,8 +215,11 @@ export interface SliderApi {
   moveHandle: (index: number, value: number) => void;
 }
 
-const rootAttrs = (p: SliderCommonProps, range: SliderRange, blocked: boolean) => ({
-  'data-size': p.size ?? sliderDefaults.size,
+const rootAttrs = (
+  p: SliderCommonProps & Required<Pick<SliderCommonProps, 'size'>>,
+  blocked: boolean,
+) => ({
+  'data-size': p.size,
   'data-vertical': p.vertical ? '' : undefined,
   'data-stops': p.stops ? '' : undefined,
   'data-value-indicator': p.valueIndicator ? '' : undefined,
@@ -243,6 +248,7 @@ const inputAttrs = (
   'aria-valuetext': p.format ? p.format(value) : undefined,
 });
 
+/** A slider: its parts, its decisions, its value, and its handle's moves */
 export function createSlider(options: SliderOptions): SliderApi {
   const props = () => resolveProps(sliderDefaults, options.props());
   const range = () => sliderRange(props());
@@ -263,7 +269,7 @@ export function createSlider(options: SliderOptions): SliderApi {
         const r = range();
         return {
           class: 'rio-slider',
-          ...rootAttrs(p, r, blocked()),
+          ...rootAttrs(p, blocked()),
           'data-centered': p.centered ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
           'data-icon-inactive': showsIcon() && options.iconInactive?.() ? '' : undefined,
@@ -285,13 +291,13 @@ export function createSlider(options: SliderOptions): SliderApi {
       handle: () => ({ class: 'rio-slider__handle rio-focus-ring-target', 'aria-hidden': 'true' }),
       valueIndicator: () => ({ class: 'rio-slider__value-indicator' }),
     },
-    showsLowerTrack: () => !!props().centered,
+    showsLowerTrack: () => props().centered,
     showsIcon,
-    showsValueIndicator: () => !!props().valueIndicator,
+    showsValueIndicator: () => props().valueIndicator,
     valueText: () => formatValue(value(), props()),
     value,
     range,
-    vertical: () => !!props().vertical,
+    vertical: () => props().vertical,
     blocked,
     moveHandle(_index, next) {
       const snapped = snapSliderValue(next, range());
@@ -337,6 +343,7 @@ export interface RangeSliderParts {
   endValueIndicator: () => PartAttrs;
 }
 
+/** The tracks, the two native inputs, and the two handles, each holding its value indicator */
 export const rangeSliderSkeleton: PartNode<keyof RangeSliderParts, 'showsValueIndicator'> = {
   part: 'root',
   tag: 'span',
@@ -386,6 +393,7 @@ export interface RangeSliderApi {
   moveHandle: (index: number, value: number) => void;
 }
 
+/** A range slider: its parts, its decisions, its range, and its handles' moves */
 export function createRangeSlider(options: RangeSliderOptions): RangeSliderApi {
   const props = () => resolveProps(sliderDefaults, options.props());
   const range = () => sliderRange(props());
@@ -422,7 +430,7 @@ export function createRangeSlider(options: RangeSliderOptions): RangeSliderApi {
           class: 'rio-slider',
           role: 'group',
           'data-range': '',
-          ...rootAttrs(p, r, blocked()),
+          ...rootAttrs(p, blocked()),
           style: partStyle({
             '--rio-slider-start': fractionOf(start, r),
             '--rio-slider-end': fractionOf(end, r),
@@ -449,11 +457,11 @@ export function createRangeSlider(options: RangeSliderOptions): RangeSliderApi {
       startValueIndicator: () => ({ class: 'rio-slider__value-indicator' }),
       endValueIndicator: () => ({ class: 'rio-slider__value-indicator' }),
     },
-    showsValueIndicator: () => !!props().valueIndicator,
+    showsValueIndicator: () => props().valueIndicator,
     valueText: (index) => formatValue(value()[index === 0 ? 0 : 1], props()),
     value,
     range,
-    vertical: () => !!props().vertical,
+    vertical: () => props().vertical,
     blocked,
     moveHandle(index, next) {
       const [start, end] = value();

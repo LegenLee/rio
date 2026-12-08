@@ -10,6 +10,7 @@ export interface CardDomHandle {
   detach(): void;
 }
 
+/** An actionable card's keys: `root` is its root, a button card's or a link card's */
 export function attachCard(root: HTMLElement): CardDomHandle {
   return attachPressKeys(root);
 }

@@ -1,5 +1,5 @@
 import type { PartAttrs, PartNode } from '../parts';
-import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
+import type { OverflowProps, OverflowSettings } from '../overflow/overflow';
 import { resolveProps } from '../utils/object';
 
 /**
@@ -35,9 +35,10 @@ export interface AppBarProps extends OverflowProps {
   align?: AppBarAlign;
   /** The headline's heading level. Defaults to 1. */
   headingLevel?: HeadingLevel;
+  // Without it, `attachAppBar` follows the scroll target.
   /**
    * Whether content is scrolled under the bar, which fills its container. Without it, the bar
-   * follows its scroll target (`attachAppBar`).
+   * follows its scroll target.
    */
   scrolled?: boolean;
   /**
@@ -132,7 +133,9 @@ export const appBarSkeleton = (level: HeadingLevel = 1): PartNode<AppBarPart, Ap
 export interface AppBarApi extends Record<AppBarWhen, () => boolean> {
   parts: AppBarParts;
   /** The headline's element, `h1` to `h6` */
-  headingTag: () => `h${HeadingLevel}`;
+  headlineTag: () => `h${HeadingLevel}`;
+  /** `appBarSkeleton`'s, with the headline at `headingLevel` */
+  skeleton: () => PartNode<AppBarPart, AppBarWhen>;
   /** Whether it shows scrolled: the `scrolled` prop, or else what the scroll target reports */
   scrolled: () => boolean;
   /** What it does as the content scrolls: `'collapse'` only for a flexible bar */
@@ -148,6 +151,7 @@ const NO_CONTENT: AppBarContent = {
   trailing: false,
 };
 
+/** An app bar: its parts, which of them render, and its scroll behavior */
 export function createAppBar(options: AppBarOptions): AppBarApi {
   const props = () => resolveProps(appBarDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
@@ -198,7 +202,8 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
     showsSubtitle: () => content().subtitle,
     showsSearch: () => searches() && !!content().search,
     showsTrailing: () => content().trailing,
-    headingTag: () => `h${props().headingLevel}`,
+    headlineTag: () => `h${props().headingLevel}`,
+    skeleton: () => appBarSkeleton(props().headingLevel),
     scrolled,
     scrollBehavior,
     overflow: () => ({

@@ -2,6 +2,11 @@
  * A theme for a part of the page: the element holds the theme's variables in its inline style and
  * lays out as if it weren't there, so what is inside sits in the layout around it.
  */
-.rio-theme-provider {
-  display: contents;
+
+@layer rio.theme, rio.base, rio.components;
+
+@layer rio.components {
+  .rio-theme-provider {
+    display: contents;
+  }
 }

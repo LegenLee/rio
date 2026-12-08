@@ -1,12 +1,8 @@
 // Swiping an item sideways, as a card or a list item: it reveals the actions behind it, which stay
 // open, or swipes it away, or both, the second past the first. Touch and pen swipe; a mouse
 // doesn't, as on the desktop a press and drag selects text, and the actions an item hides are in
-// the app's menu too, the single-pointer alternative the spec asks of every swipe.
-//
-// The element attached is the swipe's root, marked `data-swipe` by its parts. Its actions, the
-// app's buttons or what shows what a swipe away does, sit behind it at its start and its end, in
-// the elements marked `data-swipe-actions="start"` and `"end"`. A side without one doesn't swipe.
-// The start's actions show as the item moves toward the end, and the end's toward the start.
+// the app's menu too, the single-pointer alternative the spec asks of every swipe. The start's
+// actions show as the item moves toward the end, and the end's toward the start.
 //
 // - The item follows the finger along the row, once it moves further sideways than up or down
 //   (`attachDrag`'s axis); a press that sets off up or down scrolls the page, as
@@ -22,36 +18,16 @@
 // - Swiping it away fades it out over the second half of the way, as MDC Android does. Away, it
 //   reports `onDismiss`; the app takes it out, or keeps it, as for a flag, and then it comes back
 //   on the next frame.
-//
-// Where the item rests is the adapter's. The swipe reports the side the person opened, or closed
-// (`onRevealedChange`), and the actions' widths as it measures them (`onWidthsChange`); the parts
-// render where the item rests from both, `--rio-swipe-rest` on the root. When the adapter changes
-// the side, as the app closing the item after an action, the item moves there.
-//
-// While the item moves, from the press to rest, the swipe writes where it is on the root every
-// frame, `--rio-swipe-offset`, which comes before the rest, and how far it has faded on its way
-// out, `--rio-swipe-fade` (0 to 1); `base/swipe.css` moves and fades the parts with them. Both are
-// lengths positive toward the inline end. At rest, it holds the offset until the adapter renders
-// the same rest, and the root has `data-swiping` while it moves.
+// - When the adapter changes the open side, as the app closing the item after an action, the item
+//   moves there.
 
 import { isRtl } from '../direction/direction';
 import { attachDrag, type DragInfo } from '../drag/drag';
 import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 import { createSpring, readSpringParams, type Spring } from '../spring/spring';
-
-/** The sides an item's actions sit at, behind it: they show as it moves the other way. */
-export const SWIPE_SIDES = ['start', 'end'] as const;
-export type SwipeSide = (typeof SWIPE_SIDES)[number];
-
-/**
- * What a swipe does: reveals the actions, which stay open; swipes the item away; or reveals them,
- * and, swiped on past them, swipes it away.
- */
-export const SWIPE_MODES = ['reveal', 'dismiss', 'reveal-dismiss'] as const;
-export type SwipeMode = (typeof SWIPE_MODES)[number];
-
-/** The width of each side's actions, as measured, in px: where the item rests with them open */
-export type SwipeWidths = Partial<Record<SwipeSide, number>>;
+import { clamp } from '../../utils/number';
+import { parsePx } from '../../utils/css';
+import { SWIPE_SIDES, type SwipeMode, type SwipeSide, type SwipeWidths } from '../../utils/swipe';
 
 export interface SwipeOptions {
   /** What a swipe does */
@@ -82,18 +58,6 @@ const OVERSHOOT = 16;
 /** A release faster than this, in px per second, goes on to the next stop its way. */
 const FLING_VELOCITY = 125;
 
-/**
- * Where an item rests, its actions open on a side or closed, as the parts render it on the root:
- * `--rio-swipe-rest`, in px, positive toward the inline end
- */
-export function swipeRest(
-  revealed: SwipeSide | undefined,
-  widths: SwipeWidths | undefined,
-): string | undefined {
-  const width = revealed && widths?.[revealed];
-  return width ? `${revealed === 'start' ? width : -width}px` : undefined;
-}
-
 /** A place the item rests at: its own, its actions open on a side, or away past that side */
 interface Stop {
   kind: 'closed' | 'open' | 'away';
@@ -103,6 +67,23 @@ interface Stop {
 
 const CLOSED: Stop = { kind: 'closed', offset: 0 };
 
+/**
+ * Lets the person swipe an item sideways. `root` is the swipe's root, marked `data-swipe` by its
+ * parts. Its actions, the app's buttons or what shows what a swipe away does, sit behind it at its
+ * start and its end, in the elements marked `data-swipe-actions="start"` and `"end"`; a side
+ * without one doesn't swipe.
+ *
+ * Where the item rests is the adapter's. The swipe reports the side the person opened, or closed
+ * (`onRevealedChange`), and the actions' widths as it measures them (`onWidthsChange`); the parts
+ * render where the item rests from both, `--rio-swipe-rest` on the root. Call `sync()` after each
+ * render.
+ *
+ * While the item moves, from the press to rest, the swipe writes where it is on the root every
+ * frame, `--rio-swipe-offset`, which comes before the rest, and how far it has faded on its way
+ * out, `--rio-swipe-fade` (0 to 1); `base/swipe.css` moves and fades the parts with them. The
+ * offset, as the rest, is a length positive toward the inline end. At rest, it holds the offset
+ * until the adapter renders the same rest, and the root has `data-swiping` while it moves.
+ */
 export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHandle {
   const view = root.ownerDocument.defaultView ?? window;
   /** The side's actions, its own and not a swipe's inside it */
@@ -167,7 +148,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
     if (!away) return 0;
     const full = Math.abs(away.offset);
     const from = (Math.abs(stopOf('open', side)?.offset ?? 0) + full) / 2;
-    return Math.min(Math.max((Math.abs(offset) - from) / (full - from), 0), 1);
+    return clamp((Math.abs(offset) - from) / (full - from), 0, 1);
   };
 
   let current = 0;
@@ -183,7 +164,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
   const rest = (offset: number) => {
     current = offset;
     root.style.removeProperty('--rio-swipe-fade');
-    const rendered = parseFloat(root.style.getPropertyValue('--rio-swipe-rest')) || 0;
+    const rendered = parsePx(root.style.getPropertyValue('--rio-swipe-rest'));
     if (rendered === offset) root.style.removeProperty('--rio-swipe-offset');
     else root.style.setProperty('--rio-swipe-offset', `${offset}px`);
   };
@@ -272,7 +253,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
     },
     onMove({ dx }: DragInfo) {
       const { min, max } = bounds();
-      write(Math.min(Math.max(from + dx * direction, min), max));
+      write(clamp(from + dx * direction, min, max));
     },
     onEnd({ velocityX }: DragInfo) {
       dragging = false;
@@ -286,10 +267,8 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
     },
   });
 
-  /**
-   * Where the adapter has the actions open: their stop, measured now, or the item's place. A closed
-   * item measures nothing, so a long list's renders don't lay it out again for each item.
-   */
+  // A closed item measures nothing, so a long list's renders don't lay it out again for each item.
+  /** Where the adapter has the actions open: their stop, measured now, or the item's place */
   const wanted = () => {
     const side = options.revealed();
     if (!side) return CLOSED;

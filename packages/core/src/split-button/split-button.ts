@@ -127,6 +127,7 @@ export interface SplitButtonApi<E extends CancelableEvent = MouseEvent> {
   handleTrailingClick: (event: E) => void;
 }
 
+/** A split button: its parts, its decisions, and its two buttons' clicks */
 export function createSplitButton<E extends CancelableEvent = MouseEvent>(
   options: SplitButtonOptions<E>,
 ): SplitButtonApi<E> {

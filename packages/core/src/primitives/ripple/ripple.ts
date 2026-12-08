@@ -7,6 +7,7 @@
 // it over.
 
 import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
+import { DISABLED_SELECTOR } from '../../utils/disabled';
 
 /** Touch presses wait this long, so a scroll that starts on the element doesn't ripple. */
 const TOUCH_DELAY_MS = 150;
@@ -25,8 +26,6 @@ export interface RippleHandle {
   /** Removes the listeners and the `data-ripple` marker. */
   detach(): void;
 }
-
-const isDisabled = (el: Element) => el.matches(':disabled, [aria-disabled="true"]');
 
 export interface RippleOptions {
   /**
@@ -109,7 +108,7 @@ export function attachRipple(element: HTMLElement, options: RippleOptions = {}):
     event.isPrimary && (pointerId === undefined || pointerId === event.pointerId);
 
   const onPointerDown = (event: PointerEvent) => {
-    if (isDisabled(element) || !event.isPrimary) return;
+    if (element.matches(DISABLED_SELECTOR) || !event.isPrimary) return;
     const touch = event.pointerType === 'touch';
     if (!touch && event.buttons !== 1) return;
     pointerId = event.pointerId;
@@ -142,7 +141,7 @@ export function attachRipple(element: HTMLElement, options: RippleOptions = {}):
 
   const onClick = (event: MouseEvent) => {
     // detail is 0 for clicks without a pointer: Enter or Space, or element.click().
-    if (event.detail !== 0 || isDisabled(element)) return;
+    if (event.detail !== 0 || element.matches(DISABLED_SELECTOR)) return;
     start();
     end();
   };

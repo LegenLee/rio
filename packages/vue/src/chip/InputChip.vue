@@ -12,18 +12,18 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/chip.css';
-import { computed, useAttrs, useId, useTemplateRef } from 'vue';
+import { useId, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
 import RioIcon from '../icon/Icon.vue';
-import type { ActionAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole chip; every other attribute, such as `aria-describedby`,
 // and every listener belongs to the chip's action, or to the chip on a `removeOnly` one.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
+const { locale, messages, removeOnly, color, density, disabled, softDisabled } = defineProps<
   InputChipProps & {
     /** A language tag, for the remove button's name. Without it, the one provided, or the page's. */
     locale?: string;
@@ -32,6 +32,10 @@ const props = defineProps<
   } & /* @vue-ignore */ ActionAttrs
 >();
 const emit = defineEmits<{
+  /**
+   * A click on the chip's action, by the pointer, the keyboard, or assistive technology: none on a
+   * `removeOnly` chip, and none while it is disabled or soft-disabled
+   */
   click: [event: MouseEvent];
   /** The person asked to remove the chip: its remove button, or Backspace or Delete. */
   remove: [];
@@ -50,29 +54,24 @@ const slots = defineSlots<{
   'remove-icon'?: () => unknown;
 }>();
 
-const attrs = useAttrs();
-const rest = computed(() => ({ ...attrs, class: undefined, style: undefined }));
-const locale = useLocale(() => props.locale);
-const messages = useMessages('chip', locale, () => props.messages);
+const rest = useRestAttrs();
+const resolvedLocale = useLocale(() => locale);
+const text = useMessages('chip', resolvedLocale, () => messages);
 const id = useId();
 const item = useChipSetItem();
 const chip = createInputChip({
   // `satisfies` fails the build if a prop added to InputChipProps is missing here.
   props: () =>
     ({
-      removeOnly: props.removeOnly,
-      color: props.color,
-      density: props.density,
-      disabled: props.disabled,
-      softDisabled: props.softDisabled,
+      removeOnly,
+      color,
+      density,
+      disabled,
+      softDisabled,
     }) satisfies Record<keyof InputChipProps, unknown>,
   content: () => ({ icon: !!slots.icon, avatar: !!slots.avatar }),
-  messages: () => messages.value,
-  ids: {
-    label: `${id}-label`,
-    removeBefore: `${id}-remove-before`,
-    removeAfter: `${id}-remove-after`,
-  },
+  messages: () => text.value,
+  id,
   key: item.key,
   tabStop: item.tabStop,
   onClick: (event) => emit('click', event),

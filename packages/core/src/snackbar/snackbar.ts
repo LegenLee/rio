@@ -8,9 +8,10 @@
 //   start edge, above the FABs, toolbars, and navigation bars under its place, and a status region
 //   apart from it, which announces each message.
 
-import type { PartAttrs, PartNode } from '../parts';
+import type { SnackbarMessages } from '../locale/messages';
+import type { InnerButton, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 export interface SnackbarProps {
   /** The action's label, such as "Undo": one text button after the message */
@@ -28,6 +29,8 @@ export const snackbarDefaults = {
 
 export interface SnackbarOptions {
   props: () => SnackbarProps;
+  /** The close button's label, in the snackbar's language */
+  messages: () => SnackbarMessages;
 }
 
 export interface SnackbarParts {
@@ -57,8 +60,13 @@ export interface SnackbarApi extends Record<SnackbarWhen, () => boolean> {
   showsAction: () => boolean;
   /** Whether it has a close button */
   showsDismiss: () => boolean;
+  /** The action's text button, labeled with `action` */
+  actionButton: () => InnerButton<'text'>;
+  /** The close button, which dismisses the snackbar */
+  closeButton: () => InnerButton<'standard'>;
 }
 
+/** A snackbar: its parts, its decisions, and its buttons */
 export function createSnackbar(options: SnackbarOptions): SnackbarApi {
   const props = () => resolveProps(snackbarDefaults, options.props());
   const showsAction = () => !!props().action;
@@ -80,6 +88,8 @@ export function createSnackbar(options: SnackbarOptions): SnackbarApi {
     },
     showsAction,
     showsDismiss,
+    actionButton: () => ({ label: props().action ?? '', variant: 'text' }),
+    closeButton: () => ({ label: options.messages().dismiss, variant: 'standard', icon: 'close' }),
     showsActions,
   };
 }
@@ -151,7 +161,7 @@ export interface SnackbarHostParts {
   root: () => PartAttrs;
   /**
    * A status region, visually hidden, that announces each message as its snackbar shows. It holds
-   * the message `attachSnackbarHost` gives (`onAnnounce`).
+   * the message `attachSnackbarHost` gives (`onAnnouncementChange`).
    */
   live: () => PartAttrs;
 }
@@ -170,6 +180,7 @@ export interface SnackbarHostApi {
 
 const NO_CLEARANCE: SnackbarClearance = { lift: 0, start: 0, end: 0 };
 
+/** A snackbar host: its parts, and where it places the snackbar */
 export function createSnackbarHost(options: SnackbarHostOptions): SnackbarHostApi {
   const props = () => resolveProps(snackbarHostDefaults, options.props());
 
@@ -178,16 +189,16 @@ export function createSnackbarHost(options: SnackbarHostOptions): SnackbarHostAp
       root() {
         const p = props();
         const { lift, start, end } = options.clearance?.() ?? NO_CLEARANCE;
-        const px = (value: number) => (value ? `${value}px` : undefined);
+        // No clearance on a side writes nothing.
         return {
           class: 'rio-snackbar-host',
           popover: 'manual',
           'data-align': p.align,
           style: partStyle({
-            '--rio-snackbar-offset': `${p.offset}px`,
-            '--rio-snackbar-lift': px(lift),
-            '--rio-snackbar-clear-start': px(start),
-            '--rio-snackbar-clear-end': px(end),
+            '--rio-snackbar-offset': px(p.offset),
+            '--rio-snackbar-lift': px(lift || undefined),
+            '--rio-snackbar-clear-start': px(start || undefined),
+            '--rio-snackbar-clear-end': px(end || undefined),
           }),
         };
       },
