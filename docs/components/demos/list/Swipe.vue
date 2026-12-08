@@ -81,9 +81,7 @@ const openMenu = (mail: Mail, event: MouseEvent) => {
       </template>
     </RioListItem>
   </RioList>
-  <RioButton v-if="inbox.length < all.length" variant="text" @click="restore">
-    Bring them back
-  </RioButton>
+  <RioButton v-if="inbox.length < all.length" variant="text" @click="restore">Reset</RioButton>
   <RioMenu v-model:open="open" :anchor="menu?.anchor" label="Message">
     <RioMenuItem v-if="menu" @click="flag(menu.mail)">
       {{ menu.mail.flagged ? 'Unflag' : 'Flag' }}

@@ -73,9 +73,7 @@ const openMenu = (trip: Trip, event: MouseEvent) => {
         <RioIcon :icon="{ type: 'svg', path: mdiDeleteOutline }" />
       </template>
     </RioCard>
-    <RioButton v-if="trips.length < all.length" variant="text" @click="restore">
-      Bring them back
-    </RioButton>
+    <RioButton v-if="trips.length < all.length" variant="text" @click="restore">Reset</RioButton>
   </div>
   <RioMenu v-model:open="open" :anchor="menu?.anchor" label="Trip">
     <RioMenuItem v-if="menu" @click="menu.trip.favorite = !menu.trip.favorite">
