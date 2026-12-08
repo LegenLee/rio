@@ -5,7 +5,7 @@ import { userEvent } from 'vitest/browser';
 import { h } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
-import { holdSwipe } from '../test/hold-swipe';
+import { swipe } from '../test/swipe';
 import { icon, keyboardFocus, renderGallery, SCHEMES } from '../test/vrt';
 import Card from './Card.vue';
 import CardActions from './CardActions.vue';
@@ -99,7 +99,7 @@ describe('RioCard', () => {
         expect(roots[2]!.style.getPropertyValue('--rio-swipe-rest')).not.toBe(''),
       );
       // Held 150px of the way toward the start: fading over the second half of it
-      holdSwipe(roots[3]!.querySelector('.rio-card')!, -150);
+      await swipe(roots[3]!.querySelector('.rio-card')!, -150, { release: false });
       await expect.element(gallery).toMatchScreenshot(`swiped-${scheme}`);
     },
   );

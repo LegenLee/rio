@@ -1,15 +1,4 @@
 <script setup lang="ts">
-import {
-  type AccentColor,
-  attachTimePicker,
-  createTimePicker,
-  initialTimePickerState,
-  type HourCycle,
-  type TimePickerDomHandle,
-  type TimePickerMessages,
-  type TimePickerState,
-  type TimePickerProps,
-} from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
@@ -17,68 +6,20 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/time-picker.css';
-import { onBeforeUnmount, onMounted, reactive, useId, useTemplateRef, watch } from 'vue';
-import { useLocale, useMessages } from '../locale/locale';
+import { useTemplateRef } from 'vue';
 import TimePickerBody from './TimePickerBody.vue';
+import { useTimePicker, type TimePickerVueProps } from './time-picker';
 
-const { locale, messages, hourCycle, color } = defineProps<{
-  /** A language tag. Without it, the one provided, or the document's, or the browser's. */
-  locale?: string;
-  /** Overrides the language's clock: 12 hours with AM and PM, or 24. */
-  hourCycle?: HourCycle;
-  /** Replaces any of the text the picker shows. */
-  messages?: Partial<TimePickerMessages>;
-  /**
-   * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
-   * `'error'`, or a static color of the theme. Its buttons take it too.
-   */
-  color?: AccentColor;
-}>();
+const props =
+  defineProps<Pick<TimePickerVueProps, 'locale' | 'hourCycle' | 'messages' | 'color'>>();
 /** The time, `HH:MM` on a 24-hour clock, with `v-model`. */
 const model = defineModel<string | undefined>();
 
-const resolvedLocale = useLocale(() => locale);
-const text = useMessages('timePicker', resolvedLocale, () => messages);
-const state = reactive<TimePickerState>({ ...initialTimePickerState(model.value), mode: 'input' });
-const id = useId();
-const picker = createTimePicker({
-  variant: 'inline',
-  // `satisfies` fails the build if a prop added to TimePickerProps is missing here.
-  props: () =>
-    ({
-      value: model.value,
-      locale: resolvedLocale.value,
-      hourCycle,
-      color,
-      // The dialog's own
-      open: undefined,
-      layout: undefined,
-      picker: undefined,
-      initialMode: undefined,
-    }) satisfies Record<keyof TimePickerProps, unknown>,
-  messages: () => text.value,
-  state: () => state,
-  id,
-  onChange: (next) => (model.value = next),
-  onStateChange: (next) => Object.assign(state, next),
+const { picker } = useTimePicker('inline', {
+  props: () => props,
+  model,
+  root: useTemplateRef<HTMLElement>('root'),
 });
-picker.valueChanged();
-watch([model, resolvedLocale, () => hourCycle], () => picker.valueChanged());
-
-const root = useTemplateRef<HTMLElement>('root');
-let handle: TimePickerDomHandle | undefined;
-onMounted(() => {
-  handle = attachTimePicker(root.value!, {
-    selection: () => state.selection,
-    hourCycle: picker.hourCycle,
-    onPick: picker.dialPick,
-    onPeriod: picker.selectPeriod,
-    onHoveredChange: picker.hover,
-  });
-});
-// The dial renders in TimePickerBody, so this follows the state, not this component's updates.
-watch(state, () => handle?.sync(), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
 </script>
 
 <template>

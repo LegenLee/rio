@@ -1,7 +1,8 @@
 // What the month calendar and the range calendar share: their limits, their names for days and
-// months, the months a list of them renders, and the keys in their grids. Internal: the calendars'
-// APIs carry what adapters need.
+// months, the months a list of them renders, their days' buttons, and the keys in their grids.
+// Internal: the calendars' APIs carry what adapters need.
 
+import type { PartAttrs } from '../parts';
 import { addDays, addMonths, clampDate, firstOfMonth, formatDate, monthOf } from './date';
 
 /** The months a calendar offers without `min` and `max` */
@@ -48,6 +49,13 @@ export const monthsAround = (date: string, min?: string, max?: string) => {
 export const outOfRange = (date: string, min?: string, max?: string) =>
   (!!min && date < min) || (!!max && date > max);
 
+/** Whether a date can't be chosen: outside `min` and `max`, or one the app makes unavailable */
+export const isUnavailable = (
+  date: string,
+  limits: { min?: string; max?: string },
+  isDateDisabled?: (date: string) => boolean,
+) => outOfRange(date, limits.min, limits.max) || !!isDateDisabled?.(date);
+
 /** The weekdays in the order shown, 1 (Monday) to 7 (Sunday), from the first day of the week */
 export const weekdaysFrom = (first: number) =>
   Array.from({ length: 7 }, (_, index) => ((first - 1 + index) % 7) + 1);
@@ -64,6 +72,21 @@ export const dayName = (date: string, locale: string) =>
 /** A month and its year, as "November 2026" */
 export const monthYearName = (month: string, locale: string) =>
   formatDate(firstOfMonth(month), locale, { month: 'long', year: 'numeric' });
+
+/** A day's button in a grid, named in full; one at a time takes the focus. */
+export const dayPart = (
+  date: string,
+  day: { locale: string; today: string; focusable: boolean; disabled: boolean; selected: boolean },
+): PartAttrs => ({
+  class: 'rio-date-picker__day rio-state-layer rio-focus-ring',
+  type: 'button',
+  tabindex: day.focusable ? '0' : '-1',
+  'aria-label': dayName(date, day.locale),
+  'aria-current': date === day.today ? 'date' : undefined,
+  'aria-disabled': day.disabled ? 'true' : undefined,
+  'data-date': date,
+  'data-selected': day.selected ? '' : undefined,
+});
 
 /**
  * The date a key moves the focus to from `from` in a grid of days, or nothing for a key the grid

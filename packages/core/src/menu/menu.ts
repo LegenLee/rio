@@ -220,7 +220,11 @@ export interface MenuItemParts {
   trailingIcon: () => PartAttrs;
 }
 
-type MenuItemWhen = 'showsIcon' | 'showsSupportingText' | 'showsTrailingText' | 'showsTrailingIcon';
+export type MenuItemWhen =
+  | 'showsIcon'
+  | 'showsSupportingText'
+  | 'showsTrailingText'
+  | 'showsTrailingIcon';
 
 export const menuItemSkeleton: PartNode<keyof MenuItemParts, MenuItemWhen> = {
   part: 'root',
@@ -259,11 +263,36 @@ const NO_CONTENT: MenuItemContent = {
   trailingIcon: false,
 };
 
+/**
+ * A menu item's parts but its root, and its content's decisions, as a select's options take them
+ * too
+ */
+export function menuItemBody(content?: () => MenuItemContent) {
+  const has = () => content?.() ?? NO_CONTENT;
+  return {
+    parts: {
+      touch: () => ({ class: 'rio-menu-item__touch', 'aria-hidden': 'true' }),
+      icon: () => ({ class: 'rio-menu-item__icon', 'aria-hidden': 'true' }),
+      text: () => ({ class: 'rio-menu-item__text' }),
+      label: () => ({ class: MENU_CLASS.itemLabel }),
+      supportingText: () => ({ class: 'rio-menu-item__supporting-text' }),
+      trailingText: () => ({ class: 'rio-menu-item__trailing-text' }),
+      trailingIcon: () => ({ class: 'rio-menu-item__trailing-icon', 'aria-hidden': 'true' }),
+    } satisfies Omit<MenuItemParts, 'root'>,
+    decisions: {
+      showsIcon: () => has().icon,
+      showsSupportingText: () => has().supportingText,
+      showsTrailingText: () => has().trailingText,
+      showsTrailingIcon: () => has().trailingIcon,
+    } satisfies Record<MenuItemWhen, () => boolean>,
+  };
+}
+
 export function createMenuItem<E extends CancelableEvent = MouseEvent>(
   options: MenuItemOptions<E>,
 ): MenuItemApi<E> {
   const props = () => resolveProps(menuItemDefaults, options.props());
-  const content = () => options.content?.() ?? NO_CONTENT;
+  const body = menuItemBody(options.content);
   // `menuitemradio` or `menuitemcheckbox` when the menu keeps a selection and the item has a value.
   // An item that opens a submenu is never chosen, so it is neither.
   const kind = () => {
@@ -301,18 +330,9 @@ export function createMenuItem<E extends CancelableEvent = MouseEvent>(
           'data-focus-ring': 'inner',
         };
       },
-      touch: () => ({ class: 'rio-menu-item__touch', 'aria-hidden': 'true' }),
-      icon: () => ({ class: 'rio-menu-item__icon', 'aria-hidden': 'true' }),
-      text: () => ({ class: 'rio-menu-item__text' }),
-      label: () => ({ class: MENU_CLASS.itemLabel }),
-      supportingText: () => ({ class: 'rio-menu-item__supporting-text' }),
-      trailingText: () => ({ class: 'rio-menu-item__trailing-text' }),
-      trailingIcon: () => ({ class: 'rio-menu-item__trailing-icon', 'aria-hidden': 'true' }),
+      ...body.parts,
     },
-    showsIcon: () => content().icon,
-    showsSupportingText: () => content().supportingText,
-    showsTrailingText: () => content().trailingText,
-    showsTrailingIcon: () => content().trailingIcon,
+    ...body.decisions,
     selected,
     handleClick(event) {
       if (props().disabled) {

@@ -20,7 +20,7 @@ import type { HeadingLevel } from '../app-bar/app-bar';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../utils/swipe';
 import { isBlocked } from '../utils/disabled';
-import { linkAttrs } from '../utils/link';
+import { actionAttrs, actionClick, actionKind } from '../utils/actionable';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 import { swipeActionsAttrs } from '../utils/swipe';
@@ -146,10 +146,8 @@ export function createCard<E extends CancelableEvent = MouseEvent>(
   options: CardOptions<E>,
 ): CardApi<E> {
   const props = () => resolveProps(cardDefaults, options.props());
-  const kind = (): CardKind => {
-    if (options.props().href !== undefined) return 'link';
-    return options.listeners?.().action ? 'button' : 'container';
-  };
+  const kind = (): CardKind =>
+    actionKind(options.props().href, options.listeners?.().action) ?? 'container';
   const tag = () => (kind() === 'link' ? 'a' : 'div');
   const content = () => options.content?.() ?? { swipeStart: false, swipeEnd: false };
   const swipes = () => content().swipeStart || content().swipeEnd;
@@ -168,20 +166,12 @@ export function createCard<E extends CancelableEvent = MouseEvent>(
           'data-swipe-surface': swipes() ? '' : undefined,
         };
         if (k === 'container') return { class: 'rio-card', ...base };
-        const disabled = p.disabled;
         return {
           class: 'rio-card rio-state-layer rio-focus-ring',
           ...base,
           'data-actionable': '',
-          'data-disabled': disabled ? '' : undefined,
-          ...(k === 'link'
-            ? linkAttrs({ href: options.props().href, disabled })
-            : {
-                role: 'button',
-                // Out of the tab order while disabled, as a disabled button is
-                tabindex: disabled ? undefined : '0',
-                'aria-disabled': disabled ? 'true' : undefined,
-              }),
+          'data-disabled': p.disabled ? '' : undefined,
+          ...actionAttrs(k, options.props().href, !!p.disabled),
         };
       },
       swipe() {
@@ -207,14 +197,12 @@ export function createCard<E extends CancelableEvent = MouseEvent>(
       if (swipes()) return cardSwipeSkeleton(tag());
       return tag() === 'a' ? cardLinkSkeleton : cardSkeleton;
     },
-    handleClick(event) {
-      if (kind() === 'container') return;
-      if (isBlocked(props())) {
-        event.preventDefault();
-        return;
-      }
-      options.onClick?.(event);
-    },
+    handleClick: (event) =>
+      actionClick(event, {
+        acts: kind() !== 'container',
+        disabled: isBlocked(props()),
+        onClick: options.onClick,
+      }),
   };
 }
 

@@ -25,7 +25,7 @@ import {
 import { useComposingInput } from '../ime/composing';
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
-import type { FieldAttrs } from '../attrs/attrs';
+import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
 
 export interface Props<T extends string | number> extends Omit<TextFieldProps, 'value'> {
   /**
@@ -141,6 +141,7 @@ onMounted(() => {
 // rules, or the field itself may differ.
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
+const rest = useRestAttrs();
 </script>
 
 <template>
@@ -166,9 +167,7 @@ onBeforeUnmount(() => handle?.detach());
             @compositionstart="onComposition"
             @compositionend="onComposition"
             @input="onInput"
-            v-bind="
-              mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, field.parts.input())
-            "
+            v-bind="mergePartAttrs(rest, field.parts.input())"
           />
           <textarea
             v-else
@@ -177,12 +176,7 @@ onBeforeUnmount(() => handle?.detach());
             @compositionstart="onComposition"
             @compositionend="onComposition"
             @input="onInput"
-            v-bind="
-              mergePartAttrs(
-                { ...$attrs, class: undefined, style: undefined },
-                field.parts.textarea(),
-              )
-            "
+            v-bind="mergePartAttrs(rest, field.parts.textarea())"
           />
           <span v-if="field.showsSuffix()" v-bind="field.parts.suffix()">{{ suffix }}</span>
         </div>

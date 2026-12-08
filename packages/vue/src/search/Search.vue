@@ -27,7 +27,7 @@ import { useComposingInput } from '../ime/composing';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
-import type { FieldAttrs } from '../attrs/attrs';
+import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole search; every other attribute, such as `name` or
 // `autocomplete`, and every listener belongs to the view's input.
@@ -146,6 +146,7 @@ const clear = () => {
   search.clear();
   handle?.focusInput();
 };
+const rest = useRestAttrs();
 </script>
 
 <template>
@@ -185,12 +186,7 @@ const clear = () => {
             @compositionstart="onComposition"
             @compositionend="onComposition"
             @input="onInput"
-            v-bind="
-              mergePartAttrs(
-                { ...$attrs, class: undefined, style: undefined },
-                search.parts.input(),
-              )
-            "
+            v-bind="mergePartAttrs(rest, search.parts.input())"
           />
         </form>
         <div v-if="search.showsClear()" v-bind="search.parts.clear()">

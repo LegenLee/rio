@@ -14,6 +14,7 @@
 // tooltip's wrapper, which has no box.
 
 import { isRtl } from '../primitives/direction/direction';
+import { moveFocus } from '../primitives/roving-focus/roving-focus';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { createSpring, readSpringParams, type Spring } from '../primitives/spring/spring';
 import { hasModifier } from '../utils/keyboard';
@@ -50,16 +51,17 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
 
   const onKeydown = (event: KeyboardEvent) => {
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
-    if (hasModifier(event) || event.shiftKey) return;
+    if (event.defaultPrevented || hasModifier(event) || event.shiftKey) return;
     const focusable = keyed().filter((el) => !el.matches(':disabled') && el.tabIndex >= 0);
-    const index = focusable.findIndex((el) => el.contains(document.activeElement));
+    const index = focusable.findIndex((el) => el.contains(event.target as Node));
     if (index === -1) return;
-    // In right-to-left layouts the next button is on the left.
-    const forward = (event.key === 'ArrowRight') !== isRtl(root);
-    const next = focusable[index + (forward ? 1 : -1)];
-    if (!next) return;
-    event.preventDefault();
-    next.focus();
+    // The arrows stop at the ends, and Home and End are left alone.
+    moveFocus(event, focusable, index, {
+      axis: 'horizontal',
+      rtl: isRtl(root),
+      wrap: false,
+      ends: false,
+    });
   };
   root.addEventListener('keydown', onKeydown);
 

@@ -30,6 +30,7 @@
 import { isRtl } from '../primitives/direction/direction';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import { isRadio, tabbablesIn } from '../primitives/focus/focus';
+import { moveFocus } from '../primitives/roving-focus/roving-focus';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import type { ToolbarLengths } from './toolbar';
 
@@ -91,27 +92,16 @@ export function attachToolbar(
     if (target.matches?.(TEXT_ENTRY_SELECTOR)) return;
     // A radio button's arrows move through its group, checking each.
     if (isRadio(target) && ARROW_KEYS.includes(event.key)) return;
-    // The orientation core's root part writes
-    const vertical = root.getAttribute('aria-orientation') === 'vertical';
-    const back = vertical ? 'ArrowUp' : 'ArrowLeft';
-    const forth = vertical ? 'ArrowDown' : 'ArrowRight';
-    if (![back, forth, 'Home', 'End'].includes(event.key)) return;
+    if (!ARROW_KEYS.includes(event.key) && event.key !== 'Home' && event.key !== 'End') return;
     const list = items();
     // A radio button stands for its group, whichever one has the focus.
     const index = list.findIndex(
       (el) => el === target || el.contains(target) || sameGroup(el, target),
     );
     if (index < 0) return;
-    let next: number;
-    if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = list.length - 1;
-    else {
-      // In right-to-left layouts the next item of a horizontal toolbar is on the left.
-      const forward = (event.key === forth) !== (!vertical && isRtl(root));
-      next = (index + (forward ? 1 : -1) + list.length) % list.length;
-    }
-    event.preventDefault();
-    list[next]!.focus();
+    // The orientation core's root part writes
+    const vertical = root.getAttribute('aria-orientation') === 'vertical';
+    moveFocus(event, list, index, { axis: vertical ? 'vertical' : 'horizontal', rtl: isRtl(root) });
   };
 
   // Hiding. A floating toolbar goes all the way past the window's edge: as far as from where it

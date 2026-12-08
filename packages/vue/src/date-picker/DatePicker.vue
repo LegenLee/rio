@@ -4,21 +4,17 @@ import {
   createDatePicker,
   datePickerDefaults,
   initialDatePickerState,
-  type AccentColor,
   type DatePickerMenuDomHandle,
-  type DatePickerMessages,
   type DatePickerMode,
   type DatePickerProps,
   type DatePickerState,
-  type DatePickerVariant,
   type DialogVariant,
-  type TextFieldVariant,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/date-picker.css';
-import { computed, mergeProps, onBeforeUnmount, reactive, useTemplateRef, watch } from 'vue';
+import { mergeProps, onBeforeUnmount, reactive, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useLocale, useMessages } from '../locale/locale';
@@ -27,7 +23,8 @@ import TextField from '../text-field/TextField.vue';
 import DatePickerCalendar from './DatePickerCalendar.vue';
 import DatePickerDialog from './DatePickerDialog.vue';
 import RioIcon from '../icon/Icon.vue';
-import type { FieldAttrs } from '../attrs/attrs';
+import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
+import type { DatePickerAppProps } from './props';
 
 // `class` and `style` dress the whole picker; every other attribute, such as `id` or
 // `autocomplete`, and every listener belongs to the field's input.
@@ -49,49 +46,18 @@ const {
   color,
   isDateDisabled,
 } = defineProps<
-  {
-    /**
-     * `'docked'` shows the calendar below the field; `'modal'`, in a dialog. Defaults to docked.
-     */
-    variant?: DatePickerVariant;
-    /** The field's look. Defaults to `'outlined'`, as the docked picker's spec has it. */
-    fieldVariant?: TextFieldVariant;
-    label?: string;
-    /** Text below the field. Defaults to the date format, such as MM/DD/YYYY. */
-    supportingText?: string;
-    error?: boolean;
-    errorText?: string;
-    required?: boolean;
-    disabled?: boolean;
-    /** Submits the date with a form under this name, as `YYYY-MM-DD`. */
-    name?: string;
-    /** The earliest date that can be chosen, `YYYY-MM-DD` */
-    min?: string;
-    /** The latest date that can be chosen, `YYYY-MM-DD` */
-    max?: string;
-    /** Makes dates unavailable, besides those outside `min` and `max`. */
-    isDateDisabled?: (date: string) => boolean;
-    /** A language tag. Without it, the one provided, or the document's, or the browser's. */
-    locale?: string;
-    /** Overrides the language's first day of the week: 1 (Monday) to 7 (Sunday). */
-    firstDayOfWeek?: number;
-    /** Replaces any of the text the picker shows. */
-    messages?: Partial<DatePickerMessages>;
-    /** A Clear button at the start of Cancel and OK */
-    clearable?: boolean;
-    /**
-     * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
-     * `'error'`, or a static color of the theme. Its buttons take it too.
-     */
-    color?: AccentColor;
-    /** Modal: what the dialog starts in, the calendar or the text input. */
-    initialMode?: DatePickerMode;
-    /**
-     * Modal: the dialog's look, as `RioDatePickerDialog`'s `variant`: `'basic'`, `'full-screen'`,
-     * or `'adaptive'`, full-screen in a compact window. Defaults to `'basic'`.
-     */
-    dialogVariant?: DialogVariant;
-  } & /* @vue-ignore */ FieldAttrs
+  Omit<DatePickerProps, 'value' | 'open' | 'locale'> &
+    DatePickerAppProps & {
+      label?: string;
+      required?: boolean;
+      /** Modal: what the dialog starts in, the calendar or the text input. */
+      initialMode?: DatePickerMode;
+      /**
+       * Modal: the dialog's look, as `RioDatePickerDialog`'s `variant`: `'basic'`, `'full-screen'`,
+       * or `'adaptive'`, full-screen in a compact window. Defaults to `'basic'`.
+       */
+      dialogVariant?: DialogVariant;
+    } & /* @vue-ignore */ FieldAttrs
 >();
 /** The date, `YYYY-MM-DD`, with `v-model`. */
 const model = defineModel<string | undefined>();
@@ -190,19 +156,14 @@ const fieldInput = {
   onChange: picker.commitText,
   onKeydown: picker.handleFieldKeydown,
 };
+const rest = useRestAttrs();
 </script>
 
 <template>
   <div ref="root" v-bind="picker.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div v-bind="picker.parts.field()" @click="picker.handleFieldClick">
       <TextField
-        v-bind="
-          mergeProps(
-            { ...$attrs, class: undefined, style: undefined },
-            { ...picker.field() },
-            fieldInput,
-          )
-        "
+        v-bind="mergeProps(rest, { ...picker.field() }, fieldInput)"
         :model-value="state.text"
         :variant="picker.fieldVariant()"
         :label

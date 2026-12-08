@@ -8,7 +8,6 @@ import {
   type SelectProps,
   type SelectSelected,
   type SelectValue,
-  inDocumentOrder,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
@@ -23,7 +22,6 @@ import {
   onMounted,
   onUpdated,
   provide,
-  shallowReactive,
   shallowRef,
   useAttrs,
   useId,
@@ -35,7 +33,8 @@ import { type ModelModifiers, useValueModel } from '../model/model';
 import AfterOptions from './AfterOptions.vue';
 import { selectKey, type SelectOptionEntry } from './context';
 import RioIcon from '../icon/Icon.vue';
-import type { ElementAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useRegistry } from '../registry/registry';
 
 export interface Props<T extends SelectSelected> extends Omit<SelectProps, 'selected' | 'open'> {
   /** The selected value, or with `multiple`, the selected values, with `v-model`. */
@@ -87,12 +86,12 @@ const slots = defineSlots<{
   value?: (props: { selected: SelectValue[]; labels: string[] }) => unknown;
 }>();
 
-const entries = shallowReactive<SelectOptionEntry[]>([]);
+const entries = useRegistry<SelectOptionEntry>((entry) => entry.element());
 /** The options' labels as rendered, from `attachSelect`, for those without a `label` */
 const rendered = shallowRef<ReadonlyMap<HTMLElement, string>>(new Map());
 /** The options, in the order they appear once rendered */
 const options = () =>
-  inDocumentOrder(entries, (entry) => entry.element()).map((entry) => {
+  entries.ordered().map((entry) => {
     const element = entry.element();
     return {
       value: entry.value(),
@@ -140,13 +139,7 @@ const select = createSelect({
 provide(selectKey, {
   isSelected: select.isSelected,
   choose: select.choose,
-  register(entry) {
-    entries.push(entry);
-    return () => {
-      const index = entries.indexOf(entry);
-      if (index >= 0) entries.splice(index, 1);
-    };
-  },
+  register: entries.register,
 });
 
 const container = useTemplateRef<HTMLElement>('container');
@@ -180,6 +173,7 @@ watch(
 );
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
+const rest = useRestAttrs();
 </script>
 
 <!-- The list comes first, so its options register their labels before the field shows them, in a
@@ -201,15 +195,7 @@ onBeforeUnmount(() => handle?.detach());
           <slot name="leading-icon" />
         </span>
         <div v-bind="select.parts.content()">
-          <div
-            ref="field"
-            v-bind="
-              mergePartAttrs(
-                { ...$attrs, class: undefined, style: undefined },
-                select.parts.field(),
-              )
-            "
-          >
+          <div ref="field" v-bind="mergePartAttrs(rest, select.parts.field())">
             <span v-bind="select.parts.value()"
               ><AfterOptions
                 ><slot

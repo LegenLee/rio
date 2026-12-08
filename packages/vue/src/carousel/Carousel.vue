@@ -2,7 +2,6 @@
 import {
   attachCarousel,
   createCarousel,
-  inDocumentOrder,
   type CarouselDomHandle,
   type CarouselLayoutInfo,
   type CarouselProps,
@@ -19,6 +18,7 @@ import {
   watch,
 } from 'vue';
 import { carouselKey } from './context';
+import { useRegistry } from '../registry/registry';
 
 // No defaults here: core fills them in.
 const { layout, itemWidth, label } = defineProps<CarouselProps>();
@@ -36,25 +36,22 @@ const carousel = createCarousel({
 });
 
 /** The items, as they register */
-const registered = shallowRef<(() => HTMLElement | null)[]>([]);
+const registered = useRegistry<() => HTMLElement | null>((each) => each());
 /**
  * The items in the page's order, as the last render left them, which an item's place reads. Put
  * in another order, items whose props stay the same don't render again by themselves: this does.
  */
 const ordered = shallowRef<(() => HTMLElement | null)[]>([]);
 const reorder = () => {
-  const next = inDocumentOrder(registered.value, (each) => each());
+  const next = registered.ordered();
   const same =
     next.length === ordered.value.length && next.every((each, i) => each === ordered.value[i]);
   if (!same) ordered.value = next;
 };
-watch(registered, reorder, { flush: 'post' });
+watch(registered.entries, reorder, { flush: 'post' });
 provide(carouselKey, {
   snapOf: carousel.snapOf,
-  register(element) {
-    registered.value = [...registered.value, element];
-    return () => (registered.value = registered.value.filter((other) => other !== element));
-  },
+  register: registered.register,
   indexOf: (element) => (element ? ordered.value.findIndex((each) => each() === element) : -1),
 });
 

@@ -66,6 +66,31 @@ import type { RangeCalendarApi } from './date-range-picker';
 import { clamp } from '../utils/number';
 import { focusIsNowhere } from '../primitives/focus/focus';
 
+/**
+ * A key on a day in a grid, for either calendar: Enter confirms the day, unless it is unavailable,
+ * and the keys that move the focus give the date they move it to, which the caller focuses. A key
+ * that stays on the date, as Home on the 1st or a step past `min`, gives none: it renders nothing,
+ * so no `sync()` would take back the caller's flag that the focus moves, and a later one would pull
+ * the focus here.
+ */
+const dayKeyTarget = (
+  event: KeyboardEvent,
+  date: string,
+  root: HTMLElement,
+  calendar: Pick<CalendarApi, 'keyTarget' | 'isDisabled'>,
+  onConfirm: (date: string) => void,
+): string | undefined => {
+  if (event.key === 'Enter') {
+    event.preventDefault();
+    if (!calendar.isDisabled(date)) onConfirm(date);
+    return undefined;
+  }
+  const next = calendar.keyTarget(event.key, event.shiftKey, date, isRtl(root));
+  if (!next) return undefined;
+  event.preventDefault();
+  return next === date ? undefined : next;
+};
+
 export interface CalendarDomOptions {
   calendar: () => Pick<CalendarApi, 'keyTarget' | 'focusDate' | 'isDisabled'>;
   /** The date that takes the focus in the grid */
@@ -137,17 +162,8 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     }
     const date = element.dataset.date;
     if (!date) return;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      if (!options.calendar().isDisabled(date)) options.onConfirm(date);
-      return;
-    }
-    const next = options.calendar().keyTarget(event.key, event.shiftKey, date, isRtl(root));
+    const next = dayKeyTarget(event, date, root, options.calendar(), options.onConfirm);
     if (!next) return;
-    event.preventDefault();
-    // A key that stays on the date, as Home on the 1st or a step past `min`, renders nothing, so no
-    // `sync()` would take the flag back, and a later one would pull the focus here.
-    if (next === date) return;
     moving = true;
     options.calendar().focusDate(next);
   };
@@ -367,17 +383,8 @@ export function attachRangeCalendar(
     if (event.defaultPrevented || hasModifier(event)) return;
     const date = (event.target as HTMLElement).dataset.date;
     if (!date) return;
-    if (event.key === 'Enter') {
-      event.preventDefault();
-      if (!options.calendar().isDisabled(date)) options.onConfirm(date);
-      return;
-    }
-    const next = options.calendar().keyTarget(event.key, event.shiftKey, date, isRtl(root));
+    const next = dayKeyTarget(event, date, root, options.calendar(), options.onConfirm);
     if (!next) return;
-    event.preventDefault();
-    // A key that stays on the date, as Home on the 1st or a step past `min`, renders nothing, so no
-    // `sync()` would take the flag back, and a later one would pull the focus here.
-    if (next === date) return;
     moving = true;
     options.calendar().focusDate(next);
   };

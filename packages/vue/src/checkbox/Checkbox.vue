@@ -13,7 +13,7 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/checkbox.css';
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
-import type { ControlAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ControlAttrs } from '../attrs/attrs';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { useRipple } from '../ripple/ripple';
 
@@ -72,16 +72,12 @@ onMounted(() => {
 });
 onUpdated(() => checkable?.sync());
 onBeforeUnmount(() => checkable?.detach());
+const rest = useRestAttrs();
 </script>
 
 <template>
   <span v-bind="checkbox.parts.root()" :class="$attrs.class" :style="$attrs.style">
-    <input
-      ref="input"
-      v-bind="
-        mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, checkbox.parts.input())
-      "
-    />
+    <input ref="input" v-bind="mergePartAttrs(rest, checkbox.parts.input())" />
     <span ref="state" v-bind="checkbox.parts.state()" />
     <span v-bind="checkbox.parts.container()">
       <span v-bind="checkbox.parts.icon()" />

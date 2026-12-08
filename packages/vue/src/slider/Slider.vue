@@ -14,7 +14,7 @@ import '@rio-m3e/styles/slider.css';
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue';
 import { useLocale } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
-import type { ControlAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ControlAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole slider; every other attribute, such as `id`, `name`,
 // `form`, or `aria-label`, and every listener belongs to the input.
@@ -99,6 +99,7 @@ onMounted(() => {
 });
 onUpdated(() => handle?.sync());
 onBeforeUnmount(() => handle?.detach());
+const rest = useRestAttrs();
 </script>
 
 <template>
@@ -109,12 +110,7 @@ onBeforeUnmount(() => handle?.detach());
     <span v-if="slider.showsIcon()" v-bind="slider.parts.icon()">
       <slot name="icon" />
     </span>
-    <input
-      ref="input"
-      v-bind="
-        mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, slider.parts.input())
-      "
-    />
+    <input ref="input" v-bind="mergePartAttrs(rest, slider.parts.input())" />
     <span v-bind="slider.parts.handle()">
       <span v-if="slider.showsValueIndicator()" v-bind="slider.parts.valueIndicator()">{{
         slider.valueText()

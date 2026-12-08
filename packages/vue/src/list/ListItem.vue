@@ -1,17 +1,14 @@
 <script setup lang="ts">
 import {
   attachListItem,
-  attachSwipe,
   createListItem,
   type AccentColor,
   type ListItemDivider,
   type ListItemDomHandle,
   type ListItemProps,
   type ListValue,
-  type SwipeHandle,
   type SwipeMode,
   type SwipeSide,
-  type SwipeWidths,
   mergePartAttrs,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -27,7 +24,6 @@ import {
   onMounted,
   onUpdated,
   ref,
-  shallowRef,
   useAttrs,
   useId,
   useTemplateRef,
@@ -39,7 +35,8 @@ import Radio from '../radio/Radio.vue';
 import { useRipple } from '../ripple/ripple';
 import Switch from '../switch/Switch.vue';
 import { listKey } from './context';
-import type { ActionAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
+import { useSwipe } from '../swipe/swipe';
 
 defineOptions({ inheritAttrs: false });
 
@@ -126,17 +123,20 @@ const slots = defineSlots<{
 // `class` and `style` go to the `<li>`; every other attribute and listener goes to the action,
 // when the item has one, and to the `<li>` otherwise.
 const attrs = useAttrs();
-const rest = computed(() => {
-  const { class: _class, style: _style, ...others } = attrs;
-  return others;
-});
+const rest = useRestAttrs();
 
 const list = inject(listKey, undefined);
 const multiline = ref(false);
 /** Where the text starts, as `attachListItem` measures it for a `'text-inset'` divider */
 const textStart = ref<number>();
-/** The width of the actions behind each side, as `attachSwipe` measures them */
-const swipeWidths = shallowRef<SwipeWidths>();
+// The item swipes once it has actions behind it, and isn't an option. Whether a slot is given
+// isn't reactive, so each render looks again.
+const swiping = useSwipe(() => (item.swipes() ? root.value : null), {
+  mode: () => item.swipe(),
+  revealed,
+  disabled: () => !!disabled,
+  onDismiss: (side) => emit('dismiss', side),
+});
 const item = createListItem({
   // `satisfies` fails the build if a prop added to ListItemProps is missing here.
   props: () =>
@@ -164,7 +164,7 @@ const item = createListItem({
   }),
   multiline: () => multiline.value,
   textStart: () => textStart.value,
-  swipeWidths: () => swipeWidths.value,
+  swipeWidths: () => swiping.widths.value,
   onClick: (event) => onClick?.(event),
 });
 
@@ -196,38 +196,8 @@ onMounted(() => {
   });
 });
 
-// The item swipes once it has actions behind it, and isn't an option. Whether a slot is given
-// isn't reactive, so each render looks again.
-let swipeHandle: SwipeHandle | undefined;
-let swiping: HTMLElement | null = null;
-const syncSwipe = () => {
-  const element = item.swipes() ? root.value : null;
-  if (element === swiping) {
-    swipeHandle?.sync();
-    return;
-  }
-  swipeHandle?.detach();
-  swiping = element;
-  swipeHandle = element
-    ? attachSwipe(element, {
-        mode: item.swipe,
-        revealed: () => revealed.value,
-        onRevealedChange: (side) => (revealed.value = side),
-        onWidthsChange: (widths) => (swipeWidths.value = widths),
-        onDismiss: (side) => emit('dismiss', side),
-        disabled: () => !!disabled,
-      })
-    : undefined;
-};
-onMounted(syncSwipe);
-onUpdated(() => {
-  itemHandle?.sync();
-  syncSwipe();
-});
-onBeforeUnmount(() => {
-  itemHandle?.detach();
-  swipeHandle?.detach();
-});
+onUpdated(() => itemHandle?.sync());
+onBeforeUnmount(() => itemHandle?.detach());
 </script>
 
 <template>

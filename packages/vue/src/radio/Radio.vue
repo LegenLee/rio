@@ -15,7 +15,7 @@ import '@rio-m3e/styles/radio.css';
 import { inject, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { radioGroupKey } from './context';
-import type { ControlAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ControlAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole radio button; every other attribute, such as `id` or
 // `aria-label`, and every listener belongs to the input.
@@ -54,16 +54,12 @@ onMounted(() => {
 });
 onUpdated(() => checkable?.sync());
 onBeforeUnmount(() => checkable?.detach());
+const rest = useRestAttrs();
 </script>
 
 <template>
   <span v-bind="radio.parts.root()" :class="$attrs.class" :style="$attrs.style">
-    <input
-      ref="input"
-      v-bind="
-        mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, radio.parts.input())
-      "
-    />
+    <input ref="input" v-bind="mergePartAttrs(rest, radio.parts.input())" />
     <span ref="state" v-bind="radio.parts.state()" />
     <span v-bind="radio.parts.icon()" />
   </span>

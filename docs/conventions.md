@@ -77,6 +77,9 @@ packages/
       ripple/
         ripple.ts
         ripple.test.ts
+      roving-focus/
+        roving-focus.ts     moveFocus, the arrows, Home, and End through a group's elements, for chip set, list, toolbar, navigations, and button group; attachTabStop, a group that is one stop in the tab order, for chip set and list
+        roving-focus.test.ts
       scroll-end/
         scroll-end.ts       when a scroll stops: `scrollend`, or 150ms after the last scroll without it, for scroll-follow and snap-scroll (not exported)
       scroll-follow/
@@ -149,8 +152,8 @@ packages/
       chip.test.ts
     date-picker/
       date.ts               ISO dates and months, and writing and reading them as a language does
-      calendar-shared.ts    what the month calendar and the range calendar share: limits, names, the months a list of them renders, keys (internal)
-      date-picker.ts        the calendar, the field's reading, and the docked and modal pickers' parts
+      calendar-shared.ts    what the month calendar and the range calendar share: limits, names, the months a list of them renders, the days' buttons, keys (internal)
+      date-picker.ts        the calendar, the field's reading, and the docked and modal pickers' parts; pickerDialog, what the date's and the range's dialogs share
       date-range-picker.ts  the range calendar, its window of months, and the range dialog's parts
       interaction.ts        the calendars' keys and focus; the modal calendar's months side by side, which a swipe turns (`attachMonthPages`); the range calendar's months as they scroll; the dialogs' focus as they open, switch modes, and re-render (`attachDatePickerDialog`); the docked calendar's popover (DOM, tested through the Vue components)
       date.test.ts
@@ -278,8 +281,9 @@ packages/
     parts.ts                PartAttrs, CancelableEvent, KeyEvent, and mergePartAttrs (see Core output)
     utils/                  level 2 helpers (see Shared helpers)
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
+      actionable.ts         actionKind, actionAttrs, and actionClick: an element that acts as a whole, a link, a button with `role="button"`, or neither, for card and carousel item
       badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
-      destination.ts        createDestination: a navigation destination's active state, link or button, and badge, for the navigation rail and the navigation bar
+      destination.ts        createDestination: a navigation destination's active state, link or button, and badge; createDestinationItem, the item that holds it, its parts, and its click; for the navigation rail and the navigation bar
       disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both; DISABLED_SELECTOR, the elements that take no presses now, for ripple, drag, and menu
       focus.ts              FOCUSABLE_SELECTOR: the elements that take the focus themselves, for text field, select, and list
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options; formatNumber, a number in a language's digits, for date pickers, time picker, and badge
@@ -395,6 +399,10 @@ packages/
       DateRangePickerDialog.vue  the range picker, a dialog of months one under another, or two fields
       DatePickerCalendar.vue  the month calendar the two pickers share (internal)
       DateRangeCalendar.vue  the months one under another, for the range picker and a full-screen date picker (internal)
+      PickerDialog.vue      the dialog the two dialogs share: the <dialog> and its behavior, the bar, the header, and the buttons, around their calendar and fields (internal)
+      props.ts              DatePickerAppProps: what an app gives every date picker besides core's props
+    destination/
+      DestinationItem.vue   a navigation bar's or rail's item: the <li>, the action, the indicator, the icon with its badge, and the label (internal)
     dialog/
       Dialog.vue            a <dialog> shown modally (see dialog.md)
     divider/
@@ -443,7 +451,7 @@ packages/
     model/
       model.ts              useValueModel: `v-model`'s value as defineModel keeps it, for a component that declares its event itself
     attrs/
-      attrs.ts              ElementAttrs, ActionAttrs, ControlAttrs, and FieldAttrs: the attributes a component passes on to an element inside, for its props' type
+      attrs.ts              ElementAttrs, ActionAttrs, ControlAttrs, and FieldAttrs: the attributes a component passes on to an element inside, for its props' type; useRestAttrs, those attributes but class and style, which dress its root
       attrs.test.ts         those attributes stay out of the components' runtime props
     overflow/
       overflow.ts           useOverflowHost, for the app bar, toolbar, and button group, and useOverflowItem, which the buttons register with
@@ -457,6 +465,8 @@ packages/
       RadioGroup.vue        holds the selection and gives the radio buttons their name
       Radio.vue
       context.ts            the key under which the group provides itself, core's RadioGroupContext, which core's radio buttons read (`group`)
+    registry/
+      registry.ts           useRegistry: what a component's children register with it, in the order of their elements, for tabs, tab panels, select, and carousel
     ripple/
       ripple.ts             the v-ripple directive, and useRipple for presses that ripple on a part
     scroll-field/
@@ -485,6 +495,8 @@ packages/
       Snackbar.vrt.test.ts  screenshot test (see Visual regression)
     split-button/
       SplitButton.vue       the leading button and the trailing one, which opens what the app gives it
+    swipe/
+      swipe.ts              useSwipe: attachSwipe on the element a card or a list item swipes, and the widths it measures
     switch/
       Switch.vue            a native checkbox; class and style on the root, other attributes on the input
       Switch.vrt.test.ts    screenshot test (see Visual regression)
@@ -504,6 +516,7 @@ packages/
       TimeScroll.vue        the scroll time picker, on the page, which switches to the text input
       TimePickerDialog.vue  the dial or scroll time picker in a modal dialog
       TimePickerBody.vue    the fields, AM and PM, and the dial, which the three share (internal)
+      time-picker.ts        useTimePicker: the language, the state, the core API, and the dial's behavior, which the three share; their props' type
     rio/
       rio.ts                createRio: the theme and the language for the whole app, which it provides
     theme/
@@ -524,7 +537,6 @@ packages/
       events.ts             the events that leave an overlay, for the components that stop them
       focus-ring.ts         a focus ring drawn on another element than the focused one
       swipe.ts              a finger swiping across an element, for the components that swipe
-      hold-swipe.ts         a finger held mid-swipe, for a screenshot of an item on its way
       fontsource.d.ts       the types of the fonts' per-weight stylesheets
     contract.test.ts        every component against core's skeletons (see Testing)
     exports.test.ts         what the index passes on from core and tokens, and the docs' examples importing from it alone
@@ -636,7 +648,7 @@ How an adapter turns `core`'s API into components.
 
 - **An adapter holds only what its framework needs.** If a second adapter would have to write the same code again (DOM work, a default, a type), it belongs in `core`, or in `tokens` for the theme.
 - **A group's rules for its items are `core`'s.** An item's `create*` takes the group around it, as the adapter finds it (in Vue, by `inject`), or none: a button's `group`, a filter chip's `set`, a radio button's `group`, a list item's `list`, a navigation destination's `bar` or `rail`, a menu item's `menu`, a carousel item's `carousel`. `core` fills in what the group gives, as its size or its `disabled`, decides what the group keeps, as the selection, and what an item does on its own. The group's API is what the adapter provides (`ButtonGroupContext`, `ChipSetContext`, `RadioGroupContext`, `ListContext`, `MenuContext`).
-- **Defaults live in `core`.** Adapters declare props without defaults, and `core` fills in whatever is still undefined. Every component with defaults (`switchDefaults`, `sliderDefaults`, ...) reads its props through `resolveProps` (`utils/object.ts`), which takes a prop passed as `undefined` as its default. Vue passes an absent string prop that way, and so does an adapter that hands on a prop the app left out, as a React one would. That leaves room for a button group to supply the size or shape a button didn't set. In Vue, list each prop twice (in the destructuring and in the getter passed to `core`) and end the getter with `satisfies Record<keyof ButtonProps, unknown>`, so a prop missing from the getter fails the build instead of silently disappearing.
+- **Defaults live in `core`.** Adapters declare props without defaults, and `core` fills in whatever is still undefined. Every component with defaults (`switchDefaults`, `sliderDefaults`, ...) reads its props through `resolveProps` (`utils/object.ts`), which takes a prop passed as `undefined` as its default. Vue passes an absent string prop that way, and so does an adapter that hands on a prop the app left out, as a React one would. That leaves room for a button group to supply the size or shape a button didn't set. In Vue, list each prop twice (in the destructuring and in the getter passed to `core`) and end the getter with `satisfies Record<keyof ButtonProps, unknown>`, so a prop missing from the getter fails the build instead of silently disappearing. Components that share a composable, as the time pickers' `useTimePicker`, pass it their props whole, and the composable's getter ends with the `satisfies`.
   - A prop only a DOM behavior reads is in `*Props` too, though `create*` doesn't read it, so its type and its default are every adapter's: a model such as a dialog's `open`, which the adapter owns and hands to `attachDialog`'s `sync` (its default, `dialogDefaults.open`, is the model's), or the snackbar host's `shortcut`, which it passes to `attachSnackbarHost`.
   - One catch: Vue turns an absent boolean prop into `false`. That is harmless while every boolean default in `core` is `false`. A boolean whose default is `true` needs `= undefined` in the destructuring, which stops the cast and lets `core`'s default through.
 - **A Vue component binds its state with `v-model`**, by the rules in Vue models, below.

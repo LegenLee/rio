@@ -13,13 +13,13 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/chip.css';
-import { computed, useAttrs, useId, useTemplateRef } from 'vue';
+import { useAttrs, useId, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
-import type { ActionAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole chip; every other attribute and listener belongs to the
 // chip's toggle: the chip, or a `removable` chip's action.
@@ -83,7 +83,7 @@ const slots = defineSlots<{
 }>();
 
 const attrs = useAttrs();
-const rest = computed(() => ({ ...attrs, class: undefined, style: undefined }));
+const rest = useRestAttrs();
 const text = useMessages(
   'chip',
   useLocale(() => locale),

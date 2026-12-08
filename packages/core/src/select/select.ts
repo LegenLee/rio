@@ -1,9 +1,16 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
-import type { MenuVariant } from '../menu/menu';
+import {
+  menuItemBody,
+  menuItemSkeleton,
+  type MenuItemContent,
+  type MenuItemParts,
+  type MenuItemWhen,
+  type MenuVariant,
+} from '../menu/menu';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
-import type { TextFieldVariant } from '../text-field/text-field';
+import { textFieldFrameParts, type TextFieldVariant } from '../text-field/text-field';
 import { resolveProps } from '../utils/object';
 import { nextSelection, selectedValues as valuesOf } from '../utils/selection';
 
@@ -307,15 +314,9 @@ export function createSelect(options: SelectOptions): SelectApi {
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
-      frame: () => ({ class: 'rio-text-field__frame' }),
+      ...textFieldFrameParts,
       container: () => ({ class: 'rio-text-field__container' }),
-      outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),
-      outlineStart: () => ({ class: 'rio-text-field__outline-start' }),
-      outlineNotch: () => ({ class: 'rio-text-field__outline-notch' }),
-      outlineEnd: () => ({ class: 'rio-text-field__outline-end' }),
       label: () => ({ class: 'rio-text-field__label', id: ids.label }),
-      leadingIcon: () => ({ class: 'rio-text-field__leading-icon' }),
-      content: () => ({ class: 'rio-text-field__content' }),
       field() {
         const p = props();
         return {
@@ -336,7 +337,6 @@ export function createSelect(options: SelectOptions): SelectApi {
       value: () => ({ class: 'rio-select__value' }),
       sizer: () => ({ class: 'rio-select__sizer', 'aria-hidden': 'true' }),
       arrow: () => ({ class: 'rio-select__arrow', 'aria-hidden': 'true' }),
-      supporting: () => ({ class: 'rio-text-field__supporting' }),
       supportingText: () => ({
         class: 'rio-text-field__supporting-text',
         id: ids.supportingText,
@@ -430,17 +430,8 @@ export const selectOptionDefaults = {
   disabled: false,
 } satisfies Omit<Required<SelectOptionProps>, 'value' | 'label'>;
 
-/** What the adapter has to put in the option, which only the adapter can see. */
-export interface SelectOptionContent {
-  /** A leading icon */
-  icon: boolean;
-  /** Supporting text under the label */
-  supportingText: boolean;
-  /** Trailing text */
-  trailingText: boolean;
-  /** A trailing icon */
-  trailingIcon: boolean;
-}
+/** What the adapter has to put in the option, which only the adapter can see: as a menu item's */
+export type SelectOptionContent = MenuItemContent;
 
 export interface SelectOptionOptions<E extends CancelableEvent = MouseEvent> {
   props: () => SelectOptionProps;
@@ -453,44 +444,16 @@ export interface SelectOptionOptions<E extends CancelableEvent = MouseEvent> {
 }
 
 /** An option has the parts of a menu item, and looks like one. */
-export interface SelectOptionParts {
+export interface SelectOptionParts extends Omit<MenuItemParts, 'root'> {
   /** A `<button>` with the role `option` */
   root: () => PartAttrs;
-  /** Extends the 44px option to a 48px target, over the space between options. */
-  touch: () => PartAttrs;
-  icon: () => PartAttrs;
-  /** Holds the label and the supporting text, one above the other */
-  text: () => PartAttrs;
-  label: () => PartAttrs;
-  supportingText: () => PartAttrs;
-  trailingText: () => PartAttrs;
-  trailingIcon: () => PartAttrs;
 }
 
-type SelectOptionWhen =
-  | 'showsIcon'
-  | 'showsSupportingText'
-  | 'showsTrailingText'
-  | 'showsTrailingIcon';
+type SelectOptionWhen = MenuItemWhen;
 
-export const selectOptionSkeleton: PartNode<keyof SelectOptionParts, SelectOptionWhen> = {
-  part: 'root',
-  tag: 'button',
-  children: [
-    { part: 'touch', tag: 'span' },
-    { part: 'icon', tag: 'span', when: 'showsIcon', content: true },
-    {
-      part: 'text',
-      tag: 'span',
-      children: [
-        { part: 'label', tag: 'span', content: true },
-        { part: 'supportingText', tag: 'span', when: 'showsSupportingText', content: true },
-      ],
-    },
-    { part: 'trailingText', tag: 'span', when: 'showsTrailingText', content: true },
-    { part: 'trailingIcon', tag: 'span', when: 'showsTrailingIcon', content: true },
-  ],
-};
+/** As a menu item's */
+export const selectOptionSkeleton: PartNode<keyof SelectOptionParts, SelectOptionWhen> =
+  menuItemSkeleton;
 
 export interface SelectOptionApi<E extends CancelableEvent = MouseEvent> extends Record<
   SelectOptionWhen,
@@ -504,18 +467,11 @@ export interface SelectOptionApi<E extends CancelableEvent = MouseEvent> extends
   handleClick: (event: E) => void;
 }
 
-const NO_OPTION_CONTENT: SelectOptionContent = {
-  icon: false,
-  supportingText: false,
-  trailingText: false,
-  trailingIcon: false,
-};
-
 export function createSelectOption<E extends CancelableEvent = MouseEvent>(
   options: SelectOptionOptions<E>,
 ): SelectOptionApi<E> {
   const props = () => resolveProps(selectOptionDefaults, options.props());
-  const content = () => options.content?.() ?? NO_OPTION_CONTENT;
+  const body = menuItemBody(options.content);
   const selected = () => !!options.select()?.isSelected(options.props().value);
 
   return {
@@ -535,18 +491,9 @@ export function createSelectOption<E extends CancelableEvent = MouseEvent>(
           'data-focus-ring': 'inner',
         };
       },
-      touch: () => ({ class: 'rio-menu-item__touch', 'aria-hidden': 'true' }),
-      icon: () => ({ class: 'rio-menu-item__icon', 'aria-hidden': 'true' }),
-      text: () => ({ class: 'rio-menu-item__text' }),
-      label: () => ({ class: 'rio-menu-item__label' }),
-      supportingText: () => ({ class: 'rio-menu-item__supporting-text' }),
-      trailingText: () => ({ class: 'rio-menu-item__trailing-text' }),
-      trailingIcon: () => ({ class: 'rio-menu-item__trailing-icon', 'aria-hidden': 'true' }),
+      ...body.parts,
     },
-    showsIcon: () => content().icon,
-    showsSupportingText: () => content().supportingText,
-    showsTrailingText: () => content().trailingText,
-    showsTrailingIcon: () => content().trailingIcon,
+    ...body.decisions,
     selected,
     labelText: () => options.props().label ?? '',
     handleClick(event) {

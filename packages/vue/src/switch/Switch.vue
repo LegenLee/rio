@@ -16,7 +16,7 @@ import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/switch.css';
 import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
-import type { ControlAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ControlAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole switch; every other attribute, such as `id`, `name`,
 // `value`, `required`, or `aria-label`, and every listener belongs to the input.
@@ -77,13 +77,14 @@ onMounted(() => {
 });
 onUpdated(() => checkable?.sync());
 onBeforeUnmount(() => handles.forEach((handle) => handle.detach()));
+const rest = useRestAttrs();
 </script>
 
 <template>
   <span ref="root" v-bind="sw.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <input
       ref="input"
-      v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, sw.parts.input())"
+      v-bind="mergePartAttrs(rest, sw.parts.input())"
       @keydown="sw.handleKeydown"
     />
     <span ref="state" v-bind="sw.parts.state()" />

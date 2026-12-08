@@ -26,7 +26,7 @@ import {
 import { keepPresses } from '../overlay/presses';
 import Snackbar from './Snackbar.vue';
 import { snackbarKey, type SnackbarController } from './snackbar';
-import type { ElementAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
 
 interface Props extends Omit<SnackbarHostProps, 'anchor'> {
   /**
@@ -115,6 +115,7 @@ onBeforeUnmount(() => {
   handle?.detach();
   queue.clear();
 });
+const rest = useRestAttrs();
 </script>
 
 <template>
@@ -122,7 +123,7 @@ onBeforeUnmount(() => {
   <div v-bind="host.parts.live()">{{ announcement }}</div>
   <div
     ref="root"
-    v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, host.parts.root())"
+    v-bind="mergePartAttrs(rest, host.parts.root())"
     :class="$attrs.class"
     :style="$attrs.style"
     v-on="keepPresses"

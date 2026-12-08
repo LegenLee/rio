@@ -294,6 +294,18 @@ export interface TextFieldFit {
 
 const NO_CONTENT: TextFieldContent = { leadingIcon: false, trailingIcon: false };
 
+/** A text field's parts that only carry their class, as a select's field takes them too */
+export const textFieldFrameParts = {
+  frame: () => ({ class: 'rio-text-field__frame' }),
+  outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),
+  outlineStart: () => ({ class: 'rio-text-field__outline-start' }),
+  outlineNotch: () => ({ class: 'rio-text-field__outline-notch' }),
+  outlineEnd: () => ({ class: 'rio-text-field__outline-end' }),
+  leadingIcon: () => ({ class: 'rio-text-field__leading-icon' }),
+  content: () => ({ class: 'rio-text-field__content' }),
+  supporting: () => ({ class: 'rio-text-field__supporting' }),
+} satisfies Partial<TextFieldParts>;
+
 export function createTextField(options: TextFieldOptions): TextFieldApi {
   const props = () => resolveProps(textFieldDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
@@ -369,7 +381,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
-      frame: () => ({ class: 'rio-text-field__frame' }),
+      ...textFieldFrameParts,
       container: () => {
         const p = props();
         return {
@@ -378,12 +390,6 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           style: partStyle({ '--rio-text-field-rows': p.multiline ? rows() : undefined }),
         };
       },
-      outline: () => ({ class: 'rio-text-field__outline', 'aria-hidden': 'true' }),
-      outlineStart: () => ({ class: 'rio-text-field__outline-start' }),
-      outlineNotch: () => ({ class: 'rio-text-field__outline-notch' }),
-      outlineEnd: () => ({ class: 'rio-text-field__outline-end' }),
-      leadingIcon: () => ({ class: 'rio-text-field__leading-icon' }),
-      content: () => ({ class: 'rio-text-field__content' }),
       label: () => ({ class: 'rio-text-field__label', for: ids.input }),
       prefix: () => ({ class: 'rio-text-field__prefix', id: ids.prefix }),
       input: control,
@@ -400,7 +406,6 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
       },
       suffix: () => ({ class: 'rio-text-field__suffix', id: ids.suffix }),
       trailingIcon: () => ({ class: 'rio-text-field__trailing-icon' }),
-      supporting: () => ({ class: 'rio-text-field__supporting' }),
       supportingText: () => ({
         class: 'rio-text-field__supporting-text',
         id: ids.supportingText,

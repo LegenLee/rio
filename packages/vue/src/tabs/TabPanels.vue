@@ -2,7 +2,6 @@
 import {
   attachTabPanels,
   createTabPanels,
-  inDocumentOrder,
   type TabPanelsDomHandle,
   type TabPanelsProps,
   type TabValue,
@@ -10,17 +9,9 @@ import {
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/tabs.css';
-import {
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  provide,
-  ref,
-  shallowRef,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { inject, onBeforeUnmount, onMounted, provide, ref, useTemplateRef, watch } from 'vue';
 import { tabGroupKey, tabGroupSwipeKey, tabPanelsKey } from './context';
+import { useRegistry } from '../registry/registry';
 
 // Absent, Vue would make it false; core's default is true.
 const { swipeable = undefined } = defineProps<TabPanelsProps>();
@@ -37,16 +28,11 @@ interface Registered {
   element: () => HTMLElement | null;
 }
 /** The panels, as they register */
-const registered = shallowRef<Registered[]>([]);
+const registered = useRegistry<Registered>((panel) => panel.element());
 /** The panels' values, in the page's order */
-const values = () =>
-  inDocumentOrder(registered.value, (panel) => panel.element()).map((panel) => panel.value());
+const values = () => registered.ordered().map((panel) => panel.value());
 provide(tabPanelsKey, {
-  register(value, element) {
-    const panel = { value, element };
-    registered.value = [...registered.value, panel];
-    return () => (registered.value = registered.value.filter((other) => other !== panel));
-  },
+  register: (value, element) => registered.register({ value, element }),
 });
 
 /** The selected panel's height, as `attachTabPanels` measures it */
@@ -70,7 +56,7 @@ onMounted(() => {
   });
 });
 // After the panels have rendered the selection, or as they come and go
-watch([() => group?.selected(), registered], () => handle?.sync(), { flush: 'post' });
+watch([() => group?.selected(), registered.entries], () => handle?.sync(), { flush: 'post' });
 onBeforeUnmount(() => handle?.detach());
 </script>
 

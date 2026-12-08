@@ -8,7 +8,6 @@ import {
   type TabsMessages,
   type TabsProps,
   type TabValue,
-  inDocumentOrder,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
@@ -27,7 +26,8 @@ import {
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { tabGroupKey, tabGroupSwipeKey, tabsKey } from './context';
-import type { ElementAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useRegistry } from '../registry/registry';
 
 export interface Props<T extends TabValue> extends Omit<TabsProps, 'selected'> {
   /** The selected tab's value, with `v-model`, for a tab list outside a `RioTabGroup` */
@@ -73,15 +73,14 @@ interface Registered {
   disabled: () => boolean;
 }
 /** The tabs, as they register */
-const registered = shallowRef<Registered[]>([]);
+const registered = useRegistry<Registered>((tab) => tab.element());
 /** Every tab has registered, once the list has mounted: never on a server */
 const mounted = shallowRef(false);
 /**
  * The tabs' values, in the page's order, once each has its element; until then, as they
  * registered, as on a server
  */
-const values = () =>
-  inDocumentOrder(registered.value, (tab) => tab.element()).map((tab) => tab.value());
+const values = () => registered.ordered().map((tab) => tab.value());
 const tabs = createTabs({
   // `satisfies` fails the build if a prop added to TabsProps is missing here.
   props: () =>
@@ -100,7 +99,8 @@ const tabs = createTabs({
   onChange: (next) => (model.value = next as T),
   group: () => group,
   values,
-  disabled: (value) => registered.value.some((tab) => tab.value() === value && tab.disabled()),
+  disabled: (value) =>
+    registered.entries.value.some((tab) => tab.value() === value && tab.disabled()),
   registering: () => !mounted.value,
 });
 
@@ -117,11 +117,7 @@ provide(tabsKey, {
   tooltips: tabs.tooltips,
   locale: resolvedLocale,
   messages: text,
-  register(value, element, disabled) {
-    const tab = { value, element, disabled };
-    registered.value = [...registered.value, tab];
-    return () => (registered.value = registered.value.filter((other) => other !== tab));
-  },
+  register: (value, element, disabled) => registered.register({ value, element, disabled }),
 });
 
 const root = useTemplateRef<HTMLElement>('root');
@@ -142,14 +138,12 @@ onBeforeUnmount(() => {
   if (swipe?.follow === follow) swipe.follow = undefined;
   handle?.detach();
 });
+const rest = useRestAttrs();
 </script>
 
 <template>
   <div ref="root" v-bind="tabs.parts.root()" :class="$attrs.class" :style="$attrs.style">
-    <div
-      ref="list"
-      v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, tabs.parts.list())"
-    >
+    <div ref="list" v-bind="mergePartAttrs(rest, tabs.parts.list())">
       <slot />
     </div>
   </div>

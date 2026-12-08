@@ -230,6 +230,7 @@ export {
   type DatePickerProps,
   type DatePickerState,
   type DatePickerVariant,
+  type PickerDialogApi,
 } from './date-picker/date-picker';
 export {
   createDateRangePickerDialog,
@@ -602,6 +603,7 @@ export {
   type OverflowHandle,
   type OverflowOptions,
 } from './primitives/overflow/overflow';
+export type { DestinationItemApi } from './utils/destination';
 export type { SelectionChange } from './utils/selection';
 export {
   createOverflowItem,

@@ -17,6 +17,7 @@
 //   of the search. Secondary actions are passed over.
 // - When the item with the focus goes away, the focus goes to the item that takes its place, or
 //   the one before it if it was the last.
+// - The tab stop and the arrows are `primitives/roving-focus`'s.
 //
 // An item (`attachListItem`) reports whether its supporting text wraps onto more lines, and, for a
 // divider that ends 24px from its end, where its text starts, as the leading element's size moves
@@ -28,7 +29,8 @@
 // A reorderable list's moves are `attachListReorder`'s, in `reorder.ts`.
 
 import { isRtl } from '../primitives/direction/direction';
-import { focusIsNowhere, isRadio } from '../primitives/focus/focus';
+import { isRadio } from '../primitives/focus/focus';
+import { attachTabStop, moveFocus } from '../primitives/roving-focus/roving-focus';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import { createTypeahead } from '../utils/typeahead';
@@ -50,7 +52,6 @@ export interface ListDomHandle {
 const keyOf = (el: Element) => (el as HTMLElement).dataset.listFocus;
 
 export function attachList(root: HTMLElement, options: ListDomOptions): ListDomHandle {
-  const document = root.ownerDocument;
   const items = () => [...root.querySelectorAll<HTMLElement>(`:scope > .${LIST_ITEM_CLASS.root}`)];
   /** An item's option, or its action */
   const primaryOf = (item: HTMLElement) =>
@@ -86,10 +87,8 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
   /** Where Tab enters: the selected item, or else the first */
   const preferred = () => {
     const list = primaries();
-    return keyOf(list.find((el) => el.getAttribute('aria-selected') === 'true') ?? list[0]!);
-  };
-  const report = (key: string | undefined) => {
-    if (key !== options.tabStop()) options.onTabStopChange(key);
+    const selected = list.find((el) => el.getAttribute('aria-selected') === 'true') ?? list[0];
+    return selected && keyOf(selected);
   };
 
   /**
@@ -118,48 +117,18 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     }
   };
 
-  /** The element the focus was last on, and its place among the stops */
-  let last: { element: HTMLElement; index: number } | undefined;
-
+  // Leaving the list brings the tab stop back to where Tab enters.
+  const stop = attachTabStop(root, {
+    stops,
+    keyOf: (el) => itemKey(el)!,
+    tabStop: options.tabStop,
+    onTabStopChange: options.onTabStopChange,
+    entry: preferred,
+    returns: true,
+  });
   const sync = () => {
     quiet();
-    const list = primaries();
-    if (last && !last.element.isConnected) {
-      const { index } = last;
-      last = undefined;
-      const all = stops();
-      if (focusIsNowhere(document) && all.length > 0) {
-        // The focus event reports the new tab stop.
-        all[Math.min(index, all.length - 1)]!.focus();
-        return;
-      }
-    }
-    const keys = list.map(keyOf);
-    const stop = options.tabStop();
-    if (stop === undefined || !keys.includes(stop)) report(list.length ? preferred() : undefined);
-  };
-
-  const onFocusIn = (event: FocusEvent) => {
-    const element = event.target as HTMLElement;
-    const all = stops();
-    const index = all.indexOf(element);
-    if (index < 0) return;
-    last = { element, index };
-    report(itemKey(element));
-  };
-
-  // Leaving the list brings the tab stop back to where Tab enters. The focus also goes as the
-  // focused item is removed, while it is still in the document; the removal reaches `sync` first,
-  // so the forgetting waits for the next task.
-  let leaveTimer: ReturnType<typeof setTimeout> | undefined;
-  const onFocusOut = (event: FocusEvent) => {
-    if (root.contains(event.relatedTarget as Node | null)) return;
-    clearTimeout(leaveTimer);
-    leaveTimer = setTimeout(() => {
-      if (root.contains(document.activeElement)) return;
-      if (last?.element.isConnected) last = undefined;
-      if (primaries().length) report(preferred());
-    });
+    stop.sync();
   };
 
   const search = createTypeahead();
@@ -202,25 +171,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
       }
       return;
     }
-    const rtl = isRtl(root);
-    const step: Record<string, number> = {
-      ArrowDown: 1,
-      ArrowUp: -1,
-      ArrowRight: rtl ? -1 : 1,
-      ArrowLeft: rtl ? 1 : -1,
-    };
-    const by = step[event.key];
-    const next =
-      event.key === 'Home'
-        ? 0
-        : event.key === 'End'
-          ? all.length - 1
-          : by === undefined
-            ? undefined
-            : (index + by + all.length) % all.length;
-    if (next === undefined) return;
-    event.preventDefault();
-    all[next]!.focus();
+    moveFocus(event, all, index, { axis: 'both', rtl: isRtl(root) });
   };
 
   // Items come and go, and secondary actions with them, as the app renders them.
@@ -231,18 +182,14 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     attributes: true,
     attributeFilter: ['data-list-focus', 'aria-selected', 'data-kind', 'tabindex'],
   });
-  root.addEventListener('focusin', onFocusIn);
-  root.addEventListener('focusout', onFocusOut);
   root.addEventListener('keydown', onKeydown);
-  sync();
+  quiet();
 
   return {
     sync,
     detach() {
-      clearTimeout(leaveTimer);
       observer.disconnect();
-      root.removeEventListener('focusin', onFocusIn);
-      root.removeEventListener('focusout', onFocusOut);
+      stop.detach();
       root.removeEventListener('keydown', onKeydown);
       for (const el of saved.keys()) giveBack(el);
     },

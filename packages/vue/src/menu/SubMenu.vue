@@ -28,7 +28,7 @@ import { vRipple } from '../ripple/ripple';
 import { menuKey } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
-import type { ElementAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selected'> {
@@ -107,13 +107,14 @@ onMounted(() => {
 // After the render, so items that came with the change can take the focus.
 watch(open, (next) => handle?.sync(next), { flush: 'post' });
 onBeforeUnmount(() => handle?.detach());
+const rest = useRestAttrs();
 </script>
 
 <template>
   <button
     ref="itemElement"
     v-ripple
-    v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, item.parts.root())"
+    v-bind="mergePartAttrs(rest, item.parts.root())"
     :class="$attrs.class"
     :style="$attrs.style"
     @click="item.handleClick"

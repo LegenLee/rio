@@ -13,7 +13,7 @@ import { useLocale, useMessages } from '../locale/locale';
 import { vRipple } from '../ripple/ripple';
 import Tooltip from '../tooltip/Tooltip.vue';
 import { tabsKey } from './context';
-import type { ActionAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 
 // The tab is a button inside a tooltip's trigger while it shows its icon alone: every attribute and
 // listener goes to the button.
@@ -63,6 +63,7 @@ const unregister = tabs?.register(
   () => !!disabled,
 );
 onBeforeUnmount(() => unregister?.());
+const rest = useRestAttrs();
 </script>
 
 <template>
@@ -70,7 +71,7 @@ onBeforeUnmount(() => unregister?.());
     <button
       ref="root"
       v-ripple
-      v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, tab.parts.root())"
+      v-bind="mergePartAttrs(rest, tab.parts.root())"
       :class="$attrs.class"
       :style="$attrs.style"
       @click="tab.handleClick"

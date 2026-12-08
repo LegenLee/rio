@@ -14,7 +14,7 @@ import { h } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import Switch from '../switch/Switch.vue';
-import { holdSwipe } from '../test/hold-swipe';
+import { swipe } from '../test/swipe';
 import { icon, renderGallery, SCHEMES } from '../test/vrt';
 import List from './List.vue';
 import ListItem from './ListItem.vue';
@@ -267,7 +267,7 @@ describe('RioList', () => {
         expect(items[1]!.style.getPropertyValue('--rio-swipe-rest')).not.toBe(''),
       );
       // Held past its actions, 240px of the way toward the start: the outermost grows into the room
-      holdSwipe(items[2]!, -240);
+      await swipe(items[2]!, -240, { release: false });
       await expect.element(gallery).toMatchScreenshot(`list-swiped-${scheme}`);
     },
   );

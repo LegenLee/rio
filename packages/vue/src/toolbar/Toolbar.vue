@@ -23,7 +23,7 @@ import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
 import type { ToolbarFabContext } from './context';
 import FabPlace from './FabPlace.vue';
-import type { ElementAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the outermost element: the toolbar, or with a FAB, the group of the
 // two. Every other attribute, as `aria-label`, and every listener belong to the toolbar. Without a
@@ -127,6 +127,7 @@ watch(
 // may have changed.
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
+const rest = useRestAttrs();
 </script>
 
 <template>
@@ -137,12 +138,7 @@ onBeforeUnmount(() => handle?.detach());
     :class="$attrs.class"
     :style="$attrs.style"
   >
-    <div
-      ref="root"
-      v-bind="
-        mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, toolbar.parts.root())
-      "
-    >
+    <div ref="root" v-bind="mergePartAttrs(rest, toolbar.parts.root())">
       <slot />
       <OverflowMenu v-if="more.enabled()" :host="more">
         <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>

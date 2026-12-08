@@ -12,7 +12,7 @@ import '@rio-m3e/styles/carousel.css';
 import { computed, inject, onBeforeUnmount, onMounted, useAttrs, useTemplateRef, watch } from 'vue';
 import { useRipple } from '../ripple/ripple';
 import { carouselKey } from './context';
-import type { ActionAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 
 defineOptions({ inheritAttrs: false });
 
@@ -30,10 +30,7 @@ defineSlots<{
 // `class` and `style` go to the `<li>`; every other attribute and listener to the item's link,
 // button, or the element that takes the focus.
 const attrs = useAttrs();
-const rest = computed(() => {
-  const { class: _class, style: _style, ...others } = attrs;
-  return others;
-});
+const rest = useRestAttrs();
 
 const carousel = inject(carouselKey, undefined);
 const root = useTemplateRef<HTMLElement>('root');
