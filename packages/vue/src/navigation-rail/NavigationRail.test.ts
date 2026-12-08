@@ -474,6 +474,22 @@ describe('RioNavigationRail, modal', () => {
     expect(document.activeElement).not.toBe(content);
   });
 
+  test('expanded from the start, the content stays in the modal as it closes', async () => {
+    const { rail, part, state } = await setup({
+      props: { modal: true, menu: true, expanded: true },
+    });
+    const modal = modalOf(rail);
+    await settle(modal);
+    expect(modal.contains(part('Sent', 'icon'))).toBe(true);
+    state.expanded = false;
+    await nextTick();
+    // Until its closing motion ends, not out of the closing modal at once
+    expect(modal.contains(part('Sent', 'icon'))).toBe(true);
+    await vi.waitFor(() => expect(modal.contains(part('Sent', 'icon'))).toBe(false), {
+      timeout: 3000,
+    });
+  });
+
   test('the destinations move into the modal as it opens, from their collapsed places in it, and back as it closes', async () => {
     const { rail, part, state } = await setup({ props: { modal: true, menu: true } });
     // Away from the window's edge, where the modal opens, as in a page's layout

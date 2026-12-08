@@ -31,7 +31,7 @@ export const searchDefaults = {
   value: '',
   layout: 'adaptive',
   disabled: false,
-} satisfies Partial<Record<keyof SearchProps, unknown>>;
+} satisfies Omit<Required<SearchProps>, 'placeholder'>;
 
 /** What the adapter has to put in the search, which only the adapter can see. */
 export interface SearchContent {

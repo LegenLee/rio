@@ -1,5 +1,6 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 import {
+  selectDefaults,
   createSelect,
   createSelectOption,
   type SelectContent,
@@ -268,4 +269,8 @@ describe('createSelectOption', () => {
     expect(event.preventDefault).toHaveBeenCalled();
     expect(choose).not.toHaveBeenCalled();
   });
+});
+
+test('the defaults are of the props’ own types, as `variant`', () => {
+  expectTypeOf(selectDefaults).toMatchTypeOf<Partial<SelectProps>>();
 });

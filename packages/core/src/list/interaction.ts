@@ -30,8 +30,8 @@
 
 import { isRtl } from '../primitives/direction/direction';
 import { attachReorder } from '../primitives/reorder/reorder';
-import { FOCUSABLE_SELECTOR } from '../utils/focus';
-import { hasModifier } from '../utils/keyboard';
+import { FOCUSABLE_SELECTOR, isRadio } from '../utils/focus';
+import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import { createTypeahead } from '../utils/typeahead';
 
 export interface ListDomOptions {
@@ -184,11 +184,12 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     const all = stops();
     const index = all.indexOf(target);
     if (index < 0) return;
-    // A character, or a space while letters are being typed; not in a field of the app's
-    const typed =
-      event.key.length === 1 &&
-      (event.key !== ' ' || search.typing()) &&
-      !target.matches('input, textarea, [contenteditable]:not([contenteditable="false"])');
+    // A field of the app's in a trailing element keeps its own keys, and a radio button its arrows,
+    // which move through its group.
+    if (target.matches(TEXT_ENTRY_SELECTOR)) return;
+    if (isRadio(target) && ARROW_KEYS.includes(event.key)) return;
+    // A character, or a space while letters are being typed
+    const typed = event.key.length === 1 && (event.key !== ' ' || search.typing());
     if (typed) {
       typeahead(event, target);
       return;

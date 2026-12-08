@@ -73,6 +73,8 @@ interface Registered {
 }
 /** The tabs, as they register */
 const registered = shallowRef<Registered[]>([]);
+/** Every tab has registered, once the list has mounted: never on a server */
+const mounted = shallowRef(false);
 /**
  * The tabs' values, in the page's order, once each has its element; until then, as they
  * registered, as on a server
@@ -98,6 +100,7 @@ const tabs = createTabs({
   group: () => group,
   values,
   disabled: (value) => registered.value.some((tab) => tab.value() === value && tab.disabled()),
+  registering: () => !mounted.value,
 });
 
 const resolvedLocale = useLocale(() => locale);
@@ -133,6 +136,7 @@ const follow = (between: TabsSwipeBetween | undefined) => {
   handle?.follow(from && to ? { from, to, fraction: between!.fraction } : undefined);
 };
 onMounted(() => {
+  mounted.value = true;
   handle = attachTabs(root.value!, list.value!, { scrollable: tabs.scrollable });
   if (swipe) swipe.follow = follow;
 });

@@ -88,9 +88,15 @@ const rail = createNavigationRail({
   onChange: (value) => (model.value = value as T),
   onExpandedChange: (next) => (expanded.value = next),
 });
-watch(rail.modalOpen, (open) => {
-  if (open) modalShown.value = true;
-});
+// From the start too, for a rail expanded as it mounts: else, collapsing it would take the content
+// out of the modal at once, before its closing motion.
+watch(
+  rail.modalOpen,
+  (open) => {
+    if (open) modalShown.value = true;
+  },
+  { immediate: true },
+);
 
 provide(navigationRailKey, {
   isActive: rail.isActive,

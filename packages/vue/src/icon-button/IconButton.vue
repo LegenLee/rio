@@ -79,14 +79,9 @@ useOverflowItem({
   element: () => root.value,
   label: () => label,
   icon: () => (button.showsSelectedIcon() ? slots['selected-icon']?.() : slots.default?.()),
-  disabled: () => {
-    const p = item.props();
-    return !!(p.disabled || p.softDisabled);
-  },
-  selected: () => {
-    const p = item.props();
-    return p.toggle ? !!p.selected : undefined;
-  },
+  disabled: button.blocked,
+  // What core says toggles: not a text button, nor a link, whatever `toggle` says
+  selected: button.toggleState,
 });
 </script>
 

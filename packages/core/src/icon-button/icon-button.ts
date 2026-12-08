@@ -119,6 +119,10 @@ export interface IconButtonApi<E extends CancelableEvent = MouseEvent> {
   showsSelectedIcon: () => boolean;
   /** Whether the root is an `<a>` (`iconButtonLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
+  /** Whether it is selected, if it toggles now: `undefined` for one that doesn't, as a link. */
+  toggleState: () => boolean | undefined;
+  /** Whether it can't be used now: disabled or soft-disabled. */
+  blocked: () => boolean;
   /** Attach to the root element's `click`. */
   handleClick: (event: E) => void;
 }
@@ -160,6 +164,8 @@ export function createIconButton<E extends CancelableEvent = MouseEvent>(
       return !!(p.toggle && p.selected && !button.isLink() && options.content?.().selectedIcon);
     },
     isLink: button.isLink,
+    toggleState: button.toggleState,
+    blocked: button.blocked,
     handleClick: button.handleClick,
   };
 }

@@ -63,7 +63,17 @@ export const selectDefaults = {
   disabled: false,
   menuVariant: 'standard',
   instant: false,
-} satisfies Partial<Record<keyof SelectProps, unknown>>;
+} satisfies Omit<
+  Required<SelectProps>,
+  | 'label'
+  | 'selected'
+  | 'supportingText'
+  | 'errorText'
+  | 'color'
+  | 'density'
+  | 'name'
+  | 'autocomplete'
+>;
 
 /** An option as the select sees it. The adapter collects them, in the order they appear. */
 export interface SelectOptionInfo {

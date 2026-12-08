@@ -96,9 +96,10 @@ export interface RadioOptions {
   props: () => RadioProps;
   /**
    * The group's `name`, the same for every radio button in it, unique in the document. The
-   * browser moves the arrow keys and the tab stop within it.
+   * browser moves the arrow keys and the tab stop within it. Without a group, `undefined`: the
+   * part sets none, so the app's own `name`, if any, stays.
    */
-  name: () => string;
+  name: () => string | undefined;
   /** The value a form submits. */
   value: () => string;
 }

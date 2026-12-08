@@ -16,6 +16,20 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - **BREAKING**: `createRio` writes the page's theme as a stylesheet of its own in `rio.theme`, no longer inline on `<html>`, so the page's own `--rio-*` variables and `color-scheme`, as a dark mode class's, win over it. `rio.css` holds the same stylesheet, so a server-rendered page and the running app agree. `createThemeCss` writes the theme in `@layer rio.theme`, after the order of Rio's layers. A theme for a part of the page stays inline (`RioThemeProvider`, `attachTheme`). In `@rio-m3e/tokens`: `attachThemeSheet`, `pageThemeOptions`, and `RIO_LAYER_ORDER`.
 - **A default theme**: `createRio` without a `theme` writes one, every option at its default, so the components show as they should from the start. It writes no `color-scheme`, leaving the page's; `theme: false` writes none, as before. A `RioThemeProvider` doesn't nest over it, and still needs a source color of its own or from the app's `theme`. In `@rio-m3e/tokens`: `DEFAULT_SOURCE_COLOR`.
 - `sourceColor` is optional in a theme, and in `@rio-m3e/tokens`' `ColorSchemeOptions`: without it, `#6750a4`, the M3 baseline scheme's primary color, as `createRio({ theme: { colorScheme: 'dark' } })`. A `RioThemeProvider` nests over such a theme as over `#6750a4`'s.
+- For adapters: `ButtonApi` and `IconButtonApi` have `toggleState()`, whether a toggle is selected, `undefined` for a button that doesn't toggle, as a text button or a link, and `blocked()`. `RadioOptions.name` gives `undefined` outside a group, so the app's own `name` stays. `TabsOptions` takes `registering`, while the tabs still register, as on a server. `searchDefaults`, `selectDefaults`, `textFieldDefaults`, and `chipDefaults` are typed by their props, so `variant` and `layout` are their props' own values rather than strings.
+
+### Fixed
+
+- A `RioDatePicker` turned `docked` after it mounted opens its calendar, and turned back to `modal`, it leaves nothing listening behind.
+- A modal `RioNavigationRail` expanded as it mounts keeps its content in the modal while it closes, rather than taking it out at once.
+- A `RioRadio` outside a group keeps the app's own `name`, where it had an empty one.
+- A field of the app's in a `RioListItem`'s trailing element, as a text field, a select, or a range, keeps its own keys: the arrows, Home, End, and typing move its caret or value rather than the focus.
+- In a date picker's calendar, a key that stays on its date, as Home on the 1st, no longer pulls the focus back into the calendar on a later render, as from the month's button.
+- A mouse press let go outside the element before it dragged, on a carousel, a bottom sheet's handle, or a reorderable list, is over: moving back over it without a button no longer drags or picks an item up, and the next press works. A press that comes while a drag's end never came ends that drag, as a cancel. `attachDrag`'s handle, and a reorder's, take off the swallowing of the click after a drag as they detach.
+- In an overflow menu, a text button or a link with `toggle` is a plain item, as it is a plain button in the row, and a `RioButton`'s `icon` slot that comes after it mounted shows in its item too.
+- `RioTabs` rendered on a server has one Tab stop, at the selected tab, where the tabs before it took one too.
+- A `RioLocaleProvider` without a `locale` leaves the language around it, rather than the document's.
+- `RioCarouselItem`s put in another order snap where their new places do.
 
 ## [0.9.1] - 2026-12-08
 

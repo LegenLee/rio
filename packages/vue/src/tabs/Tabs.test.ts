@@ -4,7 +4,8 @@ import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { createApp, defineComponent, h, nextTick, reactive, ref } from 'vue';
+import { createApp, createSSRApp, defineComponent, h, nextTick, reactive, ref } from 'vue';
+import { renderToString } from 'vue/server-renderer';
 import RioIcon from '../icon/Icon.vue';
 import Tab from './Tab.vue';
 import TabGroup from './TabGroup.vue';
@@ -489,6 +490,31 @@ describe('RioTabs', () => {
     await nextTick();
     await nextTick();
     expect(indicator(tab('Explore')).style.width).toBe('');
+  });
+});
+
+describe('RioTabs, rendered on a server', () => {
+  test('one Tab stop, at the selected tab, though the tabs before it render first', async () => {
+    const app = createSSRApp(() =>
+      h(Tabs, { modelValue: 'b', label: 'Trips' }, () =>
+        ['a', 'b', 'c'].map((value) => h(Tab, { value, label: value.toUpperCase() })),
+      ),
+    );
+    const doc = new DOMParser().parseFromString(await renderToString(app), 'text/html');
+    const tabs = [...doc.querySelectorAll('[role="tab"]')];
+    expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual(['-1', '0', '-1']);
+  });
+
+  test('in the browser, once mounted, a selection no tab has leaves the stop at the first', async () => {
+    const screen = await render(() =>
+      h(Tabs, { modelValue: 'z', label: 'Trips' }, () =>
+        ['a', 'b', 'c'].map((value) => h(Tab, { value, label: value.toUpperCase() })),
+      ),
+    );
+    const tabs = [...(screen.container as HTMLElement).querySelectorAll('[role="tab"]')];
+    await vi.waitFor(() =>
+      expect(tabs.map((tab) => tab.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']),
+    );
   });
 });
 

@@ -23,16 +23,7 @@ import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/dialog.css';
 import '@rio-m3e/styles/time-picker.css';
-import {
-  computed,
-  onBeforeUnmount,
-  onMounted,
-  reactive,
-  ref,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { onBeforeUnmount, onMounted, reactive, ref, useId, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useLocale, useMessages } from '../locale/locale';

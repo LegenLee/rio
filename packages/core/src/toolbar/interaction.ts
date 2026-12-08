@@ -30,7 +30,7 @@
 import { isRtl } from '../primitives/direction/direction';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import { isRadio, tabbablesIn } from '../utils/focus';
-import { hasModifier } from '../utils/keyboard';
+import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import type { ToolbarLengths } from './toolbar';
 
 export interface ToolbarDomOptions {
@@ -64,12 +64,6 @@ export interface ToolbarHandle {
   detach(): void;
 }
 
-/** Fields whose own keys, arrows included, move a caret or a value */
-const TEXT_ENTRY =
-  'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="button"], [type="checkbox"], [type="radio"], [type="reset"], [type="submit"], [type="image"], [type="color"], [type="file"])';
-
-const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-
 /** Positions whose margin gives no room to the content around */
 const OUT_OF_FLOW = new Set(['fixed', 'absolute']);
 
@@ -91,9 +85,9 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
   const onKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || hasModifier(event) || event.shiftKey) return;
     const target = event.target as HTMLElement;
-    if (target.matches?.(TEXT_ENTRY)) return;
+    if (target.matches?.(TEXT_ENTRY_SELECTOR)) return;
     // A radio button's arrows move through its group, checking each.
-    if (isRadio(target) && ARROWS.includes(event.key)) return;
+    if (isRadio(target) && ARROW_KEYS.includes(event.key)) return;
     // The orientation core's root part writes
     const vertical = root.getAttribute('aria-orientation') === 'vertical';
     const back = vertical ? 'ArrowUp' : 'ArrowLeft';

@@ -9,7 +9,7 @@ import {
 import '@rio-m3e/styles/app-bar.css';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
-import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, onUpdated, provide, ref, useTemplateRef } from 'vue';
 import { appBarKey } from './context';
 
 interface Props extends AppBarProps {
@@ -93,12 +93,9 @@ onMounted(() => {
     scrollBehavior: bar.scrollBehavior,
   });
 });
-// The variant or the scroll behavior may have changed, and with them how the bar moves.
+// The variant, the scroll behavior, or the scroll target may have changed, and with them how the
+// bar moves: a new scroll target, as a prop, renders it again too.
 onUpdated(() => handle?.update());
-watch(
-  () => scrollTarget,
-  () => handle?.update(),
-);
 // The trailing buttons that don't fit go into a menu, in the room the bar leaves them.
 const more = useOverflowHost({
   overflow: bar.overflow,

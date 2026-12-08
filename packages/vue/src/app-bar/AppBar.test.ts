@@ -387,6 +387,36 @@ describe('RioAppBar', () => {
       await vi.waitFor(() => expect(bar.hasAttribute('data-scrolled')).toBe(false));
     });
 
+    test('follows another scroll target, once the app gives it', async () => {
+      const second = ref(false);
+      const screen = await render(
+        defineComponent(() => {
+          const first = ref<HTMLElement | null>(null);
+          const other = ref<HTMLElement | null>(null);
+          const box = (name: string, target: typeof first) =>
+            h(
+              'div',
+              { ref: target, 'data-testid': name, style: { blockSize: '100px', overflow: 'auto' } },
+              [h('div', { style: { blockSize: '400px' } })],
+            );
+          return () =>
+            h('div', { style: theme }, [
+              h(AppBar, {
+                headline: 'Inbox',
+                scrollTarget: second.value ? other.value : first.value,
+              }),
+              box('first', first),
+              box('other', other),
+            ]);
+        }),
+      );
+      const bar = (screen.container as HTMLElement).querySelector<HTMLElement>('.rio-app-bar')!;
+      second.value = true;
+      await nextTick();
+      await scrollTo(screen.getByTestId('other').element() as HTMLElement, 40);
+      await vi.waitFor(() => expect(bar.hasAttribute('data-scrolled')).toBe(true));
+    });
+
     test('scrolled wins over the scroll target', async () => {
       const screen = await render(Page, { props: { scrolled: false } });
       const bar = (screen.container as HTMLElement).querySelector<HTMLElement>('.rio-app-bar')!;

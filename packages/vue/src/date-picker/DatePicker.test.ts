@@ -2,7 +2,7 @@ import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { createApp, defineComponent, h, reactive, ref } from 'vue';
+import { createApp, defineComponent, h, nextTick, reactive, ref } from 'vue';
 import LocaleProvider from '../locale/LocaleProvider.vue';
 import { createRio } from '../rio/rio';
 import DatePicker from './DatePicker.vue';
@@ -63,6 +63,37 @@ const setup = async ({ value, props = {} }: Setup = {}) => {
 const focusedDate = () => (document.activeElement as HTMLElement | null)?.dataset.date;
 
 describe('RioDatePicker, docked', () => {
+  test('a picker turned docked after it mounts opens its calendar, after a turn to modal too', async () => {
+    const variant = ref<'modal' | 'docked'>('modal');
+    const open = ref(false);
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(DatePicker, {
+            label: 'Departure',
+            locale: 'en-US',
+            variant: variant.value,
+            modelValue: '2026-11-27',
+            open: open.value,
+            'onUpdate:open': (next: boolean) => (open.value = next),
+            style: theme,
+          }),
+      ),
+    );
+    const menu = () => screen.container.querySelector<HTMLElement>('.rio-date-picker__menu');
+    const isOpen = () => !!menu()?.matches(':popover-open');
+    for (const turns of [['docked'], ['modal', 'docked']] as const) {
+      for (const next of turns) {
+        variant.value = next;
+        await nextTick();
+      }
+      open.value = true;
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      open.value = false;
+      await vi.waitFor(() => expect(isOpen()).toBe(false));
+    }
+  });
+
   test("clicks and presses in the calendar stay in it, rather than reaching the app's markup; keys go on", async () => {
     const { input, menu, isOpen, day } = await setup({ value: '2026-11-27' });
     input.focus();
@@ -72,6 +103,22 @@ describe('RioDatePicker, docked', () => {
     await userEvent.keyboard('{ArrowRight}');
     await userEvent.click(day('2026-11-10'));
     expect(out).toEqual(['keydown']);
+  });
+
+  test('a key that stays on its date, as Home on the 1st, leaves the focus where it goes next', async () => {
+    const { input, isOpen, container } = await setup({ value: '2026-11-01' });
+    input.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-01'));
+    await userEvent.keyboard('{Home}');
+    expect(focusedDate()).toBe('2026-11-01');
+    // A press on the month's button keeps the focus there, as it does without the key before.
+    const month = container.querySelector<HTMLElement>('.rio-date-picker__menu-button')!;
+    await userEvent.click(month);
+    await vi.waitFor(() => expect(container.querySelector('[data-list]')).not.toBeNull());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).toBe(month);
   });
 
   test('the field writes the date the language’s way, and says the format', async () => {

@@ -119,6 +119,13 @@ export interface ButtonApi<E extends CancelableEvent = MouseEvent> {
   showsIcon: () => boolean;
   /** Whether the root is an `<a>` (`buttonLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
+  /**
+   * Whether it is selected, if it toggles now: `undefined` for a button that doesn't, as one
+   * without `toggle`, a text button, or a link. As an overflow menu's item takes it.
+   */
+  toggleState: () => boolean | undefined;
+  /** Whether it can't be used now: disabled or soft-disabled. */
+  blocked: () => boolean;
   /** Attach to the root element's `click`. */
   handleClick: (event: E) => void;
 }
@@ -164,6 +171,11 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
     },
     showsIcon: () => !!options.content?.().icon,
     isLink: () => isLink(options.props()),
+    toggleState() {
+      const p = resolveProps(buttonDefaults, options.props());
+      return isToggle(p) ? !!p.selected : undefined;
+    },
+    blocked: () => isBlocked(options.props()),
     handleClick(event) {
       const p = options.props();
       if (isBlocked(p)) {

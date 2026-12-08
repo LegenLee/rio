@@ -16,15 +16,7 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/date-picker.css';
-import {
-  computed,
-  mergeProps,
-  onBeforeUnmount,
-  onMounted,
-  reactive,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { computed, mergeProps, onBeforeUnmount, reactive, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useLocale, useMessages } from '../locale/locale';
@@ -144,16 +136,23 @@ watch([model, locale], () => picker.valueChanged());
 const root = useTemplateRef<HTMLElement>('root');
 const menu = useTemplateRef<HTMLElement>('menu');
 let handle: DatePickerMenuDomHandle | undefined;
-onMounted(() => {
-  if (!menu.value) return;
-  handle = attachDatePickerMenu(root.value!, menu.value, {
-    anchor: () => root.value?.querySelector<HTMLElement>('.rio-text-field__frame'),
-    field: () => root.value?.querySelector<HTMLElement>('.rio-text-field__input'),
-    focusOnOpen: picker.focusOnOpen,
-    onClose: picker.cancel,
-  });
-  handle.sync(open.value);
-});
+// The menu is there only while the picker is docked, so it comes and goes with `variant`.
+watch(
+  menu,
+  (element) => {
+    handle?.detach();
+    handle = element
+      ? attachDatePickerMenu(root.value!, element, {
+          anchor: () => root.value?.querySelector<HTMLElement>('.rio-text-field__frame'),
+          field: () => root.value?.querySelector<HTMLElement>('.rio-text-field__input'),
+          focusOnOpen: picker.focusOnOpen,
+          onClose: picker.cancel,
+        })
+      : undefined;
+    handle?.sync(open.value);
+  },
+  { flush: 'post' },
+);
 watch(open, (next) => {
   if (next) picker.opened();
 });

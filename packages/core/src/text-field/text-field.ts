@@ -79,7 +79,18 @@ export const textFieldDefaults = {
   disabled: false,
   readonly: false,
   validationMessages: true,
-} satisfies Partial<Record<keyof TextFieldProps, unknown>>;
+} satisfies Omit<
+  Required<TextFieldProps>,
+  | 'label'
+  | 'maxRows'
+  | 'prefix'
+  | 'suffix'
+  | 'supportingText'
+  | 'errorText'
+  | 'color'
+  | 'density'
+  | 'maxlength'
+>;
 
 /** The browser's validation message a field shows, as `attachTextField` reports it */
 export interface TextFieldValidation {

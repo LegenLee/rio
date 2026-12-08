@@ -58,6 +58,12 @@ describe('createIconButton', () => {
     expect(setup({ toggle: true, selected: true }).button.showsSelectedIcon()).toBe(false);
   });
 
+  test('its toggle state and blocked, as the button’s: a link doesn’t toggle', () => {
+    expect(setup({ toggle: true, selected: true }).button.toggleState()).toBe(true);
+    expect(setup({ toggle: true, href: '#a' }).button.toggleState()).toBeUndefined();
+    expect(setup({ softDisabled: true }).button.blocked()).toBe(true);
+  });
+
   test('blocks clicks when soft-disabled, like the button', () => {
     const { button, onClick } = setup({ softDisabled: true });
     const event = click();

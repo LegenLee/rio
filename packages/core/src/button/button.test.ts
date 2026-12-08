@@ -77,6 +77,28 @@ describe('parts', () => {
   });
 });
 
+describe('toggleState and blocked', () => {
+  test('a toggle’s state, and none for a push button, a text button, or a link', () => {
+    const state = (props: ButtonProps) => setup(props).button.toggleState();
+    expect([state({ toggle: true }), state({ toggle: true, selected: true })]).toEqual([
+      false,
+      true,
+    ]);
+    expect(state({})).toBeUndefined();
+    expect(state({ toggle: true, variant: 'text', selected: true })).toBeUndefined();
+    expect(state({ toggle: true, href: '#a', selected: true })).toBeUndefined();
+  });
+
+  test('blocked when disabled or soft-disabled', () => {
+    const blocked = (props: ButtonProps) => setup(props).button.blocked();
+    expect([blocked({}), blocked({ disabled: true }), blocked({ softDisabled: true })]).toEqual([
+      false,
+      true,
+      true,
+    ]);
+  });
+});
+
 describe('showsIcon', () => {
   test('follows the content the adapter reports', () => {
     expect(setup({}, { icon: true }).button.showsIcon()).toBe(true);

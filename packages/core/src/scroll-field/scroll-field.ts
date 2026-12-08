@@ -469,14 +469,13 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
       if (event.defaultPrevented || p.editing) return;
       if (hasModifier(event)) return;
       const last = count() - 1;
-      const to: Record<string, number | undefined> = {
+      const to: Record<string, number> = {
         ArrowUp: index() - 1,
         ArrowDown: index() + 1,
         Home: 0,
         End: last,
       };
       if (event.key in to) {
-        if (to[event.key] === undefined) return;
         event.preventDefault();
         if (!blocked()) move(to[event.key]!);
       } else if (event.key === 'Enter' || event.key === ' ') {

@@ -51,6 +51,7 @@ packages/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
       drag/
         drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, and swipe
+        swallow-click.ts    swallowing the click that follows a drag, for drag and reorder (not exported)
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
       modal/
@@ -209,6 +210,7 @@ packages/
     search/
       search.ts             the search bar and its view: props, parts, the layout, and what the status announces
       interaction.ts        the view as a modal dialog, a docked view's place, the arrow keys, and the announcements (DOM, tested through the Vue component)
+      search.test.ts        the defaults against the props' types; the rest is tested through the Vue component
     select/
       select.ts             the select and its options: props, parts, the selection, and the native <select>'s values
       interaction.ts        the list as a popover below the field, the keys, typing to find, and the native <select> (DOM, tested through the Vue components)
@@ -269,7 +271,7 @@ packages/
       document-order.ts     inDocumentOrder: items in the order of their elements in the page, for overflow, and exported for the adapters, which order the children that register with tabs and selects by it
       focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog, toolbar, and snackbar; isVisible, for navigation rail, navigation bar, and snackbar
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options
-      keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too
+      keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too; TEXT_ENTRY_SELECTOR, the fields whose keys a component leaves alone, and ARROW_KEYS, for list and toolbar
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
       number.ts             parseFloatStrict, a number as Kotlin reads it, for the shapes' parsers; addSteps, for slider and scroll field
       object.ts             resolveProps, which every component with defaults reads its props through

@@ -140,6 +140,9 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     const next = options.calendar().keyTarget(event.key, event.shiftKey, date, isRtl(root));
     if (!next) return;
     event.preventDefault();
+    // A key that stays on the date, as Home on the 1st or a step past `min`, renders nothing, so no
+    // `sync()` would take the flag back, and a later one would pull the focus here.
+    if (next === date) return;
     moving = true;
     options.calendar().focusDate(next);
   };
@@ -368,6 +371,9 @@ export function attachRangeCalendar(
     const next = options.calendar().keyTarget(event.key, event.shiftKey, date, isRtl(root));
     if (!next) return;
     event.preventDefault();
+    // A key that stays on the date, as Home on the 1st or a step past `min`, renders nothing, so no
+    // `sync()` would take the flag back, and a later one would pull the focus here.
+    if (next === date) return;
     moving = true;
     options.calendar().focusDate(next);
   };

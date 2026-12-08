@@ -194,8 +194,9 @@ export interface CalendarApi extends Record<CalendarWhen, () => boolean> {
   /** The years offered: from `min` and `max`, or 1900 to 2100 and the years of the dates shown */
   years: () => number[];
   isDisabled: (date: string) => boolean;
-  /** Arrow buttons: move by months, or with `toggle`, between the days and a list. */
+  /** Arrow buttons: move by months. */
   goMonths: (months: number) => void;
+  /** The month or year button: shows its list, or back the days from it. */
   toggleView: (view: Exclude<CalendarView, 'days'>) => void;
   chooseMonth: (month: number) => void;
   chooseYear: (year: number) => void;

@@ -57,15 +57,11 @@ const root = useTemplateRef<HTMLElement>('root');
 useOverflowItem({
   element: () => root.value,
   label: () => slots.default?.(),
-  icon: slots.icon ? () => slots.icon?.() : undefined,
-  disabled: () => {
-    const p = item.props();
-    return !!(p.disabled || p.softDisabled);
-  },
-  selected: () => {
-    const p = item.props();
-    return p.toggle ? !!p.selected : undefined;
-  },
+  // Read as the menu renders, so an icon slot that comes later goes there too
+  icon: () => slots.icon?.(),
+  disabled: button.blocked,
+  // What core says toggles: not a text button, nor a link, whatever `toggle` says
+  selected: button.toggleState,
 });
 </script>
 

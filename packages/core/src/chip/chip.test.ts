@@ -1,6 +1,7 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 import { messagesFor } from '../locale/messages';
 import {
+  chipDefaults,
   createAssistChip,
   createChipSet,
   createFilterChip,
@@ -520,4 +521,10 @@ describe('props an adapter passes as undefined take the defaults', () => {
     });
     expect(chip.isAction()).toBe(true);
   });
+});
+
+test('the defaults are of the chips’ props’ own types, and only theirs', () => {
+  expectTypeOf(chipDefaults).toMatchTypeOf<
+    Partial<AssistChipProps & FilterChipProps & InputChipProps>
+  >();
 });

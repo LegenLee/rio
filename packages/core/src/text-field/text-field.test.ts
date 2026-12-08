@@ -1,6 +1,7 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, expectTypeOf, test } from 'vitest';
 import { messagesFor } from '../locale/messages';
 import {
+  textFieldDefaults,
   createTextField,
   type TextFieldContent,
   type TextFieldFit,
@@ -190,4 +191,8 @@ describe('createTextField', () => {
     expect(setup({ disabled: true }).parts.root()['data-disabled']).toBe('');
     expect(setup({ readonly: true }).parts.input().readonly).toBe('');
   });
+});
+
+test('the defaults are of the props’ own types, as `variant`', () => {
+  expectTypeOf(textFieldDefaults).toMatchTypeOf<Partial<TextFieldProps>>();
 });

@@ -46,7 +46,7 @@ const radio = createRadio({
       disabled: disabled || group?.disabled() || undefined,
       softDisabled,
     }) satisfies Record<keyof RadioProps, unknown>,
-  name: () => group?.name() ?? '',
+  name: () => group?.name(),
   value: () => String(value ?? ''),
 });
 

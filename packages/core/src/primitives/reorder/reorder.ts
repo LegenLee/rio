@@ -24,6 +24,7 @@
 // off once the order it reported has rendered. The root has `data-reordering` while a drag goes on.
 
 import { isRtl } from '../direction/direction';
+import { swallowNextClick } from '../drag/swallow-click';
 import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 import { createSpring, type Spring, type SpringParams } from '../spring/spring';
 
@@ -57,8 +58,6 @@ const SPRING: SpringParams = { dampingRatio: 1, stiffness: 400 };
 /** The fastest the reorder scrolls, per frame, and how long it takes to get there */
 const MAX_SCROLL = 20;
 const SCROLL_RAMP_MS = 2000;
-/** How long to wait for the click that follows a drag before giving up on swallowing it */
-const CLICK_WINDOW_MS = 400;
 
 /** An item's place along the row, in px from the root's start, before anything moved */
 interface Place {
@@ -193,21 +192,8 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     clear();
   };
 
-  const swallowNextClick = () => {
-    const stop = () => {
-      clearTimeout(timer);
-      root.removeEventListener('click', swallow, { capture: true });
-      root.removeEventListener('pointerdown', stop, { capture: true });
-    };
-    const swallow = (event: Event) => {
-      event.preventDefault();
-      event.stopImmediatePropagation();
-      stop();
-    };
-    root.addEventListener('click', swallow, { capture: true });
-    root.addEventListener('pointerdown', stop, { capture: true });
-    const timer = setTimeout(stop, CLICK_WINDOW_MS);
-  };
+  /** Takes off the swallowing of the click that follows the last drop */
+  let stopSwallowing: (() => void) | undefined;
 
   const pickUp = () => {
     if (!drag) return;
@@ -333,7 +319,8 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     }
     const { item, items, places, from } = drag as Required<Drag>;
     const to = cancel ? from : drag.to!;
-    swallowNextClick();
+    stopSwallowing?.();
+    stopSwallowing = swallowNextClick(root);
     end();
     const own = places[from]!;
     const size = own.end - own.start;
@@ -370,8 +357,11 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
   };
 
   const onPointerDown = (event: PointerEvent) => {
-    if (drag || lifted || !event.isPrimary || options.disabled?.()) return;
+    if (lifted || !event.isPrimary || options.disabled?.()) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
+    // A press whose up never reached the root, let go before it picked up, is over.
+    if (drag && !drag.picked) end();
+    if (drag) return;
     const items = options.items();
     const item = items.find((each) => each.contains(event.target as Node));
     if (!item || (options.movable && !options.movable(item))) return;
@@ -394,6 +384,12 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
 
   const onPointerMove = (event: PointerEvent) => {
     if (!drag || event.pointerId !== drag.pointerId) return;
+    // A mouse let go where its up didn't reach the root: moving back over it without a button
+    // picks nothing up, and puts back what it held.
+    if (event.pointerType === 'mouse' && event.buttons === 0) {
+      drop(true);
+      return;
+    }
     if (!drag.picked) {
       const moved = Math.hypot(event.clientX - drag.pressX, event.clientY - drag.pressY);
       if (moved < SLOP) return;
@@ -499,6 +495,7 @@ export function attachReorder(root: HTMLElement, options: ReorderOptions): Reord
     detach() {
       end();
       rest();
+      stopSwallowing?.();
       if (landing) view.cancelAnimationFrame(landing.frame);
       landing = undefined;
       clear();

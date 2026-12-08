@@ -83,7 +83,7 @@ const onSelect = (next: MenuValue | MenuValue[] | undefined) => {
           :disabled="record.disabled?.()"
           @click="record.selected?.() === undefined && choose(record)"
         >
-          <template v-if="record.icon" #icon><Render :content="record.icon" /></template>
+          <template v-if="record.icon?.()" #icon><Render :content="record.icon" /></template>
           <Render v-if="record.label" :content="record.label" />
         </MenuItem>
       </template>

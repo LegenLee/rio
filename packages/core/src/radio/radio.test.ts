@@ -20,6 +20,11 @@ describe('createRadioGroup', () => {
 });
 
 describe('createRadio', () => {
+  test('without a group’s name, none, so an adapter keeps the app’s', () => {
+    const radio = createRadio({ props: () => ({}), name: () => undefined, value: () => 'luna' });
+    expect(radio.parts.input().name).toBeUndefined();
+  });
+
   test('a native radio button with the group’s name and its value', () => {
     const radio = setup();
     expect(radio.parts.root()).toEqual({

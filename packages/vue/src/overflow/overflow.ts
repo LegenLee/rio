@@ -27,7 +27,7 @@ export interface OverflowEntry {
   element: () => HTMLElement | null;
   /** The menu item's label, as text or the button's own label slot */
   label?: () => unknown;
-  /** The menu item's leading icon */
+  /** The menu item's leading icon, read as the menu renders: nothing (`undefined`) for none */
   icon?: () => unknown;
   /** A disabled button's item can't be chosen. */
   disabled?: () => boolean;

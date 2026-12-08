@@ -45,7 +45,14 @@ const reduceMotion = () => {
   });
 };
 
-const pointer = (target: Element, type: string, clientY: number, pointerType = 'mouse') =>
+/** A pointer's event, its main button held but on its up, as a browser sends it, or with `buttons` */
+const pointer = (
+  target: Element,
+  type: string,
+  clientY: number,
+  pointerType = 'mouse',
+  buttons = type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
+) =>
   target.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
@@ -54,6 +61,7 @@ const pointer = (target: Element, type: string, clientY: number, pointerType = '
       pointerId: 5,
       pointerType,
       button: 0,
+      buttons,
       clientX: 20,
       clientY,
     }),
@@ -93,6 +101,38 @@ describe('attachReorder', () => {
     // Its middle past the next one's, that one moves up into its place.
     pointer(a!, 'pointermove', y + 55);
     expect(offset(b!)).toBe('translateY(-50px)');
+  });
+
+  test('a mouse let go outside before it picks up picks nothing up back over it; the next press does', () => {
+    reduceMotion();
+    const { items } = setup();
+    const [a] = items();
+    const y = middleOf(a!);
+    pointer(a!, 'pointerdown', y);
+    pointer(a!, 'pointermove', y + 4);
+    // Let go outside the list, before the pick-up captured the pointer: its up never comes here.
+    pointer(a!, 'pointermove', y + 30, 'mouse', 0);
+    expect('reorderDragged' in a!.dataset).toBe(false);
+    pointer(a!, 'pointerdown', y);
+    pointer(a!, 'pointermove', y + 20);
+    expect(a!.dataset.reorderDragged).toBe('');
+    pointer(a!, 'pointerup', y + 20);
+  });
+
+  test('detach takes off the swallowing of the click that follows a drop', () => {
+    reduceMotion();
+    const { items } = setup();
+    const [a] = items();
+    const onClick = vi.fn();
+    a!.querySelector('button')!.addEventListener('click', onClick);
+    const y = middleOf(a!);
+    pointer(a!, 'pointerdown', y);
+    pointer(a!, 'pointermove', y + 20);
+    pointer(a!, 'pointerup', y + 20);
+    handle!.detach();
+    handle = undefined;
+    a!.querySelector('button')!.click();
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   test('let go, it glides into its place, the move reported; the offsets come off as it renders', () => {

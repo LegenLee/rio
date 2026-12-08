@@ -97,7 +97,10 @@ export const chipDefaults = {
   removeOnly: false,
   disabled: false,
   softDisabled: false,
-} as const;
+} satisfies Omit<
+  Required<AssistChipProps & FilterChipProps & InputChipProps>,
+  'color' | 'density' | 'href' | 'value'
+>;
 
 /**
  * Where the chip stands in a chip set's tab order: the set's one tab stop (`true`), another chip

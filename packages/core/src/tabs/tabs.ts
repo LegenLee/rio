@@ -169,6 +169,13 @@ export interface TabsOptions {
   values?: () => readonly TabValue[];
   /** Whether the tab with this value is `disabled`, which the Tab key's stop passes over */
   disabled?: (value: TabValue) => boolean;
+  /**
+   * Whether `values` may still miss tabs to come, as while each tab registers as it renders, before
+   * the adapter's first render ends, and on a server: a selection none has yet then takes the stop
+   * as its tab comes, rather than the first tab. Defaults to `false`: a selection no tab has counts
+   * as none.
+   */
+  registering?: () => boolean;
 }
 
 /** The tab list's markup, part by part. `tabsSkeleton` says how the adapter nests them. */
@@ -246,9 +253,14 @@ export function createTabs(options: TabsOptions): TabsApi {
       else options.onChange(value);
     },
     tabStop(value) {
-      const values = (options.values?.() ?? []).filter((each) => !options.disabled?.(each));
+      const all = options.values?.() ?? [];
+      const values = all.filter((each) => !options.disabled?.(each));
       const current = selected();
       if (current !== undefined && values.includes(current)) return value === current;
+      // The selected tab is still to come: it takes the stop as it renders, not the first before it.
+      if (current !== undefined && !all.includes(current) && options.registering?.()) {
+        return value === current;
+      }
       return value === values[0];
     },
     ids: (value) => group()?.ids(value),

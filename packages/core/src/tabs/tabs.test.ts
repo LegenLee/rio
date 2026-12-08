@@ -109,6 +109,23 @@ describe('createTabs', () => {
     ]);
   });
 
+  test('while the tabs register, a selection none has yet takes the stop as its tab comes', () => {
+    const stops = (values: TabValue[], registering: boolean) => {
+      const tabs = createTabs({
+        props: () => ({ selected: 'b' }),
+        onChange: () => {},
+        values: () => values,
+        registering: () => registering,
+      });
+      return values.map((v) => tabs.tabStop(v));
+    };
+    // As on a server, where the first tab renders before the second registers
+    expect(stops(['a'], true)).toEqual([false]);
+    expect(stops(['a', 'b'], true)).toEqual([false, true]);
+    // Once they have all registered, a selection none has counts as none.
+    expect(stops(['a'], false)).toEqual([true]);
+  });
+
   test('the Tab key passes over a disabled tab, selected or first', () => {
     const stops = (selected: TabValue | undefined, disabled: TabValue[]) => {
       const tabs = createTabs({

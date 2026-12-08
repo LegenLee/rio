@@ -9,7 +9,15 @@ import {
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/carousel.css';
-import { onBeforeUnmount, onMounted, onUpdated, provide, shallowRef, useTemplateRef } from 'vue';
+import {
+  onBeforeUnmount,
+  onMounted,
+  onUpdated,
+  provide,
+  shallowRef,
+  useTemplateRef,
+  watch,
+} from 'vue';
 import { carouselKey } from './context';
 
 // No defaults here: core fills them in.
@@ -29,16 +37,25 @@ const carousel = createCarousel({
 
 /** The items, as they register */
 const registered = shallowRef<(() => HTMLElement | null)[]>([]);
+/**
+ * The items in the page's order, as the last render left them, which an item's place reads. Put
+ * in another order, items whose props stay the same don't render again by themselves: this does.
+ */
+const ordered = shallowRef<(() => HTMLElement | null)[]>([]);
+const reorder = () => {
+  const next = inDocumentOrder(registered.value, (each) => each());
+  const same =
+    next.length === ordered.value.length && next.every((each, i) => each === ordered.value[i]);
+  if (!same) ordered.value = next;
+};
+watch(registered, reorder, { flush: 'post' });
 provide(carouselKey, {
   snapOf: carousel.snapOf,
   register(element) {
     registered.value = [...registered.value, element];
     return () => (registered.value = registered.value.filter((other) => other !== element));
   },
-  indexOf: (element) =>
-    element
-      ? inDocumentOrder(registered.value, (each) => each()).findIndex((each) => each() === element)
-      : -1,
+  indexOf: (element) => (element ? ordered.value.findIndex((each) => each() === element) : -1),
 });
 
 const root = useTemplateRef<HTMLElement>('root');
@@ -51,7 +68,10 @@ onMounted(() => {
     onLayoutChange: (next) => (measured.value = next),
   });
 });
-onUpdated(() => handle?.sync());
+onUpdated(() => {
+  reorder();
+  handle?.sync();
+});
 onBeforeUnmount(() => handle?.detach());
 </script>
 

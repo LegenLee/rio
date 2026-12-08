@@ -271,6 +271,17 @@ describe('RioRadioGroup and RioRadio', () => {
     await userEvent.click(input);
     await vi.waitFor(() => expect(input.checked).toBe(false));
   });
+
+  test('outside a group, a radio button keeps the app’s name, and has none without one', async () => {
+    const named = await render(Radio, { props: { selected: true }, attrs: { name: 'plan' } });
+    expect((named.container as HTMLElement).querySelector('input')!.getAttribute('name')).toBe(
+      'plan',
+    );
+    const unnamed = await render(Radio, { props: { selected: true } });
+    expect((unnamed.container as HTMLElement).querySelector('input')!.hasAttribute('name')).toBe(
+      false,
+    );
+  });
 });
 
 describe('RioRadio, the focus ring', () => {

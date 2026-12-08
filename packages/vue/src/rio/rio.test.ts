@@ -158,6 +158,13 @@ describe('createRio, the language', () => {
     expect(korean!.value).toBe('2026. 11. 27.');
   });
 
+  test('a RioLocaleProvider without a locale leaves the one around it', () => {
+    const { host } = mount({ locale: 'de-DE' }, () =>
+      h(LocaleProvider, null, () => h(DatePicker, { label: 'Datum', modelValue: '2026-11-27' })),
+    );
+    expect(host.querySelector('input')!.value).toBe('27.11.2026');
+  });
+
   test('the app’s tables add a language, the fallback fills in, and a ref changes them', async () => {
     const messages = ref<Record<string, PartialMessages>>({ ja: { timePicker: { hour: '時' } } });
     const { host } = mount({ locale: 'ja-JP', fallbackLocale: 'ko', messages }, () =>
