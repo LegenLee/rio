@@ -207,7 +207,6 @@
     margin: 0;
     padding: 0;
     border: 0;
-    outline: none;
     overflow: visible;
     background: transparent;
     color: var(--rio-color-on-surface);
@@ -218,6 +217,11 @@
       opacity var(--rio-motion-fast-effects),
       overlay var(--rio-motion-fast-effects) allow-discrete,
       display var(--rio-motion-fast-effects) allow-discrete;
+  }
+
+  /* No outline but the keyboard's focus ring (base/focus-ring.css), which a lower layer draws */
+  .rio-search__view:not(:focus-visible) {
+    outline: none;
   }
 
   .rio-search__view[open] {

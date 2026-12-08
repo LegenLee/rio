@@ -7,7 +7,8 @@
  * Values come from the spec's app bar tokens (`md.comp.app-bar.*`) and its measurement drawings:
  * the buttons in 48px places, 4px from the ends; a small bar's text 4px from the buttons; a flexible
  * bar's text 16px from the start edge and 12px above the bottom. Variant and alignment rules sit
- * inside `:where()`, so an app's single class overrides them.
+ * inside `:where()`, so they add no specificity. An app's own styles win over every rule here,
+ * whatever their specificity, as Rio's are in a cascade layer (`rio.components`).
  *
  * Scroll behaviors, which `attachAppBar` drives through `--rio-app-bar-offset` and, collapsing,
  * `--rio-app-bar-collapsed` and `--rio-app-bar-collapsed-title`:

@@ -86,15 +86,14 @@ export {
   type TypographyVar,
 } from './typography/typography';
 export {
-  attachDefaultTheme,
+  RIO_LAYER_ORDER,
   attachTheme,
-  createDefaultThemeCss,
+  attachThemeSheet,
   createThemeCss,
   createThemeStyle,
   createThemeVariables,
   nestThemeOptions,
-  type DefaultThemeHandle,
-  type DefaultThemeOptions,
+  pageThemeOptions,
   type ThemeColorScheme,
   type ThemeHandle,
   type ThemeOptions,

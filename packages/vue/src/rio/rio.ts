@@ -1,11 +1,10 @@
 import { resolveLocale, type PartialMessages } from '@rio-m3e/core';
 import {
   DEFAULT_SOURCE_COLOR,
-  attachDefaultTheme,
-  attachTheme,
-  createDefaultThemeCss,
+  attachThemeSheet,
   createThemeCss,
   languageHeightOf,
+  pageThemeOptions,
   type ThemeOptions,
 } from '@rio-m3e/tokens';
 import {
@@ -27,11 +26,11 @@ export type RioThemeOptions = ThemeOptions;
 export interface RioOptions {
   /**
    * The theme, written as `--rio-*` variables on the document's root as the app installs Rio,
-   * before it mounts. A ref or a getter writes it again when it changes. Without its own
-   * `languageHeight`, the line heights follow the script of the app's language (`locale`).
-   * Without a theme, the default one (`createDefaultThemeCss`), every option at its default and no
-   * `color-scheme`, beneath the page's own styles, but those in a cascade layer; `false` writes
-   * none.
+   * before it mounts, in a stylesheet in Rio's `rio.theme` cascade layer, so the page's own styles
+   * outside Rio's layers win over it. A ref or a getter writes it again when it changes. Without
+   * its own `languageHeight`, the line heights follow the script of the app's language (`locale`).
+   * Without a theme, the default one, every option at its default and no `color-scheme`
+   * (`pageThemeOptions`); `false` writes none.
    */
   theme?: MaybeRefOrGetter<RioThemeOptions | false | undefined>;
   /**
@@ -55,20 +54,28 @@ export interface RioOptions {
 export interface RioPlugin {
   install(app: App): void;
   /**
-   * The theme as a stylesheet, for server rendering: put it in the page's `<head>`. Without a
-   * theme, the default one; empty with `theme: false`.
+   * The theme as the stylesheet the page gets, for server rendering: put it in the page's `<head>`.
+   * Without a theme, the default one; empty with `theme: false`.
    */
   readonly css: string;
 }
 
-/** The theme, with the line heights for the language's script unless it gives its own */
-const withLanguageHeight = <T extends { languageHeight?: RioThemeOptions['languageHeight'] }>(
-  theme: T,
+/**
+ * The page's theme for the app's option, with the line heights for the language's script unless it
+ * gives its own
+ */
+function pageTheme(
+  theme: RioThemeOptions | false | undefined,
   locale: string | undefined,
-) => ({
-  ...theme,
-  languageHeight: theme.languageHeight ?? languageHeightOf(resolveLocale(locale)),
-});
+): RioThemeOptions | undefined {
+  const page = pageThemeOptions(theme);
+  return (
+    page && {
+      ...page,
+      languageHeight: page.languageHeight ?? languageHeightOf(resolveLocale(locale)),
+    }
+  );
+}
 
 /**
  * Rio for a whole app: `app.use(createRio({ theme: { sourceColor: '#6750a4' }, locale: 'ko' }))`.
@@ -77,12 +84,8 @@ const withLanguageHeight = <T extends { languageHeight?: RioThemeOptions['langua
 export function createRio(options: RioOptions = {}): RioPlugin {
   return {
     get css() {
-      const theme = toValue(options.theme);
-      const locale = toValue(options.locale);
-      if (theme === false) return '';
-      return theme
-        ? createThemeCss(withLanguageHeight(theme, locale))
-        : createDefaultThemeCss(withLanguageHeight({}, locale));
+      const theme = pageTheme(toValue(options.theme), toValue(options.locale));
+      return theme ? createThemeCss(theme) : '';
     },
     install(app) {
       app.provide(localeKey, toRef(options.locale));
@@ -111,23 +114,16 @@ export function createRio(options: RioOptions = {}): RioPlugin {
       );
       // On a server there is no document: the page takes `css` instead.
       if (typeof document === 'undefined') return;
-      // Written at once, before the app mounts, and again as the theme changes: the app's on the
-      // root, or else the default one, in a stylesheet of its own
-      const root = attachTheme(document.documentElement);
-      const fallback = attachDefaultTheme(document);
+      // Written at once, before the app mounts, and again as the theme changes, in a stylesheet of
+      // its own, as `css` has it
+      const sheet = attachThemeSheet(document);
       const scope = effectScope(true);
       scope.run(() =>
-        watchEffect(() => {
-          const theme = toValue(options.theme);
-          const locale = toValue(options.locale);
-          root.update(theme ? withLanguageHeight(theme, locale) : undefined);
-          fallback.update(theme === undefined ? withLanguageHeight({}, locale) : undefined);
-        }),
+        watchEffect(() => sheet.update(pageTheme(toValue(options.theme), toValue(options.locale)))),
       );
       app.onUnmount(() => {
         scope.stop();
-        root.detach();
-        fallback.detach();
+        sheet.detach();
       });
     },
   };

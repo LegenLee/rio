@@ -1,0 +1,9 @@
+/*
+ * Rio's theme for Tailwind CSS 4 (`@rio-m3e/styles/tailwind.css`), for an app that installs
+ * `@rio-m3e/vue` alone. Import it before Tailwind:
+ *
+ *   @import '@rio-m3e/vue/tailwind.css';
+ *   @import 'tailwindcss';
+ */
+
+@import '@rio-m3e/styles/tailwind.css';

@@ -3,8 +3,9 @@
  * rotation, corner radius) becomes instant. Effects motion (color, opacity) keeps its short fades,
  * which don't cause the discomfort reduced motion is meant to prevent.
  *
- * Every element gets the override, with !important, so it beats the theme variables `attachTheme`
- * sets inline on the root, and any subtree that swaps motion schemes. Components that use the
+ * Every element gets the override, with !important, so it beats the theme's variables, the page's
+ * and those a theme for a part of the page sets inline, and any subtree that swaps motion schemes.
+ * An !important in a cascade layer beats one outside any layer too. Components that use the
  * motion tokens import this file. In JavaScript, core's `prefersReducedMotion`
  * (`primitives/reduced-motion`) carries the same rule to the ripple and the springs.
  */

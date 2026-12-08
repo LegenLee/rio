@@ -5,8 +5,10 @@
  * are JavaScript (`attachToolbar`).
  *
  * Values come from the spec's toolbar tokens (`md.comp.toolbar.*`). Type and variant rules sit
- * inside `:where()`, so an app's single class overrides them. A vertical floating toolbar hiding on
- * scroll goes toward the end edge by `--rio-dir-sign` (`base/direction.css`).
+ * inside `:where()`, so they add no specificity. An app's own styles win over every rule here,
+ * whatever their specificity, as Rio's are in a cascade layer (`rio.components`). A vertical
+ * floating toolbar hiding on scroll goes toward the end edge by `--rio-dir-sign`
+ * (`base/direction.css`).
  */
 
 @layer rio.theme, rio.base, rio.components;

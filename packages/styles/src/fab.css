@@ -8,8 +8,9 @@
  * the fallbacks. The state layer takes the content color.
  *
  * Values come from the spec's token tables (`md.comp.fab.*`, `md.comp.extended-fab.*`), read on
- * m3.material.io. Size and variant rules sit inside `:where()`, so they add no specificity, and
- * apps can override any of them with a single class.
+ * m3.material.io. Size and variant rules sit inside `:where()`, so they add no specificity. An
+ * app's own styles win over every rule here, whatever their specificity, as Rio's are in a cascade
+ * layer (`rio.components`).
  */
 
 @layer rio.theme, rio.base, rio.components;

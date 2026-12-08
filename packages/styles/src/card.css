@@ -12,7 +12,8 @@
  * the disabled colors, and the blocks' type and spacing are Rio's own (card.md). The blocks reach
  * the card's edges, inside an outlined card's outline.
  *
- * Variant rules sit inside `:where()`, so an app's single class overrides them.
+ * Variant rules sit inside `:where()`, so they add no specificity. An app's own styles win over
+ * every rule here, whatever their specificity, as Rio's are in a cascade layer (`rio.components`).
  */
 
 @layer rio.theme, rio.base, rio.components;

@@ -11,8 +11,9 @@
  * read on m3.material.io. The FAB shrinks to the close button on the fast spatial spring, and each
  * item grows from its end, on the same spring, as it fades in, the closest first.
  *
- * Size and variant rules sit inside `:where()`, so they add no specificity, and apps can
- * override any of them with a single class.
+ * Size and variant rules sit inside `:where()`, so they add no specificity. An app's own styles win
+ * over every rule here, whatever their specificity, as Rio's are in a cascade layer
+ * (`rio.components`).
  */
 
 @layer rio.theme, rio.base, rio.components;

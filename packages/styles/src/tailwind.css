@@ -1,0 +1,294 @@
+/*
+ * Rio's theme for Tailwind CSS 4: its utilities, as `bg-primary`, `text-on-surface`,
+ * `rounded-medium`, `shadow-level2`, `font-brand`, `text-body-large`, or `medium:`, take Rio's
+ * `--rio-*` variables. Import it before Tailwind, in the stylesheet that imports Tailwind:
+ *
+ *   @import '@rio-m3e/vue/tailwind.css';
+ *   @import 'tailwindcss';
+ *
+ * It declares the order of the layers first, so Rio's (`rio`) sits between Tailwind's `base`, its
+ * reset, and `components`: Rio wins over the reset, and the app's components and utilities win
+ * over Rio. Imported after Tailwind, `rio` would come after `utilities`.
+ *
+ * `inline`, so each utility reads Rio's variable where it is used: a `RioThemeProvider`'s theme for
+ * a part of the page, and an element's `color-scheme`, reach it. Names come from Rio's variables,
+ * without `rio-` and with Tailwind's namespace in place of Rio's (`--rio-color-on-primary` →
+ * `--color-on-primary`, `--rio-shape-corner-medium` → `--radius-medium`). A static color's name is
+ * the app's, so the app adds its four roles itself (docs/guide/getting-started.md). Not part of
+ * Rio's own stylesheets: `@theme` is Tailwind's, and no other CSS reads it.
+ */
+
+@layer theme, base, rio, components, utilities;
+
+@theme inline {
+  /* Colors: each role of the scheme */
+  --color-background: var(--rio-color-background);
+  --color-on-background: var(--rio-color-on-background);
+  --color-surface: var(--rio-color-surface);
+  --color-surface-dim: var(--rio-color-surface-dim);
+  --color-surface-bright: var(--rio-color-surface-bright);
+  --color-surface-container-lowest: var(--rio-color-surface-container-lowest);
+  --color-surface-container-low: var(--rio-color-surface-container-low);
+  --color-surface-container: var(--rio-color-surface-container);
+  --color-surface-container-high: var(--rio-color-surface-container-high);
+  --color-surface-container-highest: var(--rio-color-surface-container-highest);
+  --color-on-surface: var(--rio-color-on-surface);
+  --color-surface-variant: var(--rio-color-surface-variant);
+  --color-on-surface-variant: var(--rio-color-on-surface-variant);
+  --color-inverse-surface: var(--rio-color-inverse-surface);
+  --color-inverse-on-surface: var(--rio-color-inverse-on-surface);
+  --color-outline: var(--rio-color-outline);
+  --color-outline-variant: var(--rio-color-outline-variant);
+  --color-shadow: var(--rio-color-shadow);
+  --color-scrim: var(--rio-color-scrim);
+  --color-surface-tint: var(--rio-color-surface-tint);
+  --color-primary: var(--rio-color-primary);
+  --color-primary-dim: var(--rio-color-primary-dim);
+  --color-on-primary: var(--rio-color-on-primary);
+  --color-primary-container: var(--rio-color-primary-container);
+  --color-on-primary-container: var(--rio-color-on-primary-container);
+  --color-primary-fixed: var(--rio-color-primary-fixed);
+  --color-primary-fixed-dim: var(--rio-color-primary-fixed-dim);
+  --color-on-primary-fixed: var(--rio-color-on-primary-fixed);
+  --color-on-primary-fixed-variant: var(--rio-color-on-primary-fixed-variant);
+  --color-inverse-primary: var(--rio-color-inverse-primary);
+  --color-secondary: var(--rio-color-secondary);
+  --color-secondary-dim: var(--rio-color-secondary-dim);
+  --color-on-secondary: var(--rio-color-on-secondary);
+  --color-secondary-container: var(--rio-color-secondary-container);
+  --color-on-secondary-container: var(--rio-color-on-secondary-container);
+  --color-secondary-fixed: var(--rio-color-secondary-fixed);
+  --color-secondary-fixed-dim: var(--rio-color-secondary-fixed-dim);
+  --color-on-secondary-fixed: var(--rio-color-on-secondary-fixed);
+  --color-on-secondary-fixed-variant: var(--rio-color-on-secondary-fixed-variant);
+  --color-tertiary: var(--rio-color-tertiary);
+  --color-tertiary-dim: var(--rio-color-tertiary-dim);
+  --color-on-tertiary: var(--rio-color-on-tertiary);
+  --color-tertiary-container: var(--rio-color-tertiary-container);
+  --color-on-tertiary-container: var(--rio-color-on-tertiary-container);
+  --color-tertiary-fixed: var(--rio-color-tertiary-fixed);
+  --color-tertiary-fixed-dim: var(--rio-color-tertiary-fixed-dim);
+  --color-on-tertiary-fixed: var(--rio-color-on-tertiary-fixed);
+  --color-on-tertiary-fixed-variant: var(--rio-color-on-tertiary-fixed-variant);
+  --color-error: var(--rio-color-error);
+  --color-error-dim: var(--rio-color-error-dim);
+  --color-on-error: var(--rio-color-on-error);
+  --color-error-container: var(--rio-color-error-container);
+  --color-on-error-container: var(--rio-color-on-error-container);
+
+  /* Corners: the steps between none and full, which Tailwind has */
+  --radius-extra-small: var(--rio-shape-corner-extra-small);
+  --radius-small: var(--rio-shape-corner-small);
+  --radius-medium: var(--rio-shape-corner-medium);
+  --radius-large: var(--rio-shape-corner-large);
+  --radius-large-increased: var(--rio-shape-corner-large-increased);
+  --radius-extra-large: var(--rio-shape-corner-extra-large);
+  --radius-extra-large-increased: var(--rio-shape-corner-extra-large-increased);
+  --radius-extra-extra-large: var(--rio-shape-corner-extra-extra-large);
+
+  /* Elevation: the levels above 0, which is Tailwind's `shadow-none` (`none` in a list of shadows
+     would drop them all) */
+  --shadow-level1: var(--rio-elevation-level1);
+  --shadow-level2: var(--rio-elevation-level2);
+  --shadow-level3: var(--rio-elevation-level3);
+  --shadow-level4: var(--rio-elevation-level4);
+  --shadow-level5: var(--rio-elevation-level5);
+
+  /* Typefaces */
+  --font-brand: var(--rio-typeface-brand);
+  --font-plain: var(--rio-typeface-plain);
+
+  /* The type scale */
+  --text-display-large: var(--rio-typescale-display-large-size);
+  --text-display-large--line-height: var(--rio-typescale-display-large-line-height);
+  --text-display-large--letter-spacing: var(--rio-typescale-display-large-tracking);
+  --text-display-large--font-weight: var(--rio-typescale-display-large-weight);
+  --text-display-medium: var(--rio-typescale-display-medium-size);
+  --text-display-medium--line-height: var(--rio-typescale-display-medium-line-height);
+  --text-display-medium--letter-spacing: var(--rio-typescale-display-medium-tracking);
+  --text-display-medium--font-weight: var(--rio-typescale-display-medium-weight);
+  --text-display-small: var(--rio-typescale-display-small-size);
+  --text-display-small--line-height: var(--rio-typescale-display-small-line-height);
+  --text-display-small--letter-spacing: var(--rio-typescale-display-small-tracking);
+  --text-display-small--font-weight: var(--rio-typescale-display-small-weight);
+  --text-headline-large: var(--rio-typescale-headline-large-size);
+  --text-headline-large--line-height: var(--rio-typescale-headline-large-line-height);
+  --text-headline-large--letter-spacing: var(--rio-typescale-headline-large-tracking);
+  --text-headline-large--font-weight: var(--rio-typescale-headline-large-weight);
+  --text-headline-medium: var(--rio-typescale-headline-medium-size);
+  --text-headline-medium--line-height: var(--rio-typescale-headline-medium-line-height);
+  --text-headline-medium--letter-spacing: var(--rio-typescale-headline-medium-tracking);
+  --text-headline-medium--font-weight: var(--rio-typescale-headline-medium-weight);
+  --text-headline-small: var(--rio-typescale-headline-small-size);
+  --text-headline-small--line-height: var(--rio-typescale-headline-small-line-height);
+  --text-headline-small--letter-spacing: var(--rio-typescale-headline-small-tracking);
+  --text-headline-small--font-weight: var(--rio-typescale-headline-small-weight);
+  --text-title-large: var(--rio-typescale-title-large-size);
+  --text-title-large--line-height: var(--rio-typescale-title-large-line-height);
+  --text-title-large--letter-spacing: var(--rio-typescale-title-large-tracking);
+  --text-title-large--font-weight: var(--rio-typescale-title-large-weight);
+  --text-title-medium: var(--rio-typescale-title-medium-size);
+  --text-title-medium--line-height: var(--rio-typescale-title-medium-line-height);
+  --text-title-medium--letter-spacing: var(--rio-typescale-title-medium-tracking);
+  --text-title-medium--font-weight: var(--rio-typescale-title-medium-weight);
+  --text-title-small: var(--rio-typescale-title-small-size);
+  --text-title-small--line-height: var(--rio-typescale-title-small-line-height);
+  --text-title-small--letter-spacing: var(--rio-typescale-title-small-tracking);
+  --text-title-small--font-weight: var(--rio-typescale-title-small-weight);
+  --text-body-large: var(--rio-typescale-body-large-size);
+  --text-body-large--line-height: var(--rio-typescale-body-large-line-height);
+  --text-body-large--letter-spacing: var(--rio-typescale-body-large-tracking);
+  --text-body-large--font-weight: var(--rio-typescale-body-large-weight);
+  --text-body-medium: var(--rio-typescale-body-medium-size);
+  --text-body-medium--line-height: var(--rio-typescale-body-medium-line-height);
+  --text-body-medium--letter-spacing: var(--rio-typescale-body-medium-tracking);
+  --text-body-medium--font-weight: var(--rio-typescale-body-medium-weight);
+  --text-body-small: var(--rio-typescale-body-small-size);
+  --text-body-small--line-height: var(--rio-typescale-body-small-line-height);
+  --text-body-small--letter-spacing: var(--rio-typescale-body-small-tracking);
+  --text-body-small--font-weight: var(--rio-typescale-body-small-weight);
+  --text-label-large: var(--rio-typescale-label-large-size);
+  --text-label-large--line-height: var(--rio-typescale-label-large-line-height);
+  --text-label-large--letter-spacing: var(--rio-typescale-label-large-tracking);
+  --text-label-large--font-weight: var(--rio-typescale-label-large-weight);
+  --text-label-medium: var(--rio-typescale-label-medium-size);
+  --text-label-medium--line-height: var(--rio-typescale-label-medium-line-height);
+  --text-label-medium--letter-spacing: var(--rio-typescale-label-medium-tracking);
+  --text-label-medium--font-weight: var(--rio-typescale-label-medium-weight);
+  --text-label-small: var(--rio-typescale-label-small-size);
+  --text-label-small--line-height: var(--rio-typescale-label-small-line-height);
+  --text-label-small--letter-spacing: var(--rio-typescale-label-small-tracking);
+  --text-label-small--font-weight: var(--rio-typescale-label-small-weight);
+
+  /* The emphasized type scale */
+  --text-emphasized-display-large: var(--rio-typescale-emphasized-display-large-size);
+  --text-emphasized-display-large--line-height: var(
+    --rio-typescale-emphasized-display-large-line-height
+  );
+  --text-emphasized-display-large--letter-spacing: var(
+    --rio-typescale-emphasized-display-large-tracking
+  );
+  --text-emphasized-display-large--font-weight: var(
+    --rio-typescale-emphasized-display-large-weight
+  );
+  --text-emphasized-display-medium: var(--rio-typescale-emphasized-display-medium-size);
+  --text-emphasized-display-medium--line-height: var(
+    --rio-typescale-emphasized-display-medium-line-height
+  );
+  --text-emphasized-display-medium--letter-spacing: var(
+    --rio-typescale-emphasized-display-medium-tracking
+  );
+  --text-emphasized-display-medium--font-weight: var(
+    --rio-typescale-emphasized-display-medium-weight
+  );
+  --text-emphasized-display-small: var(--rio-typescale-emphasized-display-small-size);
+  --text-emphasized-display-small--line-height: var(
+    --rio-typescale-emphasized-display-small-line-height
+  );
+  --text-emphasized-display-small--letter-spacing: var(
+    --rio-typescale-emphasized-display-small-tracking
+  );
+  --text-emphasized-display-small--font-weight: var(
+    --rio-typescale-emphasized-display-small-weight
+  );
+  --text-emphasized-headline-large: var(--rio-typescale-emphasized-headline-large-size);
+  --text-emphasized-headline-large--line-height: var(
+    --rio-typescale-emphasized-headline-large-line-height
+  );
+  --text-emphasized-headline-large--letter-spacing: var(
+    --rio-typescale-emphasized-headline-large-tracking
+  );
+  --text-emphasized-headline-large--font-weight: var(
+    --rio-typescale-emphasized-headline-large-weight
+  );
+  --text-emphasized-headline-medium: var(--rio-typescale-emphasized-headline-medium-size);
+  --text-emphasized-headline-medium--line-height: var(
+    --rio-typescale-emphasized-headline-medium-line-height
+  );
+  --text-emphasized-headline-medium--letter-spacing: var(
+    --rio-typescale-emphasized-headline-medium-tracking
+  );
+  --text-emphasized-headline-medium--font-weight: var(
+    --rio-typescale-emphasized-headline-medium-weight
+  );
+  --text-emphasized-headline-small: var(--rio-typescale-emphasized-headline-small-size);
+  --text-emphasized-headline-small--line-height: var(
+    --rio-typescale-emphasized-headline-small-line-height
+  );
+  --text-emphasized-headline-small--letter-spacing: var(
+    --rio-typescale-emphasized-headline-small-tracking
+  );
+  --text-emphasized-headline-small--font-weight: var(
+    --rio-typescale-emphasized-headline-small-weight
+  );
+  --text-emphasized-title-large: var(--rio-typescale-emphasized-title-large-size);
+  --text-emphasized-title-large--line-height: var(
+    --rio-typescale-emphasized-title-large-line-height
+  );
+  --text-emphasized-title-large--letter-spacing: var(
+    --rio-typescale-emphasized-title-large-tracking
+  );
+  --text-emphasized-title-large--font-weight: var(--rio-typescale-emphasized-title-large-weight);
+  --text-emphasized-title-medium: var(--rio-typescale-emphasized-title-medium-size);
+  --text-emphasized-title-medium--line-height: var(
+    --rio-typescale-emphasized-title-medium-line-height
+  );
+  --text-emphasized-title-medium--letter-spacing: var(
+    --rio-typescale-emphasized-title-medium-tracking
+  );
+  --text-emphasized-title-medium--font-weight: var(--rio-typescale-emphasized-title-medium-weight);
+  --text-emphasized-title-small: var(--rio-typescale-emphasized-title-small-size);
+  --text-emphasized-title-small--line-height: var(
+    --rio-typescale-emphasized-title-small-line-height
+  );
+  --text-emphasized-title-small--letter-spacing: var(
+    --rio-typescale-emphasized-title-small-tracking
+  );
+  --text-emphasized-title-small--font-weight: var(--rio-typescale-emphasized-title-small-weight);
+  --text-emphasized-body-large: var(--rio-typescale-emphasized-body-large-size);
+  --text-emphasized-body-large--line-height: var(--rio-typescale-emphasized-body-large-line-height);
+  --text-emphasized-body-large--letter-spacing: var(--rio-typescale-emphasized-body-large-tracking);
+  --text-emphasized-body-large--font-weight: var(--rio-typescale-emphasized-body-large-weight);
+  --text-emphasized-body-medium: var(--rio-typescale-emphasized-body-medium-size);
+  --text-emphasized-body-medium--line-height: var(
+    --rio-typescale-emphasized-body-medium-line-height
+  );
+  --text-emphasized-body-medium--letter-spacing: var(
+    --rio-typescale-emphasized-body-medium-tracking
+  );
+  --text-emphasized-body-medium--font-weight: var(--rio-typescale-emphasized-body-medium-weight);
+  --text-emphasized-body-small: var(--rio-typescale-emphasized-body-small-size);
+  --text-emphasized-body-small--line-height: var(--rio-typescale-emphasized-body-small-line-height);
+  --text-emphasized-body-small--letter-spacing: var(--rio-typescale-emphasized-body-small-tracking);
+  --text-emphasized-body-small--font-weight: var(--rio-typescale-emphasized-body-small-weight);
+  --text-emphasized-label-large: var(--rio-typescale-emphasized-label-large-size);
+  --text-emphasized-label-large--line-height: var(
+    --rio-typescale-emphasized-label-large-line-height
+  );
+  --text-emphasized-label-large--letter-spacing: var(
+    --rio-typescale-emphasized-label-large-tracking
+  );
+  --text-emphasized-label-large--font-weight: var(--rio-typescale-emphasized-label-large-weight);
+  --text-emphasized-label-medium: var(--rio-typescale-emphasized-label-medium-size);
+  --text-emphasized-label-medium--line-height: var(
+    --rio-typescale-emphasized-label-medium-line-height
+  );
+  --text-emphasized-label-medium--letter-spacing: var(
+    --rio-typescale-emphasized-label-medium-tracking
+  );
+  --text-emphasized-label-medium--font-weight: var(--rio-typescale-emphasized-label-medium-weight);
+  --text-emphasized-label-small: var(--rio-typescale-emphasized-label-small-size);
+  --text-emphasized-label-small--line-height: var(
+    --rio-typescale-emphasized-label-small-line-height
+  );
+  --text-emphasized-label-small--letter-spacing: var(
+    --rio-typescale-emphasized-label-small-tracking
+  );
+  --text-emphasized-label-small--font-weight: var(--rio-typescale-emphasized-label-small-weight);
+
+  /* M3's window size classes, in rem as Tailwind's */
+  --breakpoint-medium: 37.5rem;
+  --breakpoint-expanded: 52.5rem;
+  --breakpoint-large: 75rem;
+  --breakpoint-extra-large: 100rem;
+}

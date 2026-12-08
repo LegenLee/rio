@@ -6,13 +6,14 @@ import { SHAPE_CORNERS } from './shape/shape';
 import { createStateVariables } from './state/state';
 import { DEFAULT_SOURCE_COLOR } from './color/color';
 import {
-  attachDefaultTheme,
+  RIO_LAYER_ORDER,
   attachTheme,
-  createDefaultThemeCss,
+  attachThemeSheet,
   createThemeCss,
   createThemeStyle,
   createThemeVariables,
   nestThemeOptions,
+  pageThemeOptions,
 } from './theme';
 import { createTypographyVariables } from './typography/typography';
 
@@ -88,20 +89,26 @@ describe('createThemeVariables', () => {
 });
 
 describe('createThemeCss', () => {
-  test('emits one rule with color-scheme and every variable', () => {
+  test('in the theme’s layer, after the order: the color-scheme and every variable', () => {
     const css = createThemeCss({ ...options, selector: '.app' });
-    expect(css.startsWith('.app {\n  color-scheme: light dark;\n')).toBe(true);
-    expect(css).toContain('--rio-color-surface: light-dark(');
-    expect(css).toContain('--rio-elevation-level0: none;');
+    expect(RIO_LAYER_ORDER).toBe('@layer rio.theme, rio.base, rio.components;');
+    expect(
+      css.startsWith(
+        `${RIO_LAYER_ORDER}\n\n@layer rio.theme {\n  .app {\n    color-scheme: light dark;\n`,
+      ),
+    ).toBe(true);
+    expect(css).toContain('    --rio-color-surface: light-dark(');
+    expect(css).toContain('    --rio-elevation-level0: none;');
+    expect(css.endsWith('\n  }\n}\n')).toBe(true);
   });
 
   test('colorScheme picks the scheme, or leaves it out', () => {
     expect(createThemeCss({ ...options, colorScheme: 'dark' })).toContain(
-      ':root {\n  color-scheme: dark;\n',
+      ':root {\n    color-scheme: dark;\n',
     );
     const css = createThemeCss({ ...options, colorScheme: false });
     expect(css).not.toContain('color-scheme');
-    expect(css.startsWith(':root {\n  --rio-')).toBe(true);
+    expect(css).toContain('@layer rio.theme {\n  :root {\n    --rio-');
   });
 });
 
@@ -235,27 +242,20 @@ describe('attachTheme', () => {
   });
 });
 
-describe('createDefaultThemeCss', () => {
-  test('every option at its default, on the root at no specificity, without a color-scheme', () => {
-    const css = createDefaultThemeCss();
+describe('pageThemeOptions', () => {
+  test('the app’s theme; without one, the default theme, with no color-scheme; false, none', () => {
+    expect(pageThemeOptions(options)).toBe(options);
+    expect(pageThemeOptions(undefined)).toEqual({ colorScheme: false });
+    expect(pageThemeOptions(false)).toBeUndefined();
+    // The default theme is #6750a4's.
     expect(DEFAULT_SOURCE_COLOR).toBe('#6750a4');
-    expect(css).toBe(
-      createThemeCss({ sourceColor: DEFAULT_SOURCE_COLOR, colorScheme: false }).replace(
-        ':root',
-        ':where(:root)',
-      ),
-    );
-    expect(css).not.toContain('color-scheme');
-  });
-
-  test('the line heights for the language’s script', () => {
-    expect(createDefaultThemeCss({ languageHeight: 'medium' })).toContain(
-      '--rio-typescale-body-large-line-height: 1.6875rem;',
+    expect(createThemeCss(pageThemeOptions(undefined)!)).toBe(
+      createThemeCss({ sourceColor: DEFAULT_SOURCE_COLOR, colorScheme: false }),
     );
   });
 });
 
-describe('attachDefaultTheme', () => {
+describe('attachThemeSheet', () => {
   /** A document without adopted stylesheets, as jsdom's: its `<style>` elements in the head */
   const plainDocument = () => {
     const styles: { textContent: string; remove(): void }[] = [];
@@ -269,7 +269,7 @@ describe('attachDefaultTheme', () => {
     return { document, styles };
   };
 
-  test('adopts a stylesheet of its own where the document can, and writes it there', () => {
+  test('adopts a stylesheet of its own where the document can, and writes the theme there', () => {
     const written: string[] = [];
     class Sheet {
       replaceSync(css: string) {
@@ -281,9 +281,9 @@ describe('attachDefaultTheme', () => {
     global.CSSStyleSheet = Sheet;
     try {
       const document = { adoptedStyleSheets: [] as unknown[] } as unknown as Document;
-      const handle = attachDefaultTheme(document, {});
+      const handle = attachThemeSheet(document, options);
       expect(document.adoptedStyleSheets).toHaveLength(1);
-      expect(written.at(-1)).toBe(createDefaultThemeCss());
+      expect(written.at(-1)).toBe(createThemeCss(options));
       handle.detach();
       expect(document.adoptedStyleSheets).toHaveLength(0);
     } finally {
@@ -291,13 +291,15 @@ describe('attachDefaultTheme', () => {
     }
   });
 
-  test('else a <style>; update writes it again, or empties it without options', () => {
+  test('else a <style>; update writes another theme, or empties it without one', () => {
     const { document, styles } = plainDocument();
-    const handle = attachDefaultTheme(document);
+    const handle = attachThemeSheet(document);
     expect(styles).toHaveLength(1);
     expect(styles[0]!.textContent).toBe('');
-    handle.update({ languageHeight: 'large' });
-    expect(styles[0]!.textContent).toBe(createDefaultThemeCss({ languageHeight: 'large' }));
+    handle.update({ sourceColor: '#006a6a', colorScheme: 'dark' });
+    expect(styles[0]!.textContent).toBe(
+      createThemeCss({ sourceColor: '#006a6a', colorScheme: 'dark' }),
+    );
     handle.update(undefined);
     expect(styles[0]!.textContent).toBe('');
     handle.detach();

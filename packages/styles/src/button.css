@@ -15,8 +15,9 @@
  * around its month buttons. A standard toggle keeps the neutral content until selected, as its only
  * cue.
  *
- * Variant, size, shape, and toggle rules sit inside `:where()`, so they add no specificity. The
- * disabled and pressed rules always win, and apps can override any of them with a single class.
+ * Variant, size, shape, and toggle rules sit inside `:where()`, so they add no specificity, and the
+ * disabled and pressed rules always win. An app's own styles win over every rule here, whatever
+ * their specificity, as Rio's are in a cascade layer (`rio.components`).
  */
 
 @layer rio.theme, rio.base, rio.components;
