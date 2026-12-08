@@ -8,11 +8,10 @@
 //   out; a press outside or the focus leaving keeps it where it went.
 // - The items have the room above the close button up to the window's top, and scroll in it when
 //   they need more, as on a phone held sideways. They scroll behind the close button, so the
-//   button stays in reach: the list reaches down to the button's bottom, and the stylesheet keeps
-//   the last item above it. `onRoomChange` reports the room as the menu opens and as the window
-//   changes size, for the list's part to render.
+//   button stays in reach.
 
 export interface FabMenuDomParts {
+  /** The menu's root, which holds the FAB and the list */
   root: HTMLElement;
   /** The FAB, and the close button it turns into */
   button: HTMLElement;
@@ -40,6 +39,11 @@ export interface FabMenuDomHandle {
 /** The close button's length, which the list reaches down to */
 const CLOSE_BUTTON_SIZE = 56;
 
+/**
+ * `parts` are the elements of the menu's `root`, `button`, and `list` parts. The close button sits
+ * at the root's top, and the stylesheet reaches the list down to its bottom and keeps the last item
+ * above it. Call `sync(open)` after each render.
+ */
 export function attachFabMenu(
   parts: FabMenuDomParts,
   options: FabMenuDomOptions,
@@ -58,7 +62,7 @@ export function attachFabMenu(
     if (focusInList()) button.focus();
   };
 
-  // How far the close button's bottom is from the window's top: the list's room.
+  /** How far the close button's bottom is from the window's top: the list's room */
   let room: number | undefined;
   const report = (next: number | undefined) => {
     if (next === room) return;

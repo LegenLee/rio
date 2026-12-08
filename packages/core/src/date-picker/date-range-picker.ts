@@ -91,7 +91,8 @@ export interface RangeCalendarOptions {
   props: () => RangeCalendarProps;
   /** Makes dates unavailable, besides those outside `min` and `max`. */
   isDateDisabled?: (date: string) => boolean;
-  /** Today, where the person is. A function, so tests can fix it. */
+  // A function, so tests can fix it.
+  /** Today, where the person is */
   today?: () => string;
   /** A date was chosen. With `confirm`, by Enter, which also confirms a range it completes. */
   onSelect: (date: string, confirm: boolean) => void;
@@ -176,6 +177,7 @@ export interface RangeCalendarApi {
   extend: (edge: 'start' | 'end') => void;
 }
 
+/** A calendar of months one under another, for a range or for the full-screen date picker */
 export function createRangeCalendar(options: RangeCalendarOptions): RangeCalendarApi {
   const locale = () => options.props().locale;
   const today = () => options.today?.() ?? personsToday();
@@ -330,9 +332,11 @@ export const initialDateRangePickerState = (
 };
 
 export interface DateRangePickerDialogProps extends PickerDialogBase {
-  /** The range's start, `YYYY-MM-DD`. The adapter owns it. */
+  // The adapter owns it.
+  /** The range's start, `YYYY-MM-DD` */
   start?: string;
-  /** The range's end, `YYYY-MM-DD`. The adapter owns it. */
+  // The adapter owns it.
+  /** The range's end, `YYYY-MM-DD` */
   end?: string;
   /**
    * `'full-screen'`, covering the window under a bar with a close button and Save; `'basic'`, a
@@ -384,6 +388,7 @@ export const dateRangePickerDialogDefaults = {
   initialMode: 'calendar',
 } satisfies Pick<Required<DateRangePickerDialogProps>, 'open' | 'variant' | 'initialMode'>;
 
+/** A date range picker: a dialog with a calendar, or two text fields, for a range's two ends */
 export function createDateRangePickerDialog(
   options: DateRangePickerDialogOptions,
 ): DateRangePickerDialogApi {

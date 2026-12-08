@@ -107,6 +107,11 @@ export interface CalendarDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the calendar's root. It finds the days, the list of months or years, and the month and
+ * the year buttons by what the calendar's parts write on them (`data-date`, `data-list`,
+ * `rio-date-picker__menu-button`). Call `sync()` after each render.
+ */
 export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): CalendarDomHandle {
   const document = root.ownerDocument;
   /** The keys moved the focus, and the element to take it may render only now. */
@@ -306,6 +311,11 @@ export interface RangeCalendarDomOptions {
   onInViewChange: (inView: { first: string; last: string } | undefined) => void;
 }
 
+/**
+ * `root` is the range calendar's root. It scrolls the months (`rio-date-picker__months`), and finds
+ * each month and each day by what the range calendar's parts write on them (`data-month`,
+ * `data-date`). Call `sync()` after each render.
+ */
 export function attachRangeCalendar(
   root: HTMLElement,
   options: RangeCalendarDomOptions,
@@ -536,9 +546,9 @@ export function attachDatePickerMenu(
     placement: () => BELOW_OR_ABOVE,
   });
   const isOpen = () => menu.matches(':popover-open');
-  // Whether the focus is in the calendar, kept from its events: the adapter may take the
-  // calendar's content away before it closes it, and the focus goes nowhere then. Only the focus
-  // moving to another element counts as leaving.
+  // The adapter may take the calendar's content away before it closes it, and the focus goes
+  // nowhere then. Only the focus moving to another element counts as leaving.
+  /** Whether the focus is in the calendar, kept from its events */
   let inside = false;
   const onMenuFocusIn = () => (inside = true);
   const onMenuFocusOut = (event: FocusEvent) => {

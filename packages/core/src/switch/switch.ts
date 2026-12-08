@@ -103,6 +103,7 @@ export interface SwitchApi {
   handleKeydown: (event: KeyEvent) => void;
 }
 
+/** A switch: its parts, its decisions, and its keys */
 export function createSwitch(options: SwitchOptions): SwitchApi {
   const props = () => resolveProps(switchDefaults, options.props());
   const showsIcon = () => {

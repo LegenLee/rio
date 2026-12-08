@@ -32,6 +32,10 @@ const { locale, messages, removeOnly, color, density, disabled, softDisabled } =
   } & /* @vue-ignore */ ActionAttrs
 >();
 const emit = defineEmits<{
+  /**
+   * A click on the chip's action, by the pointer, the keyboard, or assistive technology: none on a
+   * `removeOnly` chip, and none while it is disabled or soft-disabled
+   */
   click: [event: MouseEvent];
   /** The person asked to remove the chip: its remove button, or Backspace or Delete. */
   remove: [];

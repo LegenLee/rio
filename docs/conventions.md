@@ -773,6 +773,11 @@ Where the spec has no web version and Google's implementation is open source, Ri
 - **Formatting**: oxfmt with single quotes, semicolons, and a 100-column line width (`.oxfmtrc.json`). Run `pnpm fmt` to format and `pnpm fmt:check` to check.
 - **Linting**: oxlint with the eslint, typescript, unicorn, oxc, and vue plugins (`.oxlintrc.json`). Run `pnpm lint`. Vue templates aren't linted yet; ESLint may be added for them later if template mistakes become common.
 - **Language**: write code comments, everything under `docs/`, `README.md`, and the package READMEs in English. Localized READMEs live in `i18n/`, such as `i18n/README.ko.md`.
+- **Comments, by their reader**:
+  - A `/** */` comment says what something is, for whoever uses it, as an editor shows it there: what a function, a type, a member, or a variable is or holds. That goes for a variable inside a function, or in a Vue component's `<script setup>`, too.
+  - A `//` comment says why, or what the code next to it does, for whoever reads the code: a reason, a catch, a step of a behavior, the original a port follows.
+  - A file's header comment, `//`, says how a behavior goes and why. What its caller has to give and do, as which element an argument is, what the markup and the stylesheet need, and when to call `sync()` or `update()`, goes in the JSDoc of the `create*` or `attach*` and of its options and handle.
+  - The JSDoc of a component's props is the app's to read, as the adapters pass the props on: what only an adapter needs to know of a prop, as that the adapter resolves it or keeps it, goes in a `//` above it.
 - **Version pins**:
   - tsdown, oxfmt, and oxlint are pinned to exact versions because they are pre-1.0 or move fast.
   - Vitest and `@vitest/browser-playwright` are pinned to the same exact version, so the browser provider always matches Vitest.

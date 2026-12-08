@@ -70,6 +70,7 @@ export interface CheckboxParts {
   icon: () => PartAttrs;
 }
 
+/** How the adapter renders the checkbox's parts: the input, the state layer, and the box */
 export const checkboxSkeleton: PartNode<keyof CheckboxParts> = {
   part: 'root',
   tag: 'span',
@@ -88,6 +89,7 @@ export interface CheckboxApi {
   handleChange: (checked: boolean) => void;
 }
 
+/** A checkbox: its parts, and what its input's change asks for */
 export function createCheckbox(options: CheckboxOptions): CheckboxApi {
   const props = () => resolveProps(checkboxDefaults, options.props());
   const unavailable = () => isBlocked(props());

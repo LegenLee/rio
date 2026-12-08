@@ -82,6 +82,12 @@ const PAGE = 10;
 /** Which option takes the focus as the list opens */
 type Target = 'selected' | 'first' | 'last' | number;
 
+/**
+ * `elements` are the select's own, as `createSelect` renders them, with the options in the list
+ * (`role="option"`). It places the list with inline `left` and `top`, and keeps the native
+ * `<select>`'s options selected as the select's are. Call `sync(open)` once attached and as `open`
+ * changes, and `update()` after each render.
+ */
 export function attachSelect(
   elements: SelectDomElements,
   options: SelectDomOptions,
@@ -227,7 +233,7 @@ export function attachSelect(
     }
   };
 
-  // A press on the container, outside anything in it that takes the focus itself
+  /** A press on the container, outside anything in it that takes the focus itself */
   const ownPress = (event: Event) => {
     const other = (event.target as Element).closest(FOCUSABLE_SELECTOR);
     return !other || other === field || !container.contains(other);

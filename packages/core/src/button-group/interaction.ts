@@ -4,14 +4,10 @@
 //   the arrows only add a shortcut.
 // - In a standard group, a pressed button grows by 15% of its width and its neighbors shrink to
 //   make room, so the group keeps its width. The widths move on the `fast-spatial` spring and
-//   return when the press ends. The press comes from the ripple's `data-pressed` on each button.
-//   Connected groups skip this, and so does reduced motion.
+//   return when the press ends. Connected groups skip this, and so does reduced motion.
 // - A change of size (a button's `data-size`, or an icon button's `data-width`) resets the widths
 //   at once, even mid-press. A label that changes while a button is pressed isn't noticed until
 //   the next press: with an inline width on the button, nothing reports its own width changing.
-//
-// Every element child of the group counts as an item, in DOM order, or the element inside a
-// tooltip's wrapper, which has no box.
 
 import { isRtl } from '../primitives/direction/direction';
 import { moveFocus } from '../primitives/roving-focus/roving-focus';
@@ -29,6 +25,12 @@ export interface ButtonGroupDomHandle {
  */
 const PRESSED_WIDTH_RATIO = 0.15;
 
+/**
+ * `root` is the group's root. Every element child of it counts as an item, in DOM order, or the
+ * element inside a tooltip's wrapper, which has no box. A press comes from the ripple's
+ * `data-pressed` on each button. While a press moves the widths, it writes the buttons'
+ * `inline-size`, and takes it off once each is back at its own width.
+ */
 export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
   // A tooltip's wrapper (`.rio-tooltip-trigger`) has no box: the item is the element inside it.
   // Buttons moved into an overflow menu (`primitives/overflow`) aren't in the row, nor is the menu.
@@ -91,10 +93,8 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     return spring;
   };
 
-  /**
-   * A button's own width, without the width a spring wrote on it. The inline width comes off and
-   * goes back within the same task, so it never shows.
-   */
+  // The inline width comes off and goes back within the same task, so it never shows.
+  /** A button's own width, without the width a spring wrote on it */
   const measure = (el: HTMLElement) => {
     const inline = el.style.inlineSize;
     el.style.removeProperty('inline-size');

@@ -38,9 +38,10 @@ export interface FabProps {
    * icon, as when the content scrolls. A FAB without an icon always shows its label.
    */
   extended?: boolean;
+  // `attachFab` does it.
   /**
    * An extended FAB shrinks to its icon as the content scrolls down, and extends again as it
-   * scrolls up (`attachFab`). Defaults to false.
+   * scrolls up. Defaults to false.
    */
   shrinkOnScroll?: boolean;
   /** Defaults to `'button'`, so a FAB inside a form doesn't submit it by accident. */
@@ -130,6 +131,7 @@ export interface FabApi<E extends CancelableEvent = MouseEvent> {
   handleClick: (event: E) => void;
 }
 
+/** A FAB: its parts, whether it shows its label, and its click */
 export function createFab<E extends CancelableEvent = MouseEvent>(
   options: FabOptions<E>,
 ): FabApi<E> {

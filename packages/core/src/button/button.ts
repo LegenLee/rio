@@ -177,6 +177,7 @@ export interface ButtonApi<E extends CancelableEvent = MouseEvent> {
 const isLink = (p: ButtonProps) => p.href !== undefined;
 const isToggle = (p: ButtonProps) => !!p.toggle && p.variant !== 'text' && !isLink(p);
 
+/** A button: its parts, its toggle's state, and its click */
 export function createButton<E extends CancelableEvent = MouseEvent>(
   options: ButtonOptions<E>,
 ): ButtonApi<E> {

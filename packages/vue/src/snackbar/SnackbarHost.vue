@@ -91,6 +91,7 @@ const dismiss = () => queue.end('dismissed');
 const controller: SnackbarController = { show: queue.show, dismiss };
 provide(snackbarKey, controller);
 // For the component that renders the host, which `useSnackbar()` can't reach: a template ref.
+// Its members' docs are `SnackbarController`'s.
 defineExpose(controller);
 
 const root = useTemplateRef<HTMLElement>('root');

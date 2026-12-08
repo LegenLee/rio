@@ -1,9 +1,8 @@
 // The app bar's behavior in the DOM: whether content is scrolled under it, and its scroll behavior.
 //
 // - It watches its scroll target, the window unless the adapter gives an element, and reports
-//   whether it is scrolled from the top (`onScrolledChange`), for the adapter to keep and the root
-//   part to render. A collapsing bar is scrolled once it has collapsed, when content first goes
-//   under it.
+//   whether it is scrolled from the top (`onScrolledChange`). A collapsing bar is scrolled once it
+//   has collapsed, when content first goes under it.
 // - A hiding bar moves up with the content as it scrolls down, and back as it scrolls up, through
 //   `--rio-app-bar-offset` (`primitives/scroll-follow`). A collapsing flexible bar collapses as the
 //   content scrolls from its top: `--rio-app-bar-offset` is how far, and `--rio-app-bar-collapsed`
@@ -19,7 +18,10 @@ import type { AppBarScrollBehavior } from './app-bar';
 export interface AppBarDomOptions {
   /** The element whose scrolling the bar follows, or `undefined` for the window */
   target: () => HTMLElement | undefined;
-  /** It started or stopped being scrolled from the top. */
+  /**
+   * It started or stopped being scrolled from the top. The adapter keeps it for `createAppBar`'s
+   * `scrolled`, which the root part renders.
+   */
   onScrolledChange: (scrolled: boolean) => void;
   /** What the bar does as the content scrolls (`createAppBar`'s `scrollBehavior`) */
   scrollBehavior?: () => AppBarScrollBehavior;
@@ -58,6 +60,11 @@ const titleOpacity = (fraction: number) => {
   return y((low + high) / 2);
 };
 
+/**
+ * `root` is the app bar's root. It writes `--rio-app-bar-offset`, and on a collapsing bar
+ * `--rio-app-bar-collapsed` and `--rio-app-bar-collapsed-title`, on the root's style, for the
+ * stylesheet. Call `update()` after each render.
+ */
 export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppBarDomHandle {
   const view = root.ownerDocument.defaultView!;
   let target: HTMLElement | Window | undefined;

@@ -19,6 +19,7 @@ import { useValueModel, type ModelModifiers } from '../model/model';
 import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
+/** A list's props, its selection's type given by `T` and `R` (`required`) */
 export interface Props<T extends ListSelected, R extends boolean> extends Omit<
   ListProps,
   'selected' | 'required'

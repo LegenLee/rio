@@ -95,7 +95,7 @@ const field = createScrollField({
   onChange: (next) => (model.value = next as T),
   onEditingChange: (next) => (editing.value = next),
 });
-// What each item is made from, once for a render
+/** What each item is made from, once for a render */
 const depsOf = computed(() => field.itemDeps());
 
 const root = useTemplateRef<HTMLDivElement>('root');

@@ -1,7 +1,7 @@
-// The tooltip's behavior in the DOM. `trigger` wraps the element the tooltip is for and the tooltip
-// itself (`root`), so the pointer moving from one to the other stays inside it, and the tooltip
-// comes right after the element in the focus order. Built on `attachOverlay` and
-// `attachAnchoredPosition` (see "Overlays" in docs/conventions.md).
+// The tooltip's behavior in the DOM. The trigger wraps both the element and the tooltip, so the
+// pointer moving from one to the other stays inside it, and the tooltip comes right after the
+// element in the focus order. Built on `attachOverlay` and `attachAnchoredPosition` (see "Overlays"
+// in docs/conventions.md).
 //
 // Transient, the default:
 // - The pointer resting on the element for a moment shows the tooltip. Once a tooltip shows, the
@@ -15,11 +15,8 @@
 // - A click on the element opens it, and another click closes it. A click or the focus elsewhere,
 //   and Escape, close it too. The pointer resting on the element doesn't open it.
 //
-// The element gets `aria-describedby` pointing at the tooltip, or at a dialog's text, unless its
-// own name already holds the text, as an icon button labeled with the tooltip's text does, or a tab
-// whose name adds its badge's count; `onRepeatsNameChange` reports that, for the adapter to hide a
-// plain tooltip from assistive technology. A persistent tooltip's element also gets
-// `aria-expanded`.
+// The tooltip doesn't describe an element whose own name already holds its text, as an icon button
+// labeled with the tooltip's text, or a tab whose name adds its badge's count.
 
 import {
   attachAnchoredPosition,
@@ -110,6 +107,14 @@ const setToken = (element: HTMLElement, name: string, id: string, on: boolean) =
   else element.removeAttribute(name);
 };
 
+/**
+ * `trigger` wraps the element the tooltip is for, its first child, and the tooltip, `root`, as
+ * `createTooltip`'s parts render them. It places the tooltip with inline `left` and `top`. The
+ * element gets `aria-describedby` pointing at the tooltip, or at a dialog's text, unless its name
+ * already holds the text (`onRepeatsNameChange`); a persistent tooltip's element also gets
+ * `aria-expanded`. Call `sync(open)` once attached and as `open` changes, and `update()` after the
+ * element or the content changed.
+ */
 export function attachTooltip(
   trigger: HTMLElement,
   root: HTMLElement,

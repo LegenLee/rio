@@ -1,12 +1,7 @@
 // Animates an element's corner radii with a spring whenever their targets change, as a button's
-// corners change when it is pressed or selected. See
-// `@rio-m3e/styles/base/corner-morph.css` for the CSS side: the stylesheet declares the target
-// radius for each state in `--rio-corner-morph-target`, or, for shapes whose sides differ (a
-// button at the end of a connected button group), per side in `--rio-corner-morph-start-target`
-// and `--rio-corner-morph-end-target`. Sides follow the writing direction, so right-to-left
-// layouts mirror the shape; with `axis: 'block'`, the sides are the top and the bottom, as for the
-// first and the last item of a segmented list. Like every spring target, the per-side targets need
-// an instant transition in the element's `transition` list (see spring-property).
+// corners change when it is pressed or selected. Sides follow the writing direction, so
+// right-to-left layouts mirror the shape; with `axis: 'block'`, the sides are the top and the
+// bottom, as for the first and the last item of a segmented list.
 
 import { attachSpringProperty } from '../spring-property/spring-property';
 
@@ -35,6 +30,15 @@ const CORNERS = {
   },
 } as const;
 
+/**
+ * Springs `element`'s corner radii to their targets, writing them inline while they move. Its
+ * stylesheet declares the target radius for each state in `--rio-corner-morph-target`, or, for
+ * shapes whose sides differ (a button at the end of a connected button group), per side in
+ * `--rio-corner-morph-start-target` and `--rio-corner-morph-end-target`. Like every spring target,
+ * the per-side targets need an instant transition in the element's `transition` list (see
+ * `attachSpringProperty`). It marks the element `data-corner-morph`, which
+ * `base/corner-morph.css` selects on.
+ */
 export function attachCornerMorph(
   element: HTMLElement,
   options: CornerMorphOptions = {},

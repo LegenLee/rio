@@ -127,6 +127,7 @@ export interface SideSheetApi extends Record<SideSheetWhen, () => boolean> {
 
 const NO_CONTENT: SideSheetContent = { headline: false, actions: false };
 
+/** A side sheet: its parts, its decisions, and its buttons */
 export function createSideSheet(options: SideSheetOptions): SideSheetApi {
   const props = () => resolveProps(sideSheetDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;

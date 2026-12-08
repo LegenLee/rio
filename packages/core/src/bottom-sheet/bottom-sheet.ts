@@ -108,6 +108,7 @@ export interface BottomSheetApi extends Record<BottomSheetWhen, () => boolean> {
   handleHandleClick: () => void;
 }
 
+/** A modal bottom sheet: its parts, the height it is at, and its drag handle's press */
 export function createBottomSheet(options: BottomSheetOptions): BottomSheetApi {
   const props = () => resolveProps(bottomSheetDefaults, options.props());
   const showsHandle = () => props().dragHandle;

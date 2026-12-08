@@ -157,6 +157,10 @@ function hexOf(scheme: DynamicScheme, role: ColorRole): string {
   return hexFromArgb(scheme.getArgb(color));
 }
 
+/**
+ * A color scheme from a source color, as the 2025 spec's dynamic color makes it: every color role
+ * as `#rrggbb`, for the scheme, the contrast, and the light or dark mode the options give.
+ */
 export function createColorScheme(options: ColorSchemeOptions): ColorScheme {
   const scheme = dynamicScheme(options);
   const result = {} as ColorScheme;

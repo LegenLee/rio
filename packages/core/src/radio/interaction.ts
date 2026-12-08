@@ -31,6 +31,10 @@ export interface RadioGroupDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the group's root, holding its radio buttons' inputs, which it finds by their `name`. It
+ * sets their `checked` at each `sync()`, which goes after each change (see `sync`).
+ */
 export function attachRadioGroup(
   root: HTMLElement,
   options: RadioGroupDomOptions,

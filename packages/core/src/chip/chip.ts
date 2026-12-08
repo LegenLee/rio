@@ -154,6 +154,7 @@ export interface ActionChipParts {
   label: () => PartAttrs;
 }
 
+/** How the adapter nests an assist or suggestion chip's parts. The icon holds the leading icon. */
 export const actionChipSkeleton: PartNode<keyof ActionChipParts, 'showsIcon'> = {
   part: 'root',
   tag: 'button',
@@ -338,6 +339,7 @@ export interface FilterChipParts {
 
 type FilterChipWhen = 'showsIcon' | 'showsTrailing' | 'showsRemoveBefore' | 'showsRemoveAfter';
 
+/** How the adapter nests a filter chip's parts, unless it is `removable()` */
 export const filterChipSkeleton: PartNode<keyof FilterChipParts, FilterChipWhen> = {
   part: 'root',
   tag: 'button',
@@ -412,6 +414,7 @@ export interface FilterChipApi<E extends CancelableEvent = MouseEvent> {
   handleKeydown: (event: InputChipKeyEvent) => void;
 }
 
+/** A filter chip: a tag or a word that filters content, selected or not */
 export function createFilterChip<E extends CancelableEvent = MouseEvent>(
   options: FilterChipOptions<E>,
 ): FilterChipApi<E> {
@@ -598,6 +601,7 @@ const inputChipSkeletonWith = (
   ],
 });
 
+/** How the adapter nests an input chip's parts: its action, a `<button>`, and the remove button */
 export const inputChipSkeleton = inputChipSkeletonWith('button');
 
 /** The same parts on a `removeOnly` chip, whose action is a `<span>`, while `!isAction()` */
@@ -730,6 +734,7 @@ function removeButton(
   };
 }
 
+/** An input chip: a piece of information the person entered, such as an email's recipient */
 export function createInputChip<E extends CancelableEvent = MouseEvent>(
   options: InputChipOptions<E>,
 ): InputChipApi<E> {
@@ -864,6 +869,7 @@ export interface ChipSetApi {
 /** What a chip set gives the chips in it, as the adapter finds the set around a chip */
 export type ChipSetContext = Pick<ChipSetApi, 'selection' | 'isSelected' | 'select' | 'isTabStop'>;
 
+/** A chip set: its parts, its filter chips' selection, and the tab stop it gives its chips */
 export function createChipSet(options: ChipSetOptions): ChipSetApi {
   const props = () => resolveProps(chipSetDefaults, options.props());
   const isSelected = (value: ChipValue) => isInSelection(props(), value);

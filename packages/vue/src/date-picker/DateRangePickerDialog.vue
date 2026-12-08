@@ -50,9 +50,9 @@ const text = useMessages('datePicker', resolvedLocale, () => messages);
 const state = reactive<DateRangePickerState>(
   initialDateRangePickerState(start.value, end.value, resolvedLocale.value, { min, max }),
 );
-// The content renders from opening until the closing motion ends.
+/** The content renders from opening until the closing motion ends. */
 const content = useShownWhileOpen(() => open.value);
-// Whether the window is compact, as `attachDatePickerDialog` reports it
+/** Whether the window is compact, as `attachDatePickerDialog` reports it */
 const compact = ref(false);
 
 const dialog = createDateRangePickerDialog({

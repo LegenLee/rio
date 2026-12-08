@@ -8,7 +8,7 @@ export const REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
 /**
  * Whether the user asked for reduced motion. Spatial motion driven from JavaScript then goes
  * straight to its end, or holds still: springs jump to their target, the ripple's wave shows at
- * once, and a progress wave stops moving. See `docs/foundations.md`, section 3.
+ * once, and a progress wave stops moving.
  */
 export function prefersReducedMotion(): boolean {
   return typeof matchMedia === 'function' && matchMedia(REDUCED_MOTION_QUERY).matches;

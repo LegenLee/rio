@@ -6,11 +6,10 @@
 //   items, an action item's secondary actions included, and wrap around at the ends: Down and
 //   Right to the next, Up and Left to the one before (Right and Left swap right to left); Home
 //   and End go to the first and the last.
-// - The tab stop is the key of the item the focus is on, which it reports (`onTabStopChange`) for
-//   the adapter to keep and the items' parts to render as `tabindex`. The secondary actions, the
-//   app's own elements, are kept out of the tab order here, and so is what takes the focus in an
-//   option's leading and trailing elements, such as a checkbox that shows its state. Each gets its
-//   `tabindex` back when it no longer is one, and on detaching.
+// - The tab stop is the key of the item the focus is on, which it reports (`onTabStopChange`). The
+//   secondary actions, the app's own elements, are kept out of the tab order here, and so is what
+//   takes the focus in an option's leading and trailing elements, such as a checkbox that shows its
+//   state. Each gets its `tabindex` back when it no longer is one, and on detaching.
 // - Space or Enter on an option chooses it, and Space on a link follows it, as a click does.
 // - Typing moves the focus to the next item whose label starts with what was typed, as in the
 //   WAI-ARIA list box pattern (`createTypeahead`); a space while letters are being typed is part
@@ -22,9 +21,6 @@
 // An item (`attachListItem`) reports whether its supporting text wraps onto more lines, and, for a
 // divider that ends 24px from its end, where its text starts, as the leading element's size moves
 // it.
-//
-// The elements the keys move to carry `data-list-focus` with their item's key, which core's item
-// parts write.
 //
 // A reorderable list's moves are `attachListReorder`'s, in `reorder.ts`.
 
@@ -39,7 +35,10 @@ import { LIST_ITEM_CLASS } from './list';
 export interface ListDomOptions {
   /** The key of the item the tab stop is on, as the adapter has it. */
   tabStop: () => string | undefined;
-  /** The tab stop moved to another item, or to none when the list has no item that acts. */
+  /**
+   * The tab stop moved to another item, or to none when the list has no item that acts. The
+   * adapter keeps it for `createList`'s `tabStop`, which the items' parts render as `tabindex`.
+   */
   onTabStopChange: (key: string | undefined) => void;
 }
 
@@ -51,6 +50,12 @@ export interface ListDomHandle {
 
 const keyOf = (el: Element) => (el as HTMLElement).dataset.listFocus;
 
+/**
+ * `root` is the list's `<ul>`. Its items are its children with the item's class
+ * (`LIST_ITEM_CLASS`), and the elements the keys move to, each item's option or action, carry
+ * `data-list-focus` with their item's key, as the items' parts write them. It sets `tabindex="-1"`
+ * on what it keeps out of the tab order. Call `sync()` after each render.
+ */
 export function attachList(root: HTMLElement, options: ListDomOptions): ListDomHandle {
   const items = () => [...root.querySelectorAll<HTMLElement>(`:scope > .${LIST_ITEM_CLASS.root}`)];
   /** An item's option, or its action */
@@ -214,6 +219,11 @@ export interface ListItemDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the item's `<li>`, which the stylesheet positions, so it is its text's offset parent.
+ * It finds the text and the supporting text by the classes the item's parts write
+ * (`LIST_ITEM_CLASS`), and writes nothing. Call `sync()` after each render.
+ */
 export function attachListItem(root: HTMLElement, options: ListItemDomOptions): ListItemDomHandle {
   let multiline = false;
   let observed: Element | null = null;

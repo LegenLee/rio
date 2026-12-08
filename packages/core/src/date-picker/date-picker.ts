@@ -84,7 +84,8 @@ export interface CalendarOptions {
   messages: () => DatePickerMessages;
   /** Makes dates unavailable, besides those outside `min` and `max`. */
   isDateDisabled?: (date: string) => boolean;
-  /** Today, where the person is. A function, so tests can fix it. */
+  // A function, so tests can fix it.
+  /** Today, where the person is */
   today?: () => string;
   /** A date was chosen. With `confirm`, the choice also closes the picker, as Enter does. */
   onSelect: (date: string, confirm: boolean) => void;
@@ -295,6 +296,7 @@ export const calendarDefaults = {
   view: 'days',
 } satisfies Pick<Required<CalendarProps>, 'variant' | 'view'>;
 
+/** A date picker's calendar, docked or modal: its parts, its text, and its presses and keys */
 export function createCalendar(options: CalendarOptions): CalendarApi {
   const props = () => resolveProps(calendarDefaults, options.props());
   const variant = () => props().variant;
@@ -639,7 +641,8 @@ export interface DatePickerState {
 
 /** What every picker takes, of a date or of a range */
 export interface PickerBase {
-  /** Whether the calendar or the dialog is shown. The adapter owns it. */
+  // The adapter owns it.
+  /** Whether the calendar or the dialog is shown */
   open?: boolean;
   /** The earliest date that can be chosen, `YYYY-MM-DD` */
   min?: string;
@@ -659,7 +662,8 @@ export interface PickerBase {
 
 /** What a picker of one date takes */
 interface DatePickerBase extends PickerBase {
-  /** The date, `YYYY-MM-DD`. The adapter owns it. */
+  // The adapter owns it.
+  /** The date, `YYYY-MM-DD` */
   value?: string;
 }
 
@@ -815,6 +819,7 @@ export interface DatePickerParts {
 
 type DatePickerWhen = 'submits' | 'docked' | 'modal';
 
+/** A date picker's markup: the field, the input for forms, and the docked calendar or the dialog */
 export const datePickerSkeleton: PartNode<
   'root' | 'field' | 'formValue' | 'menu' | 'modal',
   DatePickerWhen
@@ -884,6 +889,7 @@ export const datePickerDefaults = {
   fieldVariant: 'outlined',
 } satisfies Pick<Required<DatePickerProps>, 'open' | 'variant' | 'fieldVariant'>;
 
+/** A date picker: a field, with its calendar docked below it or in a dialog */
 export function createDatePicker(options: DatePickerOptions): DatePickerApi {
   const props = () => resolveProps(datePickerDefaults, options.props());
   const variant = () => props().variant;
@@ -1211,6 +1217,7 @@ export const datePickerDialogDefaults = {
   initialMode: 'calendar',
 } satisfies Pick<Required<DatePickerDialogProps>, 'open' | 'variant' | 'initialMode'>;
 
+/** A date picker's dialog: its calendar or its text field, its headline, and its buttons */
 export function createDatePickerDialog(options: DatePickerDialogOptions): DatePickerDialogApi {
   const props = () => resolveProps(datePickerDialogDefaults, options.props());
   const state = () => options.state();

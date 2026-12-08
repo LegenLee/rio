@@ -98,7 +98,8 @@ export interface ListProps {
    * anywhere on it after a long press, or by Alt and an arrow. Defaults to false.
    */
   reorderable?: boolean;
-  /** The language a move's announcement writes its numbers in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language a move's announcement writes its numbers in */
   locale?: string;
 }
 
@@ -151,6 +152,7 @@ export interface ListApi {
   movedText: (position: number, count: number) => string | undefined;
 }
 
+/** A list: its parts, its selection, and its tab stop, which it gives its items */
 export function createList(options: ListOptions): ListApi {
   const props = () => resolveProps(listDefaults, options.props());
   const isSelected = (value: ListValue) => isInSelection(props(), value);
@@ -217,7 +219,8 @@ export interface ListItemProps {
   value?: ListValue;
   /** Makes the item a link to this address, its primary action. */
   href?: string;
-  /** Makes the item a button, its primary action. The adapter sets it when the app listens for clicks. */
+  // The adapter sets it when the app listens for clicks.
+  /** Makes the item a button, its primary action */
   action?: boolean;
   /** Disabled items stay focusable among the list's items, and nothing they do happens. */
   disabled?: boolean;
@@ -243,9 +246,8 @@ export interface ListItemProps {
   /** The side whose actions are open: `'start'` or `'end'`. */
   revealed?: SwipeSide;
   /**
-   * In a `reorderable` list, a handle at the item's end that picks it up at once: the adapter's
-   * content for it, or the app's registered icon. Without it, a long press or a mouse's drag
-   * picks it up.
+   * In a `reorderable` list, a handle at the item's end that picks it up at once: the content given
+   * for it, or the app's registered icon. Without it, a long press or a mouse's drag picks it up.
    */
   handle?: boolean;
 }
@@ -477,6 +479,7 @@ export const listItemDefaults = {
   swipe: 'reveal',
 } satisfies Pick<Required<ListItemProps>, 'swipe'>;
 
+/** A list item: its parts, what it is (static, a link, a button, or an option), and its click */
 export function createListItem<E extends CancelableEvent = MouseEvent>(
   options: ListItemOptions<E>,
 ): ListItemApi<E> {

@@ -26,6 +26,10 @@ export interface FabDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the FAB's root: the keyboard's focus in it extends it. It writes nothing on it, and
+ * reports to the adapter instead (`onShrunkChange`). Call `update()` after each render.
+ */
 export function attachFab(root: HTMLElement, options: FabDomOptions): FabDomHandle {
   let shrunk = false;
   const follow = attachScrollFollow(root, {

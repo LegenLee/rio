@@ -97,6 +97,7 @@ export interface TabGroupApi {
   ids: (value: TabValue) => TabIds;
 }
 
+/** A tab group: the selection its tabs and panels share, and their ids */
 export function createTabGroup(options: TabGroupOptions): TabGroupApi {
   const selected = () => options.props().selected;
   const isSelected = (value: TabValue) => value === selected();
@@ -186,6 +187,7 @@ export interface TabsParts {
   list: () => PartAttrs;
 }
 
+/** The row, holding the `tablist` with the tabs */
 export const tabsSkeleton: PartNode<keyof TabsParts> = {
   part: 'root',
   tag: 'div',
@@ -220,6 +222,7 @@ export interface TabsApi {
   scrollable: () => boolean;
 }
 
+/** A tab list: its parts, its selection, and its tab stop */
 export function createTabs(options: TabsOptions): TabsApi {
   const props = () => resolveProps(tabsDefaults, options.props());
   const group = () => options.group?.();
@@ -283,7 +286,8 @@ export interface TabProps {
    * for a large one. Its text is read after the tab's name.
    */
   badge?: boolean | number | string;
-  /** The language a badge's count is written in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language a badge's count is written in */
   locale?: string;
   /** Native disabled: it can't take the focus or be selected, and the keys pass over it. */
   disabled?: boolean;
@@ -348,6 +352,7 @@ export interface TabParts {
 
 type TabWhen = 'showsIcon' | 'showsInlineBadge';
 
+/** A `<button>` with its icon, its label, its inline badge, and its indicator */
 export const tabSkeleton: PartNode<keyof TabParts, TabWhen> = {
   part: 'root',
   tag: 'button',
@@ -391,6 +396,7 @@ export interface TabApi<E extends CancelableEvent = MouseEvent> extends Record<
   handleClick: (event: E) => void;
 }
 
+/** A tab: its parts, its decisions, and its click */
 export function createTab<E extends CancelableEvent = MouseEvent>(
   options: TabOptions<E>,
 ): TabApi<E> {
@@ -503,6 +509,7 @@ export interface TabPanelsApi {
   swipeable: () => boolean;
 }
 
+/** The panels' box: its part, as tall as the selected panel */
 export function createTabPanels(options: TabPanelsOptions): TabPanelsApi {
   const props = () => resolveProps(tabPanelsDefaults, options.props());
   return {
@@ -545,6 +552,7 @@ export interface TabPanelParts {
   root: () => PartAttrs;
 }
 
+/** A `<div>` holding the panel's content */
 export const tabPanelSkeleton: PartNode<keyof TabPanelParts> = {
   part: 'root',
   tag: 'div',
@@ -557,6 +565,7 @@ export interface TabPanelApi {
   selected: () => boolean;
 }
 
+/** A tab panel: its part, and whether its tab is selected */
 export function createTabPanel(options: TabPanelOptions): TabPanelApi {
   const selected = () => !!options.group()?.isSelected(options.props().value);
   return {

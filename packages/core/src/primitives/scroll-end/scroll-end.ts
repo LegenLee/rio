@@ -13,6 +13,7 @@ export interface ScrollEnd {
   cancel(): void;
 }
 
+/** When a scroll in `view` stops, for `onEnd`, with or without the browser's `scrollend` */
 export function createScrollEnd(view: Window, onEnd: () => void): ScrollEnd {
   const native = 'onscrollend' in view;
   let timer: ReturnType<typeof setTimeout> | undefined;

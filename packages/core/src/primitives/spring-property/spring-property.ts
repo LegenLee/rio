@@ -23,7 +23,8 @@ import { createSpring, readSpringParams } from '../spring/spring';
 export interface SpringPropertyOptions {
   /**
    * A registered custom property that holds the target for the current state: a <length>, read
-   * in px, or an <angle>, read in deg. The stylesheet has to transition it (see above).
+   * in px, or an <angle>, read in deg. The stylesheet lists it in the element's `transition` as
+   * `<target> 1ms step-end`; without that, the spring never moves.
    */
   target: string;
   /** Writes the animated value (px or deg), or clears it with `undefined` at rest. */
@@ -56,6 +57,10 @@ export const inlineVar =
       ? element.style.removeProperty(name)
       : element.style.setProperty(name, `${value}${unit}`);
 
+/**
+ * Springs a value toward the target `element`'s stylesheet declares for its state, which the
+ * stylesheet lists in its `transition` (see `target`), and hands it to `apply`.
+ */
 export function attachSpringProperty(
   element: HTMLElement,
   options: SpringPropertyOptions,

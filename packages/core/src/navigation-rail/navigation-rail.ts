@@ -185,6 +185,7 @@ export interface NavigationRailApi extends Record<NavigationRailWhen, () => bool
 
 const NO_CONTENT: NavigationRailContent = { fab: false };
 
+/** A navigation rail: its parts, its decisions, and its menu button */
 export function createNavigationRail(options: NavigationRailOptions): NavigationRailApi {
   const props = () => resolveProps(navigationRailDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
@@ -329,6 +330,7 @@ export interface NavigationRailItemApi<
   skeleton: () => PartNode<NavigationRailItemPart>;
 }
 
+/** A navigation rail's item: its parts, its decisions, and its click */
 export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>(
   options: NavigationRailItemOptions<E>,
 ): NavigationRailItemApi<E> {
@@ -399,6 +401,7 @@ export interface NavigationRailSectionApi {
   showsLabel: () => boolean;
 }
 
+/** A section of a navigation rail's destinations, under a header */
 export function createNavigationRailSection(
   options: NavigationRailSectionOptions,
 ): NavigationRailSectionApi {

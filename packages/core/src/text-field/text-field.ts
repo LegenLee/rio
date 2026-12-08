@@ -14,7 +14,8 @@ export interface TextFieldProps {
   variant?: TextFieldVariant;
   /** Names the field. It rests inside the field while it is empty, and moves to the top. */
   label?: string;
-  /** The text in the field. The adapter owns it. */
+  // The adapter owns it.
+  /** The text in the field */
   value?: string;
   /**
    * A text area: several lines, at a fixed height that scrolls, instead of one line. With `grow`,
@@ -190,6 +191,7 @@ type TextFieldWhen =
   | 'showsCounter'
   | 'announces';
 
+/** The field's frame, with its outline, label, and container, over the supporting text */
 export const textFieldSkeleton: PartNode<keyof TextFieldParts, TextFieldWhen> = {
   part: 'root',
   tag: 'div',
@@ -306,6 +308,7 @@ export const textFieldFrameParts = {
   supporting: () => ({ class: 'rio-text-field__supporting' }),
 } satisfies Partial<TextFieldParts>;
 
+/** A text field: its parts, its decisions, and the texts it shows */
 export function createTextField(options: TextFieldOptions): TextFieldApi {
   const props = () => resolveProps(textFieldDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;

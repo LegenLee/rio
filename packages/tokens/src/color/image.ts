@@ -2,15 +2,6 @@
 // its pixels quantized to at most 128 colors (`QuantizerCelebi`), and those ranked by how well
 // they suit a theme (`Score`), best first, both from material-color-utilities.
 //
-// - `sourceColorsFromPixels` reads RGBA bytes, as `ImageData.data` holds them, anywhere, a server
-//   or a worker too. A pixel that isn't fully opaque is left out.
-// - `sourceColorsFromImage` reads what the browser can draw: an `<img>`, waiting for it to load,
-//   which for one that loads lazily is when it nears the viewport, or never for one not in the
-//   page; a `<canvas>`; a `<video>`'s frame; an `ImageBitmap`; or a `Blob` of an image file. An
-//   image larger than 112 × 112 px in area is read scaled down, in proportion, by the factor that
-//   brings its area to that, a side never below 1px, each pixel one of the image's own rather than
-//   a blend. It leaves the element as it is. The browser throws for an image from another origin
-//   without CORS, and for an SVG without a size of its own, a `width` and a `height`.
 // - An image without a color that suits a theme, as one all gray, gives the fallback, #4285f4
 //   unless another is given.
 // - The quantizer starts from a random grouping, so an image of many colors can give colors a
@@ -49,7 +40,10 @@ export function readSize(width: number, height: number): { width: number; height
   };
 }
 
-/** The source colors of an image's RGBA bytes, as hex, best first */
+/**
+ * The source colors of an image's RGBA bytes, as `ImageData.data` holds them, as hex, best first.
+ * It reads them anywhere, a server or a worker too. A pixel that isn't fully opaque is left out.
+ */
 export function sourceColorsFromPixels(
   pixels: ArrayLike<number>,
   options: SourceColorOptions = {},
@@ -80,7 +74,15 @@ const readingContext = (width: number, height: number) => {
   return context;
 };
 
-/** The source colors of an image, as hex, best first */
+/**
+ * The source colors of an image, as hex, best first, from what the browser can draw: an `<img>`,
+ * waiting for it to load, which for one that loads lazily is when it nears the viewport, or never
+ * for one not in the page; a `<canvas>`; a `<video>`'s frame; an `ImageBitmap`; or a `Blob` of an
+ * image file. An image larger than 112 × 112 px in area is read scaled down, in proportion, by the
+ * factor that brings its area to that, a side never below 1px, each pixel one of the image's own
+ * rather than a blend. It leaves the element as it is. The browser throws for an image from another
+ * origin without CORS, and for an SVG without a size of its own, a `width` and a `height`.
+ */
 export async function sourceColorsFromImage(
   image: ImageBitmapSource,
   options: SourceColorOptions = {},

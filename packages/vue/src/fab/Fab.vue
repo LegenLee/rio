@@ -19,7 +19,10 @@ interface Props extends FabProps {
 // No defaults here: core fills them in.
 const { label, size, variant, color, extended, shrinkOnScroll, type, href, scrollTarget } =
   defineProps<Props & /* @vue-ignore */ ActionAttrs>();
-const emit = defineEmits<{ click: [event: MouseEvent] }>();
+const emit = defineEmits<{
+  /** A click on the FAB, by the pointer, the keyboard, or assistive technology */
+  click: [event: MouseEvent];
+}>();
 const slots = defineSlots<{
   /** The icon. Hidden from assistive technology; `label` names the FAB. */
   default?: () => unknown;

@@ -41,7 +41,7 @@ defineSlots<{
   'swipe-icon'?: () => unknown;
 }>();
 
-// The content renders from opening until the closing motion ends.
+/** The content renders from opening until the closing motion ends. */
 const content = useShownWhileOpen(() => open.value);
 const root = useTemplateRef<HTMLDialogElement>('root');
 // The dialog first, so it is shown before the picker's behavior attaches.

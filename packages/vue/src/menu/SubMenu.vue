@@ -59,7 +59,7 @@ const parent = inject(menuKey, undefined);
 const open = ref(false);
 const inactive = ref(false);
 const id = useId();
-// The app's registered arrow to the submenu, where its slot gives none
+/** The app's registered arrow to the submenu, where its slot gives none */
 const submenuIcon = useIconOfAlias('submenu');
 const sub = createSubMenu({
   // `satisfies` fails the build if a prop added to SubMenuProps is missing here.

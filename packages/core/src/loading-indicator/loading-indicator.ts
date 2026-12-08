@@ -26,6 +26,7 @@ import { resolveProps } from '../utils/object';
 import { progressBarAttrs, progressFraction } from '../utils/progress';
 import { partStyle } from '../utils/style';
 
+/** A loading indicator. Name it with `aria-label` or `aria-labelledby` on its root. */
 export interface LoadingIndicatorProps {
   /**
    * The progress, from 0 to `max`, as a pull-to-refresh gesture's. Without it, the indicator loops
@@ -275,6 +276,7 @@ export interface LoadingIndicatorParts {
   indicator: () => PartAttrs;
 }
 
+/** The root, holding the shape's `<path>` in an `<svg>` */
 export const loadingIndicatorSkeleton: PartNode<keyof LoadingIndicatorParts> = {
   part: 'root',
   tag: 'div',
@@ -292,6 +294,7 @@ export interface LoadingIndicatorApi {
   drawing: (elapsedMs: number, reducedMotion?: boolean) => LoadingIndicatorDrawing;
 }
 
+/** A loading indicator: its parts, and its drawing at each moment */
 export function createLoadingIndicator(options: LoadingIndicatorOptions): LoadingIndicatorApi {
   const props = () => resolveProps(loadingIndicatorDefaults, options.props());
   const fraction = () => {

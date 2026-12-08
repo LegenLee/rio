@@ -148,7 +148,7 @@ export function playRail(
     if (!panel.contains(element)) continue;
     const now = element.getBoundingClientRect();
     const appeared = was.rect.width === 0 && was.rect.height === 0;
-    // From its old place in the content's box, by its inline-start edge
+    /** From its old place in the content's box, by its inline-start edge */
     const dx = (rtl ? was.rect.right - now.right : was.rect.left - now.left) - shiftX;
     const dy = was.rect.top - now.top - shiftY;
     const opacity = parseFloat(getComputedStyle(element).opacity);

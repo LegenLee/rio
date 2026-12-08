@@ -134,6 +134,7 @@ export interface IconButtonApi<E extends CancelableEvent = MouseEvent> {
   handleClick: (event: E) => void;
 }
 
+/** An icon button: its parts, its toggle's state and selected icon, and its click */
 export function createIconButton<E extends CancelableEvent = MouseEvent>(
   options: IconButtonOptions<E>,
 ): IconButtonApi<E> {

@@ -145,6 +145,7 @@ export interface DialogApi extends Record<DialogWhen, () => boolean> {
 
 const NO_CONTENT: DialogContent = { icon: false, headline: false, actions: false };
 
+/** A dialog: its parts, which of them render, and its close and Cancel buttons */
 export function createDialog(options: DialogOptions): DialogApi {
   const props = () => resolveProps(dialogDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;

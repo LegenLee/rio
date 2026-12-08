@@ -93,6 +93,7 @@ export interface OverflowMenuApi<I extends OverflowMenuItem> {
   handleButtonClick: () => void;
 }
 
+/** An overflow menu: its parts, its "More options" button, and the choices it passes on */
 export function createOverflowMenu<I extends OverflowMenuItem>(
   options: OverflowMenuOptions<I>,
 ): OverflowMenuApi<I> {
@@ -130,12 +131,14 @@ export interface OverflowItemParts {
   root: () => PartAttrs;
 }
 
+/** A `<div>` holding the app's own item */
 export const overflowItemSkeleton: PartNode<keyof OverflowItemParts> = {
   part: 'root',
   tag: 'div',
   content: true,
 };
 
+/** An item of the app's own in a row with an overflow menu */
 export function createOverflowItem(): { parts: OverflowItemParts } {
   return { parts: { root: () => ({ class: 'rio-overflow-item' }) } };
 }

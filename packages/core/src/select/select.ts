@@ -27,9 +27,11 @@ export interface SelectProps {
   label?: string;
   /** Any number of options can be selected, and the list stays open while choosing. */
   multiple?: boolean;
-  /** The selected value, or the selected values with `multiple`. The adapter owns it. */
+  // The adapter owns it.
+  /** The selected value, or the selected values with `multiple` */
   selected?: SelectSelected;
-  /** Whether the list of options is shown. The adapter owns it. */
+  // The adapter owns it.
+  /** Whether the list of options is shown */
   open?: boolean;
   /** Text below the field, about what to choose */
   supportingText?: string;
@@ -164,6 +166,7 @@ export interface SelectParts {
 
 type SelectWhen = 'showsOutline' | 'showsLabel' | 'showsLeadingIcon' | 'showsSupporting';
 
+/** The list, then the field's frame, and the supporting text under it */
 export const selectSkeleton: PartNode<keyof SelectParts, SelectWhen> = {
   part: 'root',
   tag: 'div',
@@ -260,6 +263,7 @@ export interface SelectApi extends Record<SelectWhen, () => boolean> {
 
 const NO_CONTENT: SelectContent = { leadingIcon: false };
 
+/** A select: its parts, its decisions, its selection, and its native `<select>` */
 export function createSelect(options: SelectOptions): SelectApi {
   const props = () => resolveProps(selectDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
@@ -414,7 +418,7 @@ export function createSelect(options: SelectOptions): SelectApi {
 // Options
 
 export interface SelectOptionProps {
-  /** What the select's `v-model` takes when this option is chosen */
+  /** The select's value when this option is chosen */
   value: SelectValue;
   /**
    * The option's text, which the field and the native `<select>` show, and the option too when it
@@ -467,6 +471,7 @@ export interface SelectOptionApi<E extends CancelableEvent = MouseEvent> extends
   handleClick: (event: E) => void;
 }
 
+/** An option of a select: its parts, its decisions, and its click */
 export function createSelectOption<E extends CancelableEvent = MouseEvent>(
   options: SelectOptionOptions<E>,
 ): SelectOptionApi<E> {

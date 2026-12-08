@@ -120,6 +120,7 @@ export interface TooltipApi extends Record<TooltipWhen, () => boolean> {
 
 const NO_CONTENT: TooltipContent = { subhead: false, actions: false };
 
+/** A tooltip: its parts, its decisions, and where it shows */
 export function createTooltip(options: TooltipOptions): TooltipApi {
   const props = () => resolveProps(tooltipDefaults, options.props());
   const rich = () => props().variant === 'rich';

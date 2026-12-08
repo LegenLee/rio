@@ -56,6 +56,11 @@ export interface ScrollFieldDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the field's root, and `viewport` the element in it that scrolls the items, as
+ * `createScrollField` renders them. It scrolls the viewport, and fills the text input with the
+ * value's text as editing starts. Call `sync()` after each render.
+ */
 export function attachScrollField(
   root: HTMLElement,
   options: ScrollFieldDomOptions,

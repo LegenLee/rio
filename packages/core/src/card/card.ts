@@ -142,6 +142,7 @@ export const cardSwipeSkeleton = (tag: 'a' | 'div'): PartNode<keyof CardParts, C
   ],
 });
 
+/** A card: its parts, what it is (a container, a link, or a button), and its click */
 export function createCard<E extends CancelableEvent = MouseEvent>(
   options: CardOptions<E>,
 ): CardApi<E> {
@@ -213,6 +214,7 @@ export function createCardMedia(): { parts: { root: () => PartAttrs } } {
   return { parts: { root: () => ({ class: 'rio-card__media' }) } };
 }
 
+/** A card's media: a `<div>`, with the image or the video */
 export const cardMediaSkeleton: PartNode<'root'> = { part: 'root', tag: 'div', content: true };
 
 /** What the adapter puts in a card's header */
@@ -270,6 +272,7 @@ export const cardHeaderSkeleton = (
 
 const NO_HEADER_CONTENT: CardHeaderContent = { leading: false, subhead: false, trailing: false };
 
+/** A card's header: its parts, and which of them render */
 export function createCardHeader(
   options: { props?: () => CardHeaderProps; content?: () => CardHeaderContent } = {},
 ): Record<CardHeaderWhen, () => boolean> & {
@@ -302,6 +305,7 @@ export function createCardContent(): { parts: { root: () => PartAttrs } } {
   return { parts: { root: () => ({ class: 'rio-card__content' }) } };
 }
 
+/** A card's content: a `<div>`, with what it holds */
 export const cardContentSkeleton: PartNode<'root'> = { part: 'root', tag: 'div', content: true };
 
 /** A card's row of actions, at its end */
@@ -309,4 +313,5 @@ export function createCardActions(): { parts: { root: () => PartAttrs } } {
   return { parts: { root: () => ({ class: 'rio-card__actions' }) } };
 }
 
+/** A card's row of actions: a `<div>`, with the actions */
 export const cardActionsSkeleton: PartNode<'root'> = { part: 'root', tag: 'div', content: true };

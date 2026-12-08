@@ -63,7 +63,7 @@ const text = useMessages(
 const id = useId();
 const overflow = ref<DialogOverflow>({ top: false, bottom: false, focusable: false });
 const compact = ref(false);
-// The content renders from opening until the closing motion ends.
+/** The content renders from opening until the closing motion ends. */
 const content = useShownWhileOpen(() => open.value);
 const dialog = createDialog({
   // `satisfies` fails the build if a prop added to DialogProps is missing here.

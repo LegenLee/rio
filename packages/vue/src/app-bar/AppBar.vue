@@ -89,11 +89,11 @@ const handle = useAttached(
       scrollBehavior: bar.scrollBehavior,
     }),
   {
+    // The variant, the scroll behavior, or the scroll target may have changed, and with them how
+    // the bar moves: a new scroll target, as a prop, renders it again too.
     afterRender: (dom) => dom.update(),
   },
 );
-// The variant, the scroll behavior, or the scroll target may have changed, and with them how the
-// bar moves: a new scroll target, as a prop, renders it again too.
 // The trailing buttons that don't fit go into a menu, in the room the bar leaves them.
 const more = useOverflowHost({
   overflow: bar.overflow,

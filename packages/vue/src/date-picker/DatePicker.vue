@@ -48,7 +48,9 @@ const {
 } = defineProps<
   Omit<DatePickerProps, 'value' | 'open' | 'locale'> &
     DatePickerAppProps & {
+      /** The field's label, which names it */
       label?: string;
+      /** Asks for a date; the label ends with an asterisk. */
       required?: boolean;
       /** Modal: what the dialog starts in, the calendar or the text input. */
       initialMode?: DatePickerMode;

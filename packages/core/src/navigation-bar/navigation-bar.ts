@@ -44,9 +44,10 @@ export interface NavigationBarProps {
    * comes before it.
    */
   color?: AccentColor;
+  // `attachNavigationBar` does it.
   /**
-   * Hides the bar as the content scrolls down, and brings it back as the content scrolls up
-   * (`attachNavigationBar`). Defaults to false.
+   * Hides the bar as the content scrolls down, and brings it back as the content scrolls up.
+   * Defaults to false.
    */
   hideOnScroll?: boolean;
 }
@@ -86,6 +87,7 @@ export interface NavigationBarApi {
   hidesOnScroll: () => boolean;
 }
 
+/** A navigation bar: its parts, and which destination is active */
 export function createNavigationBar(options: NavigationBarOptions): NavigationBarApi {
   const props = () => resolveProps(navigationBarDefaults, options.props());
   const isActive = (value: NavigationBarValue | undefined) =>
@@ -175,6 +177,7 @@ export interface NavigationBarItemApi<
   skeleton: () => PartNode<NavigationBarItemPart>;
 }
 
+/** A navigation bar's item: its parts, its decisions, and its click */
 export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
   options: NavigationBarItemOptions<E>,
 ): NavigationBarItemApi<E> {

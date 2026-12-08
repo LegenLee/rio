@@ -64,6 +64,12 @@ export interface TextFieldDomHandle {
 /** The corner a resizable container is dragged from, in px each way */
 const RESIZE_CORNER = 16;
 
+/**
+ * `container` is the field's container, and `input` its input or text area, as `createTextField`
+ * renders them. It writes nothing that stays on them: a growing field's fit and the validation
+ * message come back through `onFitChange` and `onValidationChange`, for the parts to render. Call
+ * `update()` after each render.
+ */
 export function attachTextField(
   container: HTMLElement,
   input: () => HTMLInputElement | HTMLTextAreaElement | null,

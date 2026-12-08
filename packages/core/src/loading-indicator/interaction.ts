@@ -28,6 +28,11 @@ export interface LoadingIndicatorDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the indicator's root, and `indicator` the shape's `<path>` in it, as
+ * `createLoadingIndicator` renders them. It writes the path's `d` and `transform`: each frame while
+ * indeterminate, and at each `sync()`, which goes after each render.
+ */
 export function attachLoadingIndicator(
   root: HTMLElement,
   options: LoadingIndicatorDomOptions,

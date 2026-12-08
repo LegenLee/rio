@@ -15,7 +15,8 @@ export interface BadgeProps {
   value?: number | string;
   /** The highest count shown; a higher one shows as `max` and a plus, as 999+. Defaults to 999. */
   max?: number;
-  /** The language counts are written in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language counts are written in */
   locale?: string;
   /**
    * The theme color it takes in place of error: `'primary'`, `'tertiary'`, or a static color of the
@@ -77,6 +78,7 @@ export interface BadgeApi {
   label: () => string | undefined;
 }
 
+/** A badge: its parts, whether it is large, and the text it shows */
 export function createBadge(options: BadgeOptions): BadgeApi {
   const props = () => resolveProps(badgeDefaults, options.props());
   const label = () => {

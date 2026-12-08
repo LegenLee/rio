@@ -78,6 +78,12 @@ interface Span {
   right: number;
 }
 
+/**
+ * `root` is the tabs' row, which scrolls, and `list` the `tablist` in it, as `createTabs` and
+ * `createTab` render them. It finds the tabs by their role and their indicators by their class, and
+ * draws a moving indicator with inline `width` and `translate`. Call `sync()` after each render,
+ * and `follow()` with what `attachTabPanels` reports (`onPositionChange`).
+ */
 export function attachTabs(
   root: HTMLElement,
   list: HTMLElement,
@@ -308,6 +314,11 @@ const scrollsSideways = (element: Element) =>
   element.scrollWidth > element.clientWidth &&
   /auto|scroll/.test(getComputedStyle(element).overflowX);
 
+/**
+ * `root` is the panels' box, as `createTabPanels` renders it, with the panels as its children in
+ * the order of `values`. It scrolls the box, and reports the selected panel's height
+ * (`onHeightChange`) for the box's style. Call `sync()` after each render.
+ */
 export function attachTabPanels(
   root: HTMLElement,
   options: TabPanelsDomOptions,

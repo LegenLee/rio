@@ -38,7 +38,8 @@ export interface MenuProps {
   side?: AnchoredSide;
   /** Which edges line up with the anchor's. Defaults to `'start'`. */
   align?: AnchoredAlign;
-  /** Space between the anchor and the menu, in px. Defaults to 0; a split button's menu uses 4. */
+  // A split button's menu uses 4.
+  /** Space between the anchor and the menu, in px. Defaults to 0. */
   offset?: number;
   /** Opens and closes without the expanding motion, as dense desktop products may. */
   instant?: boolean;
@@ -87,6 +88,7 @@ export interface MenuParts {
   root: () => PartAttrs;
 }
 
+/** The surface, holding the items, dividers, and groups */
 export const menuSkeleton: PartNode<keyof MenuParts> = {
   part: 'root',
   tag: 'div',
@@ -113,6 +115,7 @@ export interface MenuApi {
   instant: () => boolean;
 }
 
+/** A menu: its parts, its selection, and what it asks the adapter to change */
 export function createMenu(options: MenuOptions): MenuApi {
   const props = () => resolveProps(menuDefaults, options.props());
   const isSelected = (value: MenuValue) => isInSelection(props(), value);
@@ -226,6 +229,7 @@ export type MenuItemWhen =
   | 'showsTrailingText'
   | 'showsTrailingIcon';
 
+/** A `<button>` with its icon, its text, and its trailing text and icon, as it has them */
 export const menuItemSkeleton: PartNode<keyof MenuItemParts, MenuItemWhen> = {
   part: 'root',
   tag: 'button',
@@ -288,13 +292,16 @@ export function menuItemBody(content?: () => MenuItemContent) {
   };
 }
 
+/** A menu item: its parts, its decisions, and its click */
 export function createMenuItem<E extends CancelableEvent = MouseEvent>(
   options: MenuItemOptions<E>,
 ): MenuItemApi<E> {
   const props = () => resolveProps(menuItemDefaults, options.props());
   const body = menuItemBody(options.content);
-  // `menuitemradio` or `menuitemcheckbox` when the menu keeps a selection and the item has a value.
-  // An item that opens a submenu is never chosen, so it is neither.
+  /**
+   * `menuitemradio` or `menuitemcheckbox` when the menu keeps a selection and the item has a
+   * value. An item that opens a submenu is never chosen, so it is neither.
+   */
   const kind = () => {
     if (options.submenu) return undefined;
     const selection = options.menu?.()?.selection() ?? 'none';
@@ -446,6 +453,7 @@ export interface MenuGroupParts {
   items: () => PartAttrs;
 }
 
+/** The group's label, while it has one, over its items */
 export const menuGroupSkeleton: PartNode<keyof MenuGroupParts, 'showsLabel'> = {
   part: 'root',
   tag: 'div',
@@ -460,6 +468,7 @@ export interface MenuGroupApi {
   showsLabel: () => boolean;
 }
 
+/** A group of a menu's items, under a label */
 export function createMenuGroup(options: { props: () => MenuGroupProps }): MenuGroupApi {
   return {
     parts: {
@@ -475,8 +484,10 @@ export interface MenuDividerParts {
   root: () => PartAttrs;
 }
 
+/** A line between a menu's items */
 export const menuDividerSkeleton: PartNode<keyof MenuDividerParts> = { part: 'root', tag: 'div' };
 
+/** A divider between a menu's items */
 export function createMenuDivider(): { parts: MenuDividerParts } {
   return { parts: { root: () => ({ class: 'rio-menu-divider', role: 'separator' }) } };
 }

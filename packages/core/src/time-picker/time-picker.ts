@@ -52,7 +52,8 @@ export interface TimePickerState {
 }
 
 export interface TimePickerProps {
-  /** The time, `HH:MM` on a 24-hour clock. The adapter owns it. */
+  // The adapter owns it.
+  /** The time, `HH:MM` on a 24-hour clock */
   value?: string;
   /**
    * The theme color it takes in place of primary and primary container: `'secondary'`,
@@ -60,7 +61,8 @@ export interface TimePickerProps {
    * take it too.
    */
   color?: AccentColor;
-  /** The dialog's `open`. The adapter owns it. */
+  // The adapter owns it.
+  /** The dialog's `open` */
   open?: boolean;
   /** The language, already resolved */
   locale: string;
@@ -382,6 +384,7 @@ export const timePickerDefaults = {
   initialMode: 'picker',
 } satisfies Pick<Required<TimePickerProps>, 'open' | 'picker' | 'layout' | 'initialMode'>;
 
+/** A time picker: its parts, its decisions, its texts, its buttons, and its handlers */
 export function createTimePicker(options: TimePickerOptions): TimePickerApi {
   const ids = { error: `${options.id}-error` };
   const props = () => resolveProps(timePickerDefaults, options.props());

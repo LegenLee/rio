@@ -35,9 +35,10 @@ export interface AppBarProps extends OverflowProps {
   align?: AppBarAlign;
   /** The headline's heading level. Defaults to 1. */
   headingLevel?: HeadingLevel;
+  // Without it, `attachAppBar` follows the scroll target.
   /**
    * Whether content is scrolled under the bar, which fills its container. Without it, the bar
-   * follows its scroll target (`attachAppBar`).
+   * follows its scroll target.
    */
   scrolled?: boolean;
   /**
@@ -150,6 +151,7 @@ const NO_CONTENT: AppBarContent = {
   trailing: false,
 };
 
+/** An app bar: its parts, which of them render, and its scroll behavior */
 export function createAppBar(options: AppBarOptions): AppBarApi {
   const props = () => resolveProps(appBarDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;

@@ -13,6 +13,7 @@ export interface FormResetHandle {
   detach(): void;
 }
 
+/** Calls `onReset` once a form that one of `controls` belongs to has put its controls back. */
 export function attachFormReset(
   controls: readonly FormControl[],
   onReset: () => void,

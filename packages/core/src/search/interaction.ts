@@ -88,6 +88,11 @@ const DRAWN_OR_NAMED =
  */
 const ANNOUNCE_DELAY = 100;
 
+/**
+ * `elements` are the search's own, as `createSearch` renders them. It writes nothing that stays on
+ * them: a docked view's place comes back through `onPlaceChange`, for the view's part to render.
+ * Call `sync(open)` once attached and as `open` changes, and `update()` after each render.
+ */
 export function attachSearch(
   elements: SearchDomElements,
   options: SearchDomOptions,
@@ -98,7 +103,7 @@ export function attachSearch(
 
   const modal = attachModal(view, { onClose: () => options.onOpenChange(false) });
 
-  // Whether the window is compact or wider
+  /** Whether the window is compact or wider */
   const compact = window.matchMedia(COMPACT);
   const onCompactChange = () => options.onCompactChange?.(compact.matches);
   compact.addEventListener('change', onCompactChange);

@@ -93,6 +93,7 @@ interface Item {
   settle: (result: SnackbarResult) => void;
 }
 
+/** A queue of snackbars, which a host shows one at a time */
 export function createSnackbarQueue(options: SnackbarQueueOptions = {}): SnackbarQueue {
   const items: Item[] = [];
   let ids = 0;

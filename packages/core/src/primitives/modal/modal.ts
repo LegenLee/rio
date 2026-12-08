@@ -42,6 +42,10 @@ export interface ModalHandle {
   detach(): void;
 }
 
+/**
+ * Shows `dialog` modally, above a scrim, as the adapter's state says: the adapter calls `show()`
+ * and `hide()` to match it, and `onClose` asks it to change.
+ */
 export function attachModal(dialog: HTMLDialogElement, options: ModalOptions): ModalHandle {
   const document = dialog.ownerDocument;
   const overlay = attachOverlay(dialog, {

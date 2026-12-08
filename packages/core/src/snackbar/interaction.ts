@@ -1,6 +1,5 @@
-// The snackbar host's behavior in the DOM. `root` holds the snackbar and shows it in the top layer,
-// as a manual popover, at the bottom of the window. The host shows the queue's snackbars one at a
-// time (`queue.ts`).
+// The snackbar host's behavior in the DOM. The host shows the queue's snackbars one at a time
+// (`queue.ts`), in the top layer, as a manual popover, at the bottom of the window.
 //
 // - Each snackbar stays for its duration, then leaves, and the next one shows once its closing
 //   motion has ended. The time stops while the pointer is over the snackbar, the focus is in it,
@@ -153,6 +152,13 @@ const matchesShortcut = (event: KeyboardEvent, shortcut: Shortcut) => {
 
 type Phase = 'idle' | 'showing' | 'closing';
 
+/**
+ * `root` is the host's root, as `createSnackbarHost` renders it, holding the snackbar at the front
+ * of the queue. It finds what the snackbar keeps clear of by Rio's classes and the app's `anchor`,
+ * and writes nothing on them: how far the snackbar moves comes back through `onClearanceChange`.
+ * Call `sync()` after each render that follows a change in the queue, and `update()` after each
+ * render.
+ */
 export function attachSnackbarHost(
   root: HTMLElement,
   options: SnackbarHostDomOptions,
@@ -388,8 +394,10 @@ export function attachSnackbarHost(
     watchSizes([...elements, ...rails]);
     const bottom = document.documentElement.clientHeight;
     const width = document.documentElement.clientWidth;
-    // The window's width a rail by its place keeps: one in the left half up to its right edge, one
-    // in the right half from its left edge
+    /**
+     * The window's width a rail by its place keeps: one in the left half up to its right edge, one
+     * in the right half from its left edge
+     */
     let [left, right] = [0, 0];
     for (const rect of rails.map((rail) => rail.getBoundingClientRect())) {
       if (!rect.width || rect.bottom <= bottom - offset - root.offsetHeight) continue;
@@ -402,8 +410,10 @@ export function attachSnackbarHost(
     const rects = elements
       .map((element) => element.getBoundingClientRect())
       .filter((rect) => rect.width && rect.height && rect.left < to && rect.right > from);
-    // The line the snackbar sits `offset` above: the window's bottom, or the top of what reaches
-    // up into its place, and then of what reaches into the place above that.
+    /**
+     * The line the snackbar sits `offset` above: the window's bottom, or the top of what reaches
+     * up into its place, and then of what reaches into the place above that.
+     */
     let floor = bottom;
     for (;;) {
       const top = floor - offset - root.offsetHeight;

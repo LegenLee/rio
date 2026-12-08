@@ -66,8 +66,15 @@ const sb = createSplitButton({
 
 const leading = useTemplateRef<HTMLButtonElement>('leading');
 const trailing = useTemplateRef<HTMLButtonElement>('trailing');
-// For the app: the menu goes next to `trailing`, and focus goes back to it when the menu closes.
-defineExpose({ leading, trailing });
+defineExpose({
+  /** The leading button's element */
+  leading,
+  /**
+   * The trailing button's element, which opens the menu: the menu's `anchor`, which the focus goes
+   * back to as the menu closes
+   */
+  trailing,
+});
 
 useAttached(trailing, attachSplitButtonMenuIcon);
 </script>

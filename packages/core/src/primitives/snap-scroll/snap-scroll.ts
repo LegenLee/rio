@@ -1,12 +1,11 @@
 // Follows a scroller whose items snap one at a time, for the scroll field's column of values and
 // the date picker's months: which item is nearest the snap position as the scroll moves, who moves
 // it, and when it comes to rest. The scroller scrolls itself, with the platform's momentum and
-// snapping (`scroll-snap-type` in the component's stylesheet), from a touch, a pen, a trackpad, or
-// a wheel; Rio scrolls it to an item, smoothly or at once.
+// snapping, from a touch, a pen, a trackpad, or a wheel; Rio scrolls it to an item, smoothly or at
+// once.
 //
-// - The items are as long as each other along the axis, the first at the scroll's start: the
-//   nearest item is the scroll's position in item lengths, rounded. Right to left, a horizontal
-//   scroller's first item is at its right.
+// - The nearest item is the scroll's position in item lengths, rounded. Right to left, a
+//   horizontal scroller's first item is at its right.
 // - The nearest item is reported as it changes (`onIndexChange`), with whether the person moved
 //   the scroll there, and whether a scroll at once put it there.
 // - The person moves the scroll with a finger or a pen; a mouse presses and clicks. The component
@@ -58,6 +57,10 @@ export interface SnapScrollHandle {
   detach(): void;
 }
 
+/**
+ * Follows `scroller`, whose children are its items: as long as each other along the axis, the
+ * first at the scroll's start, and snapped by the component's stylesheet (`scroll-snap-type`).
+ */
 export function attachSnapScroll(
   scroller: HTMLElement,
   options: SnapScrollOptions,
@@ -75,7 +78,7 @@ export function attachSnapScroll(
     return (vertical ? box?.height : box?.width) ?? 0;
   };
   const count = () => scroller.childElementCount;
-  /** Right to left, a row scrolls toward negative positions. */
+  // Right to left, a row scrolls toward negative positions.
   const sign = () => (!vertical && isRtl(scroller) ? -1 : 1);
   /** How far the scroll is from its start */
   const position = () => (vertical ? scroller.scrollTop : scroller.scrollLeft * sign());

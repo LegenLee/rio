@@ -32,6 +32,11 @@ export interface SwitchHandleDomHandle {
 /** A release faster than this (px/s) picks the side it's heading to, wherever the handle is. */
 const FLING_VELOCITY = 300;
 
+/**
+ * `root` is the switch's root, and `input` its input, as `createSwitch` renders them. It writes the
+ * handle's place and size on the root's style, as `--_handle-x` and `--_handle-size`, and marks the
+ * input with `data-dragging` while it is dragged.
+ */
 export function attachSwitchHandle(
   root: HTMLElement,
   options: SwitchHandleDomOptions,

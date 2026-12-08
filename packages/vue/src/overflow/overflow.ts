@@ -104,7 +104,9 @@ export function useOverflowHost(options: OverflowHostOptions): OverflowHost {
     },
   });
 
-  // Every registered element; the primitive keeps the ones the container lays out, in its order.
+  /**
+   * Every registered element; the primitive keeps the ones the container lays out, in its order.
+   */
   const items = () =>
     records.value
       .map((record) => record.element())

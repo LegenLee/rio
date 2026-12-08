@@ -15,7 +15,10 @@ const { theme } = defineProps<{
    */
   theme?: Partial<RioThemeOptions>;
 }>();
-defineSlots<{ default?: () => unknown }>();
+defineSlots<{
+  /** What takes the theme: the provider's element, and every Rio component inside it */
+  default?: () => unknown;
+}>();
 
 const outer = inject(themeKey, undefined);
 const locale = inject(localeKey, undefined);

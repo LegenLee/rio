@@ -3,12 +3,11 @@
 // `attachAnchoredPosition` (see "Overlays" in docs/conventions.md).
 //
 // - Opening places the menu, then focuses the selected item, or else the first.
-// - An anchor that is a menu button (`aria-haspopup="menu"`) is the menu's trigger: Down on it asks
-//   to open the menu at its first item, and Up at its last, through `onOpenChange`; a menu with a
-//   selection opens at the selected item either way. A disabled trigger, as a soft-disabled button,
-//   opens nothing. In a column of items, as a vertical toolbar or a list, Up and Down stay the
-//   column's: what holds the trigger takes the key first. It points at the menu (`aria-controls`),
-//   unless the app points it elsewhere.
+// - An anchor that is a menu button is the menu's trigger: Down on it asks to open the menu at its
+//   first item, and Up at its last, through `onOpenChange`; a menu with a selection opens at the
+//   selected item either way. A disabled trigger, as a soft-disabled button, opens nothing. In a
+//   column of items, as a vertical toolbar or a list, Up and Down stay the column's: what holds the
+//   trigger takes the key first.
 // - Up and Down move between the items, wrapping around, and Home and End go to the ends. Typing
 //   letters moves to the next item whose label starts with them.
 // - Disabled items take the focus too.
@@ -237,6 +236,13 @@ type MenuDom = MenuDomHandle & {
   focusFirst(): void;
 };
 
+/**
+ * `root` is the menu's root, holding its items, as `createMenu` and `createMenuItem` render them.
+ * It places the menu with inline `left` and `top`. An anchor that is a menu button, with
+ * `aria-haspopup="menu"`, is its trigger, and gets `aria-controls` pointing at the menu, unless the
+ * app points it elsewhere. Call `sync(open)` once attached and as `open` changes, and `update()`
+ * after each render.
+ */
 export function attachMenu(root: HTMLElement, options: MenuDomOptions): MenuDomHandle {
   return setup(root, options);
 }
@@ -259,7 +265,7 @@ function setup(
     },
   });
 
-  // The items of this menu, not of one nested inside it
+  /** The items of this menu, not of one nested inside it */
   const items = () =>
     [...root.querySelectorAll<HTMLElement>('[role^="menuitem"]')].filter(
       (item) => item.closest('[role="menu"]') === root,

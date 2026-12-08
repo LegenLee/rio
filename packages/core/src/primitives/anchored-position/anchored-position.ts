@@ -9,20 +9,9 @@
 // is shifted to stay on screen. `start` and `end` follow the writing direction, like the shape
 // morph's sides.
 //
-// What it decides goes out for the stylesheet:
-// - `data-side` and `data-align`: where the element ended up, for example to set the transform
-//   origin of an opening animation.
-// - `--rio-anchored-available-width` and `--rio-anchored-available-height`: the room on that side,
-//   for a `max-height` that makes a long menu scroll.
-// - `--rio-anchored-anchor-width`: the anchor's width, for a menu as wide as its text field.
-// - `data-anchor-hidden`: the anchor scrolled out of the window, while the element stays at its
-//   edge. A menu can hide or close then. Only the window counts: an anchor hidden by an inner
-//   scrolling container, but still within the window, counts as shown.
-//
-// Call `update()` right after showing the element, so it is placed before it first paints. From
-// then on it follows the anchor: scrolling anywhere, resizing the window, and a change of size of
-// either element place it again, once per frame. Scrolling inside the element doesn't. The anchor
-// and the placement are read each time it is placed.
+// Once placed, it follows the anchor: scrolling anywhere, resizing the window, and a change of size
+// of either element place it again, once per frame. Scrolling inside the element doesn't. The
+// anchor and the placement are read each time it is placed.
 //
 // Not handled: vertical writing modes, and the visual viewport (pinch zoom, or a phone's on-screen
 // keyboard), which can cover part of the window it places against.
@@ -91,11 +80,27 @@ const VARS = [
 const isPoint = (target: Element | AnchorPoint): target is AnchorPoint =>
   typeof (target as Element).getBoundingClientRect !== 'function';
 
+/**
+ * Places `floating`, shown in the top layer, as a popover, next to its anchor. It marks the
+ * element `data-anchored`, which `base/anchored-position.css` makes `position: fixed`, and writes
+ * its `left` and `top`. Call `update()` right after showing the element, so it is placed before it
+ * first paints.
+ *
+ * What it decides goes out for the stylesheet:
+ * - `data-side` and `data-align`: where the element ended up, for example to set the transform
+ *   origin of an opening animation.
+ * - `--rio-anchored-available-width` and `--rio-anchored-available-height`: the room on that side,
+ *   for a `max-height` that makes a long menu scroll.
+ * - `--rio-anchored-anchor-width`: the anchor's width, for a menu as wide as its text field.
+ * - `data-anchor-hidden`: the anchor scrolled out of the window, while the element stays at its
+ *   edge. A menu can hide or close then. Only the window counts: an anchor hidden by an inner
+ *   scrolling container, but still within the window, counts as shown.
+ */
 export function attachAnchoredPosition(
   floating: HTMLElement,
   options: AnchoredPositionOptions,
 ): AnchoredPositionHandle {
-  // The element's own document and window, which differ from the global ones in an iframe
+  /** The element's own document and window, which differ from the global ones in an iframe */
   const document = floating.ownerDocument;
   const view = document.defaultView!;
   floating.dataset.anchored = '';
@@ -175,12 +180,14 @@ export function attachAnchoredPosition(
       width: floating.offsetWidth - floating.clientWidth,
       height: floating.offsetHeight - floating.clientHeight,
     };
-    // The size its content wants, even while a previous max-height makes it scroll
+    /** The size its content wants, even while a previous max-height makes it scroll */
     const natural = {
       width: floating.scrollWidth + borders.width,
       height: floating.scrollHeight + borders.height,
     };
-    // A side fits when the element fits beside the anchor there, and along it within the window.
+    /**
+     * A side fits when the element fits beside the anchor there, and along it within the window.
+     */
     const fits = (candidate: AnchoredSide) => {
       const at = physical(candidate);
       return at === 'top' || at === 'bottom'
@@ -242,7 +249,7 @@ export function attachAnchoredPosition(
     floating.style.top = `${snap(y)}px`;
     floating.dataset.side = side;
     floating.dataset.align = align;
-    // The anchor scrolled out of the window: the element stays at the edge, apart from it.
+    /** The anchor scrolled out of the window: the element stays at the edge, apart from it. */
     const outside =
       anchor.bottom < 0 ||
       anchor.top > viewport.height ||

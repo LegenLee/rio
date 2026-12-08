@@ -1,5 +1,5 @@
-// The dialog's behavior in the DOM. `root` is a `<dialog>` shown with `showModal()`: it sits in the
-// top layer above a scrim, and the rest of the page is inert. Built on `attachModal`
+// The dialog's behavior in the DOM. The dialog is shown with `showModal()`: it sits in the top
+// layer above a scrim, and the rest of the page is inert. Built on `attachModal`
 // (`primitives/modal`).
 //
 // - Opening moves the focus to `initialFocus`, or else to the element marked `autofocus`, or else
@@ -16,11 +16,10 @@
 // - The page behind doesn't scroll while a dialog is open: the document's root gets
 //   `overflow: hidden`. A page that had a scrollbar keeps its space (`scrollbar-gutter: stable`),
 //   so the page doesn't shift sideways.
-// - `onClosed` tells the adapter when the closing motion has ended, so it can stop rendering the
-//   content: a closed dialog leaves no headline or ids in the page.
+// - The content goes once the closing motion has ended (`onClosed`), so a closed dialog leaves no
+//   headline or ids in the page.
 // - `onCompactChange` reports whether the window is compact, narrower than 600px, as it changes,
 //   for an adaptive dialog to show full-screen there.
-// - `dismiss` asks to close, as Escape does, for the close or Cancel button the adapter renders.
 
 import type { CancelableEvent } from '../parts';
 import { breakpointQuery } from '../breakpoints/breakpoints';
@@ -65,7 +64,10 @@ export interface DialogDomHandle {
   sync(open: boolean): void;
   /** Call it after each render: the content may scroll now, or take the focus it was due. */
   update(): void;
-  /** Asks to close, as Escape does: `onCancel` gets an event with the `'button'` reason. */
+  /**
+   * Asks to close, as Escape does, for the close or Cancel button the adapter renders: `onCancel`
+   * gets an event with the `'button'` reason.
+   */
   dismiss(): void;
   detach(): void;
 }
@@ -76,6 +78,11 @@ const COMPACT = breakpointQuery('compact');
 /** How far, in px, the content may scroll and still count as at its end */
 const SCROLL_SLOP = 1;
 
+/**
+ * `root` is the dialog's `<dialog>`, which it shows with `showModal()`. The content that scrolls is
+ * its child with the class `rio-dialog__content`, as the `content` part writes it. Call
+ * `sync(open)` once attached and as `open` changes, and `update()` after each render.
+ */
 export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions): DialogDomHandle {
   // Each Escape and click on the scrim asks again: the app may turn a request down by leaving
   // `open` as it is, and then the next one has to reach it.
@@ -98,7 +105,7 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
     onClosed: () => options.onClosed?.(),
   });
 
-  // Whether the window is compact or wider
+  /** Whether the window is compact or wider */
   const compact = root.ownerDocument.defaultView?.matchMedia(COMPACT);
   const onCompactChange = () => options.onCompactChange?.(!!compact?.matches);
   compact?.addEventListener('change', onCompactChange);

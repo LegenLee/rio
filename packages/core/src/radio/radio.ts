@@ -20,7 +20,8 @@ export interface RadioGroupProps {
   density?: Density;
   /** Disables every radio button in the group, whatever its own `disabled`. Defaults to false. */
   disabled?: boolean;
-  /** The selected radio button's value, as the adapter keeps it */
+  // The adapter keeps it.
+  /** The selected radio button's value */
   selected?: RadioValue;
   /** The `name` the radio buttons submit their value under. Defaults to a unique one. */
   name?: string;
@@ -43,6 +44,7 @@ export interface RadioGroupParts {
   root: () => PartAttrs;
 }
 
+/** A `<div>` holding the radio buttons */
 export const radioGroupSkeleton: PartNode<keyof RadioGroupParts> = {
   part: 'root',
   tag: 'div',
@@ -65,6 +67,7 @@ export interface RadioGroupApi {
 /** What a radio group gives the radio buttons in it (`createRadio`'s `group`) */
 export type RadioGroupContext = Pick<RadioGroupApi, 'name' | 'disabled' | 'isSelected' | 'choose'>;
 
+/** A radio group: its part, its `name`, and its selection */
 export function createRadioGroup(options: RadioGroupOptions): RadioGroupApi {
   const isSelected = (value: RadioValue) => options.props().selected === value;
   return {
@@ -95,7 +98,10 @@ export interface RadioProps {
    * needs one.
    */
   value?: RadioValue;
-  /** Whether it shows selected, outside a group: in one, the group decides. */
+  /**
+   * Whether it shows selected, outside a group, which only shows it, as in a list item: the person
+   * can't change it there. In a group, the group decides.
+   */
   selected?: boolean;
   /**
    * The theme color it takes in place of primary: `'secondary'`, `'tertiary'`, `'error'`, or a
@@ -148,6 +154,7 @@ export interface RadioParts {
   icon: () => PartAttrs;
 }
 
+/** The native input, the state layer's circle, and the ring, in a `<span>` */
 export const radioSkeleton: PartNode<keyof RadioParts> = {
   part: 'root',
   tag: 'span',
@@ -171,6 +178,7 @@ export interface RadioApi {
   handleChange: (checked: boolean) => void;
 }
 
+/** A radio button: its parts, its state, and its change */
 export function createRadio(options: RadioOptions): RadioApi {
   if (options.group?.() && options.props().value === undefined) {
     throw new Error('[rio] A radio button in a group needs a value.');

@@ -82,7 +82,7 @@ useAttached(
   { afterRender: (dom) => dom.sync() },
 );
 
-// The modal's months, side by side, while it shows the days
+/** The modal's months, side by side, while it shows the days */
 const pages = useTemplateRef<HTMLElement>('pages');
 const pagesHandle = useAttached(
   pages,

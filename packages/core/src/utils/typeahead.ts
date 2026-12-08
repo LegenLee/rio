@@ -26,6 +26,7 @@ export interface Typeahead {
   reset(): void;
 }
 
+/** A search for an item by the start of its label, as the person types it */
 export function createTypeahead(): Typeahead {
   let typed = '';
   let typedAt = 0;

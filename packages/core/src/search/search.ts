@@ -12,9 +12,11 @@ export const SEARCH_LAYOUTS = ['adaptive', 'docked', 'full-screen'] as const;
 export type SearchLayout = (typeof SEARCH_LAYOUTS)[number];
 
 export interface SearchProps {
-  /** Whether the search view is open. The adapter owns it. */
+  // The adapter owns it.
+  /** Whether the search view is open */
   open?: boolean;
-  /** The query. The adapter owns it. */
+  // The adapter owns it.
+  /** The query */
   value?: string;
   /**
    * The hinted search text, which also names the search, as "Search mail". Defaults to the
@@ -181,6 +183,7 @@ const placeStyle = (place: SearchPlace | undefined) =>
     '--rio-search-results-max': px(place?.resultsMax),
   });
 
+/** A search: its bar's and its view's parts, its decisions, its buttons, and its handlers */
 export function createSearch(options: SearchOptions): SearchApi {
   const props = () => resolveProps(searchDefaults, options.props());
   const ids = { view: `${options.id}-view`, text: `${options.id}-text` };

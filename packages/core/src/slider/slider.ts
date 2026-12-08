@@ -33,7 +33,8 @@ export interface SliderCommonProps {
    * written as a number in `locale`.
    */
   format?: (value: number) => string;
-  /** The language numbers are written in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language numbers are written in */
   locale?: string;
   /**
    * The theme color it takes in place of primary and secondary container: `'secondary'`,
@@ -172,6 +173,7 @@ export interface SliderParts {
   valueIndicator: () => PartAttrs;
 }
 
+/** The tracks, the icon, the native input, and the handle, holding its value indicator */
 export const sliderSkeleton: PartNode<
   keyof SliderParts,
   'showsLowerTrack' | 'showsIcon' | 'showsValueIndicator'
@@ -246,6 +248,7 @@ const inputAttrs = (
   'aria-valuetext': p.format ? p.format(value) : undefined,
 });
 
+/** A slider: its parts, its decisions, its value, and its handle's moves */
 export function createSlider(options: SliderOptions): SliderApi {
   const props = () => resolveProps(sliderDefaults, options.props());
   const range = () => sliderRange(props());
@@ -340,6 +343,7 @@ export interface RangeSliderParts {
   endValueIndicator: () => PartAttrs;
 }
 
+/** The tracks, the two native inputs, and the two handles, each holding its value indicator */
 export const rangeSliderSkeleton: PartNode<keyof RangeSliderParts, 'showsValueIndicator'> = {
   part: 'root',
   tag: 'span',
@@ -389,6 +393,7 @@ export interface RangeSliderApi {
   moveHandle: (index: number, value: number) => void;
 }
 
+/** A range slider: its parts, its decisions, its range, and its handles' moves */
 export function createRangeSlider(options: RangeSliderOptions): RangeSliderApi {
   const props = () => resolveProps(sliderDefaults, options.props());
   const range = () => sliderRange(props());

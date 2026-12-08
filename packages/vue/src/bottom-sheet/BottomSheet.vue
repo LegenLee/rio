@@ -47,7 +47,7 @@ const detent = ref<BottomSheetDetent>('expanded');
 const layout = shallowRef<BottomSheetLayout>();
 /** Whether the content is scrolled from its top */
 const scrolled = ref(false);
-// The content renders from opening until the closing motion ends.
+/** The content renders from opening until the closing motion ends. */
 const content = useShownWhileOpen(() => open.value);
 const sheet = createBottomSheet({
   // `satisfies` fails the build if a prop added to BottomSheetProps is missing here.

@@ -34,7 +34,13 @@ const {
 } = defineProps<Omit<IconButtonProps, 'selected'> & /* @vue-ignore */ ActionAttrs>();
 /** Whether a toggle button is on, with `v-model`. The button keeps it when it isn't bound. */
 const selected = defineModel<boolean>({ default: iconButtonDefaults.selected });
-const emit = defineEmits<{ click: [event: MouseEvent] }>();
+const emit = defineEmits<{
+  /**
+   * A click the button takes, by the pointer, the keyboard, or assistive technology: none while
+   * it is disabled or soft-disabled
+   */
+  click: [event: MouseEvent];
+}>();
 const slots = defineSlots<{
   /** The icon. Hidden from assistive technology; `label` names the button. */
   default?: () => unknown;

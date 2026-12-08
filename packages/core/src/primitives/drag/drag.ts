@@ -1,9 +1,9 @@
 // Tracks a drag on an element, for gestures such as sliding a switch's handle. It starts only after
 // the pointer moves past a small threshold, so a tap stays a tap; held to one axis, only once it
 // moves further along that axis than across it, so a press that sets off the other way, as to
-// scroll, is never a drag. While dragging, the element has `data-dragging`. The click that follows
-// the end of a drag is swallowed, so dragging doesn't also count as a click; a new press's click,
-// however soon, is its own. A mouse drags with its main button only.
+// scroll, is never a drag. The click that follows the end of a drag is swallowed, so dragging
+// doesn't also count as a click; a new press's click, however soon, is its own. A mouse drags with
+// its main button only.
 
 import { swallowNextClick } from './swallow-click';
 import { DISABLED_SELECTOR } from '../../utils/disabled';
@@ -43,6 +43,7 @@ export interface DragHandle {
 /** Velocity is measured over this window, so a pause before release reads as slow. */
 const VELOCITY_WINDOW_MS = 100;
 
+/** Tracks a drag on `element`, which has `data-dragging` while dragging. */
 export function attachDrag(element: HTMLElement, options: DragOptions): DragHandle {
   const pointerTypes = options.pointerTypes ?? ['touch', 'pen'];
   const threshold = options.threshold ?? 8;

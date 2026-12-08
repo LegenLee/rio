@@ -80,6 +80,10 @@ export interface ScrollFollowHandle {
   detach(): void;
 }
 
+/**
+ * Moves `element` with the scrolling of the content under it, as `mode` says. It writes nothing on
+ * the element: the offset goes to `apply`. Call `update()` after each render.
+ */
 export function attachScrollFollow(
   element: HTMLElement,
   options: ScrollFollowOptions,
@@ -105,12 +109,13 @@ export function attachScrollFollow(
     return clamp(top, 0, Math.max(0, element.scrollHeight - element.clientHeight));
   };
   const range = () => Math.max(0, options.range());
+  // Where the offset `o` gives the content room, the content's range is the full one less `o`, and
+  // with `o` at most half of what is left, `full - o` stays above `now`: the position is never
+  // pulled back, and the content can always scroll on to its end, where the cap is 0.
   /**
    * How far a hiding element may go with the content at `now`: all the way, or with `endsInPlace`
    * as far as the content can still scroll down with it in place, or half that, when its offset
-   * gives the content room. Then the content's range is the full one less the offset `o`, and with
-   * `o` at most half of what is left, `full - o` stays above `now`: the position is never pulled
-   * back, and the content can always scroll on to its end, where the cap is 0.
+   * gives the content room.
    */
   const allowed = (now: number) => {
     if (!options.endsInPlace) return range();

@@ -55,7 +55,7 @@ const text = useMessages(
 );
 
 const id = useId();
-// A modal sheet's panel renders from opening until the closing motion ends.
+/** A modal sheet's panel renders from opening until the closing motion ends. */
 const panel = useShownWhileOpen(() => open.value);
 const sheet = createSideSheet({
   // `satisfies` fails the build if a prop added to SideSheetProps is missing here.

@@ -112,6 +112,7 @@ export type ButtonGroupContext = Pick<
   'size' | 'shape' | 'selection' | 'disabled' | 'isSelected' | 'select'
 >;
 
+/** A button group: its parts, its selection, and what it gives the buttons in it */
 export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
   const props = () => resolveProps(buttonGroupDefaults, options.props());
 

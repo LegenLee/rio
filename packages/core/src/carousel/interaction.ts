@@ -65,6 +65,13 @@ const FLING_VELOCITY = 400;
 
 const actionOf = (item: Element) => item.querySelector<HTMLElement>(':scope > .rio-carousel-item');
 
+/**
+ * `list` is the carousel's `list` part, the `<ul>` that scrolls, whose element children are the
+ * items, each holding its action (`.rio-carousel-item`). The stylesheet lays them out at the large
+ * item's width, the list's `column-gap` apart, with no padding; as the list scrolls, this writes
+ * `--rio-carousel-shift`, `--rio-carousel-mask`, and `--rio-carousel-open` on each item's style.
+ * Call `sync()` after each render.
+ */
 export function attachCarousel(list: HTMLElement, options: CarouselDomOptions): CarouselDomHandle {
   const document = list.ownerDocument;
   const view = document.defaultView ?? window;

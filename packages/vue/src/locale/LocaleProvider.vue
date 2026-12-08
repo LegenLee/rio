@@ -9,7 +9,10 @@ const { locale } = defineProps<{
    */
   locale?: string;
 }>();
-defineSlots<{ default?: () => unknown }>();
+defineSlots<{
+  /** What takes the language: every Rio component inside it without a `locale` of its own */
+  default?: () => unknown;
+}>();
 
 const outer = inject(localeKey, undefined);
 provide(

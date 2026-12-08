@@ -257,6 +257,7 @@ export interface ScrollFieldParts {
 
 type ScrollFieldPart = 'root' | 'viewport' | 'input' | 'hiddenInput';
 
+/** The viewport of the items, the text input while editing, and the input a form submits */
 export const scrollFieldSkeleton: PartNode<ScrollFieldPart, 'showsInput' | 'showsHiddenInput'> = {
   part: 'root',
   tag: 'div',
@@ -322,6 +323,7 @@ export interface ScrollFieldApi {
   completeText: (text: string) => string | undefined;
 }
 
+/** A scroll field: its parts, its items, and its value */
 export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
   const ids = { options: `${options.id}-option` };
   /** Defaults under the given props, skipping props that are explicitly `undefined`. */
@@ -337,7 +339,7 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
     const n = count();
     const middle = Math.floor(copies() / 2) * n + index();
     if (near === undefined || copies() === 1) return middle;
-    // The copy whose item is nearest `near`, within the copies
+    /** The copy whose item is nearest `near`, within the copies */
     const copy = Math.round((near - index()) / n);
     return clamp(copy, 0, copies() - 1) * n + index();
   };

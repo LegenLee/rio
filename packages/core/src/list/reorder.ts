@@ -72,7 +72,7 @@ export function attachListReorder(
   const itemsOf = () => [
     ...root.querySelectorAll<HTMLElement>(`:scope > .${LIST_ITEM_CLASS.root}`),
   ];
-  /** A disabled item stays where it is; the others still make room. */
+  // A disabled item stays where it is; the others still make room.
   const movable = (item: HTMLElement) => !item.hasAttribute('data-disabled');
   const placeOf = (rect: DOMRect, from: number): Place => ({
     start: rect.top - from,
@@ -82,7 +82,7 @@ export function attachListReorder(
   const rootStart = () => root.getBoundingClientRect().top;
   const toPhysical = (offset: number) => `translateY(${offset}px)`;
 
-  // Each item's offset from its place, on a spring, written as its `transform`
+  /** Each item's offset from its place, on a spring, written as its `transform` */
   const springs = new Map<HTMLElement, Spring>();
   const offsets = new Map<HTMLElement, number>();
   const write = (item: HTMLElement, offset: number) => {
@@ -115,8 +115,9 @@ export function attachListReorder(
     offsets.clear();
   };
 
-  // The live region assistive technology hears a move from. A modal dialog leaves out what is
-  // outside it, so in the list's dialog, if it is in one; at its corner, adding nothing to scroll.
+  // A modal dialog leaves out what is outside it, so the region goes in the list's dialog, if it
+  // is in one; at its corner, adding nothing to scroll.
+  /** The live region assistive technology hears a move from */
   let region: HTMLElement | undefined;
   const announce = (text: string) => {
     const container = root.closest('dialog, [aria-modal="true"]') ?? document.body;

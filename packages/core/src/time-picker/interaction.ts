@@ -52,6 +52,11 @@ export interface TimePickerDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the time picker's root, as `createTimePicker` renders it. It finds the dial, its
+ * numbers, the fields, and the AM and PM buttons by their classes, `data-field`, `data-selection`,
+ * and `data-value`, and writes nothing on them. Call `sync()` after each render.
+ */
 export function attachTimePicker(
   root: HTMLElement,
   options: TimePickerDomOptions,
@@ -158,7 +163,7 @@ export function attachTimePicker(
     if (!forward && !back) return;
     if (target.matches(`.${TIME_PICKER_CLASS.number}`)) {
       event.preventDefault();
-      // The numbers in order, clockwise, and across the rings on a 24-hour clock
+      /** The numbers in order, clockwise, and across the rings on a 24-hour clock */
       const numbers = [
         ...(dial()?.querySelectorAll<HTMLElement>(`.${TIME_PICKER_CLASS.number}`) ?? []),
       ];

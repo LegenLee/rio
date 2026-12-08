@@ -66,6 +66,7 @@ export interface SnackbarApi extends Record<SnackbarWhen, () => boolean> {
   closeButton: () => InnerButton<'standard'>;
 }
 
+/** A snackbar: its parts, its decisions, and its buttons */
 export function createSnackbar(options: SnackbarOptions): SnackbarApi {
   const props = () => resolveProps(snackbarDefaults, options.props());
   const showsAction = () => !!props().action;
@@ -179,6 +180,7 @@ export interface SnackbarHostApi {
 
 const NO_CLEARANCE: SnackbarClearance = { lift: 0, start: 0, end: 0 };
 
+/** A snackbar host: its parts, and where it places the snackbar */
 export function createSnackbarHost(options: SnackbarHostOptions): SnackbarHostApi {
   const props = () => resolveProps(snackbarHostDefaults, options.props());
 

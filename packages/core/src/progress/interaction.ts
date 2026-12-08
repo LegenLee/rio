@@ -52,6 +52,12 @@ export interface LinearProgressDomOptions {
   waves: () => readonly (Element | null | undefined)[];
 }
 
+/**
+ * `root` is the linear indicator's root, as `createLinearProgress` renders it. While wavy, it draws
+ * each wave into its path's `d`, over where the stylesheet lays out its flat indicator, with the
+ * root's `--rio-progress-thickness`, `--rio-progress-amplitude`, and `--rio-progress-wavelength`.
+ * Call `sync()` after each render.
+ */
 export function attachLinearProgress(
   root: HTMLElement,
   options: LinearProgressDomOptions,
@@ -101,6 +107,12 @@ export interface CircularProgressDomOptions {
 
 const firstLength = (value: string) => parsePx(value.split(/[\s,]+/)[0] ?? '');
 
+/**
+ * `root` is the circular indicator's root, as `createCircularProgress` renders it. While wavy, it
+ * draws the wave into its path's `d`, over the circle's dash, with the root's
+ * `--rio-progress-amplitude`, `--rio-progress-wavelength`, and `--rio-circular-progress-advance`.
+ * Call `sync()` after each render.
+ */
 export function attachCircularProgress(
   root: HTMLElement,
   options: CircularProgressDomOptions,

@@ -68,6 +68,7 @@ export interface CarouselParts {
   list: () => PartAttrs;
 }
 
+/** The carousel's markup: a `<div>` around the `<ul>` of the items (`carouselItemSkeleton`) */
 export const carouselSkeleton: PartNode<keyof CarouselParts> = {
   part: 'root',
   tag: 'div',
@@ -85,6 +86,7 @@ export interface CarouselApi {
   snapOf: (index: number) => number | undefined;
 }
 
+/** A carousel: its parts, its layout, and where each item snaps, as `attachCarousel` measures it */
 export function createCarousel(options: CarouselOptions): CarouselApi {
   const props = () => resolveProps(carouselDefaults, options.props());
   const preferredItemWidth = () => {
@@ -150,6 +152,7 @@ export interface CarouselItemParts {
   surface: () => PartAttrs;
 }
 
+/** An item's markup: the `<li>`, its action, an `<a>` or a `<div>`, and the surface in it */
 export const carouselItemSkeleton = (tag: 'a' | 'div'): PartNode<keyof CarouselItemParts> => ({
   part: 'root',
   tag: 'li',
@@ -168,6 +171,7 @@ export interface CarouselItemApi<E extends CancelableEvent = MouseEvent> {
   handleClick: (event: E) => void;
 }
 
+/** A carousel item: its parts, what it is (a link, a button, or static), and its click */
 export function createCarouselItem<E extends CancelableEvent = MouseEvent>(
   options: CarouselItemOptions<E>,
 ): CarouselItemApi<E> {

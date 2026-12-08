@@ -20,6 +20,7 @@ export interface BadgedName {
   name: () => string | undefined;
 }
 
+/** A label with its badge's text read after it, and what the badge shows */
 export function createBadgedName(
   props: () => BadgedNameProps,
   newNotification: () => string,

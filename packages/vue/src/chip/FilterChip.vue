@@ -56,6 +56,10 @@ const selected = defineModel<boolean>({ default: chipDefaults.selected });
  */
 const open = defineModel<boolean>('open', { default: chipDefaults.open });
 const emit = defineEmits<{
+  /**
+   * A click the chip takes, by the pointer, the keyboard, or assistive technology, which toggles
+   * it, or opens its menu: none while it is disabled or soft-disabled
+   */
   click: [event: MouseEvent];
   /** A `removable` chip's remove button, Backspace, or Delete asks to remove it. */
   remove: [];

@@ -65,6 +65,12 @@ const PANEL = `.${NAVIGATION_RAIL_CLASS.panel}`;
 const ended = (animations: Animation[]) =>
   Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
 
+/**
+ * `root` is the rail's root, with its parts inside, as `createNavigationRail` renders them. It
+ * finds the destinations, the modal's `<dialog>`, the menu button, and the content by their
+ * classes, and moves the content with the Web Animations API. Call `capture()` before each render
+ * and `update()` after it, and `sync()` as `modalOpen` changes.
+ */
 export function attachNavigationRail(
   root: HTMLElement,
   options: NavigationRailDomOptions,

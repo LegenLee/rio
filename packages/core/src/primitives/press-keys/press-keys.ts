@@ -11,6 +11,10 @@ export interface PressKeysHandle {
   detach(): void;
 }
 
+/**
+ * Gives `root` a `<button>`'s keys while it has `role="button"` and isn't `aria-disabled`, or a
+ * link's while it is an `<a>` with `href`.
+ */
 export function attachPressKeys(root: HTMLElement): PressKeysHandle {
   const button = () =>
     root.getAttribute('role') === 'button' && root.getAttribute('aria-disabled') !== 'true';

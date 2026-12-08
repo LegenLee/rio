@@ -15,10 +15,6 @@
 //   takes items away from the end, the indicator taking their place, until what is left fits.
 //   `maxItems`, a whole number from 1, caps how many show: past it, `maxItems - 1` show, and the
 //   indicator takes the last place.
-// - The items that go get `data-overflowed`, the primitive's own mark, which the stylesheet takes
-//   out of the layout. `onOverflowedChange` reports them, as it first measures and as they change,
-//   for the adapter to put them in the menu, and to render the container's `data-overflowing` while
-//   any have gone, which shows the indicator.
 // - An item that goes with the focus gives it to the indicator; the indicator, going with the focus
 //   as every item fits again, gives it to the last item.
 // - It measures again as the container, its parent, the items, or the window change size, and
@@ -68,6 +64,14 @@ export interface OverflowHandle {
 const OVERFLOWED = 'data-overflowed';
 const OVERFLOWING = 'data-overflowing';
 
+/**
+ * Moves the trailing items of `container`, the element that lays them out, into an overflow menu
+ * when they don't fit. The items that go get `data-overflowed`, the primitive's own mark, which
+ * `base/overflow.css` takes out of the layout. `onOverflowedChange` reports them, as it first
+ * measures and as they change, for the adapter to put them in the menu, and to render the
+ * container's `data-overflowing` while any have gone, which shows the indicator. Call `update()`
+ * after each render.
+ */
 export function attachOverflow(container: HTMLElement, options: OverflowOptions): OverflowHandle {
   const view = container.ownerDocument.defaultView!;
   const document = container.ownerDocument;

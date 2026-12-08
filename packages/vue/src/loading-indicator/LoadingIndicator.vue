@@ -9,7 +9,7 @@ import '@rio-m3e/styles/loading-indicator.css';
 import { useTemplateRef } from 'vue';
 import { useAttached } from '../attach/attach';
 
-// The app names the progress bar with `aria-label` or `aria-labelledby`, which go to the root.
+// The app's `aria-label` or `aria-labelledby`, which names it, goes to the root.
 const { value, max, contained, size, shapes, color } = defineProps<LoadingIndicatorProps>();
 
 const indicator = createLoadingIndicator({

@@ -88,6 +88,12 @@ interface Gesture {
   changed: boolean;
 }
 
+/**
+ * `root` is the slider's root, which takes the pointer, and `inputs` its range inputs, as
+ * `createSlider` or `createRangeSlider` renders them. It reads `--rio-slider-inset` and
+ * `--rio-slider-icon-room` from the root, and marks the input being pressed with `data-pressed`,
+ * and while dragging `data-dragging`. Call `sync()` after each render and each `onMove`.
+ */
 export function attachSlider(root: HTMLElement, options: SliderDomOptions): SliderDomHandle {
   const { inputs } = options;
   let gesture: Gesture | undefined;

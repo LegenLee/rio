@@ -46,6 +46,7 @@ export interface Destination {
   action: (className: string) => PartAttrs;
 }
 
+/** A navigation destination: whether it is the active one, and its action, a link or a button */
 export function createDestination(options: DestinationOptions): Destination {
   const active = () => options.isActive(options.props().value);
   const isLink = () => options.props().href !== undefined;
@@ -83,7 +84,8 @@ export interface DestinationItemProps {
    * one. Its text is read after the destination's name.
    */
   badge?: boolean | number | string;
-  /** The language a badge's count is written in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language a badge's count is written in */
   locale?: string;
   /**
    * The theme color it takes while active, in place of secondary and secondary container:

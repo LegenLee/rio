@@ -16,7 +16,6 @@ import { useAttached } from '../attach/attach';
 // `aria-label`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-// `selected` is for a radio button outside a group, which only shows it, as in a list item.
 const { value, selected, color, density, disabled, softDisabled } = defineProps<
   RadioProps & /* @vue-ignore */ ControlAttrs
 >();

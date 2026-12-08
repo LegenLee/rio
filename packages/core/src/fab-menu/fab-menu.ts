@@ -98,6 +98,7 @@ export interface FabMenuApi {
   handleButtonClick: () => void;
 }
 
+/** A FAB menu: its parts, and the FAB's press, which opens or closes it */
 export function createFabMenu(options: FabMenuOptions): FabMenuApi {
   const props = () => resolveProps(fabMenuDefaults, options.props());
   const open = () => props().open;
@@ -211,6 +212,7 @@ export interface FabMenuItemApi<E extends CancelableEvent = MouseEvent> {
   handleClick: (event: E) => void;
 }
 
+/** A FAB menu's item: its parts, and its click, which closes the menu */
 export function createFabMenuItem<E extends CancelableEvent = MouseEvent>(
   options: FabMenuItemOptions<E>,
 ): FabMenuItemApi<E> {

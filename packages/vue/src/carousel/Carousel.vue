@@ -29,10 +29,9 @@ const carousel = createCarousel({
 
 /** The items, as they register */
 const registered = useRegistry<() => HTMLElement | null>((each) => each());
-/**
- * The items in the page's order, as the last render left them, which an item's place reads. Put
- * in another order, items whose props stay the same don't render again by themselves: this does.
- */
+// Put in another order, items whose props stay the same don't render again by themselves:
+// this does.
+/** The items in the page's order, as the last render left them, which an item's place reads. */
 const ordered = shallowRef<(() => HTMLElement | null)[]>([]);
 const reorder = () => {
   const next = registered.ordered();

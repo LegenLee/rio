@@ -75,6 +75,12 @@ const COLLAPSE_DISTANCE = 40;
 const sameGroup = (a: Element, b: Element) =>
   isRadio(a) && isRadio(b) && !!a.name && a.name === b.name && a.form === b.form;
 
+/**
+ * `root` is the toolbar's root, and `group`, with a FAB, the group of the two, as `createToolbar`
+ * renders them; it reads the root's `aria-orientation` and `data-type`. Hiding on scroll writes
+ * `--rio-toolbar-offset` on the style of what moves, and collapsing into the FAB writes the length
+ * it moves from on the root's. Call `update()` after each render.
+ */
 export function attachToolbar(
   root: HTMLElement,
   options: ToolbarDomOptions = {},
