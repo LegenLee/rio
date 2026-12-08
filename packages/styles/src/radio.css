@@ -6,8 +6,8 @@
  * a 2px stroke, and a 10px dot that grows in when selected.
  *
  * The root lays out at the 48px target, or in less room with density. It carries `data-selected`
- * ('true' or 'false') and `data-disabled`. The invisible input over it, 48px across, takes the
- * presses; the ripple marks it and the state circle with `data-pressed`.
+ * and `data-disabled`. The invisible input over it, 48px across, takes the presses; the ripple
+ * marks it and the state circle with `data-pressed`.
  *
  * Colors: primary goes through the accent variables (`base/accent.css`), which a `color` prop sets
  * on the radio button or on its group, with primary as the fallback.
@@ -48,7 +48,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .rio-radio[data-selected='true'] {
+  .rio-radio[data-selected] {
     --_ring: var(--rio-accent, var(--rio-color-primary));
     --_ring-active: var(--rio-accent, var(--rio-color-primary));
     --_state-layer: var(--rio-accent, var(--rio-color-primary));
@@ -160,7 +160,7 @@
       scale var(--rio-motion-fast-spatial);
   }
 
-  .rio-radio[data-selected='true'] .rio-radio__icon::after {
+  .rio-radio[data-selected] .rio-radio__icon::after {
     opacity: 1;
     scale: 1;
   }
@@ -173,7 +173,7 @@
       --_dot: CanvasText;
     }
 
-    .rio-radio[data-selected='true'] {
+    .rio-radio[data-selected] {
       --_ring: Highlight;
       --_ring-active: Highlight;
       --_dot: Highlight;

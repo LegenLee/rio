@@ -5,10 +5,9 @@
  * which match the spec page. The checkmark is Material Web's: two bars that turn from the
  * checkmark's lowest point, and lie flat, one over the other, for the indeterminate dash.
  *
- * The root lays out at the 48px target, or in less room with density. It carries `data-selected`
- * ('true' or 'false'), `data-indeterminate`, `data-error`, and `data-disabled`. The invisible input
- * over it, 48px across, takes the presses; the ripple marks it and the state circle with
- * `data-pressed`.
+ * The root lays out at the 48px target, or in less room with density. It carries `data-selected`,
+ * `data-indeterminate`, `data-error`, and `data-disabled`. The invisible input over it, 48px
+ * across, takes the presses; the ripple marks it and the state circle with `data-pressed`.
  *
  * Colors: primary and on-primary go through the accent variables (`base/accent.css`), which a
  * `color` prop sets, with primary's roles as the fallbacks. The error state keeps error's.
@@ -44,7 +43,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .rio-checkbox:is([data-selected='true'], [data-indeterminate]) {
+  .rio-checkbox:is([data-selected], [data-indeterminate]) {
     --_state-layer: var(--rio-accent, var(--rio-color-primary));
     --_state-layer-pressed: var(--rio-color-on-surface);
   }
@@ -172,12 +171,12 @@
     background-color: var(--_container);
   }
 
-  .rio-checkbox:is([data-selected='true'], [data-indeterminate]) .rio-checkbox__container {
+  .rio-checkbox:is([data-selected], [data-indeterminate]) .rio-checkbox__container {
     border-color: transparent;
   }
 
-  .rio-checkbox:is([data-selected='true'], [data-indeterminate]) .rio-checkbox__container::before,
-  .rio-checkbox:is([data-selected='true'], [data-indeterminate]) .rio-checkbox__icon {
+  .rio-checkbox:is([data-selected], [data-indeterminate]) .rio-checkbox__container::before,
+  .rio-checkbox:is([data-selected], [data-indeterminate]) .rio-checkbox__icon {
     opacity: 1;
     scale: 1;
   }
@@ -215,11 +214,11 @@
   }
 
   /* Checked: the short end is √(4² + 4²) long, the long end √(8² + 8²). */
-  .rio-checkbox[data-selected='true'] .rio-checkbox__icon::before {
+  .rio-checkbox[data-selected] .rio-checkbox__icon::before {
     height: 5.657px;
   }
 
-  .rio-checkbox[data-selected='true'] .rio-checkbox__icon::after {
+  .rio-checkbox[data-selected] .rio-checkbox__icon::after {
     width: 11.314px;
   }
 

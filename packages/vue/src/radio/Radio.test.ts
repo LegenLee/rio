@@ -82,7 +82,7 @@ describe('RioRadioGroup and RioRadio', () => {
     expect(state.changes).toEqual(['Luna']);
     expect(checked()).toEqual(['Luna']);
     const root = input('Luna').closest('.rio-radio') as HTMLElement;
-    expect(root.dataset.selected).toBe('true');
+    expect(root.hasAttribute('data-selected')).toBe(true);
   });
 
   test('a press on the input ripples on the state part', async () => {

@@ -27,7 +27,7 @@ describe('parts', () => {
     const { parts } = setup().sw;
     expect(parts.root()).toEqual({
       class: 'rio-switch rio-focus-ring-target',
-      'data-selected': 'false',
+      'data-selected': undefined,
       'data-icon': undefined,
       'data-disabled': undefined,
     });
@@ -41,7 +41,7 @@ describe('parts', () => {
   });
 
   test('reflects the selected state on the root; the input is checked by attachCheckable', () => {
-    expect(setup({ selected: true }).sw.parts.root()['data-selected']).toBe('true');
+    expect(setup({ selected: true }).sw.parts.root()['data-selected']).toBe('');
   });
 
   test('disabled is native, softDisabled is aria-disabled; either dims the root', () => {
@@ -139,6 +139,6 @@ describe('handleKeydown', () => {
 
 test('props an adapter passes as undefined take the defaults', () => {
   const { sw } = setup({ selected: undefined, disabled: undefined, softDisabled: undefined });
-  expect(sw.parts.root()).toMatchObject({ 'data-selected': 'false', 'data-disabled': undefined });
+  expect(sw.parts.root()).toMatchObject({ 'data-selected': undefined, 'data-disabled': undefined });
   expect(sw.blocked()).toBe(false);
 });

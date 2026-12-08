@@ -29,7 +29,7 @@ describe('createRadio', () => {
     const radio = setup();
     expect(radio.parts.root()).toEqual({
       class: 'rio-radio',
-      'data-selected': 'false',
+      'data-selected': undefined,
       'data-disabled': undefined,
     });
     expect(radio.parts.input()).toEqual({
@@ -45,7 +45,7 @@ describe('createRadio', () => {
   });
 
   test('selected shows on the root', () => {
-    expect(setup({ selected: true }).parts.root()['data-selected']).toBe('true');
+    expect(setup({ selected: true }).parts.root()['data-selected']).toBe('');
   });
 
   test('disabled is native; soft-disabled is aria-disabled; both block', () => {

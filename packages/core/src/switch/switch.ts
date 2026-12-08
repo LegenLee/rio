@@ -117,7 +117,7 @@ export function createSwitch(options: SwitchOptions): SwitchApi {
         const p = props();
         return {
           class: 'rio-switch rio-focus-ring-target',
-          'data-selected': String(p.selected),
+          'data-selected': p.selected ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
           'data-disabled': blocked() ? '' : undefined,
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),

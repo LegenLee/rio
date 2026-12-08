@@ -143,7 +143,7 @@ export function createRadio(options: RadioOptions): RadioApi {
     parts: {
       root: () => ({
         class: 'rio-radio',
-        'data-selected': String(!!props().selected),
+        'data-selected': props().selected ? '' : undefined,
         'data-disabled': unavailable() ? '' : undefined,
         style: partStyle({ ...accentVars(props().color), ...densityVars(props().density) }),
       }),

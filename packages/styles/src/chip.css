@@ -114,7 +114,7 @@
     --_hover-elevation: var(--rio-elevation-level2);
   }
 
-  .rio-chip:where([data-type='filter'][data-selected='true']) {
+  .rio-chip:where([data-type='filter'][data-selected]) {
     --_container: var(--rio-accent-container, var(--rio-color-secondary-container));
     --_outline: transparent;
     --_focus-outline: transparent;
@@ -125,7 +125,7 @@
     --_hover-elevation: var(--rio-elevation-level1);
   }
 
-  .rio-chip:where([data-type='filter'][data-selected='true'][data-elevated]) {
+  .rio-chip:where([data-type='filter'][data-selected][data-elevated]) {
     --_hover-elevation: var(--rio-elevation-level2);
   }
 
@@ -182,7 +182,7 @@
     cursor: default;
   }
 
-  .rio-chip[data-disabled]:where([data-selected='true'], [data-elevated]) {
+  .rio-chip[data-disabled]:where([data-selected], [data-elevated]) {
     --_container: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
     --_outline: transparent;
     --_focus-outline: transparent;
@@ -360,7 +360,7 @@
       display: none;
     }
 
-    .rio-chip:where([data-type='filter'][data-selected='true']) {
+    .rio-chip:where([data-type='filter'][data-selected]) {
       border-color: Highlight;
     }
   }

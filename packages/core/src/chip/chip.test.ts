@@ -164,7 +164,7 @@ describe('filter chips', () => {
       class: 'rio-chip rio-focus-ring-target',
       style: undefined,
       'data-type': 'filter',
-      'data-selected': 'true',
+      'data-selected': '',
       'data-elevated': undefined,
       'data-icon': undefined,
       'data-trailing': undefined,
@@ -231,12 +231,12 @@ describe('filter chips', () => {
     expect(setup().chip.parts.root()).toMatchObject({
       'aria-pressed': 'false',
       'data-type': 'filter',
-      'data-selected': 'false',
+      'data-selected': undefined,
       'aria-haspopup': undefined,
     });
     expect(setup({ selected: true }).chip.parts.root()).toMatchObject({
       'aria-pressed': 'true',
-      'data-selected': 'true',
+      'data-selected': '',
     });
   });
 
@@ -267,7 +267,7 @@ describe('filter chips', () => {
       'aria-pressed': undefined,
       'aria-haspopup': 'menu',
       'aria-expanded': 'false',
-      'data-selected': 'true',
+      'data-selected': '',
       'data-trailing': '',
     });
     expect(chip.showsTrailing()).toBe(true);
@@ -497,7 +497,7 @@ describe('props an adapter passes as undefined take the defaults', () => {
       'aria-pressed': 'false',
       'aria-haspopup': undefined,
       'aria-expanded': undefined,
-      'data-selected': 'false',
+      'data-selected': undefined,
       'data-elevated': undefined,
     });
   });

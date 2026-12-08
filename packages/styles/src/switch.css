@@ -95,7 +95,7 @@
 
   /* States */
 
-  .rio-switch:where([data-selected='true']) {
+  .rio-switch:where([data-selected]) {
     --rio-switch-handle-x-target: var(--rio-switch-handle-x-on);
     --rio-switch-handle-size-target: 24px;
     --_track: var(--rio-accent, var(--rio-color-primary));
@@ -160,7 +160,7 @@
     );
   }
 
-  .rio-switch[data-disabled]:where([data-selected='true']) {
+  .rio-switch[data-disabled]:where([data-selected]) {
     --_track: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
     --_outline: transparent;
     --_handle: var(--rio-color-surface);

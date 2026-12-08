@@ -98,7 +98,7 @@ export function createCheckbox(options: CheckboxOptions): CheckboxApi {
         const p = props();
         return {
           class: 'rio-checkbox',
-          'data-selected': String(!!p.selected && !p.indeterminate),
+          'data-selected': p.selected && !p.indeterminate ? '' : undefined,
           'data-indeterminate': p.indeterminate ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': unavailable() ? '' : undefined,

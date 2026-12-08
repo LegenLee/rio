@@ -9,7 +9,7 @@ describe('createCheckbox', () => {
     const checkbox = setup();
     expect(checkbox.parts.root()).toEqual({
       class: 'rio-checkbox',
-      'data-selected': 'false',
+      'data-selected': undefined,
       'data-indeterminate': undefined,
       'data-error': undefined,
       'data-disabled': undefined,
@@ -35,7 +35,7 @@ describe('createCheckbox', () => {
   test('indeterminate wins over selected in the look, and a change makes it checked', () => {
     const checkbox = setup({ selected: true, indeterminate: true });
     expect(checkbox.parts.root()).toMatchObject({
-      'data-selected': 'false',
+      'data-selected': undefined,
       'data-indeterminate': '',
     });
     checkbox.handleChange(false);
@@ -66,7 +66,7 @@ describe('createCheckbox', () => {
 test('props an adapter passes as undefined take the defaults', () => {
   const checkbox = setup({ selected: undefined, indeterminate: undefined, error: undefined });
   expect(checkbox.parts.root()).toMatchObject({
-    'data-selected': 'false',
+    'data-selected': undefined,
     'data-indeterminate': undefined,
     'data-error': undefined,
   });

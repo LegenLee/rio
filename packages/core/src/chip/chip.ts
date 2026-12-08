@@ -439,7 +439,7 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
     return {
       style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
       'data-type': 'filter',
-      'data-selected': String(p.selected),
+      'data-selected': p.selected ? '' : undefined,
       'data-elevated': p.elevated ? '' : undefined,
       'data-icon': showsIcon() ? '' : undefined,
       'data-trailing': showsTrailing() ? '' : undefined,
