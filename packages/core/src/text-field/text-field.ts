@@ -1,7 +1,7 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import { formatMessage, type TextFieldMessages } from '../locale/messages';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 
@@ -384,7 +384,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
           rows: String(rows()),
           'data-scrolls': fit?.scrolls ? '' : undefined,
           style: partStyle({
-            '--rio-text-field-text-height': fit ? `${fit.height}px` : undefined,
+            '--rio-text-field-text-height': px(fit?.height),
           }),
         };
       },

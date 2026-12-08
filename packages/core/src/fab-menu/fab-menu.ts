@@ -13,7 +13,7 @@ import { accentVars, type AccentColor } from '../accent/accent';
 import type { FabSize, FabVariant } from '../fab/fab';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 export interface FabMenuProps {
   /**
@@ -97,9 +97,6 @@ export interface FabMenuApi {
   /** Attach to the button's `click`: opens the menu, or closes it. */
   handleButtonClick: () => void;
 }
-
-/** A length in px, for a part's style, or nothing */
-const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
 
 export function createFabMenu(options: FabMenuOptions): FabMenuApi {
   const props = () => resolveProps(fabMenuDefaults, options.props());

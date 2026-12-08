@@ -14,7 +14,7 @@
 import type { SheetMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 export interface BottomSheetProps {
   /** Whether the sheet is shown. */
@@ -117,7 +117,7 @@ export function createBottomSheet(options: BottomSheetOptions): BottomSheetApi {
           'aria-label': props().label ?? options.messages().bottomSheet,
           'data-detent': detent(),
           style: partStyle({
-            '--rio-bottom-sheet-partial': offset === undefined ? undefined : `${offset}px`,
+            '--rio-bottom-sheet-partial': px(offset),
           }),
         };
       },

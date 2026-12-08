@@ -1,7 +1,7 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
-import { formatNumber } from '../date-picker/date';
+import { formatNumber } from '../utils/intl';
 import { formatMessage, type TimePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
 import type { ScrollFieldProps, ScrollFieldValue } from '../scroll-field/scroll-field';
@@ -16,6 +16,7 @@ import {
   type HourCycle,
   type Time,
 } from './time';
+import { zeroPad } from '../utils/number';
 
 /** Which way the dial picker lays out: on its own from the window, or fixed */
 export const TIME_PICKER_LAYOUTS = ['auto', 'vertical', 'horizontal'] as const;
@@ -261,8 +262,6 @@ export interface TimePickerApi extends Record<TimePickerWhen, () => boolean> {
   cancel: () => void;
 }
 
-const pad = (value: number) => String(value).padStart(2, '0');
-
 /** The state a time picker starts from */
 export const initialTimePickerState = (value: string | undefined): TimePickerState => {
   const time = parseTime(value);
@@ -305,8 +304,8 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
 
   const hourShown = (time: Time) => (cycle() === 12 ? hour12(time.hour) : time.hour);
   const fieldsFrom = (time: Time | undefined) => ({
-    hourText: time ? pad(hourShown(time)) : '',
-    minuteText: time ? pad(time.minute) : '',
+    hourText: time ? zeroPad(hourShown(time)) : '',
+    minuteText: time ? zeroPad(time.minute) : '',
   });
   /** The time the dial or the scroll fields show: 12:00 AM, or PM, until there is one */
   const shownTime = (): Time => shown() ?? { hour: state().pm ? 12 : 0, minute: 0 };

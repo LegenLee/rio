@@ -7,7 +7,7 @@
 //   left arrow goes to the next one.
 // - A key with Alt, Ctrl, Meta, or Shift, or one handled already, is left alone.
 
-import { isVisible } from '../../utils/focus';
+import { isVisible } from '../focus/focus';
 import { hasModifier } from '../../utils/keyboard';
 import { isRtl } from '../direction/direction';
 

@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
-import { FOCUSABLE_SELECTOR, isRadio, isVisible, tabbablesIn } from './focus';
+import { FOCUSABLE_SELECTOR } from '../../utils/focus';
+import { focusIsNowhere, isRadio, isVisible, tabbablesIn } from './focus';
 
 let root: HTMLElement;
 /** Puts `html` in a new element in the page. */
@@ -23,9 +24,11 @@ describe('tabbablesIn', () => {
       <input id="hidden" type="hidden">
       <div id="tabindex" tabindex="0"></div>
       <div id="out" tabindex="-1"></div>
+      <div id="editable" contenteditable></div>
+      <div id="read-only" contenteditable="false"></div>
       <textarea id="area"></textarea>
     `);
-    expect(ids(tabbablesIn(root))).toEqual(['a', 'link', 'text', 'tabindex', 'area']);
+    expect(ids(tabbablesIn(root))).toEqual(['a', 'link', 'text', 'tabindex', 'editable', 'area']);
   });
 
   test('not what is disabled, inert, or not shown', () => {
@@ -80,5 +83,18 @@ describe('isRadio and FOCUSABLE_SELECTOR', () => {
     expect(by('checkbox').matches(FOCUSABLE_SELECTOR)).toBe(true);
     expect(by('focusable').matches(FOCUSABLE_SELECTOR)).toBe(true);
     expect(by('span').matches(FOCUSABLE_SELECTOR)).toBe(false);
+  });
+});
+
+describe('focusIsNowhere', () => {
+  test('on the body, or once the focused element is taken out; not on an element', () => {
+    mount('<button id="a">A</button>');
+    const button = root.querySelector<HTMLElement>('#a')!;
+    button.focus();
+    expect(focusIsNowhere(document)).toBe(false);
+    button.remove();
+    expect(focusIsNowhere(document)).toBe(true);
+    button.blur();
+    expect(focusIsNowhere(document)).toBe(true);
   });
 });

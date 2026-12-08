@@ -17,6 +17,8 @@
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { parsePx } from '../utils/css';
 import { circularWavePath, linearWavePath } from './progress';
+import { isRtl } from '../primitives/direction/direction';
+import { attachFrameLoop } from '../primitives/frame-loop/frame-loop';
 
 export interface ProgressDomHandle {
   /** Starts drawing when the indicator turns wavy. Call it after each render. */
@@ -30,24 +32,9 @@ function frameLoop(
   draw: (time: number) => void,
   wavy: () => boolean,
 ): ProgressDomHandle {
-  let frame: number | undefined;
-  const tick = (time: number) => {
-    frame = undefined;
-    if (!wavy()) return;
-    if (root.getClientRects().length > 0) draw(time);
-    frame = requestAnimationFrame(tick);
-  };
-  const sync = () => {
-    if (frame === undefined && wavy()) frame = requestAnimationFrame(tick);
-  };
-  sync();
-  return {
-    sync,
-    detach() {
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      frame = undefined;
-    },
-  };
+  const loop = attachFrameLoop(root, wavy, draw);
+  loop.sync();
+  return loop;
 }
 
 /** How far the wave has moved along the track at `time`, in px */
@@ -77,7 +64,7 @@ export function attachLinearProgress(
       const amplitude = parsePx(style.getPropertyValue('--rio-progress-amplitude'));
       const wavelength = parsePx(style.getPropertyValue('--rio-progress-wavelength'), 40);
       const track = root.getBoundingClientRect();
-      const rtl = style.direction === 'rtl';
+      const rtl = isRtl(root);
       const shift = shiftAt(time, wavelength);
       const waves = options.waves();
       options.indicators().forEach((indicator, i) => {
@@ -112,7 +99,7 @@ export interface CircularProgressDomOptions {
   wave: () => Element | null | undefined;
 }
 
-const firstLength = (value: string) => parseFloat(value.split(/[\s,]+/)[0] ?? '') || 0;
+const firstLength = (value: string) => parsePx(value.split(/[\s,]+/)[0] ?? '');
 
 export function attachCircularProgress(
   root: HTMLElement,
@@ -135,7 +122,7 @@ export function attachCircularProgress(
       const radius = indicator.r.baseVal.value;
       // The turns the circle has stepped on by while indeterminate, which aren't whole waves: the
       // wave goes back as far, so it stays put on screen as the indicator restarts.
-      const advance = parseFloat(style.getPropertyValue('--rio-circular-progress-advance')) || 0;
+      const advance = parsePx(style.getPropertyValue('--rio-circular-progress-advance'));
       path.setAttribute(
         'd',
         visible

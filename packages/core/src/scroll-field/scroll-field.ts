@@ -13,7 +13,7 @@ import type { PartAttrs, PartNode } from '../parts';
 import { isBlocked } from '../utils/disabled';
 import { numberFormat } from '../utils/intl';
 import { hasModifier } from '../utils/keyboard';
-import { addSteps } from '../utils/number';
+import { addSteps, clamp, zeroPad } from '../utils/number';
 import { resolveProps } from '../utils/object';
 
 /** M3E scroll field sizes, by the width they keep at least. */
@@ -122,7 +122,7 @@ export function scrollFieldIndex(
   if (props.options?.length) return Math.max(0, props.options.indexOf(value!));
   if (typeof value !== 'number' || !Number.isFinite(value)) return 0;
   const { min, step, count } = range(props);
-  return Math.min(count - 1, Math.max(0, Math.round((value - min) / step)));
+  return clamp(Math.round((value - min) / step), 0, count - 1);
 }
 
 /** A value as the field writes it: by `format`, or as its default says. */
@@ -134,7 +134,7 @@ export function scrollFieldText(value: ScrollFieldValue, props: ScrollFieldProps
       value,
     );
   } catch {
-    return String(value).padStart(2, '0');
+    return zeroPad(value);
   }
 }
 
@@ -338,7 +338,7 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
     if (near === undefined || copies() === 1) return middle;
     // The copy whose item is nearest `near`, within the copies
     const copy = Math.round((near - index()) / n);
-    return Math.min(copies() - 1, Math.max(0, copy)) * n + index();
+    return clamp(copy, 0, copies() - 1) * n + index();
   };
   const centerIndex = () => options.center?.() ?? targetIndex();
   const itemText = (item: number) => {
@@ -371,7 +371,7 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
   const move = (to: number) => {
     const n = count();
     const p = props();
-    const next = p.loop ? ((to % n) + n) % n : Math.min(n - 1, Math.max(0, to));
+    const next = p.loop ? ((to % n) + n) % n : clamp(to, 0, n - 1);
     if (next !== index()) options.onChange(valueOf(p, next));
   };
 

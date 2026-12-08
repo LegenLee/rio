@@ -29,8 +29,8 @@
 
 import { breakpointQuery } from '../breakpoints/breakpoints';
 import { attachModal } from '../primitives/modal/modal';
-import { inDocumentOrder } from '../utils/document-order';
-import { tabbablesIn } from '../utils/focus';
+import { inDocumentOrder } from '../primitives/document-order/document-order';
+import { focusIsNowhere, tabbablesIn } from '../primitives/focus/focus';
 import { hasModifier } from '../utils/keyboard';
 import type { SearchPlace } from './search';
 
@@ -242,8 +242,7 @@ export function attachSearch(
   return {
     sync(open) {
       if (open && !view.open) {
-        const active = document.activeElement;
-        fromNowhere = !active || active === document.body;
+        fromNowhere = focusIsNowhere(document);
         reveal();
         place();
         modal.show();
@@ -263,8 +262,7 @@ export function attachSearch(
         // It may have closed on its own already.
         const wasOpen = view.open;
         modal.hide();
-        const active = document.activeElement;
-        if (wasOpen && fromNowhere && (!active || active === document.body)) field.focus();
+        if (wasOpen && fromNowhere && focusIsNowhere(document)) field.focus();
         settle();
         announce(false);
       }

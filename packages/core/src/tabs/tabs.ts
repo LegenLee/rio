@@ -21,7 +21,7 @@ import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { createBadgedName } from '../utils/badged-name';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 /** Identifies a tab, and its panel: the selected one's is the selection. */
 export type TabValue = string | number;
@@ -513,7 +513,7 @@ export function createTabPanels(options: TabPanelsOptions): TabPanelsApi {
           class: 'rio-tab-panels',
           'data-swipeable': props().swipeable ? '' : undefined,
           style: partStyle({
-            '--rio-tab-panels-height': height === undefined ? undefined : `${height}px`,
+            '--rio-tab-panels-height': px(height),
           }),
         };
       },

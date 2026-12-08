@@ -221,9 +221,8 @@ const NO_ITEM_CONTENT: NavigationBarItemContent = { activeIcon: false };
 export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
   options: NavigationBarItemOptions<E>,
 ): NavigationBarItemApi<E> {
-  const props = () => options.props();
   const destination = createDestination({
-    props,
+    props: options.props,
     isActive: (value) => options.bar().isActive(value),
     newNotification: () => options.messages().newNotification,
     activeIcon: () => (options.content?.() ?? NO_ITEM_CONTENT).activeIcon,
@@ -233,7 +232,7 @@ export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
     parts: {
       root: () => ({
         class: 'rio-navigation-bar__item',
-        style: partStyle(accentVars(props().color)),
+        style: partStyle(accentVars(options.props().color)),
       }),
       action: () => destination.action('rio-navigation-bar__action'),
       content: () => ({ class: 'rio-navigation-bar__content' }),
@@ -252,7 +251,7 @@ export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
     showsBadge: destination.showsBadge,
     badgeValue: destination.badgeValue,
     handleClick(event) {
-      options.bar().choose(props().value);
+      options.bar().choose(options.props().value);
       options.onClick?.(event);
     },
   };

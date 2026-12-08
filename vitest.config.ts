@@ -5,12 +5,8 @@ import { defaultClientConditions } from 'vite';
 import { defaultExclude, defineConfig } from 'vitest/config';
 
 const vrt = '**/*.vrt.test.ts';
-// DOM behaviors in core, and its helpers that read the DOM, need a real browser, so they run with
-// the Vue tests
-const coreDom = [
-  'packages/core/src/primitives/**/*.test.ts',
-  'packages/core/src/utils/focus.test.ts',
-];
+// DOM behaviors in core need a real browser, so they run with the Vue tests
+const primitives = 'packages/core/src/primitives/**/*.test.ts';
 
 // Committed reference screenshots are only valid from CI's container (the `visual` job in ci.yml),
 // so anywhere else they go to a git-ignored folder: a local run compares against the previous
@@ -67,13 +63,13 @@ export default defineConfig({
         test: {
           name: 'unit',
           include: ['packages/{tokens,core,styles}/src/**/*.test.ts'],
-          exclude: [...coreDom, ...defaultExclude],
+          exclude: [primitives, ...defaultExclude],
           environment: 'node',
           // MCU breaks under Node ESM (upstream #195), so let Vite process it
           server: { deps: { inline: ['@material/material-color-utilities'] } },
         },
       },
-      browserProject('browser', ['packages/vue/src/**/*.test.ts', ...coreDom], [vrt]),
+      browserProject('browser', ['packages/vue/src/**/*.test.ts', primitives], [vrt]),
       browserProject('vrt', [`packages/vue/src/${vrt}`]),
     ],
   },

@@ -10,7 +10,7 @@
 
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 export interface SnackbarProps {
   /** The action's label, such as "Undo": one text button after the message */
@@ -178,16 +178,16 @@ export function createSnackbarHost(options: SnackbarHostOptions): SnackbarHostAp
       root() {
         const p = props();
         const { lift, start, end } = options.clearance?.() ?? NO_CLEARANCE;
-        const px = (value: number) => (value ? `${value}px` : undefined);
+        // No clearance on a side writes nothing.
         return {
           class: 'rio-snackbar-host',
           popover: 'manual',
           'data-align': p.align,
           style: partStyle({
-            '--rio-snackbar-offset': `${p.offset}px`,
-            '--rio-snackbar-lift': px(lift),
-            '--rio-snackbar-clear-start': px(start),
-            '--rio-snackbar-clear-end': px(end),
+            '--rio-snackbar-offset': px(p.offset),
+            '--rio-snackbar-lift': px(lift || undefined),
+            '--rio-snackbar-clear-start': px(start || undefined),
+            '--rio-snackbar-clear-end': px(end || undefined),
           }),
         };
       },

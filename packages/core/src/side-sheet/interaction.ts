@@ -13,7 +13,7 @@
 //   lost as it went, for the new one's first element.
 
 import { attachModal } from '../primitives/modal/modal';
-import { isVisible, tabbablesIn } from '../utils/focus';
+import { focusIsNowhere, isVisible, tabbablesIn } from '../primitives/focus/focus';
 
 export interface SideSheetDomOptions {
   /** Escape or a click on the scrim asks to close a modal sheet. The adapter sets `open`. */
@@ -54,10 +54,7 @@ export function attachSideSheet(
   const before = options.from && states.get(options.from);
   const state: FocusState = { returning: before?.returning ?? null, inside: false };
 
-  const lost = () => {
-    const active = document.activeElement;
-    return !active || active === document.body || root.contains(active);
-  };
+  const lost = () => focusIsNowhere(document) || root.contains(document.activeElement);
   const inReach = (element: HTMLElement | null): element is HTMLElement =>
     !!element?.isConnected && isVisible(element) && !element.closest('[inert]');
 

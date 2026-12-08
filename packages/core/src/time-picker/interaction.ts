@@ -20,6 +20,7 @@
 //   where the dial starts, whether the adapter replaced the numbers or reused them.
 
 import { hasModifier } from '../utils/keyboard';
+import { focusIsNowhere } from '../primitives/focus/focus';
 
 /** The rings' radii, as fractions of the dial's size */
 const OUTER = 102 / 256;
@@ -194,8 +195,7 @@ export function attachTimePicker(
       enterDial();
       // The dial may show the other field's numbers now, another one under the pointer.
       showHover();
-      const active = document.activeElement;
-      const lost = !active || active === document.body || !active.isConnected;
+      const lost = focusIsNowhere(document);
       if (lost && scrolledField !== undefined) {
         root
           .querySelector<HTMLElement>(`.rio-time-picker__input[data-field="${scrolledField}"]`)

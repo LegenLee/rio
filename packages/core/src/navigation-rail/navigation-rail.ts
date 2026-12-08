@@ -347,9 +347,8 @@ const NO_ITEM_CONTENT: NavigationRailItemContent = { activeIcon: false };
 export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>(
   options: NavigationRailItemOptions<E>,
 ): NavigationRailItemApi<E> {
-  const props = () => options.props();
   const destination = createDestination({
-    props,
+    props: options.props,
     isActive: (value) => options.rail().isActive(value),
     newNotification: () => options.messages().newNotification,
     activeIcon: () => (options.content?.() ?? NO_ITEM_CONTENT).activeIcon,
@@ -359,7 +358,7 @@ export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>
     parts: {
       root: () => ({
         class: 'rio-navigation-rail__item',
-        style: partStyle(accentVars(props().color)),
+        style: partStyle(accentVars(options.props().color)),
       }),
       action: () => destination.action('rio-navigation-rail__action'),
       content: () => ({ class: 'rio-navigation-rail__content' }),
@@ -379,7 +378,7 @@ export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>
     showsBadge: destination.showsBadge,
     badgeValue: destination.badgeValue,
     handleClick(event) {
-      options.rail().choose(props().value);
+      options.rail().choose(options.props().value);
       options.onClick?.(event);
     },
   };

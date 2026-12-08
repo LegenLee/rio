@@ -29,7 +29,7 @@
 
 import { isRtl } from '../primitives/direction/direction';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
-import { isRadio, tabbablesIn } from '../utils/focus';
+import { isRadio, tabbablesIn } from '../primitives/focus/focus';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import type { ToolbarLengths } from './toolbar';
 

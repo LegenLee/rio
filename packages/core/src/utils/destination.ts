@@ -44,11 +44,10 @@ export interface Destination {
 }
 
 export function createDestination(options: DestinationOptions): Destination {
-  const props = () => options.props();
-  const active = () => options.isActive(props().value);
-  const isLink = () => props().href !== undefined;
+  const active = () => options.isActive(options.props().value);
+  const isLink = () => options.props().href !== undefined;
   // The destination's name, with the badge's text after it
-  const { showsBadge, badgeValue, name } = createBadgedName(props, options.newNotification);
+  const { showsBadge, badgeValue, name } = createBadgedName(options.props, options.newNotification);
 
   return {
     active,
@@ -58,7 +57,7 @@ export function createDestination(options: DestinationOptions): Destination {
     badgeValue,
     action: (className) => ({
       class: className,
-      ...(isLink() ? linkAttrs({ href: props().href }) : { type: 'button' }),
+      ...(isLink() ? linkAttrs({ href: options.props().href }) : { type: 'button' }),
       'aria-label': name(),
       'aria-current': active() ? 'page' : undefined,
       'data-active': active() ? '' : undefined,

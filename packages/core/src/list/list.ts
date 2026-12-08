@@ -22,18 +22,13 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import { formatMessage, type ListMessages } from '../locale/messages';
-import {
-  swipeRest,
-  type SwipeMode,
-  type SwipeSide,
-  type SwipeWidths,
-} from '../primitives/swipe/swipe';
+import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../utils/swipe';
 import { numberFormat } from '../utils/intl';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
-import { nextSelection, selectedValues } from '../utils/selection';
+import { isSelected as isInSelection, nextSelection } from '../utils/selection';
 import { swipeActionsAttrs } from '../utils/swipe';
 
 /** M3 Expressive list styles: standard, or segmented, its items apart with rounded ends. */
@@ -158,10 +153,7 @@ export interface ListApi {
 
 export function createList(options: ListOptions): ListApi {
   const props = () => resolveProps(listDefaults, options.props());
-  const isSelected = (value: ListValue) => {
-    const p = props();
-    return p.selection !== 'none' && selectedValues(p.selected).includes(value);
-  };
+  const isSelected = (value: ListValue) => isInSelection(props(), value);
   return {
     parts: {
       root() {
@@ -489,8 +481,7 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
   const measuresTextStart = () => divider() === 'text-inset' || (divider() === 'text' && swipes());
   /** Where the text starts, for a `'text-inset'` divider's end, once measured */
   const textStart = () => {
-    const start = measuresTextStart() ? options.textStart?.() : undefined;
-    return start === undefined ? undefined : `${start}px`;
+    return px(measuresTextStart() ? options.textStart?.() : undefined);
   };
   const lines = (): 1 | 2 | 3 => {
     const { overline, supporting } = options.content();

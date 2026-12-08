@@ -16,6 +16,7 @@
 
 import { isRtl } from '../primitives/direction/direction';
 import { hasModifier } from '../utils/keyboard';
+import { focusIsNowhere } from '../primitives/focus/focus';
 
 export interface ChipSetDomOptions {
   /** The key of the chip the tab stop is on, as the adapter has it. */
@@ -49,8 +50,7 @@ export function attachChipSet(root: HTMLElement, options: ChipSetDomOptions): Ch
     if (last && !last.element.isConnected) {
       const { chip } = last;
       last = undefined;
-      const active = document.activeElement;
-      if ((!active || active === document.body) && keys.length > 0) {
+      if (focusIsNowhere(document) && keys.length > 0) {
         const key = keys[Math.min(chip, keys.length - 1)];
         // The focus event reports the new tab stop.
         list.find((el) => keyOf(el) === key)?.focus();

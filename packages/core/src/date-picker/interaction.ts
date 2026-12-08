@@ -60,6 +60,8 @@ import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { hasModifier } from '../utils/keyboard';
 import type { CalendarApi } from './date-picker';
 import type { RangeCalendarApi } from './date-range-picker';
+import { clamp } from '../utils/number';
+import { focusIsNowhere } from '../primitives/focus/focus';
 
 export interface CalendarDomOptions {
   calendar: () => Pick<CalendarApi, 'keyTarget' | 'focusDate' | 'isDisabled'>;
@@ -111,7 +113,7 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     const by = step[event.key];
     if (by === undefined) return;
     event.preventDefault();
-    all[Math.max(0, Math.min(at + by, all.length - 1))]?.focus();
+    all[clamp(at + by, 0, all.length - 1)]?.focus();
   };
 
   const onKeydown = (event: KeyboardEvent) => {
@@ -162,8 +164,7 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     sync() {
       const active = document.activeElement;
       // A month gone out of reach, beside the one shown, loses its focus too.
-      const lost =
-        !active || active === document.body || !active.isConnected || !!active.closest('[inert]');
+      const lost = focusIsNowhere(document) || !!active?.closest('[inert]');
       const held = !!active && root.contains(active);
       if (moving || ((inside || held) && lost)) focus();
       moving = false;
@@ -406,9 +407,7 @@ export function attachRangeCalendar(
       }
       anchor = undefined;
       place();
-      const active = document.activeElement;
-      const lost = !active || active === document.body || !active.isConnected;
-      if (moving || (inside && lost)) focus();
+      if (moving || (inside && focusIsNowhere(document))) focus();
       moving = false;
       check();
     },
@@ -472,8 +471,7 @@ export function attachDatePickerDialog(
     update() {
       dialog.update();
       if (!root.open) return;
-      const active = document.activeElement;
-      const dropped = !!focused && !focused.isConnected && (!active || active === document.body);
+      const dropped = !!focused && !focused.isConnected && focusIsNowhere(document);
       if (root.dataset.mode !== shown || dropped) target()?.focus();
       shown = root.dataset.mode;
     },

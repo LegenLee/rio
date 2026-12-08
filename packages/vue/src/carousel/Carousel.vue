@@ -58,11 +58,10 @@ provide(carouselKey, {
   indexOf: (element) => (element ? ordered.value.findIndex((each) => each() === element) : -1),
 });
 
-const root = useTemplateRef<HTMLElement>('root');
 const list = useTemplateRef<HTMLElement>('list');
 let handle: CarouselDomHandle | undefined;
 onMounted(() => {
-  handle = attachCarousel(root.value!, list.value!, {
+  handle = attachCarousel(list.value!, {
     layout: carousel.layout,
     preferredItemWidth: carousel.preferredItemWidth,
     onLayoutChange: (next) => (measured.value = next),
@@ -76,7 +75,7 @@ onBeforeUnmount(() => handle?.detach());
 </script>
 
 <template>
-  <div ref="root" v-bind="carousel.parts.root()">
+  <div v-bind="carousel.parts.root()">
     <ul ref="list" v-bind="carousel.parts.list()">
       <slot />
     </ul>

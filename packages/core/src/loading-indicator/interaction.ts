@@ -1,13 +1,15 @@
 // The loading indicator in the DOM.
 //
-// - While indeterminate, each frame draws the moment since the loop started into the shape's path
-//   (`d` and `transform`). It starts over when the indicator turns indeterminate again.
+// - While indeterminate, each frame draws the moment since the loop's first frame drawn into the
+//   shape's path (`d` and `transform`). It starts over when the indicator turns indeterminate
+//   again.
 // - While determinate, the shape is drawn for the progress whenever `sync` is called, after each
 //   render; it doesn't animate between values.
 // - Under reduced motion the morphs ease in without overshooting; the indicator keeps moving,
 //   since its movement is what says the process is going on.
 // - While the indicator isn't rendered, as under `display: none`, frames draw nothing.
 
+import { attachFrameLoop } from '../primitives/frame-loop/frame-loop';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import type { LoadingIndicatorDrawing } from './loading-indicator';
 
@@ -30,7 +32,6 @@ export function attachLoadingIndicator(
   root: HTMLElement,
   options: LoadingIndicatorDomOptions,
 ): LoadingIndicatorDomHandle {
-  let frame: number | undefined;
   let start: number | undefined;
 
   const draw = (elapsedMs: number) => {
@@ -41,31 +42,18 @@ export function attachLoadingIndicator(
     path.setAttribute('transform', `rotate(${rotation} 0.5 0.5)`);
   };
 
-  const tick = (time: number) => {
-    frame = undefined;
-    if (!options.indeterminate()) return;
+  const loop = attachFrameLoop(root, options.indeterminate, (time) => {
     start ??= time;
-    if (root.getClientRects().length > 0) draw(time - start);
-    frame = requestAnimationFrame(tick);
-  };
+    draw(time - start);
+  });
 
   const sync = () => {
-    if (options.indeterminate()) {
-      if (frame === undefined) frame = requestAnimationFrame(tick);
-      return;
-    }
-    if (frame !== undefined) cancelAnimationFrame(frame);
-    frame = undefined;
+    loop.sync();
+    if (options.indeterminate()) return;
     start = undefined;
     draw(0);
   };
 
   sync();
-  return {
-    sync,
-    detach() {
-      if (frame !== undefined) cancelAnimationFrame(frame);
-      frame = undefined;
-    },
-  };
+  return { sync, detach: loop.detach };
 }

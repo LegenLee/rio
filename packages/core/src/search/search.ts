@@ -2,7 +2,7 @@ import type { SearchMessages } from '../locale/messages';
 import type { CancelableEvent, KeyEvent, PartAttrs, PartNode } from '../parts';
 import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 /**
  * Where the search view opens: below the bar in medium windows and wider, and over the whole window
@@ -171,10 +171,10 @@ export interface SearchApi extends Record<SearchWhen, () => boolean> {
 /** A docked view's place, for its part's style */
 const placeStyle = (place: SearchPlace | undefined) =>
   partStyle({
-    '--rio-search-top': place && `${place.top}px`,
-    '--rio-search-left': place && `${place.left}px`,
-    '--rio-search-width': place && `${place.width}px`,
-    '--rio-search-results-max': place && `${place.resultsMax}px`,
+    '--rio-search-top': px(place?.top),
+    '--rio-search-left': px(place?.left),
+    '--rio-search-width': px(place?.width),
+    '--rio-search-results-max': px(place?.resultsMax),
   });
 
 export function createSearch(options: SearchOptions): SearchApi {

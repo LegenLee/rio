@@ -93,10 +93,8 @@ const toolbar = createToolbar({
   overflowing: () => more.overflowing(),
   lengths: () => lengths.value,
 });
-/** What the FAB in the `fab` slot takes from the toolbar */
-const fabContext: ToolbarFabContext = {
-  fab: () => (toolbar.showsFab() ? toolbar.fab() : undefined),
-};
+/** What the FAB in the `fab` slot takes from the toolbar, which renders the slot only with a FAB */
+const fabContext: ToolbarFabContext = { fab: toolbar.fab };
 
 const root = useTemplateRef<HTMLElement>('root');
 const more = useOverflowHost({

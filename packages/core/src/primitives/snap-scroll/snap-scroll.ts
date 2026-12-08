@@ -19,6 +19,8 @@
 //   it heads.
 
 import { isRtl } from '../direction/direction';
+import { clamp } from '../../utils/number';
+import { createScrollEnd } from '../scroll-end/scroll-end';
 
 export interface SnapScrollOptions {
   /** The way the items run: down a column (`'y'`) or along a row (`'x'`) */
@@ -56,21 +58,17 @@ export interface SnapScrollHandle {
   detach(): void;
 }
 
-/** Without `scrollend`, a scroll counts as stopped after this long without moving. */
-const SETTLE_MS = 150;
-
 export function attachSnapScroll(
   scroller: HTMLElement,
   options: SnapScrollOptions,
 ): SnapScrollHandle {
-  const hasScrollEnd = 'onscrollend' in scroller.ownerDocument.defaultView!;
+  const scrollEnd = createScrollEnd(scroller.ownerDocument.defaultView!, () => settle());
   const vertical = options.axis === 'y';
   let index: number | undefined;
   let driver: 'person' | 'rio' | undefined;
   let heading: number | undefined;
   let moving = false;
   let touching = false;
-  let settleTimer: ReturnType<typeof setTimeout> | undefined;
 
   const itemLength = () => {
     const box = scroller.firstElementChild?.getBoundingClientRect();
@@ -116,7 +114,7 @@ export function attachSnapScroll(
   };
 
   const settle = () => {
-    clearTimeout(settleTimer);
+    scrollEnd.cancel();
     if (touching) return;
     if (
       driver === 'rio' &&
@@ -130,21 +128,13 @@ export function attachSnapScroll(
     heading = undefined;
     options.onSettle?.();
   };
-  const settleSoon = () => {
-    if (hasScrollEnd) return;
-    clearTimeout(settleTimer);
-    settleTimer = setTimeout(settle, SETTLE_MS);
-  };
 
   const onScroll = () => {
     const length = itemLength();
     if (!length) return;
     moving = true;
-    report(
-      Math.min(count() - 1, Math.max(0, Math.round(position() / length))),
-      driver === 'person',
-    );
-    settleSoon();
+    report(clamp(Math.round(position() / length), 0, count() - 1), driver === 'person');
+    scrollEnd.soon();
   };
   const onPointerDown = (event: PointerEvent) => {
     // A mouse presses and clicks; a pen or a finger may scroll.
@@ -155,7 +145,7 @@ export function attachSnapScroll(
   };
   const onTouchEnd = () => {
     touching = false;
-    settleSoon();
+    scrollEnd.soon();
   };
 
   const resizes =
@@ -199,7 +189,7 @@ export function attachSnapScroll(
       driver = 'person';
     },
     detach() {
-      clearTimeout(settleTimer);
+      scrollEnd.cancel();
       resizes?.disconnect();
       for (const [type, listener, init] of listeners) {
         scroller.removeEventListener(type, listener, init);

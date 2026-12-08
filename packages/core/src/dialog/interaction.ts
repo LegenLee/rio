@@ -25,7 +25,7 @@
 import type { CancelableEvent } from '../parts';
 import { breakpointQuery } from '../breakpoints/breakpoints';
 import { attachModal } from '../primitives/modal/modal';
-import { tabbablesIn } from '../utils/focus';
+import { tabbablesIn } from '../primitives/focus/focus';
 import type { DialogOverflow } from './dialog';
 
 /**

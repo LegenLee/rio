@@ -29,14 +29,19 @@
 import { isRtl } from '../primitives/direction/direction';
 import { attachDrag } from '../primitives/drag/drag';
 import { attachPressKeys } from '../primitives/press-keys/press-keys';
-import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
-import { tabbablesIn } from '../utils/focus';
+import {
+  prefersReducedMotion,
+  REDUCED_MOTION_QUERY,
+} from '../primitives/reduced-motion/reduced-motion';
+import { tabbablesIn } from '../primitives/focus/focus';
 import { hasModifier } from '../utils/keyboard';
 import { CAROUSEL_ITEM_WIDTH, type CarouselLayout, type CarouselLayoutInfo } from './carousel';
 import { calculateMaxScrollOffset, placeCarouselItem } from './item';
 import { getSnapPositionOffset } from './keyline-snap-position';
 import { heroKeylineList, multiBrowseKeylineList, uncontainedKeylineList } from './keylines';
 import { createStrategy, type Strategy } from './strategy';
+import { clamp } from '../utils/number';
+import { parsePx } from '../utils/css';
 
 export interface CarouselDomOptions {
   /** The carousel's layout (`createCarousel`'s `layout`) */
@@ -60,12 +65,8 @@ const FLING_VELOCITY = 400;
 
 const actionOf = (item: Element) => item.querySelector<HTMLElement>(':scope > .rio-carousel-item');
 
-export function attachCarousel(
-  root: HTMLElement,
-  list: HTMLElement,
-  options: CarouselDomOptions,
-): CarouselDomHandle {
-  const document = root.ownerDocument;
+export function attachCarousel(list: HTMLElement, options: CarouselDomOptions): CarouselDomHandle {
+  const document = list.ownerDocument;
   const view = document.defaultView ?? window;
   const items = () => [...list.children] as HTMLElement[];
 
@@ -117,7 +118,7 @@ export function attachCarousel(
           : 1;
       item.style.setProperty('--rio-carousel-shift', `${shift}px`);
       item.style.setProperty('--rio-carousel-mask', `${placement.maskStart}px`);
-      item.style.setProperty('--rio-carousel-open', String(Math.min(Math.max(open, 0), 1)));
+      item.style.setProperty('--rio-carousel-open', String(clamp(open, 0, 1)));
     });
   };
 
@@ -125,7 +126,7 @@ export function attachCarousel(
   const measure = () => {
     const width = list.clientWidth;
     const count = items().length;
-    const spacing = parseFloat(view.getComputedStyle(list).columnGap) || 0;
+    const spacing = parsePx(view.getComputedStyle(list).columnGap);
     if (!width || !count) {
       strategy = undefined;
       report(undefined);
@@ -189,7 +190,7 @@ export function attachCarousel(
     const { itemSize, snaps } = reported;
     const max = calculateMaxScrollOffset(items().length, strategy);
     return items().map((_, index) =>
-      Math.min(Math.max(index * (itemSize + itemSpacing) - (snaps[index] ?? 0), 0), max),
+      clamp(index * (itemSize + itemSpacing) - (snaps[index] ?? 0), 0, max),
     );
   };
 
@@ -243,7 +244,7 @@ export function attachCarousel(
         }
         target = next;
       }
-      scrollToItem(Math.min(Math.max(target, dragStart - 1), dragStart + 1));
+      scrollToItem(clamp(target, dragStart - 1, dragStart + 1));
     },
   });
   const onDragStart = (event: DragEvent) => event.preventDefault();
@@ -296,7 +297,7 @@ export function attachCarousel(
   resizes.observe(list);
   const mutations = new MutationObserver(measure);
   mutations.observe(list, { childList: true });
-  const reducedMotion = view.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const reducedMotion = view.matchMedia?.(REDUCED_MOTION_QUERY);
   reducedMotion?.addEventListener('change', measure);
   list.addEventListener('scroll', onScroll, { passive: true });
   list.addEventListener('keydown', onKeydown);

@@ -31,6 +31,8 @@
 
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import type { TextFieldFit, TextFieldGrowth, TextFieldValidation } from './text-field';
+import { clamp } from '../utils/number';
+import { isRtl } from '../primitives/direction/direction';
 
 export interface TextFieldDomOptions {
   /** For a growing field, the lines it takes, from `createTextField`'s `growth` */
@@ -77,8 +79,7 @@ export function attachTextField(
     const style = getComputedStyle(container);
     if (target === container && style.resize !== 'none') {
       const box = container.getBoundingClientRect();
-      const fromEnd =
-        style.direction === 'rtl' ? event.clientX - box.left : box.right - event.clientX;
+      const fromEnd = isRtl(container) ? event.clientX - box.left : box.right - event.clientX;
       if (fromEnd <= RESIZE_CORNER && box.bottom - event.clientY <= RESIZE_CORNER) return;
     }
     // Keeps the focus from leaving the input it is in, or landing nowhere.
@@ -136,7 +137,7 @@ export function attachTextField(
       const most = growth.maxRows === undefined ? Infinity : growth.maxRows * line;
       control.style.blockSize = '0px';
       const text = control.scrollHeight;
-      report({ height: Math.min(Math.max(text, fewest), most), scrolls: text > most + 0.5 });
+      report({ height: clamp(text, fewest, most), scrolls: text > most + 0.5 });
     } finally {
       control.style.blockSize = kept.blockSize;
       control.style.overflowY = kept.overflowY;

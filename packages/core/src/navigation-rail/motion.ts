@@ -17,6 +17,7 @@
 
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { readSpringParams, solveSpring, type SpringParams } from '../primitives/spring/spring';
+import { isRtl } from '../primitives/direction/direction';
 
 /** How long the label beside the icon waits to show as the rail expands */
 const LABEL_DELAY = 100;
@@ -125,7 +126,7 @@ export function playRail(
   const fade = springTiming(effects);
   // Reduced motion: nothing moves, but the labels still fade.
   const still = prefersReducedMotion();
-  const rtl = getComputedStyle(panel).direction === 'rtl';
+  const rtl = isRtl(panel);
   const sign = rtl ? -1 : 1;
   // How far the content's box moved, by its inline-start edge: into the modal, as it opens. Moved,
   // it is scrolled back to the top, so places are compared in the content, wherever it was scrolled

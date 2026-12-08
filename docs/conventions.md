@@ -49,13 +49,22 @@ packages/
         destination-keys.ts  the keys of a navigation's destinations: the arrows, Home, End, and Space on a link, for navigation rail, navigation bar, and tabs
       direction/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
+      document-order/
+        document-order.ts   inDocumentOrder: items in the order of their elements in the page, for overflow and search, and for the adapters, which order the children that register with tabs and selects by it
       drag/
         drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, carousel, and swipe
-        swallow-click.ts    swallowing the click that follows a drag, for drag and reorder (not exported)
+        swallow-click.ts    swallowing the click that follows a drag, for drag and the list's reorder (not exported)
+      focus/
+        focus.ts            tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for navigation rail, side sheet, snackbar, and destination-keys; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
+      frame-loop/
+        frame-loop.ts       drawing on every frame while something runs and the element shows, for progress and loading indicators (not exported)
       modal/
         modal.ts            a `<dialog>` shown modally: Escape and a click on the scrim, the scroll lock, Tab going round, and the end of its closing, for dialog, sheets, navigation rail, and search
+        scrim.ts            a click on a modal `<dialog>`'s scrim, for modal
+        scroll-lock.ts      the page's scroll, locked while a modal is open, for modal
+        tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal
       overflow/
         overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
       overlay/
@@ -64,18 +73,14 @@ packages/
         press-keys.ts       a button's keys on an element with role="button", and a link's Space, for card and carousel items
         press-keys.test.ts
       reduced-motion/
-        reduced-motion.ts   prefersReducedMotion, for the spatial motion JavaScript drives
-      reorder/
-        reorder.ts          moving an item of a row or a column to another place, by a drag or the keys, for list
+        reduced-motion.ts   prefersReducedMotion, for the spatial motion JavaScript drives; REDUCED_MOTION_QUERY, for what follows its changes
       ripple/
         ripple.ts
         ripple.test.ts
-      scrim/
-        scrim.ts            a click on a modal `<dialog>`'s scrim, for modal
+      scroll-end/
+        scroll-end.ts       when a scroll stops: `scrollend`, or 150ms after the last scroll without it, for scroll-follow and snap-scroll (not exported)
       scroll-follow/
         scroll-follow.ts    moves an element with the scrolling under it, hiding or collapsing, for app bar, navigation bar, toolbar, and FAB
-      scroll-lock/
-        scroll-lock.ts      the page's scroll, locked while a modal is open, for modal
       shapes/               the Material shape library and morphs, ported from androidx (see Ported code)
         morph.ts            Morph.kt, and so on: one file for each of the original's
         material-shapes.ts  Compose Material3's MaterialShapes, by name
@@ -88,11 +93,9 @@ packages/
       spring/
         spring.ts           spring math and driver, used by other primitives
       spring-property/
-        spring-property.ts  springs a value toward a CSS target per state
+        spring-property.ts  springs a value toward a CSS target per state; inlineVar, an inline custom property for its value, for switch and split button
       swipe/
         swipe.ts            swiping an item sideways to reveal the actions behind it or take it away, for card and list item; on top of drag and spring
-      tab-wrap/
-        tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal
     accent/
       accent.ts             AccentColor, and accentVars, core's own: a component's `color` as the accent variables (see Core output)
       accent.test.ts
@@ -177,7 +180,8 @@ packages/
       icon-button.test.ts
     list/
       list.ts               the list and its items: props, parts, roles, the selection, the number of lines, the actions behind an item that swipes, and a reorderable list's handles and announcements
-      interaction.ts        the list's tab stop and keys, which reach the secondary actions; an item's wrapping text; moving a reorderable list's items, from primitives/reorder (DOM, tested through the Vue components)
+      interaction.ts        the list's tab stop and keys, which reach the secondary actions; an item's wrapping text; (DOM, tested through the Vue components)
+      reorder.ts            moving a reorderable list's items down the column, by a drag or the keys (DOM, tested in vue/src/list/reorder.test.ts)
       list.test.ts
     loading-indicator/
       loading-indicator.ts  props, parts, the loop's and a value's moments, and the shape drawn at each
@@ -273,19 +277,19 @@ packages/
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
       badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
       destination.ts        createDestination: a navigation destination's active state, link or button, and badge, for the navigation rail and the navigation bar
-      disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both
-      document-order.ts     inDocumentOrder: items in the order of their elements in the page, for overflow, and exported for the adapters, which order the children that register with tabs and selects by it
-      focus.ts              FOCUSABLE_SELECTOR, for text field, select, and list; tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and primitives/tab-wrap; isVisible, for navigation rail, side sheet, snackbar, and primitives/destination-keys; isRadio, for list and toolbar
-      intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options
+      disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both; DISABLED_SELECTOR, the elements that take no presses now, for ripple, drag, and menu
+      focus.ts              FOCUSABLE_SELECTOR: the elements that take the focus themselves, for text field, select, and list
+      intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options; formatNumber, a number in a language's digits, for date pickers, time picker, and badge
       keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too; TEXT_ENTRY_SELECTOR, the fields whose keys a component leaves alone, and ARROW_KEYS, for list and toolbar
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
-      number.ts             parseFloatStrict, a number as Kotlin reads it, for the shapes' parsers; addSteps, for slider and scroll field
+      number.ts             parseFloatStrict, a number as Kotlin reads it, for the shapes' parsers; addSteps, for slider and scroll field; clamp; zeroPad, for dates, times, and scroll fields
       object.ts             resolveProps, which every component with defaults reads its props through
       progress.ts           a value's share of its range and the progressbar ARIA, for progress and loading indicators
-      selection.ts          selectedValues and nextSelection: a group's rules for choosing one or many, for button groups, chip sets, lists, menus, and selects
-      style.ts              partStyle: a part's `style` from its custom properties, for every part that has one
-      swipe.ts              swipeActionsAttrs: the actions behind a side of an item that swipes, for card and list item
-      typeahead.ts          moving by typing the start of a label, for menu and select
+      selection.ts          selectedValues, isSelected, and nextSelection: a group's rules for choosing one or many, for button groups, chip sets, lists, menus, and selects
+      style.ts              partStyle: a part's `style` from its custom properties, for every part that has one; px, a length for one
+      swipe.ts              SWIPE_SIDES, SWIPE_MODES, and swipeRest: an item's swipe, as card and list item and primitives/swipe share it; swipeActionsAttrs: the actions behind a side
+      overflow.ts           OverflowProps and OverflowSettings: an overflow menu's props and settings, for app bar, toolbar, and button group
+      typeahead.ts          moving by typing the start of a label, and which keys add to it, for list, menu, and select
     index.ts
   styles/src/
     base/                   CSS shared across components
@@ -297,7 +301,7 @@ packages/
       focus-ring.css        the keyboard focus ring: on the focused element, or with `rio-focus-ring-target` on another that rings for it
       overflow.css          pairs with core's primitives/overflow: hides the items in the menu, and shows the menu's button
       reduced-motion.css    imported by every component that uses motion tokens; pairs with core's primitives/reduced-motion
-      reorder.css           pairs with core's primitives/reorder: the item picked up over the others, and no text selected or callout shown on a long press
+      reorder.css           pairs with core's list/reorder.ts: the item picked up over the others, and no text selected or callout shown on a long press
       ripple.css            pairs with core's primitives/ripple
       swipe.css             pairs with core's primitives/swipe: moves and fades what swipes, and sizes the actions behind it to the room it leaves
       state-layer.css
@@ -555,6 +559,7 @@ packages/
 ## Public API
 
 - Each package's only entry point is `src/index.ts`. The `exports` field in `package.json` blocks deep imports.
+- **The index names each export**, never `export *`: a module exports what its neighbors in the package use too, helpers and the hooks its tests read, and only what the index names is public. A new export becomes public as it is added there, a choice made on purpose.
 - Exception: `@rio-m3e/styles` exposes CSS files one by one, including those in `base/` (`@rio-m3e/styles/switch.css`, `@rio-m3e/styles/base/ripple.css`).
 - Exception: `@rio-m3e/vue`'s browser build, `dist/browser/`, which pages load as files rather than through `exports` (see Browser build).
 - Inside the workspace, the `@rio-m3e/source` export condition points TypeScript and Vite at `src/` instead of `dist/`, so changes show up without a rebuild.
@@ -659,7 +664,11 @@ How a component declares them:
 
 ## Primitives
 
-A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/`. Those an adapter attaches itself, as the ripple, are public API, exported from `core/src/index.ts` for every adapter to use. Those only `core`'s own DOM behaviors use, as the modal, the page's scroll lock, or a click on a dialog's scrim, stay inside `core`: they aren't exported, so they can change with the behaviors that use them.
+A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/`, each of one of three kinds:
+
+- **What an adapter attaches itself**, as the ripple, a native checkbox kept in line (`attachCheckable`), the corner morph, the overflow menu, and a swipe: public API, exported from `core/src/index.ts` for every adapter to use. So is what an adapter reads to render, as `inDocumentOrder`.
+- **What a component is built from**, though no adapter attaches it: a floating element placed by an anchor (`attachAnchoredPosition`) and kept in the overlays' order (`attachOverlay`), a drag (`attachDrag`), a form putting its controls back (`attachFormReset`), springs (`attachSpringProperty`, `createSpring`, `solveSpring`, `readSpringParams`), the line's direction (`isRtl`), reduced motion (`prefersReducedMotion`), and the shape library. Public API too, for an app or a library that builds components of its own the way Rio does, as `foundations.md` presents them.
+- **What only `core`'s own DOM behaviors use**, as the modal, with the page's scroll lock, a click on its scrim, and Tab going round it, which live in `primitives/modal/`: not exported, so they can change with the behaviors that use them. A behavior only one component uses stays in that component's folder (see below).
 
 - **Only behaviors that need JavaScript.** If CSS alone can do it, it belongs in `styles/src/base/` instead. The state layer and the focus ring turned out to be CSS-only; the ripple needs the press position, and the spring needs per-frame math.
 - **Not every primitive attaches to an element.** `spring/` is math plus a value driver (`solveSpring`, `createSpring`), which element primitives such as `corner-morph/` build on. It still lives in `primitives/` because it exists to drive DOM animation. `shapes/` is math too: polygons and the morphs between them, which components draw.
@@ -720,7 +729,8 @@ A helper moves up only when a second caller actually needs it.
 - Group helpers by topic (`utils/string.ts`, `utils/math.ts`). No catch-all `utils.ts` or `helpers.ts`.
 - Rename on the way up. A short local name like `kebab` becomes `kebabCase` once it's shared.
 - Helpers are not public API. Functions users call, such as `colorVar` and `elevationVar`, live in their feature folder and are exported from `index.ts`. Helpers never are.
-- Helpers are pure functions. Nothing in `utils/` or `shared` touches the DOM or a framework. DOM behaviors are primitives.
+- Nothing in `utils/` or `shared` touches the DOM or a framework: a helper that reads an element, or the page, is a DOM behavior, and goes in `primitives/`, as `tabbablesIn` (`primitives/focus/`). A selector, a string, stays a helper (`FOCUSABLE_SELECTOR`).
+- Helpers are pure functions, but for a small state of their own that no DOM or framework holds for them, as `createTypeahead`'s characters typed a moment ago.
 - A helper may keep what it made for the next call with the same arguments, as `utils/intl.ts` keeps `Intl` formats; what it returns stays the same.
 - Helpers get tests, next to the source like everything else.
 
@@ -793,11 +803,11 @@ Publishing needs a one-time setup on GitHub:
 
 Vitest runs three projects, configured in the root `vitest.config.ts`:
 
-| Project   | Covers                                                                             | Runs in                                                        | Command            |
-| --------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------ |
-| `unit`    | `packages/tokens`, `packages/core` (except `primitives` and `utils/focus.ts`)      | Node                                                           | `pnpm test`        |
-| `browser` | `packages/vue` (`*.test.ts`), `packages/core/src/primitives`, and `utils/focus.ts` | Headless Chromium through Playwright                           | `pnpm test`        |
-| `vrt`     | `packages/vue` (`*.vrt.test.ts`)                                                   | Headless Chromium at 1280×720; in CI, the Playwright container | `pnpm test:visual` |
+| Project   | Covers                                                          | Runs in                                                        | Command            |
+| --------- | --------------------------------------------------------------- | -------------------------------------------------------------- | ------------------ |
+| `unit`    | `packages/tokens`, `packages/core` (except `primitives`)        | Node                                                           | `pnpm test`        |
+| `browser` | `packages/vue` (`*.test.ts`) and `packages/core/src/primitives` | Headless Chromium through Playwright                           | `pnpm test`        |
+| `vrt`     | `packages/vue` (`*.vrt.test.ts`)                                | Headless Chromium at 1280×720; in CI, the Playwright container | `pnpm test:visual` |
 
 - `pnpm test` watches for changes locally and runs once in CI. Pass `--run` to run once locally.
 - First-time setup: `pnpm exec playwright install chromium`.

@@ -47,7 +47,7 @@ const slots = defineSlots<{
 
 const id = useId();
 // In an app bar, a plain tooltip shows below its element.
-const appBar = inject(appBarKey, null);
+const inAppBar = inject(appBarKey, false);
 /** Whether the element's name already holds the text, as `attachTooltip` finds */
 const repeatsName = ref(false);
 const tooltip = createTooltip({
@@ -63,7 +63,7 @@ const tooltip = createTooltip({
     }) satisfies Record<keyof TooltipProps, unknown>,
   content: () => ({ subhead: !!subhead, actions: !!slots.actions }),
   ids: { root: `${id}-tooltip`, subhead: `${id}-subhead`, supportingText: `${id}-text` },
-  inAppBar: () => !!appBar,
+  inAppBar: () => inAppBar,
   repeatsName: () => repeatsName.value,
 });
 

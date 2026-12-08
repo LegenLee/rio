@@ -6,6 +6,7 @@
 // however soon, is its own. A mouse drags with its main button only.
 
 import { swallowNextClick } from './swallow-click';
+import { DISABLED_SELECTOR } from '../../utils/disabled';
 
 export interface DragInfo {
   /** Distance from where the press started, in px. */
@@ -41,8 +42,6 @@ export interface DragHandle {
 
 /** Velocity is measured over this window, so a pause before release reads as slow. */
 const VELOCITY_WINDOW_MS = 100;
-
-const isDisabled = (el: Element) => el.matches(':disabled, [aria-disabled="true"]');
 
 export function attachDrag(element: HTMLElement, options: DragOptions): DragHandle {
   const pointerTypes = options.pointerTypes ?? ['touch', 'pen'];
@@ -100,7 +99,7 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     if (
       !event.isPrimary ||
       !pointerTypes.includes(event.pointerType) ||
-      isDisabled(element) ||
+      element.matches(DISABLED_SELECTOR) ||
       options.disabled?.()
     )
       return;

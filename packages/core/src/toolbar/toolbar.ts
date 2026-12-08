@@ -1,9 +1,9 @@
 import type { AccentColor } from '../accent/accent';
 import type { FabSize, FabVariant } from '../fab/fab';
 import type { PartAttrs, PartNode } from '../parts';
-import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
+import type { OverflowProps, OverflowSettings } from '../utils/overflow';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 /**
  * M3E toolbar types. A docked toolbar spans the width of the window, at its bottom; a floating
@@ -160,9 +160,6 @@ export interface ToolbarApi {
 }
 
 const NO_CONTENT: ToolbarContent = { fab: false };
-
-/** A length in px, for a part's style, or nothing */
-const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
 
 export function createToolbar(options: ToolbarOptions): ToolbarApi {
   const props = () => resolveProps(toolbarDefaults, options.props());

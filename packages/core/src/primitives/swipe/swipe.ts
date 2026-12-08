@@ -38,20 +38,9 @@ import { isRtl } from '../direction/direction';
 import { attachDrag, type DragInfo } from '../drag/drag';
 import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 import { createSpring, readSpringParams, type Spring } from '../spring/spring';
-
-/** The sides an item's actions sit at, behind it: they show as it moves the other way. */
-export const SWIPE_SIDES = ['start', 'end'] as const;
-export type SwipeSide = (typeof SWIPE_SIDES)[number];
-
-/**
- * What a swipe does: reveals the actions, which stay open; swipes the item away; or reveals them,
- * and, swiped on past them, swipes it away.
- */
-export const SWIPE_MODES = ['reveal', 'dismiss', 'reveal-dismiss'] as const;
-export type SwipeMode = (typeof SWIPE_MODES)[number];
-
-/** The width of each side's actions, as measured, in px: where the item rests with them open */
-export type SwipeWidths = Partial<Record<SwipeSide, number>>;
+import { clamp } from '../../utils/number';
+import { parsePx } from '../../utils/css';
+import { SWIPE_SIDES, type SwipeMode, type SwipeSide, type SwipeWidths } from '../../utils/swipe';
 
 export interface SwipeOptions {
   /** What a swipe does */
@@ -81,18 +70,6 @@ export interface SwipeHandle {
 const OVERSHOOT = 16;
 /** A release faster than this, in px per second, goes on to the next stop its way. */
 const FLING_VELOCITY = 125;
-
-/**
- * Where an item rests, its actions open on a side or closed, as the parts render it on the root:
- * `--rio-swipe-rest`, in px, positive toward the inline end
- */
-export function swipeRest(
-  revealed: SwipeSide | undefined,
-  widths: SwipeWidths | undefined,
-): string | undefined {
-  const width = revealed && widths?.[revealed];
-  return width ? `${revealed === 'start' ? width : -width}px` : undefined;
-}
 
 /** A place the item rests at: its own, its actions open on a side, or away past that side */
 interface Stop {
@@ -167,7 +144,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
     if (!away) return 0;
     const full = Math.abs(away.offset);
     const from = (Math.abs(stopOf('open', side)?.offset ?? 0) + full) / 2;
-    return Math.min(Math.max((Math.abs(offset) - from) / (full - from), 0), 1);
+    return clamp((Math.abs(offset) - from) / (full - from), 0, 1);
   };
 
   let current = 0;
@@ -183,7 +160,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
   const rest = (offset: number) => {
     current = offset;
     root.style.removeProperty('--rio-swipe-fade');
-    const rendered = parseFloat(root.style.getPropertyValue('--rio-swipe-rest')) || 0;
+    const rendered = parsePx(root.style.getPropertyValue('--rio-swipe-rest'));
     if (rendered === offset) root.style.removeProperty('--rio-swipe-offset');
     else root.style.setProperty('--rio-swipe-offset', `${offset}px`);
   };
@@ -272,7 +249,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
     },
     onMove({ dx }: DragInfo) {
       const { min, max } = bounds();
-      write(Math.min(Math.max(from + dx * direction, min), max));
+      write(clamp(from + dx * direction, min, max));
     },
     onEnd({ velocityX }: DragInfo) {
       dragging = false;

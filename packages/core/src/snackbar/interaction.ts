@@ -34,7 +34,7 @@
 // anything, so it doesn't close a tooltip as another overlay does, and takes Escape only with the
 // focus in it, leaving it to the overlays otherwise.
 
-import { isVisible, tabbablesIn } from '../utils/focus';
+import { isVisible, tabbablesIn } from '../primitives/focus/focus';
 import { MODIFIER_KEYS, type ModifierKeys } from '../utils/keyboard';
 import type { SnackbarEntry, SnackbarQueue } from './queue';
 import { isRtl } from '../primitives/direction/direction';

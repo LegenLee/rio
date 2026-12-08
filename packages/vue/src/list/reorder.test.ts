@@ -1,17 +1,28 @@
+import {
+  attachListReorder,
+  type ListReorderDomHandle,
+  type ListReorderDomOptions,
+} from '@rio-m3e/core';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { attachReorder, type ReorderHandle, type ReorderOptions } from './reorder';
 
-let handle: ReorderHandle | undefined;
+// core's `attachListReorder` on plain elements, as a list's items stand: the moves, the pointer and
+// the keys, and the scrolling. `List.test.ts` reorders through the component.
+
+let handle: ListReorderDomHandle | undefined;
 let root: HTMLElement;
 let box: HTMLElement | undefined;
 
 /** Four 50px items in a column, each with a button, the second with a handle */
-const setup = (options: Partial<ReorderOptions> = {}, { scroller = false } = {}) => {
+const setup = (
+  options: Partial<ListReorderDomOptions> = {},
+  { scroller = false, disabled = '' } = {},
+) => {
   root = document.createElement('div');
   for (const label of ['A', 'B', 'C', 'D']) {
     const item = document.createElement('div');
-    item.className = 'item';
+    item.className = 'rio-list-item';
     item.style.cssText = 'height: 50px;';
+    if (label === disabled) item.setAttribute('data-disabled', '');
     item.innerHTML = `<button>${label}</button>`;
     if (label === 'B') item.insertAdjacentHTML('beforeend', '<span data-reorder-handle>≡</span>');
     root.append(item);
@@ -23,14 +34,15 @@ const setup = (options: Partial<ReorderOptions> = {}, { scroller = false } = {})
     document.body.append(box);
   } else document.body.append(root);
   const onReorder = vi.fn();
-  handle = attachReorder(root, {
-    axis: 'y',
-    items: () => [...root.querySelectorAll<HTMLElement>(':scope > .item')],
+  handle = attachListReorder(root, {
     onReorder,
     announcement: (position, count) => `Moved to position ${position} of ${count}`,
     ...options,
   });
-  return { onReorder, items: () => [...root.querySelectorAll<HTMLElement>(':scope > .item')] };
+  return {
+    onReorder,
+    items: () => [...root.querySelectorAll<HTMLElement>(':scope > .rio-list-item')],
+  };
 };
 
 /** Springs jump to their targets. */
@@ -82,7 +94,7 @@ afterEach(() => {
   box = undefined;
 });
 
-describe('attachReorder', () => {
+describe('attachListReorder', () => {
   test('a mouse picks an item up past 8px; it follows, and the others make room', () => {
     reduceMotion();
     const { items } = setup();
@@ -221,8 +233,8 @@ describe('attachReorder', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  test('an item that can’t move isn’t picked up, nor moved by the keys', () => {
-    const { onReorder, items } = setup({ movable: (item) => item.textContent !== 'A' });
+  test('a disabled item isn’t picked up, nor moved by the keys', () => {
+    const { onReorder, items } = setup({}, { disabled: 'A' });
     const a = items()[0]!;
     const y = middleOf(a);
     pointer(a, 'pointerdown', y);

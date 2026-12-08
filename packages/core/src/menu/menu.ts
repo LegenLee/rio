@@ -4,7 +4,7 @@ import type {
 } from '../primitives/anchored-position/anchored-position';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { nextSelection, selectedValues } from '../utils/selection';
+import { isSelected as isInSelection, nextSelection } from '../utils/selection';
 
 /** M3E vertical menu color styles: surface-based, or tertiary-based for more emphasis. */
 export const MENU_VARIANTS = ['standard', 'vibrant'] as const;
@@ -103,10 +103,7 @@ export interface MenuApi {
 
 export function createMenu(options: MenuOptions): MenuApi {
   const props = () => resolveProps(menuDefaults, options.props());
-  const isSelected = (value: MenuValue) => {
-    const p = props();
-    return p.selection !== 'none' && selectedValues(p.selected).includes(value);
-  };
+  const isSelected = (value: MenuValue) => isInSelection(props(), value);
 
   return {
     parts: {

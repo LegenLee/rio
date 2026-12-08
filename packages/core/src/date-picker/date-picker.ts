@@ -14,6 +14,7 @@ import {
   monthBounds,
   monthsAround,
   outOfRange,
+  shiftMonth,
   weekdayName,
   weekdaysFrom,
 } from './calendar-shared';
@@ -24,7 +25,6 @@ import {
   dateFormat,
   firstOfMonth,
   formatDate,
-  formatNumber,
   isIsoDate,
   monthGrid,
   monthOf,
@@ -33,6 +33,8 @@ import {
   writeDate,
   writePattern,
 } from './date';
+import { formatNumber } from '../utils/intl';
+import { zeroPad } from '../utils/number';
 
 /** M3 date pickers: a field with a calendar below it, or a calendar in a modal dialog. */
 export const DATE_PICKER_VARIANTS = ['docked', 'modal'] as const;
@@ -255,7 +257,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     options.onFocusedChange(date);
   };
   const goMonths = (months: number) => {
-    const month = monthOf(addMonths(firstOfMonth(props().month), months));
+    const month = shiftMonth(props().month, months);
     if (!monthReachable(month)) return;
     options.onMonthChange(month);
     options.onFocusedChange(
@@ -276,7 +278,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     options.onViewChange('days');
   };
   const navButton = (label: string, months: number): PartAttrs => {
-    const month = monthOf(addMonths(firstOfMonth(props().month), months));
+    const month = shiftMonth(props().month, months);
     return {
       class: 'rio-date-picker__nav',
       'aria-label': label,
@@ -356,7 +358,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
       }),
       monthOption: (month) => {
         const shown = Number(props().month.slice(5));
-        const target = `${props().month.slice(0, 4)}-${String(month).padStart(2, '0')}`;
+        const target = `${props().month.slice(0, 4)}-${zeroPad(month)}`;
         return {
           class: 'rio-date-picker__option rio-state-layer rio-focus-ring',
           type: 'button',
@@ -387,7 +389,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     pages() {
       const { month } = props();
       if (!paged()) return [month];
-      const around = [-1, 1].map((by) => monthOf(addMonths(firstOfMonth(month), by)));
+      const around = [-1, 1].map((by) => shiftMonth(month, by));
       return [
         ...(monthReachable(around[0]!) ? [around[0]!] : []),
         month,
@@ -396,8 +398,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     },
     weekdays: () => weekdaysFrom(props().firstDayOfWeek ?? firstDayOfWeek(locale())),
     weekdayText: (day) => weekdayName(day, 'narrow', locale()),
-    inViewAt: (offset) =>
-      offset ? monthOf(addMonths(firstOfMonth(props().month), offset)) : undefined,
+    inViewAt: (offset) => (offset ? shiftMonth(props().month, offset) : undefined),
     weeks: (month) =>
       monthGrid(pageMonth(month), props().firstDayOfWeek ?? firstDayOfWeek(locale())),
     showsDay: (date, month) => variant() === 'docked' || inMonth(date, month),
@@ -409,8 +410,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
         : formatMonthYear(),
     yearOptionText: (year) => formatNumber(year, locale()),
     months: () => Array.from({ length: 12 }, (_, index) => index + 1),
-    monthName: (month) =>
-      formatDate(`2026-${String(month).padStart(2, '0')}-01`, locale(), { month: 'long' }),
+    monthName: (month) => formatDate(`2026-${zeroPad(month)}-01`, locale(), { month: 'long' }),
     years: () => {
       const [from, to] = yearRange();
       return Array.from({ length: to - from + 1 }, (_, index) => from + index);
@@ -419,18 +419,18 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     goMonths,
     toggleView: (list) => options.onViewChange(view() === list ? 'days' : list),
     chooseMonth: (month) => {
-      const target = `${props().month.slice(0, 4)}-${String(month).padStart(2, '0')}`;
+      const target = `${props().month.slice(0, 4)}-${zeroPad(month)}`;
       if (monthReachable(target)) showMonth(target);
     },
     chooseYear: (year) => {
-      const month = `${String(year).padStart(4, '0')}${props().month.slice(4)}`;
+      const month = `${zeroPad(year, 4)}${props().month.slice(4)}`;
       const { min, max } = props();
       // The same month in that year, or the nearest one that can be reached
       showMonth(
-        min && month < min.slice(0, 7)
-          ? min.slice(0, 7)
-          : max && month > max.slice(0, 7)
-            ? max.slice(0, 7)
+        min && month < monthOf(min)
+          ? monthOf(min)
+          : max && month > monthOf(max)
+            ? monthOf(max)
             : month,
       );
     },

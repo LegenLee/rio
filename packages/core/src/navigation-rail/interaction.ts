@@ -17,7 +17,7 @@
 
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
 import { attachModal, type ModalHandle } from '../primitives/modal/modal';
-import { isVisible } from '../utils/focus';
+import { focusIsNowhere, isVisible } from '../primitives/focus/focus';
 import { captureRail, playRail, type RailSnapshot } from './motion';
 
 export interface NavigationRailDomOptions {
@@ -110,8 +110,7 @@ export function attachNavigationRail(
     const element = returning;
     if (!element || modal?.contains(element)) return;
     returning = null;
-    const focused = document.activeElement;
-    if (focused && focused !== document.body) return;
+    if (!focusIsNowhere(document)) return;
     if (element.isConnected && isVisible(element)) element.focus();
     else root.querySelector<HTMLElement>(MENU_BUTTON)?.focus();
   };

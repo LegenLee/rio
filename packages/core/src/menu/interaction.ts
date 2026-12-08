@@ -43,6 +43,7 @@ import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
 import { createTypeahead } from '../utils/typeahead';
 import { menuDefaults, type MenuProps } from './menu';
+import { DISABLED_SELECTOR } from '../utils/disabled';
 
 /**
  * A point a menu opens at, such as where a context menu was asked for, in viewport coordinates.
@@ -365,7 +366,7 @@ function setup(
         return;
     }
     // A space presses the item, unless letters typed a moment ago are still adding up.
-    if (event.key.length === 1 && !(event.key === ' ' && !search.typing())) {
+    if (search.takes(event.key)) {
       handled();
       typeahead(event.key);
     }
@@ -440,10 +441,10 @@ function setup(
     if (!trigger || event.target !== trigger) return;
     openAt = undefined;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || hasModifier(event)) return;
     if (event.shiftKey || wanted || root.matches(':popover-open')) return;
     // A trigger that takes the focus but is disabled, as a soft-disabled button, opens nothing.
-    if (trigger?.matches(':disabled, [aria-disabled="true"]')) return;
+    if (trigger?.matches(DISABLED_SELECTOR)) return;
     // In a column of items, as a vertical toolbar, Up and Down move between them.
     if (trigger?.parentElement?.closest('[aria-orientation="vertical"]')) return;
     event.preventDefault();

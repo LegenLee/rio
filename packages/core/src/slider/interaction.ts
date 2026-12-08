@@ -28,6 +28,7 @@ import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { parsePx } from '../utils/css';
 import { hasModifier } from '../utils/keyboard';
 import { snapSliderValue, type SliderRange } from './slider';
+import { clamp } from '../utils/number';
 
 export interface SliderDomOptions {
   /** The handles' inputs, in order: the slider's one, or the range slider's start and end. */
@@ -104,7 +105,7 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
     if (vertical) offset = rect.bottom - inset - event.clientY;
     else if (isRtl(root)) offset = rect.right - inset - event.clientX;
     else offset = event.clientX - rect.left - inset;
-    return Math.min(1, Math.max(0, offset / travel));
+    return clamp(offset / travel, 0, 1);
   };
 
   const valueAt = (event: PointerEvent) => {

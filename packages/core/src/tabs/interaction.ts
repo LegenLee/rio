@@ -41,6 +41,7 @@ import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motio
 import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { createSpring, readSpringParams } from '../primitives/spring/spring';
 import { hasModifier } from '../utils/keyboard';
+import { clamp } from '../utils/number';
 
 export interface TabsDomOptions {
   /** Whether the row scrolls (`createTabs`'s `scrollable`) */
@@ -225,7 +226,7 @@ export function attachTabs(
     stop();
     const a = restingSpanOf(from);
     const b = restingSpanOf(to);
-    const f = Math.min(Math.max(between.fraction, 0), 1);
+    const f = clamp(between.fraction, 0, 1);
     // The end on the way leads: it goes on a sine, and the other on one less a cosine.
     const lead = Math.sin((f * Math.PI) / 2);
     const trail = 1 - Math.cos((f * Math.PI) / 2);
@@ -342,7 +343,7 @@ export function attachTabPanels(
     swiped = true;
     const last = snap.count() - 1;
     if (last < 0) return;
-    const at = Math.min(Math.max(position(), 0), last);
+    const at = clamp(position(), 0, last);
     const from = Math.floor(at);
     options.onPositionChange({ from, to: Math.min(from + 1, last), fraction: at - from });
   };

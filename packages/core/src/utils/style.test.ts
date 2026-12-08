@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { partStyle } from './style';
+import { partStyle, px } from './style';
 
 describe('partStyle', () => {
   test('the custom properties as declarations, in their order', () => {
@@ -16,5 +16,13 @@ describe('partStyle', () => {
 
   test('a value of 0 or an empty string is a value', () => {
     expect(partStyle({ '--rio-a': 0 })).toBe('--rio-a: 0');
+  });
+});
+
+describe('px', () => {
+  test('a length in px, 0 included, or nothing', () => {
+    expect(px(12.5)).toBe('12.5px');
+    expect(px(0)).toBe('0px');
+    expect(px(undefined)).toBeUndefined();
   });
 });

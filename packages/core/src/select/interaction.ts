@@ -24,6 +24,7 @@ import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import { createTypeahead } from '../utils/typeahead';
+import { clamp } from '../utils/number';
 
 export interface SelectDomElements {
   /** The field's box, which a press opens the list from, and which the list is placed against */
@@ -91,7 +92,7 @@ export function attachSelect(
     all.findIndex((item) => item.getAttribute('aria-selected') === 'true');
   const focusAt = (index: number) => {
     const all = items();
-    all[Math.max(0, Math.min(index, all.length - 1))]?.focus();
+    all[clamp(index, 0, all.length - 1)]?.focus();
   };
 
   let target: Target = 'selected';
@@ -133,7 +134,7 @@ export function attachSelect(
       }
       return;
     }
-    if (event.key.length === 1 && !(event.key === ' ' && !search.typing())) {
+    if (search.takes(event.key)) {
       handled();
       const index = typeahead(event.key, selectedIndex(items()));
       if (index >= 0) open(index);
@@ -204,7 +205,7 @@ export function attachSelect(
         return;
     }
     // A space chooses the option, unless letters typed a moment ago are still adding up.
-    if (event.key.length === 1 && !(event.key === ' ' && !search.typing())) {
+    if (search.takes(event.key)) {
       handled();
       items()[typeahead(event.key, at)]?.focus();
     }

@@ -1,10 +1,10 @@
 import { accentVars, type AccentColor } from '../accent/accent';
-import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
+import type { OverflowProps, OverflowSettings } from '../utils/overflow';
 import { partStyle } from '../utils/style';
 import type { ButtonShape, ButtonSize } from '../button/button';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { nextSelection, selectedValues } from '../utils/selection';
+import { isSelected as isInSelection, nextSelection } from '../utils/selection';
 
 /**
  * M3E button group variants. A standard group spaces its buttons and lets a pressed button push
@@ -106,10 +106,7 @@ export interface ButtonGroupApi {
 export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
   const props = () => resolveProps(buttonGroupDefaults, options.props());
 
-  const isSelected = (value: ButtonGroupValue) => {
-    const p = props();
-    return p.selection !== 'none' && selectedValues(p.selected).includes(value);
-  };
+  const isSelected = (value: ButtonGroupValue) => isInSelection(props(), value);
 
   return {
     parts: {

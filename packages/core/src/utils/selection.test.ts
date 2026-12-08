@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { nextSelection, selectedValues } from './selection';
+import { isSelected, nextSelection, selectedValues } from './selection';
 
 describe('selectedValues', () => {
   test('a single value, a list, or none, as a list', () => {
@@ -7,6 +7,15 @@ describe('selectedValues', () => {
     expect(selectedValues(['a', 'b'])).toEqual(['a', 'b']);
     expect(selectedValues(undefined)).toEqual([]);
     expect(selectedValues(0)).toEqual([0]);
+  });
+});
+
+describe('isSelected', () => {
+  test('in the selection, and never without one', () => {
+    expect(isSelected({ selection: 'single', selected: 'a' }, 'a')).toBe(true);
+    expect(isSelected({ selection: 'multiple', selected: ['a', 'b'] }, 'b')).toBe(true);
+    expect(isSelected({ selection: 'multiple', selected: ['a'] }, 'b')).toBe(false);
+    expect(isSelected({ selection: 'none', selected: 'a' }, 'a')).toBe(false);
   });
 });
 

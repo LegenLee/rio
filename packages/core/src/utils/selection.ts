@@ -8,6 +8,10 @@ export type GroupSelection = 'none' | 'single' | 'multiple';
 export const selectedValues = <V>(selected: V | V[] | undefined): V[] =>
   selected === undefined ? [] : Array.isArray(selected) ? selected : [selected];
 
+/** Whether `value` is selected in a group that has a selection */
+export const isSelected = <V>(p: { selection: GroupSelection; selected?: V | V[] }, value: V) =>
+  p.selection !== 'none' && selectedValues(p.selected).includes(value);
+
 /**
  * The selection after turning `value` on or off: a single selection turns the previous value off,
  * and `required` keeps the last one on. `undefined` when nothing changes.

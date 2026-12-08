@@ -3,7 +3,7 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { PartAttrs, PartNode } from '../parts';
-import { numberFormat } from '../utils/intl';
+import { formatNumber } from '../utils/intl';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
@@ -71,8 +71,7 @@ export function createBadge(options: BadgeOptions): BadgeApi {
     const { value, max, locale } = props();
     if (value === undefined || value === '') return undefined;
     if (typeof value === 'string') return value;
-    const format = numberFormat(locale, { useGrouping: false });
-    return value > max ? `${format.format(max)}+` : format.format(value);
+    return value > max ? `${formatNumber(max, locale)}+` : formatNumber(value, locale);
   };
   const large = () => label() !== undefined;
 

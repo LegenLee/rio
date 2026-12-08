@@ -126,7 +126,6 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
   const content = () => options.content?.() ?? NO_CONTENT;
   const showsSubhead = () => rich() && content().subhead;
   const showsActions = () => rich() && content().actions;
-  const interactive = showsActions;
   const { ids } = options;
 
   return {
@@ -134,7 +133,7 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
       trigger: () => ({ class: 'rio-tooltip-trigger' }),
       root() {
         const p = props();
-        const dialog = interactive();
+        const dialog = showsActions();
         return {
           class: 'rio-tooltip',
           id: ids.root,
@@ -156,7 +155,7 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
     },
     showsSubhead,
     showsActions,
-    interactive,
+    interactive: showsActions,
     persistent: () => rich() && props().persistent,
     placement() {
       const p = props();

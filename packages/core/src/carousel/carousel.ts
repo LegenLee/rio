@@ -17,7 +17,7 @@ import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { isBlocked } from '../utils/disabled';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 /**
  * How a carousel lays its items out: large, medium, and small ones at once (`multi-browse`); one
@@ -101,7 +101,7 @@ export function createCarousel(options: CarouselOptions): CarouselApi {
           class: 'rio-carousel',
           'data-layout': props().layout,
           style: partStyle({
-            '--rio-carousel-item-size': size === undefined ? undefined : `${size}px`,
+            '--rio-carousel-item-size': px(size),
           }),
         };
       },
@@ -171,20 +171,19 @@ export interface CarouselItemApi<E extends CancelableEvent = MouseEvent> {
 export function createCarouselItem<E extends CancelableEvent = MouseEvent>(
   options: CarouselItemOptions<E>,
 ): CarouselItemApi<E> {
-  const props = () => options.props();
   const kind = (): CarouselItemKind => {
-    if (props().href !== undefined) return 'link';
+    if (options.props().href !== undefined) return 'link';
     return options.listeners?.().action ? 'button' : 'static';
   };
   const tag = () => (kind() === 'link' ? 'a' : 'div');
-  const disabled = () => isBlocked({ disabled: props().disabled });
+  const disabled = () => isBlocked({ disabled: options.props().disabled });
   return {
     parts: {
       root() {
         const snap = options.carousel()?.snapOf(options.index());
         return {
           class: 'rio-carousel__item',
-          style: partStyle({ '--rio-carousel-snap': snap === undefined ? undefined : `${snap}px` }),
+          style: partStyle({ '--rio-carousel-snap': px(snap) }),
         };
       },
       action() {
@@ -195,7 +194,8 @@ export function createCarouselItem<E extends CancelableEvent = MouseEvent>(
           'data-kind': k,
           'data-disabled': off && k !== 'static' ? '' : undefined,
         };
-        if (k === 'link') return { ...base, ...linkAttrs({ href: props().href, disabled: off }) };
+        if (k === 'link')
+          return { ...base, ...linkAttrs({ href: options.props().href, disabled: off }) };
         if (k === 'button') {
           return {
             ...base,

@@ -45,6 +45,17 @@ export interface SpringPropertyHandle {
 /** The transition events that report a change of the target. */
 const EVENTS = ['transitionrun', 'transitionend', 'transitioncancel'] as const;
 
+/**
+ * An `apply` that writes the value, in `unit`, as the element's inline custom property `name`, and
+ * takes it off at rest.
+ */
+export const inlineVar =
+  (element: HTMLElement, name: `--${string}`, unit = 'px') =>
+  (value: number | undefined) =>
+    value === undefined
+      ? element.style.removeProperty(name)
+      : element.style.setProperty(name, `${value}${unit}`);
+
 export function attachSpringProperty(
   element: HTMLElement,
   options: SpringPropertyOptions,

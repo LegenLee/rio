@@ -31,14 +31,8 @@ import {
   weekdayName,
   weekdaysFrom,
 } from './calendar-shared';
-import {
-  formatDate,
-  formatNumber,
-  isIsoDate,
-  monthGrid,
-  monthOf,
-  today as personsToday,
-} from './date';
+import { formatDate, isIsoDate, monthGrid, monthOf, today as personsToday } from './date';
+import { formatNumber } from '../utils/intl';
 import {
   dateInputPattern,
   initialFocus,
@@ -180,18 +174,17 @@ export interface RangeCalendarApi {
 }
 
 export function createRangeCalendar(options: RangeCalendarOptions): RangeCalendarApi {
-  const props = () => options.props();
-  const locale = () => props().locale;
+  const locale = () => options.props().locale;
   const today = () => options.today?.() ?? personsToday();
-  const firstDay = () => props().firstDayOfWeek ?? firstDayOfWeek(locale());
+  const firstDay = () => options.props().firstDayOfWeek ?? firstDayOfWeek(locale());
   const isDisabled = (date: string) =>
-    outOfRange(date, props().min, props().max) || !!options.isDateDisabled?.(date);
+    outOfRange(date, options.props().min, options.props().max) || !!options.isDateDisabled?.(date);
   /** The range's ends, when it has two different ones */
   const span = (): [string, string] | undefined => {
-    const { start, end } = props();
+    const { start, end } = options.props();
     return start && end && end > start ? [start, end] : undefined;
   };
-  const isEnd = (date: string) => date === props().start || date === props().end;
+  const isEnd = (date: string) => date === options.props().start || date === options.props().end;
   const weeksOf = (month: string) =>
     monthGrid(month, firstDay()).filter((week) => week.some((date) => monthOf(date) === month));
 
@@ -207,7 +200,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
         class: 'rio-date-picker__grid',
         role: 'grid',
         'aria-label': monthYearName(month, locale()),
-        'aria-multiselectable': props().selection === 'single' ? undefined : 'true',
+        'aria-multiselectable': options.props().selection === 'single' ? undefined : 'true',
       }),
       cell: (date, month) => {
         if (monthOf(date) !== month) return { class: 'rio-date-picker__cell' };
@@ -225,7 +218,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
         class: 'rio-date-picker__day rio-state-layer rio-focus-ring',
         type: 'button',
         // One date at a time takes the focus; the arrow keys move it.
-        tabindex: date === props().focused ? '0' : '-1',
+        tabindex: date === options.props().focused ? '0' : '-1',
         'aria-label': dayName(date, locale()),
         'aria-current': date === today() ? 'date' : undefined,
         'aria-disabled': isDisabled(date) ? 'true' : undefined,
@@ -240,7 +233,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
     weekdays: () => weekdaysFrom(firstDay()),
     weekdayText: (day) => weekdayName(day, 'narrow', locale()),
     months: () => {
-      const { firstMonth, lastMonth } = props();
+      const { firstMonth, lastMonth } = options.props();
       const months: string[] = [];
       for (let month = firstMonth; month <= lastMonth; month = shiftMonth(month, 1)) {
         months.push(month);
@@ -249,7 +242,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
     },
     weeks: weeksOf,
     rendersDays(month) {
-      const { focused, inView } = props();
+      const { focused, inView } = options.props();
       const focusedMonth = monthOf(focused);
       if (month === focusedMonth) return true;
       const first = shiftMonth(inView?.first ?? focusedMonth, -MONTHS_NEAR);
@@ -266,10 +259,10 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
       options.onSelect(date, false);
     },
     keyTarget: (key, shift, from, rtl) =>
-      calendarKeyTarget(key, shift, from, rtl, props().min, props().max),
+      calendarKeyTarget(key, shift, from, rtl, options.props().min, options.props().max),
     focusDate(date) {
       const month = monthOf(date);
-      const { firstMonth, lastMonth } = props();
+      const { firstMonth, lastMonth } = options.props();
       if (month < firstMonth || month > lastMonth) {
         options.onMonthsChange(
           month < firstMonth ? month : firstMonth,
@@ -279,7 +272,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
       options.onFocusedChange(date);
     },
     extend(edge) {
-      const { firstMonth, lastMonth, min, max, start, end, focused } = props();
+      const { firstMonth, lastMonth, min, max, start, end, focused } = options.props();
       const [lowest, highest] = monthBounds(min, max, [start, end, focused]);
       if (edge === 'start') {
         const first = shiftMonth(firstMonth, -MONTHS_ADDED);

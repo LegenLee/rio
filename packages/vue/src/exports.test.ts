@@ -105,6 +105,17 @@ test('of core’s and tokens’ values, only lists of values and the functions a
     expect(names, name).not.toContain(name);
 });
 
+const indexes = import.meta.glob<string>(
+  ['../../core/src/index.ts', '../../tokens/src/index.ts', './index.ts'],
+  { query: '?raw', import: 'default', eager: true },
+);
+
+// A module exports what its neighbors in the package use too; only what an index names is public.
+test('each index names its exports', () => {
+  expect(Object.keys(indexes)).toHaveLength(3);
+  for (const [file, text] of Object.entries(indexes)) expect(text, file).not.toMatch(/^export \*/m);
+});
+
 const docs = import.meta.glob<string>(
   [
     '../../../docs/**/*.md',

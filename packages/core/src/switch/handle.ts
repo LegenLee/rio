@@ -11,8 +11,10 @@
 // side the user chose, starting at the finger's speed.
 
 import { attachDrag } from '../primitives/drag/drag';
-import { attachSpringProperty } from '../primitives/spring-property/spring-property';
+import { attachSpringProperty, inlineVar } from '../primitives/spring-property/spring-property';
 import { parsePx } from '../utils/css';
+import { clamp } from '../utils/number';
+import { isRtl } from '../primitives/direction/direction';
 
 export interface SwitchHandleDomOptions {
   /** The switch's input, which takes the presses and so the drag */
@@ -29,9 +31,6 @@ export interface SwitchHandleDomHandle {
 
 /** A release faster than this (px/s) picks the side it's heading to, wherever the handle is. */
 const FLING_VELOCITY = 300;
-
-const inlineVar = (el: HTMLElement, name: string) => (value: number | undefined) =>
-  value === undefined ? el.style.removeProperty(name) : el.style.setProperty(name, `${value}px`);
 
 export function attachSwitchHandle(
   root: HTMLElement,
@@ -57,12 +56,12 @@ export function attachSwitchHandle(
       const style = getComputedStyle(root);
       off = parsePx(style.getPropertyValue('--rio-switch-handle-x-off'));
       on = parsePx(style.getPropertyValue('--rio-switch-handle-x-on'));
-      direction = style.direction === 'rtl' ? -1 : 1;
+      direction = isRtl(root) ? -1 : 1;
       from = x.value;
       x.hold(from);
     },
     onMove({ dx }) {
-      x.hold(Math.min(on, Math.max(off, from + direction * dx)));
+      x.hold(clamp(from + direction * dx, off, on));
     },
     onEnd({ velocityX }) {
       const velocity = direction * velocityX;

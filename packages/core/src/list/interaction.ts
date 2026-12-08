@@ -25,12 +25,11 @@
 // The elements the keys move to carry `data-list-focus` with their item's key, which core's item
 // parts write.
 //
-// A reorderable list (`attachListReorder`) moves its items, down the column, as
-// `primitives/reorder` does: a disabled item stays where it is, and the others move past it.
+// A reorderable list's moves are `attachListReorder`'s, in `reorder.ts`.
 
 import { isRtl } from '../primitives/direction/direction';
-import { attachReorder } from '../primitives/reorder/reorder';
-import { FOCUSABLE_SELECTOR, isRadio } from '../utils/focus';
+import { focusIsNowhere, isRadio } from '../primitives/focus/focus';
+import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import { createTypeahead } from '../utils/typeahead';
 
@@ -127,9 +126,8 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     if (last && !last.element.isConnected) {
       const { index } = last;
       last = undefined;
-      const active = document.activeElement;
       const all = stops();
-      if ((!active || active === document.body) && all.length > 0) {
+      if (focusIsNowhere(document) && all.length > 0) {
         // The focus event reports the new tab stop.
         all[Math.min(index, all.length - 1)]!.focus();
         return;
@@ -188,9 +186,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     // which move through its group.
     if (target.matches(TEXT_ENTRY_SELECTOR)) return;
     if (isRadio(target) && ARROW_KEYS.includes(event.key)) return;
-    // A character, or a space while letters are being typed
-    const typed = event.key.length === 1 && (event.key !== ' ' || search.typing());
-    if (typed) {
+    if (search.takes(event.key)) {
       typeahead(event, target);
       return;
     }
@@ -336,31 +332,4 @@ export function attachListItem(root: HTMLElement, options: ListItemDomOptions): 
       if (textStart !== undefined) options.onTextStartChange?.(undefined);
     },
   };
-}
-
-export interface ListReorderDomOptions {
-  /** The item at `from` moved to `to`: the app moves it in its data. */
-  onReorder: (from: number, to: number) => void;
-  /** What assistive technology hears after a move by the keys, from `createList`'s `movedText` */
-  announcement?: (position: number, count: number) => string | undefined;
-}
-
-export interface ListReorderDomHandle {
-  /** The items take their new places. Call it after each render. */
-  sync(): void;
-  detach(): void;
-}
-
-/** Moves a reorderable list's items (`ListProps`' `reorderable`). */
-export function attachListReorder(
-  root: HTMLElement,
-  options: ListReorderDomOptions,
-): ListReorderDomHandle {
-  return attachReorder(root, {
-    axis: 'y',
-    items: () => [...root.querySelectorAll<HTMLElement>(':scope > .rio-list-item')],
-    movable: (item) => !item.hasAttribute('data-disabled'),
-    onReorder: options.onReorder,
-    announcement: (position, count) => options.announcement?.(position, count) ?? '',
-  });
 }

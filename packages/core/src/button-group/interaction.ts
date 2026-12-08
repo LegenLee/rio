@@ -18,25 +18,17 @@ import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motio
 import { createSpring, readSpringParams, type Spring } from '../primitives/spring/spring';
 import { hasModifier } from '../utils/keyboard';
 
-export interface ButtonGroupDomOptions {
-  /**
-   * How much wider a pressed button gets, as a share of its width. Each neighbor gives up at most
-   * the same share of its own width. Defaults to 0.15, the spec's 15%.
-   */
-  pressedWidthRatio?: number;
-}
-
 export interface ButtonGroupDomHandle {
   detach(): void;
 }
 
+/**
+ * How much wider a pressed button gets, as a share of its width, the spec's 15%. Each neighbor
+ * gives up at most the same share of its own width.
+ */
 const PRESSED_WIDTH_RATIO = 0.15;
 
-export function attachButtonGroup(
-  root: HTMLElement,
-  options: ButtonGroupDomOptions = {},
-): ButtonGroupDomHandle {
-  const ratio = options.pressedWidthRatio ?? PRESSED_WIDTH_RATIO;
+export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
   // A tooltip's wrapper (`.rio-tooltip-trigger`) has no box: the item is the element inside it.
   // Buttons moved into an overflow menu (`primitives/overflow`) aren't in the row, nor is the menu.
   const items = () =>
@@ -119,12 +111,12 @@ export function attachButtonGroup(
     const pressed = all.findIndex((el) => el.hasAttribute('data-pressed'));
     const standard = root.getAttribute('data-variant') !== 'connected';
     if (pressed !== -1 && standard && !prefersReducedMotion()) {
-      const growth = natural.get(all[pressed]!)! * ratio;
+      const growth = natural.get(all[pressed]!)! * PRESSED_WIDTH_RATIO;
       const neighbors = [all[pressed - 1], all[pressed + 1]].filter((el) => el !== undefined);
       let gained = 0;
       for (const el of neighbors) {
         const width = natural.get(el)!;
-        const given = Math.min(growth / neighbors.length, width * ratio);
+        const given = Math.min(growth / neighbors.length, width * PRESSED_WIDTH_RATIO);
         targets.set(el, width - given);
         gained += given;
       }

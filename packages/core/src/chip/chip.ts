@@ -10,7 +10,7 @@ import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { hasModifier } from '../utils/keyboard';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
-import { nextSelection, selectedValues } from '../utils/selection';
+import { isSelected as isInSelection, nextSelection } from '../utils/selection';
 
 /** Identifies a filter chip inside a chip set that keeps a selection, through its `value` prop. */
 export type ChipValue = string | number;
@@ -827,10 +827,7 @@ export interface ChipSetApi {
 
 export function createChipSet(options: ChipSetOptions): ChipSetApi {
   const props = () => resolveProps(chipSetDefaults, options.props());
-  const isSelected = (value: ChipValue) => {
-    const p = props();
-    return p.selection !== 'none' && selectedValues(p.selected).includes(value);
-  };
+  const isSelected = (value: ChipValue) => isInSelection(props(), value);
 
   return {
     parts: {

@@ -21,3 +21,9 @@ export function disabledAttrs(p: DisabledProps) {
     'aria-disabled': p.softDisabled && !p.disabled ? 'true' : undefined,
   };
 }
+
+/**
+ * The elements that take no presses now: disabled, or soft-disabled, as `disabledAttrs` writes
+ * them.
+ */
+export const DISABLED_SELECTOR = ':disabled, [aria-disabled="true"]';

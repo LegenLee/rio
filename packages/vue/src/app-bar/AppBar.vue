@@ -59,7 +59,7 @@ const slots = defineSlots<{
 
 const targetScrolled = ref(false);
 // Tooltips inside show below their elements.
-provide(appBarKey, { inside: true });
+provide(appBarKey, true);
 
 const bar = createAppBar({
   // `satisfies` fails the build if a prop added to AppBarProps is missing here.

@@ -27,6 +27,7 @@
 // keyboard), which can cover part of the window it places against.
 
 import { isRtl } from '../direction/direction';
+import { clamp } from '../../utils/number';
 
 export type AnchoredSide = 'top' | 'bottom' | 'start' | 'end';
 export type AnchoredAlign = 'start' | 'center' | 'end';
@@ -78,8 +79,6 @@ const VARS = [
   '--rio-anchored-available-height',
   '--rio-anchored-anchor-width',
 ] as const;
-
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(value, max));
 
 /** An anchor point, rather than an element. Checked by shape, so elements from iframes count. */
 const isPoint = (target: Element | AnchorPoint): target is AnchorPoint =>

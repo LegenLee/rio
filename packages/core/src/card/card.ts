@@ -18,12 +18,7 @@
 
 import type { HeadingLevel } from '../app-bar/app-bar';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
-import {
-  swipeRest,
-  type SwipeMode,
-  type SwipeSide,
-  type SwipeWidths,
-} from '../primitives/swipe/swipe';
+import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../utils/swipe';
 import { isBlocked } from '../utils/disabled';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
