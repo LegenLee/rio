@@ -12,53 +12,57 @@
  * `--rio-badge-color` and `--rio-badge-on-color`, which only the badge sets.
  */
 
-.rio-badge {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-inline-size: 6px;
-  block-size: 6px;
-  border-radius: var(--rio-shape-corner-full);
-  background-color: var(--rio-badge-color, var(--rio-color-error));
-  color: var(--rio-badge-on-color, var(--rio-color-on-error));
-  font: var(--rio-typescale-label-small);
-  letter-spacing: var(--rio-typescale-label-small-tracking);
-  white-space: nowrap;
-  vertical-align: middle;
-  /* A press goes to what it marks. */
-  pointer-events: none;
-}
+@layer rio.theme, rio.base, rio.components;
 
-.rio-badge[data-size='large'] {
-  min-inline-size: 16px;
-  block-size: 16px;
-  padding-inline: 4px;
-}
-
-/* The element it marks, with the badge at its upper trailing corner */
-.rio-badge-anchor {
-  position: relative;
-  display: inline-flex;
-  vertical-align: middle;
-}
-
-.rio-badge-anchor > .rio-badge {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-end: 0;
-}
-
-.rio-badge-anchor > .rio-badge[data-size='large'] {
-  inset-block-start: -2px;
-  inset-inline: calc(100% - 12px) auto;
-}
-
-@media (forced-colors: active) {
+@layer rio.components {
   .rio-badge {
-    forced-color-adjust: none;
-    background-color: CanvasText;
-    color: Canvas;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 6px;
+    block-size: 6px;
+    border-radius: var(--rio-shape-corner-full);
+    background-color: var(--rio-badge-color, var(--rio-color-error));
+    color: var(--rio-badge-on-color, var(--rio-color-on-error));
+    font: var(--rio-typescale-label-small);
+    letter-spacing: var(--rio-typescale-label-small-tracking);
+    white-space: nowrap;
+    vertical-align: middle;
+    /* A press goes to what it marks. */
+    pointer-events: none;
+  }
+
+  .rio-badge[data-size='large'] {
+    min-inline-size: 16px;
+    block-size: 16px;
+    padding-inline: 4px;
+  }
+
+  /* The element it marks, with the badge at its upper trailing corner */
+  .rio-badge-anchor {
+    position: relative;
+    display: inline-flex;
+    vertical-align: middle;
+  }
+
+  .rio-badge-anchor > .rio-badge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+  }
+
+  .rio-badge-anchor > .rio-badge[data-size='large'] {
+    inset-block-start: -2px;
+    inset-inline: calc(100% - 12px) auto;
+  }
+
+  @media (forced-colors: active) {
+    .rio-badge {
+      forced-color-adjust: none;
+      background-color: CanvasText;
+      color: Canvas;
+    }
   }
 }

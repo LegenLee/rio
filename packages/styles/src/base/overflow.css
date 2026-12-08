@@ -6,30 +6,34 @@
  * `.rio-overflow`.
  */
 
-/*
- * In a row with an overflow menu, buttons keep their size, so what doesn't fit overflows the row
- * rather than squeezing them, a tooltip's around them or not.
- */
-[data-overflow] :is(.rio-button, .rio-overflow-item) {
-  flex-shrink: 0;
-}
+@layer rio.theme, rio.base, rio.components;
 
-/* An item in the menu: out of the row, whatever the component's own `display` */
-[data-overflowed] {
-  display: none !important;
-}
+@layer rio.base {
+  /*
+   * In a row with an overflow menu, buttons keep their size, so what doesn't fit overflows the row
+   * rather than squeezing them, a tooltip's around them or not.
+   */
+  [data-overflow] :is(.rio-button, .rio-overflow-item) {
+    flex-shrink: 0;
+  }
 
-/* The button that opens the menu, and the menu, in the container's layout as the button alone */
-.rio-overflow {
-  display: contents;
-}
+  /* An item in the menu: out of the row, whatever the component's own `display` */
+  [data-overflowed] {
+    display: none !important;
+  }
 
-:not([data-overflowing]) > .rio-overflow {
-  display: none;
-}
+  /* The button that opens the menu, and the menu, in the container's layout as the button alone */
+  .rio-overflow {
+    display: contents;
+  }
 
-/* An item of the app's own (`RioOverflowItem`), as one item of the row */
-.rio-overflow-item {
-  display: inline-flex;
-  align-items: center;
+  :not([data-overflowing]) > .rio-overflow {
+    display: none;
+  }
+
+  /* An item of the app's own (`RioOverflowItem`), as one item of the row */
+  .rio-overflow-item {
+    display: inline-flex;
+    align-items: center;
+  }
 }

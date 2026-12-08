@@ -9,13 +9,17 @@
  * (`primitives/reduced-motion`) carries the same rule to the ripple and the springs.
  */
 
-@media (prefers-reduced-motion: reduce) {
-  * {
-    --rio-motion-fast-spatial: 0ms !important;
-    --rio-motion-fast-spatial-duration: 0ms !important;
-    --rio-motion-default-spatial: 0ms !important;
-    --rio-motion-default-spatial-duration: 0ms !important;
-    --rio-motion-slow-spatial: 0ms !important;
-    --rio-motion-slow-spatial-duration: 0ms !important;
+@layer rio.theme, rio.base, rio.components;
+
+@layer rio.base {
+  @media (prefers-reduced-motion: reduce) {
+    * {
+      --rio-motion-fast-spatial: 0ms !important;
+      --rio-motion-fast-spatial-duration: 0ms !important;
+      --rio-motion-default-spatial: 0ms !important;
+      --rio-motion-default-spatial-duration: 0ms !important;
+      --rio-motion-slow-spatial: 0ms !important;
+      --rio-motion-slow-spatial-duration: 0ms !important;
+    }
   }
 }

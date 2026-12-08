@@ -19,295 +19,301 @@
  * disabled and pressed rules always win, and apps can override any of them with a single class.
  */
 
-.rio-button {
-  /* Size: small, the default */
-  --_height: 40px;
-  --_padding: 16px;
-  --_icon-size: 20px;
-  --_gap: 8px;
-  --_outline-width: 1px;
-  --_square: var(--rio-shape-corner-medium);
-  --_pressed: var(--rio-shape-corner-small);
-  --_selected-round: var(--rio-shape-corner-medium);
-  --_font: var(--rio-typescale-label-large);
-  --_tracking: var(--rio-typescale-label-large-tracking);
+@layer rio.theme, rio.base, rio.components;
 
-  /* Round is half the height rather than corner-full (9999px), so it animates into other shapes. */
-  --_round: calc(var(--_height) / 2);
-  --_radius: var(--_round);
+@layer rio.components {
+  .rio-button {
+    /* Size: small, the default */
+    --_height: 40px;
+    --_padding: 16px;
+    --_icon-size: 20px;
+    --_gap: 8px;
+    --_outline-width: 1px;
+    --_square: var(--rio-shape-corner-medium);
+    --_pressed: var(--rio-shape-corner-small);
+    --_selected-round: var(--rio-shape-corner-medium);
+    --_font: var(--rio-typescale-label-large);
+    --_tracking: var(--rio-typescale-label-large-tracking);
 
-  /* Color: filled, the default */
-  --_container: var(--rio-accent, var(--rio-color-primary));
-  --_content: var(--rio-on-accent, var(--rio-color-on-primary));
-  --_outline: transparent;
-  --_elevation: var(--rio-elevation-level0);
-  --_hover-elevation: var(--rio-elevation-level1);
+    /* Round is half the height rather than corner-full (9999px), so it animates into other
+       shapes. */
+    --_round: calc(var(--_height) / 2);
+    --_radius: var(--_round);
 
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--_gap);
-  box-sizing: border-box;
-  block-size: var(--_height);
-  padding-inline: var(--_padding);
-  border: var(--_outline-width) solid var(--_outline);
-  /*
-   * The corner-morph primitive springs the inline radii toward these targets. The corners show the
-   * targets, not `--_radius`: when the state changes, a target holds its old value until the
-   * spring takes over (see `transition` below), so the new shape doesn't flash first. Button
-   * groups and split buttons set the per-side targets.
-   */
-  --rio-corner-morph-target: var(--_radius);
-  --rio-corner-morph-start-target: var(--rio-corner-morph-target);
-  --rio-corner-morph-end-target: var(--rio-corner-morph-target);
-  border-start-start-radius: var(--rio-corner-morph-start-target);
-  border-end-start-radius: var(--rio-corner-morph-start-target);
-  border-start-end-radius: var(--rio-corner-morph-end-target);
-  border-end-end-radius: var(--rio-corner-morph-end-target);
-  background-color: var(--_container);
-  box-shadow: var(--_elevation);
-  color: var(--_content);
-  font: var(--_font);
-  letter-spacing: var(--_tracking);
-  text-decoration: none;
-  white-space: nowrap;
-  vertical-align: middle;
-  cursor: pointer;
-  user-select: none;
-  /*
-   * No border-radius transition: corners move with the fast-spatial spring (see
-   * base/corner-morph.css). The spring targets get an instant transition instead, which is how the
-   * spring sees them change (core's spring-property). `--rio-spring-targets` is public: an app
-   * that sets its own `transition` on a button keeps the morphing by including it, and
-   * stylesheets that spring more targets on a button extend it.
-   */
-  --rio-spring-targets:
-    --rio-corner-morph-start-target 1ms step-end, --rio-corner-morph-end-target 1ms step-end;
-  transition:
-    background-color var(--rio-motion-fast-effects),
-    color var(--rio-motion-fast-effects),
-    box-shadow var(--rio-motion-fast-effects),
-    var(--rio-spring-targets);
-}
+    /* Color: filled, the default */
+    --_container: var(--rio-accent, var(--rio-color-primary));
+    --_content: var(--rio-on-accent, var(--rio-color-on-primary));
+    --_outline: transparent;
+    --_elevation: var(--rio-elevation-level0);
+    --_hover-elevation: var(--rio-elevation-level1);
 
-/* Sizes */
-
-.rio-button:where([data-size='xsmall']) {
-  --_height: 32px;
-  --_padding: 12px;
-}
-
-.rio-button:where([data-size='medium']) {
-  --_height: 56px;
-  --_padding: 24px;
-  --_icon-size: 24px;
-  --_square: var(--rio-shape-corner-large);
-  --_pressed: var(--rio-shape-corner-medium);
-  --_selected-round: var(--rio-shape-corner-large);
-  --_font: var(--rio-typescale-title-medium);
-  --_tracking: var(--rio-typescale-title-medium-tracking);
-}
-
-.rio-button:where([data-size='large']) {
-  --_height: 96px;
-  --_padding: 48px;
-  --_icon-size: 32px;
-  --_gap: 12px;
-  --_outline-width: 2px;
-  --_square: var(--rio-shape-corner-extra-large);
-  --_pressed: var(--rio-shape-corner-large);
-  --_selected-round: var(--rio-shape-corner-extra-large);
-  --_font: var(--rio-typescale-headline-small);
-  --_tracking: var(--rio-typescale-headline-small-tracking);
-}
-
-.rio-button:where([data-size='xlarge']) {
-  --_height: 136px;
-  --_padding: 64px;
-  --_icon-size: 40px;
-  --_gap: 16px;
-  --_outline-width: 3px;
-  --_square: var(--rio-shape-corner-extra-large);
-  --_pressed: var(--rio-shape-corner-large);
-  --_selected-round: var(--rio-shape-corner-extra-large);
-  --_font: var(--rio-typescale-headline-large);
-  --_tracking: var(--rio-typescale-headline-large-tracking);
-}
-
-/* Shapes. A selected toggle swaps them: round turns square-ish, square turns round. */
-
-.rio-button:where([data-shape='square']) {
-  --_radius: var(--_square);
-}
-
-.rio-button:where([data-selected='true']) {
-  --_radius: var(--_selected-round);
-}
-
-.rio-button:where([data-shape='square'][data-selected='true']) {
-  --_radius: var(--_round);
-}
-
-/* Variants */
-
-.rio-button:where([data-variant='tonal']) {
-  --_container: var(--rio-accent-container, var(--rio-color-secondary-container));
-  --_content: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
-}
-
-.rio-button:where([data-variant='outlined']) {
-  --_container: transparent;
-  --_content: var(--rio-button-accent, var(--rio-color-on-surface-variant));
-  --_outline: var(--rio-button-accent, var(--rio-color-outline-variant));
-  --_hover-elevation: var(--rio-elevation-level0);
-}
-
-.rio-button:where([data-variant='elevated']) {
-  --_container: var(--rio-color-surface-container-low);
-  --_content: var(--rio-accent, var(--rio-color-primary));
-  --_elevation: var(--rio-elevation-level1);
-  --_hover-elevation: var(--rio-elevation-level2);
-}
-
-.rio-button:where([data-variant='text']) {
-  --_container: transparent;
-  --_content: var(--rio-accent, var(--rio-color-primary));
-  --_hover-elevation: var(--rio-elevation-level0);
-}
-
-/*
- * A container whose color the buttons should follow, as a toolbar, sets the `--rio-button-*-color`
- * variables, which its buttons inherit. A button's own accent comes before them.
- */
-
-/* Icon buttons only (see icon-button.css): no container, like text, but it can toggle */
-.rio-button:where([data-variant='standard']) {
-  --_container: transparent;
-  --_content: var(
-    --rio-button-accent,
-    var(--rio-button-standard-content-color, var(--rio-color-on-surface-variant))
-  );
-}
-
-/* Toggle buttons: unselected and selected colors, where they differ from the defaults above */
-
-.rio-button:where([data-variant='tonal'][data-selected='false']) {
-  --_container: var(
-    --rio-accent-container,
-    var(--rio-button-tonal-toggle-container-color, var(--rio-color-secondary-container))
-  );
-  --_content: var(
-    --rio-on-accent-container,
-    var(--rio-button-tonal-toggle-content-color, var(--rio-color-on-secondary-container))
-  );
-}
-
-.rio-button:where([data-variant='standard'][data-selected='false']) {
-  --_content: var(--rio-button-standard-content-color, var(--rio-color-on-surface-variant));
-}
-
-.rio-button:where([data-variant='filled'][data-selected='false']) {
-  --_container: var(--rio-color-surface-container);
-  --_content: var(--rio-color-on-surface-variant);
-}
-
-.rio-button:where([data-variant='tonal'][data-selected='true']) {
-  --_container: var(
-    --rio-accent,
-    var(--rio-button-tonal-selected-container-color, var(--rio-color-secondary))
-  );
-  --_content: var(
-    --rio-on-accent,
-    var(--rio-button-tonal-selected-content-color, var(--rio-color-on-secondary))
-  );
-}
-
-.rio-button:where([data-variant='outlined'][data-selected='true']) {
-  --_container: var(--rio-button-accent, var(--rio-color-inverse-surface));
-  --_content: var(--rio-button-on-accent, var(--rio-color-inverse-on-surface));
-  --_outline: transparent;
-}
-
-.rio-button:where([data-variant='elevated'][data-selected='true']) {
-  --_container: var(--rio-accent, var(--rio-color-primary));
-  --_content: var(--rio-on-accent, var(--rio-color-on-primary));
-}
-
-.rio-button:where([data-variant='standard'][data-selected='true']) {
-  --_content: var(--rio-accent, var(--rio-color-primary));
-}
-
-/* Interaction: hover lifts one level, pressing returns to rest and morphs the corners */
-
-@media (hover: hover) {
-  .rio-button:hover {
-    box-shadow: var(--_hover-elevation);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--_gap);
+    box-sizing: border-box;
+    block-size: var(--_height);
+    padding-inline: var(--_padding);
+    border: var(--_outline-width) solid var(--_outline);
+    /*
+     * The corner-morph primitive springs the inline radii toward these targets. The corners show
+     * the targets, not `--_radius`: when the state changes, a target holds its old value until the
+     * spring takes over (see `transition` below), so the new shape doesn't flash first. Button
+     * groups and split buttons set the per-side targets.
+     */
+    --rio-corner-morph-target: var(--_radius);
+    --rio-corner-morph-start-target: var(--rio-corner-morph-target);
+    --rio-corner-morph-end-target: var(--rio-corner-morph-target);
+    border-start-start-radius: var(--rio-corner-morph-start-target);
+    border-end-start-radius: var(--rio-corner-morph-start-target);
+    border-start-end-radius: var(--rio-corner-morph-end-target);
+    border-end-end-radius: var(--rio-corner-morph-end-target);
+    background-color: var(--_container);
+    box-shadow: var(--_elevation);
+    color: var(--_content);
+    font: var(--_font);
+    letter-spacing: var(--_tracking);
+    text-decoration: none;
+    white-space: nowrap;
+    vertical-align: middle;
+    cursor: pointer;
+    user-select: none;
+    /*
+     * No border-radius transition: corners move with the fast-spatial spring (see
+     * base/corner-morph.css). The spring targets get an instant transition instead, which is how
+     * the spring sees them change (core's spring-property). `--rio-spring-targets` is public: an
+     * app that sets its own `transition` on a button keeps the morphing by including it, and
+     * stylesheets that spring more targets on a button extend it.
+     */
+    --rio-spring-targets:
+      --rio-corner-morph-start-target 1ms step-end, --rio-corner-morph-end-target 1ms step-end;
+    transition:
+      background-color var(--rio-motion-fast-effects),
+      color var(--rio-motion-fast-effects),
+      box-shadow var(--rio-motion-fast-effects),
+      var(--rio-spring-targets);
   }
-}
 
-.rio-button[data-pressed] {
-  --rio-corner-morph-target: var(--_pressed);
-  box-shadow: var(--_elevation);
-}
+  /* Sizes */
 
-/* Disabled, native or soft */
+  .rio-button:where([data-size='xsmall']) {
+    --_height: 32px;
+    --_padding: 12px;
+  }
 
-.rio-button:is(:disabled, [aria-disabled='true']) {
-  --_container: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
-  --_content: color-mix(
-    in srgb,
-    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
-    transparent
-  );
-  --_elevation: none;
-  --_hover-elevation: none;
-  cursor: default;
-}
+  .rio-button:where([data-size='medium']) {
+    --_height: 56px;
+    --_padding: 24px;
+    --_icon-size: 24px;
+    --_square: var(--rio-shape-corner-large);
+    --_pressed: var(--rio-shape-corner-medium);
+    --_selected-round: var(--rio-shape-corner-large);
+    --_font: var(--rio-typescale-title-medium);
+    --_tracking: var(--rio-typescale-title-medium-tracking);
+  }
 
-.rio-button:is(:disabled, [aria-disabled='true']):where(
-    [data-variant='outlined'],
-    [data-variant='text'],
-    [data-variant='standard']
-  ) {
-  --_container: transparent;
-}
+  .rio-button:where([data-size='large']) {
+    --_height: 96px;
+    --_padding: 48px;
+    --_icon-size: 32px;
+    --_gap: 12px;
+    --_outline-width: 2px;
+    --_square: var(--rio-shape-corner-extra-large);
+    --_pressed: var(--rio-shape-corner-large);
+    --_selected-round: var(--rio-shape-corner-extra-large);
+    --_font: var(--rio-typescale-headline-small);
+    --_tracking: var(--rio-typescale-headline-small-tracking);
+  }
 
-/* The spec's outline, whatever the accent */
-.rio-button:is(:disabled, [aria-disabled='true']):where(
-    [data-variant='outlined']:not([data-selected='true'])
-  ) {
-  --_outline: var(--rio-color-outline-variant);
-}
+  .rio-button:where([data-size='xlarge']) {
+    --_height: 136px;
+    --_padding: 64px;
+    --_icon-size: 40px;
+    --_gap: 16px;
+    --_outline-width: 3px;
+    --_square: var(--rio-shape-corner-extra-large);
+    --_pressed: var(--rio-shape-corner-large);
+    --_selected-round: var(--rio-shape-corner-extra-large);
+    --_font: var(--rio-typescale-headline-large);
+    --_tracking: var(--rio-typescale-headline-large-tracking);
+  }
 
-.rio-button:is(:disabled, [aria-disabled='true']):where(
-    [data-variant='outlined'][data-selected='true']
-  ) {
-  --_container: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
-}
+  /* Shapes. A selected toggle swaps them: round turns square-ish, square turns round. */
 
-/*
- * The state layer (::before) and the ripple (::after) cover the border too. With `inset: 0` they
- * would stop at the padding box, inside the border, and look slightly smaller than the container.
- * Every variant keeps a border, transparent unless outlined, because forced-colors mode paints
- * transparent borders in a system color and keeps the button's edge visible.
- */
-.rio-button[data-variant]::before,
-.rio-button[data-variant]::after {
-  inset: calc(-1 * var(--_outline-width));
-}
+  .rio-button:where([data-shape='square']) {
+    --_radius: var(--_square);
+  }
 
-/* Parts */
+  .rio-button:where([data-selected='true']) {
+    --_radius: var(--_selected-round);
+  }
 
-/* Extra small and small buttons are shorter than the spec's 48px minimum target. */
-.rio-button__icon {
-  display: inline-flex;
-  flex: none;
-  inline-size: var(--_icon-size);
-  block-size: var(--_icon-size);
-  font-size: var(--_icon-size);
-}
+  .rio-button:where([data-shape='square'][data-selected='true']) {
+    --_radius: var(--_round);
+  }
 
-.rio-button__icon > :is(svg, img, :where(.rio-icon)) {
-  inline-size: 100%;
-  block-size: 100%;
+  /* Variants */
+
+  .rio-button:where([data-variant='tonal']) {
+    --_container: var(--rio-accent-container, var(--rio-color-secondary-container));
+    --_content: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+  }
+
+  .rio-button:where([data-variant='outlined']) {
+    --_container: transparent;
+    --_content: var(--rio-button-accent, var(--rio-color-on-surface-variant));
+    --_outline: var(--rio-button-accent, var(--rio-color-outline-variant));
+    --_hover-elevation: var(--rio-elevation-level0);
+  }
+
+  .rio-button:where([data-variant='elevated']) {
+    --_container: var(--rio-color-surface-container-low);
+    --_content: var(--rio-accent, var(--rio-color-primary));
+    --_elevation: var(--rio-elevation-level1);
+    --_hover-elevation: var(--rio-elevation-level2);
+  }
+
+  .rio-button:where([data-variant='text']) {
+    --_container: transparent;
+    --_content: var(--rio-accent, var(--rio-color-primary));
+    --_hover-elevation: var(--rio-elevation-level0);
+  }
+
+  /*
+   * A container whose color the buttons should follow, as a toolbar, sets the
+   * `--rio-button-*-color` variables, which its buttons inherit. A button's own accent comes before
+   * them.
+   */
+
+  /* Icon buttons only (see icon-button.css): no container, like text, but it can toggle */
+  .rio-button:where([data-variant='standard']) {
+    --_container: transparent;
+    --_content: var(
+      --rio-button-accent,
+      var(--rio-button-standard-content-color, var(--rio-color-on-surface-variant))
+    );
+  }
+
+  /* Toggle buttons: unselected and selected colors, where they differ from the defaults above */
+
+  .rio-button:where([data-variant='tonal'][data-selected='false']) {
+    --_container: var(
+      --rio-accent-container,
+      var(--rio-button-tonal-toggle-container-color, var(--rio-color-secondary-container))
+    );
+    --_content: var(
+      --rio-on-accent-container,
+      var(--rio-button-tonal-toggle-content-color, var(--rio-color-on-secondary-container))
+    );
+  }
+
+  .rio-button:where([data-variant='standard'][data-selected='false']) {
+    --_content: var(--rio-button-standard-content-color, var(--rio-color-on-surface-variant));
+  }
+
+  .rio-button:where([data-variant='filled'][data-selected='false']) {
+    --_container: var(--rio-color-surface-container);
+    --_content: var(--rio-color-on-surface-variant);
+  }
+
+  .rio-button:where([data-variant='tonal'][data-selected='true']) {
+    --_container: var(
+      --rio-accent,
+      var(--rio-button-tonal-selected-container-color, var(--rio-color-secondary))
+    );
+    --_content: var(
+      --rio-on-accent,
+      var(--rio-button-tonal-selected-content-color, var(--rio-color-on-secondary))
+    );
+  }
+
+  .rio-button:where([data-variant='outlined'][data-selected='true']) {
+    --_container: var(--rio-button-accent, var(--rio-color-inverse-surface));
+    --_content: var(--rio-button-on-accent, var(--rio-color-inverse-on-surface));
+    --_outline: transparent;
+  }
+
+  .rio-button:where([data-variant='elevated'][data-selected='true']) {
+    --_container: var(--rio-accent, var(--rio-color-primary));
+    --_content: var(--rio-on-accent, var(--rio-color-on-primary));
+  }
+
+  .rio-button:where([data-variant='standard'][data-selected='true']) {
+    --_content: var(--rio-accent, var(--rio-color-primary));
+  }
+
+  /* Interaction: hover lifts one level, pressing returns to rest and morphs the corners */
+
+  @media (hover: hover) {
+    .rio-button:hover {
+      box-shadow: var(--_hover-elevation);
+    }
+  }
+
+  .rio-button[data-pressed] {
+    --rio-corner-morph-target: var(--_pressed);
+    box-shadow: var(--_elevation);
+  }
+
+  /* Disabled, native or soft */
+
+  .rio-button:is(:disabled, [aria-disabled='true']) {
+    --_container: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
+    --_content: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+    --_elevation: none;
+    --_hover-elevation: none;
+    cursor: default;
+  }
+
+  .rio-button:is(:disabled, [aria-disabled='true']):where(
+      [data-variant='outlined'],
+      [data-variant='text'],
+      [data-variant='standard']
+    ) {
+    --_container: transparent;
+  }
+
+  /* The spec's outline, whatever the accent */
+  .rio-button:is(:disabled, [aria-disabled='true']):where(
+      [data-variant='outlined']:not([data-selected='true'])
+    ) {
+    --_outline: var(--rio-color-outline-variant);
+  }
+
+  .rio-button:is(:disabled, [aria-disabled='true']):where(
+      [data-variant='outlined'][data-selected='true']
+    ) {
+    --_container: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
+  }
+
+  /*
+   * The state layer (::before) and the ripple (::after) cover the border too. With `inset: 0` they
+   * would stop at the padding box, inside the border, and look slightly smaller than the container.
+   * Every variant keeps a border, transparent unless outlined, because forced-colors mode paints
+   * transparent borders in a system color and keeps the button's edge visible.
+   */
+  .rio-button[data-variant]::before,
+  .rio-button[data-variant]::after {
+    inset: calc(-1 * var(--_outline-width));
+  }
+
+  /* Parts */
+
+  /* Extra small and small buttons are shorter than the spec's 48px minimum target. */
+  .rio-button__icon {
+    display: inline-flex;
+    flex: none;
+    inline-size: var(--_icon-size);
+    block-size: var(--_icon-size);
+    font-size: var(--_icon-size);
+  }
+
+  .rio-button__icon > :is(svg, img, :where(.rio-icon)) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
 }

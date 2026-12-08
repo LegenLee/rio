@@ -10,6 +10,9 @@
  * inside them, in their own stylesheets, and so do the places other components lay icon buttons out
  * in at their default size, as a text field's icon places.
  */
+
+@layer rio.theme, rio.base, rio.components;
+
 @property --rio-density {
   syntax: '<integer>';
   inherits: true;

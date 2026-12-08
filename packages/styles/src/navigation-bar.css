@@ -27,48 +27,34 @@
  * to the content above it, and a fixed bar at the bottom moves down out of the window.
  */
 
-.rio-navigation-bar {
-  /* Vertical items */
-  --_columns: minmax(0, 1fr);
-  --_items-size: 100%;
-  --_action-padding: 6px 4px;
-  --_direction: column;
-  --_content-padding: 0;
-  --_content-size: auto;
-  --_indicator-width: 56px;
-  --_indicator-height: 32px;
-  --_icon-margin: 4px;
-  --_label-wrap: normal;
-  --_label-overflow: visible;
-  --_label-bleed: 0px;
+@layer rio.theme, rio.base, rio.components;
 
-  display: flex;
-  justify-content: center;
-  box-sizing: border-box;
-  min-block-size: 64px;
-  background-color: var(--rio-color-surface-container);
-  color: var(--rio-color-on-surface-variant);
-}
+@layer rio.components {
+  .rio-navigation-bar {
+    /* Vertical items */
+    --_columns: minmax(0, 1fr);
+    --_items-size: 100%;
+    --_action-padding: 6px 4px;
+    --_direction: column;
+    --_content-padding: 0;
+    --_content-size: auto;
+    --_indicator-width: 56px;
+    --_indicator-height: 32px;
+    --_icon-margin: 4px;
+    --_label-wrap: normal;
+    --_label-overflow: visible;
+    --_label-bleed: 0px;
 
-/* Horizontal items: as wide as the widest, together in the middle */
-.rio-navigation-bar[data-layout='horizontal'] {
-  --_columns: 1fr;
-  --_items-size: auto;
-  --_action-padding: 12px 24px;
-  --_direction: row;
-  --_content-padding: 16px;
-  --_content-size: 40px;
-  --_indicator-width: 100%;
-  --_indicator-height: 100%;
-  --_icon-margin: 0;
-  --_label-wrap: nowrap;
-  --_label-overflow: hidden;
-  --_label-bleed: 2px;
-}
+    display: flex;
+    justify-content: center;
+    box-sizing: border-box;
+    min-block-size: 64px;
+    background-color: var(--rio-color-surface-container);
+    color: var(--rio-color-on-surface-variant);
+  }
 
-/* The same, for `auto` from 600px up */
-@media (min-width: 600px) {
-  .rio-navigation-bar[data-layout='auto'] {
+  /* Horizontal items: as wide as the widest, together in the middle */
+  .rio-navigation-bar[data-layout='horizontal'] {
     --_columns: 1fr;
     --_items-size: auto;
     --_action-padding: 12px 24px;
@@ -82,180 +68,199 @@
     --_label-overflow: hidden;
     --_label-bleed: 2px;
   }
-}
 
-.rio-navigation-bar__items {
-  display: grid;
-  grid-auto-columns: var(--_columns);
-  grid-auto-flow: column;
-  inline-size: var(--_items-size);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.rio-navigation-bar__item {
-  display: flex;
-  min-inline-size: 0;
-}
-
-/* What a press lands on: the whole item */
-.rio-navigation-bar__action {
-  display: flex;
-  flex: auto;
-  align-items: center;
-  justify-content: center;
-  box-sizing: border-box;
-  min-inline-size: 0;
-  min-block-size: 64px;
-  margin: 0;
-  padding: var(--_action-padding);
-  border: 0;
-  outline: none;
-  background: none;
-  color: var(--rio-color-on-surface-variant);
-  font: var(--rio-typescale-label-medium);
-  letter-spacing: var(--rio-typescale-label-medium-tracking);
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-}
-
-/* The icon, then the label: under it, or beside it inside the indicator */
-.rio-navigation-bar__content {
-  position: relative;
-  display: flex;
-  flex-direction: var(--_direction);
-  align-items: center;
-  gap: 4px;
-  box-sizing: border-box;
-  /* At least the vertical indicator's width, which centers on it */
-  min-inline-size: 56px;
-  max-inline-size: 100%;
-  min-block-size: var(--_content-size);
-  padding-inline: var(--_content-padding);
-  isolation: isolate;
-}
-
-.rio-navigation-bar__content > :is(.rio-navigation-bar__indicator, .rio-navigation-bar__state) {
-  position: absolute;
-  z-index: -1;
-  inset-block-start: 0;
-  inset-inline: 0;
-  box-sizing: border-box;
-  inline-size: var(--_indicator-width);
-  block-size: var(--_indicator-height);
-  margin-inline: auto;
-  border-radius: var(--rio-shape-corner-full);
-  pointer-events: none;
-}
-
-/* The active indicator expands from its middle, along the line, as its destination becomes active. */
-.rio-navigation-bar__indicator {
-  /* Transparent, but forced-colors mode paints it, which keeps the active destination visible. */
-  border: 1px solid transparent;
-  background-color: var(--rio-accent-container, var(--rio-color-secondary-container));
-  opacity: 0;
-  scale: 0 1;
-  transition:
-    scale var(--rio-motion-default-spatial),
-    opacity var(--rio-motion-default-effects);
-}
-
-.rio-navigation-bar__action[data-active] .rio-navigation-bar__indicator {
-  opacity: 1;
-  scale: 1;
-}
-
-/* The state layer on ::before and the ripple on ::after, in the indicator's shape */
-.rio-navigation-bar__state {
-  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
-}
-
-.rio-navigation-bar__state::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: currentColor;
-  opacity: 0;
-  transition: opacity var(--rio-motion-fast-effects);
-}
-
-@media (hover: hover) {
-  .rio-navigation-bar__action:hover .rio-navigation-bar__state::before {
-    opacity: var(--rio-state-hover-state-layer-opacity);
+  /* The same, for `auto` from 600px up */
+  @media (min-width: 600px) {
+    .rio-navigation-bar[data-layout='auto'] {
+      --_columns: 1fr;
+      --_items-size: auto;
+      --_action-padding: 12px 24px;
+      --_direction: row;
+      --_content-padding: 16px;
+      --_content-size: 40px;
+      --_indicator-width: 100%;
+      --_indicator-height: 100%;
+      --_icon-margin: 0;
+      --_label-wrap: nowrap;
+      --_label-overflow: hidden;
+      --_label-bleed: 2px;
+    }
   }
-}
 
-.rio-navigation-bar__action:focus-visible .rio-navigation-bar__state::before {
-  opacity: var(--rio-state-focus-state-layer-opacity);
-}
+  .rio-navigation-bar__items {
+    display: grid;
+    grid-auto-columns: var(--_columns);
+    grid-auto-flow: column;
+    inline-size: var(--_items-size);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
 
-.rio-navigation-bar__action:focus-visible .rio-navigation-bar__state {
-  outline-style: solid;
-}
+  .rio-navigation-bar__item {
+    display: flex;
+    min-inline-size: 0;
+  }
 
-.rio-navigation-bar__icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  inline-size: 24px;
-  block-size: 24px;
-  margin-block: var(--_icon-margin);
-  font-size: 24px;
-  transition: color var(--rio-motion-fast-effects);
-}
+  /* What a press lands on: the whole item */
+  .rio-navigation-bar__action {
+    display: flex;
+    flex: auto;
+    align-items: center;
+    justify-content: center;
+    box-sizing: border-box;
+    min-inline-size: 0;
+    min-block-size: 64px;
+    margin: 0;
+    padding: var(--_action-padding);
+    border: 0;
+    outline: none;
+    background: none;
+    color: var(--rio-color-on-surface-variant);
+    font: var(--rio-typescale-label-medium);
+    letter-spacing: var(--rio-typescale-label-medium-tracking);
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-.rio-navigation-bar__icon :is(svg, img, :where(.rio-icon)) {
-  inline-size: 24px;
-  block-size: 24px;
-}
+  /* The icon, then the label: under it, or beside it inside the indicator */
+  .rio-navigation-bar__content {
+    position: relative;
+    display: flex;
+    flex-direction: var(--_direction);
+    align-items: center;
+    gap: 4px;
+    box-sizing: border-box;
+    /* At least the vertical indicator's width, which centers on it */
+    min-inline-size: 56px;
+    max-inline-size: 100%;
+    min-block-size: var(--_content-size);
+    padding-inline: var(--_content-padding);
+    isolation: isolate;
+  }
 
-.rio-navigation-bar__action[data-active] .rio-navigation-bar__icon {
-  color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
-}
+  .rio-navigation-bar__content > :is(.rio-navigation-bar__indicator, .rio-navigation-bar__state) {
+    position: absolute;
+    z-index: -1;
+    inset-block-start: 0;
+    inset-inline: 0;
+    box-sizing: border-box;
+    inline-size: var(--_indicator-width);
+    block-size: var(--_indicator-height);
+    margin-inline: auto;
+    border-radius: var(--rio-shape-corner-full);
+    pointer-events: none;
+  }
 
-/*
- * Under the icon, it wraps between words when it has to, as with larger text. Beside it, it stays
- * on one line, and ends with an ellipsis inside the indicator when the items don't fit the bar.
- */
-.rio-navigation-bar__label {
-  min-inline-size: 0;
-  max-inline-size: 100%;
-  /* Room for the last letter's edge, which `overflow` would otherwise cut, without moving it */
-  margin-inline: calc(-1 * var(--_label-bleed));
-  padding-inline: var(--_label-bleed);
-  overflow: var(--_label-overflow);
-  overflow-wrap: break-word;
-  text-overflow: ellipsis;
-  white-space: var(--_label-wrap);
-  transition: color var(--rio-motion-fast-effects);
-}
+  /* The active indicator expands from its middle, along the line, as its destination becomes
+     active. */
+  .rio-navigation-bar__indicator {
+    /* Transparent, but forced-colors mode paints it, which keeps the active destination visible. */
+    border: 1px solid transparent;
+    background-color: var(--rio-accent-container, var(--rio-color-secondary-container));
+    opacity: 0;
+    scale: 0 1;
+    transition:
+      scale var(--rio-motion-default-spatial),
+      opacity var(--rio-motion-default-effects);
+  }
 
-.rio-navigation-bar__action[data-active] .rio-navigation-bar__label {
-  color: var(--rio-accent, var(--rio-color-secondary));
-}
+  .rio-navigation-bar__action[data-active] .rio-navigation-bar__indicator {
+    opacity: 1;
+    scale: 1;
+  }
 
-/* Inside the indicator, with a `color`, the role made for its container */
-.rio-navigation-bar[data-layout='horizontal']
-  .rio-navigation-bar__action[data-active]
+  /* The state layer on ::before and the ripple on ::after, in the indicator's shape */
+  .rio-navigation-bar__state {
+    color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+  }
+
+  .rio-navigation-bar__state::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    transition: opacity var(--rio-motion-fast-effects);
+  }
+
+  @media (hover: hover) {
+    .rio-navigation-bar__action:hover .rio-navigation-bar__state::before {
+      opacity: var(--rio-state-hover-state-layer-opacity);
+    }
+  }
+
+  .rio-navigation-bar__action:focus-visible .rio-navigation-bar__state::before {
+    opacity: var(--rio-state-focus-state-layer-opacity);
+  }
+
+  .rio-navigation-bar__action:focus-visible .rio-navigation-bar__state {
+    outline-style: solid;
+  }
+
+  .rio-navigation-bar__icon {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    inline-size: 24px;
+    block-size: 24px;
+    margin-block: var(--_icon-margin);
+    font-size: 24px;
+    transition: color var(--rio-motion-fast-effects);
+  }
+
+  .rio-navigation-bar__icon :is(svg, img, :where(.rio-icon)) {
+    inline-size: 24px;
+    block-size: 24px;
+  }
+
+  .rio-navigation-bar__action[data-active] .rio-navigation-bar__icon {
+    color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+  }
+
+  /*
+   * Under the icon, it wraps between words when it has to, as with larger text. Beside it, it stays
+   * on one line, and ends with an ellipsis inside the indicator when the items don't fit the bar.
+   */
   .rio-navigation-bar__label {
-  color: var(--rio-on-accent-container, var(--rio-color-secondary));
-}
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    /* Room for the last letter's edge, which `overflow` would otherwise cut, without moving it */
+    margin-inline: calc(-1 * var(--_label-bleed));
+    padding-inline: var(--_label-bleed);
+    overflow: var(--_label-overflow);
+    overflow-wrap: break-word;
+    text-overflow: ellipsis;
+    white-space: var(--_label-wrap);
+    transition: color var(--rio-motion-fast-effects);
+  }
 
-@media (min-width: 600px) {
-  .rio-navigation-bar[data-layout='auto']
+  .rio-navigation-bar__action[data-active] .rio-navigation-bar__label {
+    color: var(--rio-accent, var(--rio-color-secondary));
+  }
+
+  /* Inside the indicator, with a `color`, the role made for its container */
+  .rio-navigation-bar[data-layout='horizontal']
     .rio-navigation-bar__action[data-active]
     .rio-navigation-bar__label {
     color: var(--rio-on-accent-container, var(--rio-color-secondary));
   }
-}
 
-/* Hiding on scroll: down by the offset, its room going with it */
-.rio-navigation-bar {
-  margin-block-end: calc(-1 * var(--rio-navigation-bar-offset, 0px));
+  @media (min-width: 600px) {
+    .rio-navigation-bar[data-layout='auto']
+      .rio-navigation-bar__action[data-active]
+      .rio-navigation-bar__label {
+      color: var(--rio-on-accent-container, var(--rio-color-secondary));
+    }
+  }
+
+  /* Hiding on scroll: down by the offset, its room going with it */
+  .rio-navigation-bar {
+    margin-block-end: calc(-1 * var(--rio-navigation-bar-offset, 0px));
+  }
 }
