@@ -102,7 +102,7 @@ onMounted(() => {
     queue,
     placement: host.placement,
     onClearanceChange: (next) => (clearance.value = next),
-    onAnnounce: (message) => (announcement.value = message),
+    onAnnouncementChange: (message) => (announcement.value = message),
     shortcut: () => shortcut,
   });
   handle.sync();

@@ -25,7 +25,7 @@ export interface AppBarDomOptions {
   scrollBehavior?: () => AppBarScrollBehavior;
 }
 
-export interface AppBarHandle {
+export interface AppBarDomHandle {
   /**
    * Follows the scroll target and scroll behavior the options give now. Call it after they change,
    * and after each render.
@@ -58,7 +58,7 @@ const titleOpacity = (fraction: number) => {
   return y((low + high) / 2);
 };
 
-export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppBarHandle {
+export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppBarDomHandle {
   const view = root.ownerDocument.defaultView!;
   let target: HTMLElement | Window | undefined;
   let reported: boolean | undefined;

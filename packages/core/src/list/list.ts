@@ -30,7 +30,7 @@ import {
 } from '../primitives/swipe/swipe';
 import { numberFormat } from '../utils/intl';
 import { partStyle } from '../utils/style';
-import type { PartAttrs, PartNode } from '../parts';
+import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
 import { nextSelection, selectedValues } from '../utils/selection';
@@ -272,7 +272,7 @@ export interface ListItemContent {
   handle: boolean;
 }
 
-export interface ListItemOptions {
+export interface ListItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => ListItemProps;
   /** The list around the item */
   list: () => Pick<
@@ -300,6 +300,8 @@ export interface ListItemOptions {
    * rests with them open
    */
   swipeWidths?: () => SwipeWidths | undefined;
+  /** The app's own click on an action item, a link or a button, that isn't disabled */
+  onClick?: (event: E) => void;
 }
 
 export interface ListItemParts {
@@ -412,9 +414,20 @@ export const listItemActionSkeleton = (
   ],
 });
 
-export interface ListItemApi extends Record<ListItemWhen, () => boolean> {
+/** Each action item's skeleton, made once, so `skeleton()` gives the same one each time */
+const listItemActionSkeletons = {
+  link: listItemActionSkeleton('a'),
+  button: listItemActionSkeleton('button'),
+};
+
+export interface ListItemApi<E extends CancelableEvent = MouseEvent> extends Record<
+  ListItemWhen,
+  () => boolean
+> {
   parts: ListItemParts;
   kind: () => ListItemKind;
+  /** `listItemSkeleton`, or an action item's: `listItemActionSkeleton`'s, `<a>` or `<button>` */
+  skeleton: () => PartNode<ListItemPart, ListItemWhen>;
   selected: () => boolean;
   /** The divider under the item, `true` read as `'inset'`, or none */
   divider: () => ListItemDivider | undefined;
@@ -435,13 +448,19 @@ export interface ListItemApi extends Record<ListItemWhen, () => boolean> {
   lines: () => 1 | 2 | 3;
   /**
    * Attach to the item's `click` (the option's, or the action's). It chooses an option; on a
-   * disabled item it cancels the click. Returns whether the app's own click should run.
+   * disabled item it cancels the click; on an action item, it reports the click (`onClick`).
    */
-  handleClick: (event: { preventDefault(): void }) => boolean;
+  handleClick: (event: E) => void;
 }
 
-export function createListItem(options: ListItemOptions): ListItemApi {
-  const props = () => options.props();
+export const listItemDefaults = {
+  swipe: 'reveal',
+} satisfies Pick<Required<ListItemProps>, 'swipe'>;
+
+export function createListItem<E extends CancelableEvent = MouseEvent>(
+  options: ListItemOptions<E>,
+): ListItemApi<E> {
+  const props = () => resolveProps(listItemDefaults, options.props());
   const list = () => options.list();
   const kind = (): ListItemKind => {
     if (list().selection() !== 'none') return 'option';
@@ -464,7 +483,7 @@ export function createListItem(options: ListItemOptions): ListItemApi {
   const content = () => options.content();
   /** With actions behind it, and not an option */
   const swipes = () => kind() !== 'option' && (content().swipeStart || content().swipeEnd);
-  const swipe = () => props().swipe ?? 'reveal';
+  const swipe = () => props().swipe;
   const swipeActions = (side: SwipeSide) =>
     swipeActionsAttrs('rio-list-item__swipe', side, swipe(), props().revealed);
   const measuresTextStart = () => divider() === 'text-inset' || (divider() === 'text' && swipes());
@@ -490,6 +509,10 @@ export function createListItem(options: ListItemOptions): ListItemApi {
   return {
     divider,
     measuresTextStart,
+    skeleton() {
+      const k = kind();
+      return k === 'link' || k === 'button' ? listItemActionSkeletons[k] : listItemSkeleton;
+    },
     acts: () => kind() === 'link' || kind() === 'button',
     showsLeading: () => options.content().leading || !!controlIn('leading'),
     showsOverline: () => options.content().overline,
@@ -568,14 +591,14 @@ export function createListItem(options: ListItemOptions): ListItemApi {
     handleClick(event) {
       if (props().disabled) {
         event.preventDefault();
-        return false;
+        return;
       }
       const { value } = props();
       if (kind() === 'option') {
         if (value !== undefined) list().toggle(value);
-        return false;
+        return;
       }
-      return true;
+      options.onClick?.(event);
     },
   };
 }

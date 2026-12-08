@@ -20,7 +20,22 @@ import type { ControlAttrs } from '../attrs/attrs';
 // `form`, or `aria-label`, and every listener belongs to the input.
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
+const {
+  modelValue,
+  locale,
+  min,
+  max,
+  step,
+  stops,
+  size,
+  vertical,
+  valueIndicator,
+  format,
+  disabled,
+  softDisabled,
+  color,
+  centered,
+} = defineProps<
   Omit<SliderProps, 'value'> & {
     /** The value, with `v-model`. */
     modelValue?: number;
@@ -29,32 +44,32 @@ const props = defineProps<
   } & /* @vue-ignore */ ControlAttrs
 >();
 defineEmits<{ 'update:modelValue': [value: number] }>();
-const model = useValueModel(() => props.modelValue);
+const model = useValueModel(() => modelValue);
 const slots = defineSlots<{
   /** An icon inside the track, at its start. Hidden from assistive technology. */
   icon?: () => unknown;
 }>();
 
-const locale = useLocale(() => props.locale);
+const resolvedLocale = useLocale(() => locale);
 const iconInactive = ref(false);
 const slider = createSlider({
   // `satisfies` fails the build if a prop added to SliderProps is missing here.
   props: () =>
     ({
       value: model.value,
-      min: props.min,
-      max: props.max,
-      step: props.step,
-      stops: props.stops,
-      size: props.size,
-      vertical: props.vertical,
-      valueIndicator: props.valueIndicator,
-      format: props.format,
-      locale: locale.value,
-      disabled: props.disabled,
-      softDisabled: props.softDisabled,
-      color: props.color,
-      centered: props.centered,
+      min,
+      max,
+      step,
+      stops,
+      size,
+      vertical,
+      valueIndicator,
+      format,
+      locale: resolvedLocale.value,
+      disabled,
+      softDisabled,
+      color,
+      centered,
     }) satisfies Record<keyof SliderProps, unknown>,
   content: () => ({ icon: !!slots.icon }),
   iconInactive: () => iconInactive.value,

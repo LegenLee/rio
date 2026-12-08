@@ -15,6 +15,7 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { DialogVariant } from '../dialog/dialog';
 import { showsFullScreen } from '../dialog/variant';
+import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
@@ -44,6 +45,7 @@ import {
   readDateInput,
   writeDateInput,
   type DateFieldProps,
+  type DatePickerMode,
 } from './date-picker';
 
 /** How many months the calendar adds at once */
@@ -52,6 +54,10 @@ const MONTHS_ADDED = 12;
 const MONTHS_NEAR = 2;
 
 // The calendar: the months one under another
+
+/** What a range calendar chooses, for the full-screen date picker: a range, or one date */
+export const RANGE_CALENDAR_SELECTIONS = ['range', 'single'] as const;
+export type RangeCalendarSelection = (typeof RANGE_CALENDAR_SELECTIONS)[number];
 
 export interface RangeCalendarProps {
   /** The range's start, `YYYY-MM-DD`, or with `selection: 'single'`, the date chosen */
@@ -62,7 +68,7 @@ export interface RangeCalendarProps {
    * `'range'`, a start and an end; or `'single'`, one date, `start`, for the full-screen date
    * picker. Defaults to `'range'`.
    */
-  selection?: 'range' | 'single';
+  selection?: RangeCalendarSelection;
   /** The date the keys move from, which takes the focus, `YYYY-MM-DD` */
   focused: string;
   /** The first month rendered, `YYYY-MM` */
@@ -93,7 +99,7 @@ export interface RangeCalendarOptions {
   /** A date was chosen. With `confirm`, by Enter, which also confirms a range it completes. */
   onSelect: (date: string, confirm: boolean) => void;
   /** Asks to move the focus to another date. */
-  onFocusChange: (date: string) => void;
+  onFocusedChange: (date: string) => void;
   /** Asks to render other months: the first and the last, `YYYY-MM`. */
   onMonthsChange: (first: string, last: string) => void;
 }
@@ -256,7 +262,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
     isDisabled,
     handleDayClick(date) {
       if (isDisabled(date)) return;
-      options.onFocusChange(date);
+      options.onFocusedChange(date);
       options.onSelect(date, false);
     },
     keyTarget: (key, shift, from, rtl) =>
@@ -270,7 +276,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
           month > lastMonth ? month : lastMonth,
         );
       }
-      options.onFocusChange(date);
+      options.onFocusedChange(date);
     },
     extend(edge) {
       const { firstMonth, lastMonth, min, max, start, end, focused } = props();
@@ -300,7 +306,7 @@ export interface DateRangePickerState {
   /** The months the calendar renders, `YYYY-MM` */
   firstMonth: string;
   lastMonth: string;
-  mode: 'calendar' | 'input';
+  mode: DatePickerMode;
   /** The text in the start and end fields */
   startText: string;
   endText: string;
@@ -349,11 +355,11 @@ export interface DateRangePickerDialogProps {
    */
   color?: AccentColor;
   /** What each opening starts in. Defaults to `'calendar'`. */
-  initialMode?: 'calendar' | 'input';
+  initialMode?: DatePickerMode;
   /**
    * `'full-screen'`, covering the window under a bar with a close button and Save; `'basic'`, a
-   * basic dialog; or `'adaptive'`, full-screen in a compact window, narrower than 600px, and basic
-   * in a wider one. Defaults to `'adaptive'`.
+   * basic dialog; or `'adaptive'`, full-screen in a compact window, narrower than 600px, and
+   * basic in a wider one. Defaults to `'adaptive'`.
    */
   variant?: DialogVariant;
   /** Whether the content renders: from opening until the closing motion ends. The adapter keeps it. */
@@ -449,14 +455,20 @@ export interface DateRangePickerDialogApi extends Record<DateRangePickerDialogWh
   clear: () => void;
 }
 
+export const dateRangePickerDialogDefaults = {
+  open: false,
+  variant: 'adaptive',
+  initialMode: 'calendar',
+} satisfies Pick<Required<DateRangePickerDialogProps>, 'open' | 'variant' | 'initialMode'>;
+
 export function createDateRangePickerDialog(
   options: DateRangePickerDialogOptions,
 ): DateRangePickerDialogApi {
-  const props = () => options.props();
+  const props = () => resolveProps(dateRangePickerDialogDefaults, options.props());
   const state = () => options.state();
   const messages = () => options.messages();
   const rendered = () => props().rendered;
-  const fullScreen = () => showsFullScreen(props().variant ?? 'adaptive', options.compact?.());
+  const fullScreen = () => showsFullScreen(props().variant, options.compact?.());
   const close = () => options.onOpenChange(false);
   const commit = (start: string | undefined, end: string | undefined) => {
     if (start !== props().start || end !== props().end) options.onChange(start, end);
@@ -577,7 +589,7 @@ export function createDateRangePickerDialog(
     opened: () =>
       options.onStateChange({
         ...initialDateRangePickerState(props().start, props().end, props().locale, props()),
-        mode: props().initialMode ?? 'calendar',
+        mode: props().initialMode,
       }),
     select(date, andConfirm) {
       const { start, end } = state();

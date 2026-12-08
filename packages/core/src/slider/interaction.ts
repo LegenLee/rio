@@ -41,7 +41,10 @@ export interface SliderDomOptions {
   onMove: (index: number, value: number) => void;
   /** The active track, while the slider has an inset icon. */
   activeTrack?: () => HTMLElement | null | undefined;
-  /** Whether the inset icon has to sit on the inactive track, as it changes. */
+  /**
+   * Whether the inset icon has to sit on the inactive track, as it changes. Once detached, it
+   * doesn't.
+   */
   onIconInactiveChange?: (inactive: boolean) => void;
 }
 
@@ -297,6 +300,11 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
       end();
       reset.detach();
       resize?.disconnect();
+      // Unmeasured, the icon is active again.
+      if (iconInactive) {
+        iconInactive = false;
+        options.onIconInactiveChange?.(false);
+      }
       root.removeEventListener('pointerdown', onPointerDown);
       root.removeEventListener('pointermove', onPointerMove);
       root.removeEventListener('pointerup', onPointerUp);

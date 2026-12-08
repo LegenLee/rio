@@ -4,12 +4,14 @@ import { provide, ref, useId } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { tabGroupKey, tabGroupSwipeKey, type TabGroupSwipe } from './context';
 
-const { modelValue } = defineProps<{
+export interface Props<T extends TabValue> {
   /** The selected tab's value, with `v-model`, for the tab list and the panels inside the group */
   modelValue?: T;
   /** The modifiers given to `v-model`, as `.trim` */
   modelModifiers?: ModelModifiers;
-}>();
+}
+
+const { modelValue } = defineProps<Props<T>>();
 defineEmits<{ 'update:modelValue': [value: T] }>();
 const model = useValueModel(() => modelValue);
 defineSlots<{

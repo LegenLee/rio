@@ -79,7 +79,7 @@ export interface OverflowOptions {
    * to false.
    */
   held?: () => boolean;
-  /** The items in the menu, in their order in the row, whenever they change */
+  /** The items in the menu, in their order in the row, whenever they change; none once detached */
   onOverflowedChange: (overflowed: readonly HTMLElement[]) => void;
 }
 
@@ -233,6 +233,11 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
       resizes.disconnect();
       view.removeEventListener('resize', measureSoon);
       for (const item of options.items()) item.removeAttribute(OVERFLOWED);
+      // Every item is back in the row, so none is in the menu.
+      if (overflowed.length > 0) {
+        overflowed = [];
+        options.onOverflowedChange(overflowed);
+      }
     },
   };
 }

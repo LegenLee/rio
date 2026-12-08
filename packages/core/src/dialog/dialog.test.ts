@@ -2,7 +2,7 @@ import { describe, expect, test } from 'vitest';
 import {
   createDialog,
   dialogSkeleton,
-  fullScreenDialogSkeleton,
+  dialogFullScreenSkeleton,
   type DialogContent,
   type DialogProps,
 } from './dialog';
@@ -77,11 +77,11 @@ describe('createDialog', () => {
     test('marks the root, and a header holds the close button, the headline, and the actions', () => {
       const dialog = setup({ variant: 'full-screen' }, full);
       expect([dialog.fullScreen(), dialog.showsDismiss()]).toEqual([true, true]);
-      expect(dialog.skeleton()).toBe(fullScreenDialogSkeleton);
+      expect(dialog.skeleton()).toBe(dialogFullScreenSkeleton);
       expect(dialog.parts.root()['data-full-screen']).toBe('');
       expect(dialog.parts.header()).toEqual({ class: 'rio-dialog__header' });
       expect(dialog.parts.dismiss()).toEqual({ class: 'rio-dialog__dismiss' });
-      expect(fullScreenDialogSkeleton.children?.map((node) => node.part)).toEqual([
+      expect(dialogFullScreenSkeleton.children?.map((node) => node.part)).toEqual([
         'header',
         'content',
       ]);
@@ -120,7 +120,7 @@ describe('createDialog', () => {
     test('full-screen in a compact window', () => {
       const dialog = setup({ variant: 'adaptive' }, content, true);
       expect([dialog.fullScreen(), dialog.showsDismiss()]).toEqual([true, true]);
-      expect(dialog.skeleton()).toBe(fullScreenDialogSkeleton);
+      expect(dialog.skeleton()).toBe(dialogFullScreenSkeleton);
       expect([dialog.showsIcon(), dialog.showsActions()]).toEqual([false, false]);
     });
 

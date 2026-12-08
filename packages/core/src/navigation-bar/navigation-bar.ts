@@ -10,7 +10,7 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { NavigationBarMessages } from '../locale/messages';
-import type { PartAttrs, PartNode } from '../parts';
+import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { createDestination } from '../utils/destination';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
@@ -139,12 +139,14 @@ export interface NavigationBarItemContent {
   activeIcon: boolean;
 }
 
-export interface NavigationBarItemOptions {
+export interface NavigationBarItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => NavigationBarItemProps;
   bar: () => NavigationBarContext;
   /** Without it, the item has only its icon. */
   content?: () => NavigationBarItemContent;
   messages: () => NavigationBarMessages;
+  /** The app's own click on the destination, once the bar has chosen it */
+  onClick?: (event: E) => void;
 }
 
 export interface NavigationBarItemParts {
@@ -192,25 +194,33 @@ export const navigationBarItemSkeleton = (
   ],
 });
 
-export interface NavigationBarItemApi {
+/** Each item's skeleton, made once, so `skeleton()` gives the same one each time */
+const itemLinkSkeleton = navigationBarItemSkeleton('a');
+const itemButtonSkeleton = navigationBarItemSkeleton('button');
+
+export interface NavigationBarItemApi<E extends CancelableEvent = MouseEvent> {
   parts: NavigationBarItemParts;
   /** Whether it is the active destination */
   active: () => boolean;
   /** Whether the action is a link, an `<a>` (`navigationBarItemSkeleton('a')`) */
   isLink: () => boolean;
+  /** `navigationBarItemSkeleton`'s, with an `<a>` or a `<button>` as `isLink()` says */
+  skeleton: () => PartNode<NavigationBarItemPart>;
   /** Whether the icon is the one for the active destination */
   showsActiveIcon: () => boolean;
   /** Whether the icon has a badge, which the adapter draws with `badgeValue()` */
   showsBadge: () => boolean;
   /** What a large badge shows, or `undefined` for a small one */
   badgeValue: () => number | string | undefined;
-  /** Attach to the action's `click`. Returns whether the app's own click should run. */
-  handleClick: (event: { preventDefault(): void }) => boolean;
+  /** Attach to the action's `click`: it chooses the destination and reports it (`onClick`). */
+  handleClick: (event: E) => void;
 }
 
 const NO_ITEM_CONTENT: NavigationBarItemContent = { activeIcon: false };
 
-export function createNavigationBarItem(options: NavigationBarItemOptions): NavigationBarItemApi {
+export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
+  options: NavigationBarItemOptions<E>,
+): NavigationBarItemApi<E> {
   const props = () => options.props();
   const destination = createDestination({
     props,
@@ -237,12 +247,13 @@ export function createNavigationBarItem(options: NavigationBarItemOptions): Navi
     },
     active: destination.active,
     isLink: destination.isLink,
+    skeleton: () => (destination.isLink() ? itemLinkSkeleton : itemButtonSkeleton),
     showsActiveIcon: destination.showsActiveIcon,
     showsBadge: destination.showsBadge,
     badgeValue: destination.badgeValue,
-    handleClick() {
+    handleClick(event) {
       options.bar().choose(props().value);
-      return true;
+      options.onClick?.(event);
     },
   };
 }

@@ -4,23 +4,35 @@
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
+import Card from './card/Card.vue';
 import Carousel from './carousel/Carousel.vue';
 import CarouselItem from './carousel/CarouselItem.vue';
 import Checkbox from './checkbox/Checkbox.vue';
+import Fab from './fab/Fab.vue';
 import FilterChip from './chip/FilterChip.vue';
+import IconButton from './icon-button/IconButton.vue';
 import InputChip from './chip/InputChip.vue';
+import List from './list/List.vue';
+import ListItem from './list/ListItem.vue';
 import Menu from './menu/Menu.vue';
 import MenuItem from './menu/MenuItem.vue';
 import SubMenu from './menu/SubMenu.vue';
+import NavigationBar from './navigation-bar/NavigationBar.vue';
+import NavigationBarItem from './navigation-bar/NavigationBarItem.vue';
+import NavigationRail from './navigation-rail/NavigationRail.vue';
+import NavigationRailItem from './navigation-rail/NavigationRailItem.vue';
 import Radio from './radio/Radio.vue';
 import RadioGroup from './radio/RadioGroup.vue';
+import Search from './search/Search.vue';
 import Select from './select/Select.vue';
 import SelectOption from './select/SelectOption.vue';
 import Slider from './slider/Slider.vue';
+import SnackbarHost from './snackbar/SnackbarHost.vue';
 import Switch from './switch/Switch.vue';
 import Tab from './tabs/Tab.vue';
 import Tabs from './tabs/Tabs.vue';
 import TextField from './text-field/TextField.vue';
+import Toolbar from './toolbar/Toolbar.vue';
 
 /** What the app gives every component: an id list, a class, and `false` for the attribute core sets */
 const app = (set: string) => ({ 'aria-describedby': 'hint', class: 'app', [set]: 'false' });
@@ -173,6 +185,74 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'RioListItem',
+    {
+      vnode: ({ on }) =>
+        h(List, null, () =>
+          h(ListItem, { ...app('aria-disabled'), onClick: () => {}, disabled: on }, () => 'Inbox'),
+        ),
+      target: '.rio-list-item__action',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
+    'RioCard, swiping',
+    {
+      vnode: ({ on }) =>
+        h(
+          Card,
+          { ...app('aria-disabled'), onClick: () => {}, disabled: on },
+          { default: () => 'Trip', 'swipe-end': () => 'Delete' },
+        ),
+      target: '.rio-card',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
+    'RioNavigationBarItem',
+    {
+      vnode: ({ on }) =>
+        h(NavigationBar, { modelValue: on ? 'a' : 'b' }, () => [
+          h(NavigationBarItem, { ...app('aria-current'), value: 'a', label: 'Home' }, () => 'H'),
+          h(NavigationBarItem, { value: 'b', label: 'Saved' }, () => 'S'),
+        ]),
+      target: '.rio-navigation-bar__action',
+      set: ['aria-current', 'page'],
+    },
+  ],
+  [
+    'RioNavigationRailItem',
+    {
+      vnode: ({ on }) =>
+        h(NavigationRail, { modelValue: on ? 'a' : 'b' }, () => [
+          h(NavigationRailItem, { ...app('aria-current'), value: 'a', label: 'Home' }, () => 'H'),
+          h(NavigationRailItem, { value: 'b', label: 'Saved' }, () => 'S'),
+        ]),
+      target: '.rio-navigation-rail__action',
+      set: ['aria-current', 'page'],
+    },
+  ],
+  [
+    'RioToolbar, with a FAB',
+    {
+      vnode: ({ on }) =>
+        h(
+          Toolbar,
+          {
+            ...app('aria-orientation'),
+            type: 'floating',
+            orientation: on ? 'vertical' : 'horizontal',
+          },
+          {
+            default: () => h(IconButton, { label: 'Bold' }, () => 'B'),
+            fab: () => h(Fab, { label: 'Add' }, () => '+'),
+          },
+        ),
+      target: '[role="toolbar"]',
+      set: ['aria-orientation', 'vertical'],
+    },
+  ],
+  [
     'RioTab',
     {
       vnode: ({ on }) =>
@@ -219,4 +299,26 @@ describe.each(CASES)('%s', (_, { vnode, target, set, describedBy }) => {
       );
     });
   }
+});
+
+// Parts whose attributes no prop turns on and off: the app's own stay beside them, and theirs win.
+describe('RioSearch and RioSnackbarHost', () => {
+  test('the search’s input keeps the app’s attributes, under its own type', async () => {
+    const screen = await render(() =>
+      h(Search, { placeholder: 'Find', 'aria-describedby': 'hint', type: 'text' }),
+    );
+    const input = (screen.container as HTMLElement).querySelector('.rio-search__input')!;
+    expect(input.getAttribute('aria-describedby')).toBe('hint');
+    expect(input.getAttribute('type')).toBe('search');
+  });
+
+  test('the snackbar host keeps the app’s attributes, under its own popover', async () => {
+    const screen = await render(() =>
+      h(SnackbarHost, { 'aria-describedby': 'hint', popover: 'auto' }),
+    );
+    const root = document.querySelector('.rio-snackbar-host')!;
+    expect(root.getAttribute('aria-describedby')).toBe('hint');
+    expect(root.getAttribute('popover')).toBe('manual');
+    screen.unmount();
+  });
 });

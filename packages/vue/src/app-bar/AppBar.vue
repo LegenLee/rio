@@ -3,7 +3,7 @@ import {
   appBarTrailingRoom,
   attachAppBar,
   createAppBar,
-  type AppBarHandle,
+  type AppBarDomHandle,
   type AppBarProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/app-bar.css';
@@ -85,7 +85,7 @@ const bar = createAppBar({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: AppBarHandle | undefined;
+let handle: AppBarDomHandle | undefined;
 onMounted(() => {
   handle = attachAppBar(root.value!, {
     target: () => scrollTarget ?? undefined,
@@ -114,7 +114,7 @@ onBeforeUnmount(() => handle?.detach());
       <slot name="headline" :copy="true">{{ headline }}</slot>
     </div>
     <div v-if="bar.showsText()" v-bind="bar.parts.text()">
-      <component :is="bar.headingTag()" v-if="bar.showsHeadline()" v-bind="bar.parts.headline()">
+      <component :is="bar.headlineTag()" v-if="bar.showsHeadline()" v-bind="bar.parts.headline()">
         <slot name="headline" :copy="false">{{ headline }}</slot>
       </component>
       <p v-if="bar.showsSubtitle()" v-bind="bar.parts.subtitle()">

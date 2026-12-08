@@ -15,7 +15,7 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { NavigationRailMessages } from '../locale/messages';
-import type { PartAttrs, PartNode } from '../parts';
+import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { createDestination } from '../utils/destination';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
@@ -130,7 +130,7 @@ export const navigationRailSkeleton: PartNode<NavigationRailPart, NavigationRail
 };
 
 /** A modal rail while the modal shows: the content is in its `<dialog>`. */
-export const modalNavigationRailSkeleton: PartNode<NavigationRailPart, NavigationRailWhen> = {
+export const navigationRailModalSkeleton: PartNode<NavigationRailPart, NavigationRailWhen> = {
   part: 'root',
   tag: 'div',
   children: [{ part: 'modal', tag: 'dialog', children: [panelSkeleton] }],
@@ -143,7 +143,7 @@ export interface NavigationRailApi extends Record<NavigationRailWhen, () => bool
   modalOpen: () => boolean;
   /** Whether the content is in the modal, from expanding until the closing motion ends */
   inModal: () => boolean;
-  /** `modalNavigationRailSkeleton` or `navigationRailSkeleton`, as the content is placed */
+  /** `navigationRailModalSkeleton` or `navigationRailSkeleton`, as the content is placed */
   skeleton: () => PartNode<NavigationRailPart, NavigationRailWhen>;
   /** Whether the item with this value is the active destination */
   isActive: (value: NavigationRailValue | undefined) => boolean;
@@ -214,7 +214,7 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
     expanded,
     modalOpen,
     inModal,
-    skeleton: () => (inModal() ? modalNavigationRailSkeleton : navigationRailSkeleton),
+    skeleton: () => (inModal() ? navigationRailModalSkeleton : navigationRailSkeleton),
     isActive,
     choose(value) {
       if (value !== undefined && !isActive(value)) options.onChange(value);
@@ -259,12 +259,14 @@ export interface NavigationRailItemContent {
   activeIcon: boolean;
 }
 
-export interface NavigationRailItemOptions {
+export interface NavigationRailItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => NavigationRailItemProps;
   rail: () => NavigationRailContext;
   /** Without it, the item has only its icon. */
   content?: () => NavigationRailItemContent;
   messages: () => NavigationRailMessages;
+  /** The app's own click on the destination, once the rail has chosen it */
+  onClick?: (event: E) => void;
 }
 
 export interface NavigationRailItemParts {
@@ -318,27 +320,33 @@ export const navigationRailItemSkeleton = (
   ],
 });
 
-export interface NavigationRailItemApi {
+/** Each item's skeleton, made once, so `skeleton()` gives the same one each time */
+const itemLinkSkeleton = navigationRailItemSkeleton('a');
+const itemButtonSkeleton = navigationRailItemSkeleton('button');
+
+export interface NavigationRailItemApi<E extends CancelableEvent = MouseEvent> {
   parts: NavigationRailItemParts;
   /** Whether it is the active destination */
   active: () => boolean;
   /** Whether the action is a link, an `<a>` (`navigationRailItemSkeleton('a')`) */
   isLink: () => boolean;
+  /** `navigationRailItemSkeleton`'s, with an `<a>` or a `<button>` as `isLink()` says */
+  skeleton: () => PartNode<NavigationRailItemPart>;
   /** Whether the icon is the one for the active destination */
   showsActiveIcon: () => boolean;
   /** Whether the icon has a badge, which the adapter draws with `badgeValue()` */
   showsBadge: () => boolean;
   /** What a large badge shows, or `undefined` for a small one */
   badgeValue: () => number | string | undefined;
-  /** Attach to the action's `click`. Returns whether the app's own click should run. */
-  handleClick: (event: { preventDefault(): void }) => boolean;
+  /** Attach to the action's `click`: it chooses the destination and reports it (`onClick`). */
+  handleClick: (event: E) => void;
 }
 
 const NO_ITEM_CONTENT: NavigationRailItemContent = { activeIcon: false };
 
-export function createNavigationRailItem(
-  options: NavigationRailItemOptions,
-): NavigationRailItemApi {
+export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>(
+  options: NavigationRailItemOptions<E>,
+): NavigationRailItemApi<E> {
   const props = () => options.props();
   const destination = createDestination({
     props,
@@ -366,12 +374,13 @@ export function createNavigationRailItem(
     },
     active: destination.active,
     isLink: destination.isLink,
+    skeleton: () => (destination.isLink() ? itemLinkSkeleton : itemButtonSkeleton),
     showsActiveIcon: destination.showsActiveIcon,
     showsBadge: destination.showsBadge,
     badgeValue: destination.badgeValue,
-    handleClick() {
+    handleClick(event) {
       options.rail().choose(props().value);
-      return true;
+      options.onClick?.(event);
     },
   };
 }

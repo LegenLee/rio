@@ -2,7 +2,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { en } from '../locale/messages/en';
 import {
   createSideSheet,
-  modalSideSheetSkeleton,
+  sideSheetModalSkeleton,
   sideSheetSkeleton,
   type SideSheetContent,
   type SideSheetProps,
@@ -39,7 +39,7 @@ describe('createSideSheet', () => {
 
   test('modal: a <dialog>, which is a dialog already', () => {
     const { sheet } = setup({ modal: true, open: true });
-    expect(sheet.skeleton()).toBe(modalSideSheetSkeleton);
+    expect(sheet.skeleton()).toBe(sideSheetModalSkeleton);
     expect(sheet.parts.root()).toMatchObject({
       role: undefined,
       'data-modal': '',

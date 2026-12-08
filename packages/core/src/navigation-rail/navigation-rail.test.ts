@@ -4,7 +4,7 @@ import {
   createNavigationRail,
   createNavigationRailItem,
   createNavigationRailSection,
-  modalNavigationRailSkeleton,
+  navigationRailModalSkeleton,
   navigationRailSkeleton,
   type NavigationRailContext,
   type NavigationRailItemProps,
@@ -65,7 +65,7 @@ describe('createNavigationRail', () => {
     expect(rail.showsModal()).toBe(true);
     expect(rail.modalOpen()).toBe(true);
     expect(rail.inModal()).toBe(true);
-    expect(rail.skeleton()).toBe(modalNavigationRailSkeleton);
+    expect(rail.skeleton()).toBe(navigationRailModalSkeleton);
     expect(rail.parts.root()['data-expanded']).toBeUndefined();
     expect(rail.parts.panel()['data-expanded']).toBe('');
   });
@@ -160,12 +160,14 @@ describe('createNavigationRailItem', () => {
     props: Partial<NavigationRailItemProps> = {},
     rail: Partial<NavigationRailContext> = {},
     activeIcon = false,
+    onClick?: (event: MouseEvent) => void,
   ) =>
     createNavigationRailItem({
       props: () => ({ label: 'Inbox', value: 'inbox', ...props }),
       rail: () => ({ isActive: () => false, choose: () => {}, ...rail }),
       content: () => ({ activeIcon }),
       messages,
+      onClick,
     });
 
   test('a button, by default, as wide as the rail', () => {
@@ -196,8 +198,11 @@ describe('createNavigationRailItem', () => {
   });
 
   test('a link, with `href`', () => {
-    const { parts, isLink } = item({ href: '/inbox' });
+    const { parts, isLink, skeleton } = item({ href: '/inbox' });
     expect(isLink()).toBe(true);
+    expect(skeleton()).toBe(skeleton());
+    expect(skeleton().children?.[0]).toMatchObject({ part: 'action', tag: 'a' });
+    expect(item({}).skeleton().children?.[0]).toMatchObject({ part: 'action', tag: 'button' });
     expect(parts.action()).toMatchObject({ href: '/inbox' });
     expect(parts.action()).not.toHaveProperty('type');
   });
@@ -233,11 +238,12 @@ describe('createNavigationRailItem', () => {
     expect(badge(false)).toEqual([false, undefined]);
   });
 
-  test('a click chooses the destination, and the app’s own click runs', () => {
+  test('a click chooses the destination, then reports the click to the app', () => {
     const choose = vi.fn();
-    const api = item({}, { choose });
-    expect(api.handleClick({ preventDefault() {} })).toBe(true);
-    expect(choose).toHaveBeenCalledWith('inbox');
+    const onClick = vi.fn(() => expect(choose).toHaveBeenCalledWith('inbox'));
+    const event = { preventDefault() {} } as unknown as MouseEvent;
+    item({}, { choose }, false, onClick).handleClick(event);
+    expect(onClick).toHaveBeenCalledWith(event);
   });
 
   test('its color, as the accent variables', () => {

@@ -18,7 +18,7 @@ import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motio
 import { createSpring, readSpringParams, type Spring } from '../primitives/spring/spring';
 import { hasModifier } from '../utils/keyboard';
 
-export interface ButtonGroupInteractionOptions {
+export interface ButtonGroupDomOptions {
   /**
    * How much wider a pressed button gets, as a share of its width. Each neighbor gives up at most
    * the same share of its own width. Defaults to 0.15, the spec's 15%.
@@ -26,7 +26,7 @@ export interface ButtonGroupInteractionOptions {
   pressedWidthRatio?: number;
 }
 
-export interface ButtonGroupHandle {
+export interface ButtonGroupDomHandle {
   detach(): void;
 }
 
@@ -34,8 +34,8 @@ const PRESSED_WIDTH_RATIO = 0.15;
 
 export function attachButtonGroup(
   root: HTMLElement,
-  options: ButtonGroupInteractionOptions = {},
-): ButtonGroupHandle {
+  options: ButtonGroupDomOptions = {},
+): ButtonGroupDomHandle {
   const ratio = options.pressedWidthRatio ?? PRESSED_WIDTH_RATIO;
   // A tooltip's wrapper (`.rio-tooltip-trigger`) has no box: the item is the element inside it.
   // Buttons moved into an overflow menu (`primitives/overflow`) aren't in the row, nor is the menu.

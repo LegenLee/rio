@@ -12,6 +12,7 @@ import {
   type SwipeMode,
   type SwipeSide,
   type SwipeWidths,
+  mergePartAttrs,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
@@ -42,7 +43,7 @@ import type { ActionAttrs } from '../attrs/attrs';
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
+const { value, href, onClick, disabled, color, divider, swipe, handle } = defineProps<
   {
     /** Identifies the item in a list with `selection`. */
     value?: ListValue;
@@ -140,15 +141,15 @@ const item = createListItem({
   // `satisfies` fails the build if a prop added to ListItemProps is missing here.
   props: () =>
     ({
-      value: props.value,
-      href: props.href,
-      action: !!props.onClick,
-      disabled: props.disabled,
-      color: props.color,
-      divider: props.divider,
-      swipe: props.swipe,
+      value,
+      href,
+      action: !!onClick,
+      disabled,
+      color,
+      divider,
+      swipe,
       revealed: revealed.value,
-      handle: props.handle,
+      handle,
     }) satisfies Record<keyof ListItemProps, unknown>,
   list: () => list,
   key: useId(),
@@ -164,9 +165,10 @@ const item = createListItem({
   multiline: () => multiline.value,
   textStart: () => textStart.value,
   swipeWidths: () => swipeWidths.value,
+  onClick: (event) => onClick?.(event),
 });
 
-const slotProps = computed(() => ({ selected: item.selected(), disabled: !!props.disabled }));
+const slotProps = computed(() => ({ selected: item.selected(), disabled: !!disabled }));
 // The list's selection control, where the app's slot leaves room for it, showing the item's state:
 // a checkbox's or a switch's value, and a radio button's `selected`, as it is outside a group
 const controls = { checkbox: Checkbox, radio: Radio, switch: Switch };
@@ -176,9 +178,6 @@ const controlProps = (control: keyof typeof controls) => {
 };
 const leadingControl = computed(() => item.controlIn('leading'));
 const trailingControl = computed(() => item.controlIn('trailing'));
-const onClick = (event: MouseEvent) => {
-  if (item.handleClick(event)) props.onClick?.(event);
-};
 
 const root = useTemplateRef<HTMLElement>('root');
 const action = useTemplateRef<HTMLElement>('action');
@@ -216,7 +215,7 @@ const syncSwipe = () => {
         onRevealedChange: (side) => (revealed.value = side),
         onWidthsChange: (widths) => (swipeWidths.value = widths),
         onDismiss: (side) => emit('dismiss', side),
-        disabled: () => !!props.disabled,
+        disabled: () => !!disabled,
       })
     : undefined;
 };
@@ -238,7 +237,7 @@ onBeforeUnmount(() => {
     v-bind="{ ...item.parts.root(), ...(item.acts() ? {} : rest) }"
     :class="attrs.class"
     :style="attrs.style"
-    @click="item.kind() === 'option' ? onClick($event) : undefined"
+    @click="item.kind() === 'option' ? item.handleClick($event) : undefined"
   >
     <div v-if="item.showsSwipeStart()" v-bind="item.parts.swipeStart()">
       <slot name="swipe-start" />
@@ -247,8 +246,8 @@ onBeforeUnmount(() => {
       :is="item.kind() === 'link' ? 'a' : 'button'"
       v-if="item.acts()"
       ref="action"
-      v-bind="{ ...item.parts.action(), ...rest }"
-      @click="onClick"
+      v-bind="mergePartAttrs(rest, item.parts.action())"
+      @click="item.handleClick"
     >
       <span v-if="item.showsLeading()" v-bind="item.parts.leading()">
         <slot name="leading" v-bind="slotProps" />

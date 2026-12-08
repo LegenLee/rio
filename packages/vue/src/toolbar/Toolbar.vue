@@ -3,7 +3,7 @@ import {
   attachToolbar,
   createToolbar,
   mergePartAttrs,
-  type ToolbarHandle,
+  type ToolbarDomHandle,
   type ToolbarLengths,
   type ToolbarProps,
 } from '@rio-m3e/core';
@@ -105,7 +105,7 @@ const more = useOverflowHost({
   axis: toolbar.orientation,
 });
 const group = useTemplateRef<HTMLElement>('group');
-let handle: ToolbarHandle | undefined;
+let handle: ToolbarDomHandle | undefined;
 // The toolbar is a new element as a FAB comes or goes.
 watch(
   [root, group],

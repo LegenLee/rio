@@ -64,13 +64,8 @@ export interface TypeStyleOptions {
 
 export type TypescalePart = 'font' | 'size' | 'line-height' | 'weight' | 'tracking';
 
-type Row = readonly [
-  typeface: Typeface,
-  size: number,
-  lineHeight: number,
-  tracking: number,
-  weight: number,
-];
+/** A style's typeface, size, tracking, and weight. Its line heights: `LANGUAGE_LINE_HEIGHTS` */
+type Row = readonly [typeface: Typeface, size: number, tracking: number, weight: number];
 
 /**
  * Material Web `tokens/versions/latest` (Material 3 v34.0.21, platform web, static fonts), checked
@@ -78,40 +73,40 @@ type Row = readonly [
  * (v0_103) rounds some tracking values (for example -0.2 instead of -0.25), so it isn't used here.
  */
 const BASELINE: Record<TypeStyle, Row> = {
-  'display-large': ['brand', 57, 64, -0.25, 400],
-  'display-medium': ['brand', 45, 52, 0, 400],
-  'display-small': ['brand', 36, 44, 0, 400],
-  'headline-large': ['brand', 32, 40, 0, 400],
-  'headline-medium': ['brand', 28, 36, 0, 400],
-  'headline-small': ['brand', 24, 32, 0, 400],
-  'title-large': ['brand', 22, 28, 0, 400],
-  'title-medium': ['plain', 16, 24, 0.15, 500],
-  'title-small': ['plain', 14, 20, 0.1, 500],
-  'body-large': ['plain', 16, 24, 0.5, 400],
-  'body-medium': ['plain', 14, 20, 0.25, 400],
-  'body-small': ['plain', 12, 16, 0.4, 400],
-  'label-large': ['plain', 14, 20, 0.1, 500],
-  'label-medium': ['plain', 12, 16, 0.5, 500],
-  'label-small': ['plain', 11, 16, 0.5, 500],
+  'display-large': ['brand', 57, -0.25, 400],
+  'display-medium': ['brand', 45, 0, 400],
+  'display-small': ['brand', 36, 0, 400],
+  'headline-large': ['brand', 32, 0, 400],
+  'headline-medium': ['brand', 28, 0, 400],
+  'headline-small': ['brand', 24, 0, 400],
+  'title-large': ['brand', 22, 0, 400],
+  'title-medium': ['plain', 16, 0.15, 500],
+  'title-small': ['plain', 14, 0.1, 500],
+  'body-large': ['plain', 16, 0.5, 400],
+  'body-medium': ['plain', 14, 0.25, 400],
+  'body-small': ['plain', 12, 0.4, 400],
+  'label-large': ['plain', 14, 0.1, 500],
+  'label-medium': ['plain', 12, 0.5, 500],
+  'label-small': ['plain', 11, 0.5, 500],
 };
 
 /** Same source. Only the weights differ from the baseline set today. */
 const EMPHASIZED: Record<TypeStyle, Row> = {
-  'display-large': ['brand', 57, 64, -0.25, 500],
-  'display-medium': ['brand', 45, 52, 0, 500],
-  'display-small': ['brand', 36, 44, 0, 500],
-  'headline-large': ['brand', 32, 40, 0, 500],
-  'headline-medium': ['brand', 28, 36, 0, 500],
-  'headline-small': ['brand', 24, 32, 0, 500],
-  'title-large': ['brand', 22, 28, 0, 500],
-  'title-medium': ['plain', 16, 24, 0.15, 700],
-  'title-small': ['plain', 14, 20, 0.1, 700],
-  'body-large': ['plain', 16, 24, 0.5, 500],
-  'body-medium': ['plain', 14, 20, 0.25, 500],
-  'body-small': ['plain', 12, 16, 0.4, 500],
-  'label-large': ['plain', 14, 20, 0.1, 700],
-  'label-medium': ['plain', 12, 16, 0.5, 700],
-  'label-small': ['plain', 11, 16, 0.5, 700],
+  'display-large': ['brand', 57, -0.25, 500],
+  'display-medium': ['brand', 45, 0, 500],
+  'display-small': ['brand', 36, 0, 500],
+  'headline-large': ['brand', 32, 0, 500],
+  'headline-medium': ['brand', 28, 0, 500],
+  'headline-small': ['brand', 24, 0, 500],
+  'title-large': ['brand', 22, 0, 500],
+  'title-medium': ['plain', 16, 0.15, 700],
+  'title-small': ['plain', 14, 0.1, 700],
+  'body-large': ['plain', 16, 0.5, 500],
+  'body-medium': ['plain', 14, 0.25, 500],
+  'body-small': ['plain', 12, 0.4, 500],
+  'label-large': ['plain', 14, 0.1, 700],
+  'label-medium': ['plain', 12, 0.5, 700],
+  'label-small': ['plain', 11, 0.5, 700],
 };
 
 /**
@@ -191,7 +186,7 @@ export type TypographyVar = TypefaceVar | TypescaleVar;
 
 /** The values behind a style, in px. */
 export function getTypeStyle(style: TypeStyle, options: TypeStyleOptions = {}): TypeStyleSpec {
-  const [typeface, size, , tracking, weight] = (options.emphasized ? EMPHASIZED : BASELINE)[style];
+  const [typeface, size, tracking, weight] = (options.emphasized ? EMPHASIZED : BASELINE)[style];
   const lineHeight =
     LANGUAGE_LINE_HEIGHTS[style][LANGUAGE_HEIGHTS.indexOf(options.languageHeight ?? 'small')]!;
   if (options.typescale !== 'variable') return { typeface, size, lineHeight, tracking, weight };
@@ -216,7 +211,7 @@ export function typefaceVar(typeface: Typeface): TypefaceVar {
  */
 export function typescaleVar(
   style: TypeStyle,
-  options: TypeStyleOptions & { part?: TypescalePart } = {},
+  options: Pick<TypeStyleOptions, 'emphasized'> & { part?: TypescalePart } = {},
 ): TypescaleVar {
   const set = options.emphasized ? 'emphasized-' : '';
   const part = options.part ? `-${options.part}` : '';

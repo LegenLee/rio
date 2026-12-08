@@ -11,7 +11,7 @@ import {
 import { onBeforeUnmount, onMounted, onUpdated, shallowRef, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
 
-const props = defineProps<{
+const { start, end, selection, min, max, locale, firstDayOfWeek, isDateDisabled } = defineProps<{
   start?: string;
   end?: string;
   selection?: 'range' | 'single';
@@ -39,21 +39,21 @@ const calendar = createRangeCalendar({
   // `satisfies` fails the build if a prop added to RangeCalendarProps is missing here.
   props: () =>
     ({
-      start: props.start,
-      end: props.end,
-      selection: props.selection,
+      start,
+      end,
+      selection,
       focused: focused.value,
       firstMonth: firstMonth.value,
       lastMonth: lastMonth.value,
       inView: inView.value,
-      min: props.min,
-      max: props.max,
-      locale: props.locale,
-      firstDayOfWeek: props.firstDayOfWeek,
+      min,
+      max,
+      locale,
+      firstDayOfWeek,
     }) satisfies Record<keyof RangeCalendarProps, unknown>,
-  isDateDisabled: (date) => !!props.isDateDisabled?.(date),
+  isDateDisabled: (date) => !!isDateDisabled?.(date),
   onSelect: (date, confirm) => emit('select', date, confirm),
-  onFocusChange: (next) => (focused.value = next),
+  onFocusedChange: (next) => (focused.value = next),
   onMonthsChange: (first, last) => {
     firstMonth.value = first;
     lastMonth.value = last;

@@ -198,7 +198,7 @@ Anatomy: container, header, icon (close affordance), headline (optional), text b
 | `messages` | `Partial<DialogMessages>`: their names              | —                                                    |
 
 - Slots: `default` (the supporting text, or a list or a form), `icon` (above the headline; a basic dialog only), `actions` (up to two buttons, usually text buttons; the confirming one only, for a full-screen or adaptive dialog), and `close-icon` (the full-screen dialog's close icon, in place of the registered `close`).
-- Event: `cancel`, with a `DialogCancelEvent` (`reason`: `'escape'`, `'scrim'`, or `'dismiss'`, from the close or Cancel button). See below.
+- Event: `cancel`, with a `DialogCancelEvent` (`reason`: `'escape'`, `'scrim'`, or `'button'`, from the close or Cancel button). See below.
 - Fallthrough attributes, such as `class` or `aria-label`, go to the `<dialog>`.
 
 ### Opening and closing
@@ -241,7 +241,7 @@ Anatomy: container, header, icon (close affordance), headline (optional), text b
 
   > **Deviation from the spec.** The measurement table gives the container "Container width; Max 560dp", while the guidelines say full-screen dialogs "fill the entire screen", and are for compact windows only, where the window is that wide or narrower anyway. Rio covers the window at any width: a full-screen dialog narrower than the window would need a position, a shape, and a scrim the spec doesn't give it. For a wider window, use `variant="adaptive"`, which turns basic from 600px up.
 
-- **Rio draws the close button**, a standard icon button on surface with the registered `close` icon, or the `close-icon` slot's, named "Close" in the dialog's language (`messages.close`). It asks to close as Escape does: `cancel` fires with the reason `'dismiss'`, and `preventDefault()` keeps the dialog open, as to show a basic dialog that confirms discarding, as in the example. A dialog opened from it shows in front.
+- **Rio draws the close button**, a standard icon button on surface with the registered `close` icon, or the `close-icon` slot's, named "Close" in the dialog's language (`messages.close`). It asks to close as Escape does: `cancel` fires with the reason `'button'`, and `preventDefault()` keeps the dialog open, as to show a basic dialog that confirms discarding, as in the example. A dialog opened from it shows in front.
 - **Header**: as the measurement drawing shows, the close icon 16dp from the start and the headline 16dp after it: the close button in a 48dp place, 4dp from the start, as in an app bar, and 4dp on to the headline. The headline is title-large on one line, ending in an ellipsis if it doesn't fit. The `actions`, a text button such as Save, sit 12dp from the end, so the button's label ends 28dp in, where the drawing's ends about 30dp in (Rio's choice: a 4dp step, near the drawing). Without a headline or actions, only the close button.
 - **The header fills with surface container while the content is scrolled under it**, the token's on-scroll color, without a shadow, as an app bar does. The content scrolls under the header, and has no dividers.
 - **A full-screen dialog has no icon**, as its anatomy has none: the `icon` slot shows only while it is basic.

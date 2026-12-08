@@ -88,22 +88,20 @@ export const fabMenuSkeleton: PartNode<keyof FabMenuParts> = {
   ],
 };
 
-export interface FabMenuApi<E extends CancelableEvent = MouseEvent> {
+export interface FabMenuApi {
   parts: FabMenuParts;
   /** Whether the items show */
   open: () => boolean;
   /** Closes the menu, as choosing an item does. */
   close: () => void;
   /** Attach to the button's `click`: opens the menu, or closes it. */
-  handleButtonClick: (event: E) => void;
+  handleButtonClick: () => void;
 }
 
 /** A length in px, for a part's style, or nothing */
 const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
 
-export function createFabMenu<E extends CancelableEvent = MouseEvent>(
-  options: FabMenuOptions,
-): FabMenuApi<E> {
+export function createFabMenu(options: FabMenuOptions): FabMenuApi {
   const props = () => resolveProps(fabMenuDefaults, options.props());
   const open = () => props().open;
 
@@ -170,7 +168,7 @@ export interface FabMenuItemContent {
 }
 
 /** What a FAB menu gives the items inside it */
-export type FabMenuContext = Pick<FabMenuApi<CancelableEvent>, 'close'>;
+export type FabMenuContext = Pick<FabMenuApi, 'close'>;
 
 export interface FabMenuItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => FabMenuItemProps;

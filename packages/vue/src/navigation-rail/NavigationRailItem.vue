@@ -4,6 +4,7 @@ import {
   type AccentColor,
   type NavigationRailItemProps,
   type NavigationRailValue,
+  mergePartAttrs,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
@@ -19,7 +20,7 @@ import type { ActionAttrs } from '../attrs/attrs';
 
 defineOptions({ inheritAttrs: false });
 
-const props = defineProps<
+const { value, label, href, badge, color, onClick } = defineProps<
   {
     /** Identifies the destination: the active one's is the rail's `v-model`. */
     value?: NavigationRailValue;
@@ -63,21 +64,18 @@ const item = createNavigationRailItem({
   // `satisfies` fails the build if a prop added to NavigationRailItemProps is missing here.
   props: () =>
     ({
-      value: props.value,
-      label: props.label,
-      href: props.href,
-      badge: props.badge,
+      value,
+      label,
+      href,
+      badge,
       locale: locale.value,
-      color: props.color,
+      color,
     }) satisfies Record<keyof NavigationRailItemProps, unknown>,
   rail: () => rail ?? { isActive: () => false, choose: () => {} },
   content: () => ({ activeIcon: !!slots['active-icon'] }),
   messages: () => messages.value,
+  onClick: (event) => onClick?.(event),
 });
-
-const onClick = (event: MouseEvent) => {
-  if (item.handleClick(event)) props.onClick?.(event);
-};
 
 useRipple(useTemplateRef<HTMLElement>('action'), useTemplateRef<HTMLElement>('state'));
 </script>
@@ -87,8 +85,8 @@ useRipple(useTemplateRef<HTMLElement>('action'), useTemplateRef<HTMLElement>('st
     <component
       :is="item.isLink() ? 'a' : 'button'"
       ref="action"
-      v-bind="{ ...item.parts.action(), ...rest }"
-      @click="onClick"
+      v-bind="mergePartAttrs(rest, item.parts.action())"
+      @click="item.handleClick"
     >
       <span v-bind="item.parts.content()">
         <span v-bind="item.parts.indicator()" />

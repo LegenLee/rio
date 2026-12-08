@@ -16,6 +16,20 @@ export interface CancelableEvent {
 }
 
 /**
+ * A key event a component's handler (`handleKeydown`) takes: a DOM one, or a framework's own. Core
+ * reads only these fields, so any event that has them does.
+ */
+export interface KeyEvent extends CancelableEvent {
+  key: string;
+  repeat: boolean;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  defaultPrevented: boolean;
+}
+
+/**
  * One node of a component's skeleton: the markup an adapter renders, part by part. Adapters
  * render it their own way; contract tests check what they rendered against it. Each component
  * exports its skeleton (`buttonSkeleton`, `switchSkeleton`, ...).

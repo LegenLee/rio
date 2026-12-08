@@ -56,7 +56,7 @@ export interface ToolbarDomOptions {
   onLengthsChange?: (lengths: ToolbarLengths | undefined) => void;
 }
 
-export interface ToolbarHandle {
+export interface ToolbarDomHandle {
   /**
    * Follows the scroll target and `hidesToward` the options give now. Call it after each render.
    */
@@ -74,7 +74,10 @@ const COLLAPSE_DISTANCE = 40;
 const sameGroup = (a: Element, b: Element) =>
   isRadio(a) && isRadio(b) && !!a.name && a.name === b.name && a.form === b.form;
 
-export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}): ToolbarHandle {
+export function attachToolbar(
+  root: HTMLElement,
+  options: ToolbarDomOptions = {},
+): ToolbarDomHandle {
   /** What Tab reaches, but not inside a menu, dialog, or other overlay open within the toolbar */
   const items = () =>
     tabbablesIn(root).filter((el) => {

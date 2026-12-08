@@ -100,7 +100,7 @@ export const dialogSkeleton: PartNode<DialogPart, DialogWhen> = {
  * The markup of an open full-screen dialog: the header, with the close button, the headline, and
  * the confirming button, over the content.
  */
-export const fullScreenDialogSkeleton: PartNode<DialogPart, DialogWhen> = {
+export const dialogFullScreenSkeleton: PartNode<DialogPart, DialogWhen> = {
   part: 'root',
   tag: 'dialog',
   children: [
@@ -126,7 +126,7 @@ export interface DialogApi extends Record<DialogWhen, () => boolean> {
    * or an adaptive dialog's Cancel button, first among the actions, in a wider window.
    */
   showsDismiss: () => boolean;
-  /** `fullScreenDialogSkeleton` or `dialogSkeleton`, as it shows */
+  /** `dialogFullScreenSkeleton` or `dialogSkeleton`, as it shows */
   skeleton: () => PartNode<DialogPart, DialogWhen>;
 }
 
@@ -184,6 +184,6 @@ export function createDialog(options: DialogOptions): DialogApi {
     showsActions,
     fullScreen,
     showsDismiss,
-    skeleton: () => (fullScreen() ? fullScreenDialogSkeleton : dialogSkeleton),
+    skeleton: () => (fullScreen() ? dialogFullScreenSkeleton : dialogSkeleton),
   };
 }

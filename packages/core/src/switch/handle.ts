@@ -14,7 +14,7 @@ import { attachDrag } from '../primitives/drag/drag';
 import { attachSpringProperty } from '../primitives/spring-property/spring-property';
 import { parsePx } from '../utils/css';
 
-export interface SwitchHandleOptions {
+export interface SwitchHandleDomOptions {
   /** The switch's input, which takes the presses and so the drag */
   input: HTMLElement;
   /** Returns whether the switch is on. */
@@ -23,7 +23,7 @@ export interface SwitchHandleOptions {
   onChange: (selected: boolean) => void;
 }
 
-export interface SwitchHandleHandle {
+export interface SwitchHandleDomHandle {
   detach(): void;
 }
 
@@ -35,8 +35,8 @@ const inlineVar = (el: HTMLElement, name: string) => (value: number | undefined)
 
 export function attachSwitchHandle(
   root: HTMLElement,
-  options: SwitchHandleOptions,
-): SwitchHandleHandle {
+  options: SwitchHandleDomOptions,
+): SwitchHandleDomHandle {
   const x = attachSpringProperty(root, {
     target: '--rio-switch-handle-x-target',
     apply: inlineVar(root, '--_handle-x'),

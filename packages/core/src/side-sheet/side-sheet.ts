@@ -99,7 +99,7 @@ export const sideSheetSkeleton: PartNode<SideSheetPart, SideSheetWhen> = {
  * An open modal side sheet: a `<dialog>`. The parts inside render from opening until
  * `attachSideSheet`'s `onClosed`; a closed one is the empty `<dialog>`.
  */
-export const modalSideSheetSkeleton: PartNode<SideSheetPart, SideSheetWhen> = {
+export const sideSheetModalSkeleton: PartNode<SideSheetPart, SideSheetWhen> = {
   part: 'root',
   tag: 'dialog',
   children: [panelSkeleton],
@@ -108,7 +108,7 @@ export const modalSideSheetSkeleton: PartNode<SideSheetPart, SideSheetWhen> = {
 export interface SideSheetApi extends Record<SideSheetWhen, () => boolean> {
   parts: SideSheetParts;
   modal: () => boolean;
-  /** `modalSideSheetSkeleton` or `sideSheetSkeleton`, as it shows */
+  /** `sideSheetModalSkeleton` or `sideSheetSkeleton`, as it shows */
   skeleton: () => PartNode<SideSheetPart, SideSheetWhen>;
   /** Attach to the close button's `click`: asks to close. */
   handleClose: () => void;
@@ -151,7 +151,7 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
     showsHeadline,
     showsActions: () => content().actions,
     modal,
-    skeleton: () => (modal() ? modalSideSheetSkeleton : sideSheetSkeleton),
+    skeleton: () => (modal() ? sideSheetModalSkeleton : sideSheetSkeleton),
     handleClose() {
       if (props().open) options.onOpenChange(false);
     },

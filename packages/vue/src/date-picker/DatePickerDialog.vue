@@ -1,13 +1,15 @@
 <script setup lang="ts">
 import {
-  type AccentColor,
   attachDatePickerDialog,
   createDatePickerDialog,
+  datePickerDialogDefaults,
   initialDatePickerState,
+  type AccentColor,
   type DatePickerDialogProps,
   type DatePickerMessages,
-  type DialogDomHandle,
+  type DatePickerMode,
   type DatePickerState,
+  type DialogDomHandle,
   type DialogVariant,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -35,42 +37,43 @@ import DatePickerCalendar from './DatePickerCalendar.vue';
 import DateRangeCalendar from './DateRangeCalendar.vue';
 import RioIcon from '../icon/Icon.vue';
 
-const props = defineProps<{
-  /** The earliest date that can be chosen, `YYYY-MM-DD` */
-  min?: string;
-  /** The latest date that can be chosen, `YYYY-MM-DD` */
-  max?: string;
-  /** Makes dates unavailable, besides those outside `min` and `max`. */
-  isDateDisabled?: (date: string) => boolean;
-  /** A language tag. Without it, the one provided, or the document's, or the browser's. */
-  locale?: string;
-  /** Overrides the language's first day of the week: 1 (Monday) to 7 (Sunday). */
-  firstDayOfWeek?: number;
-  /** Replaces any of the text the dialog shows. */
-  messages?: Partial<DatePickerMessages>;
-  /**
-   * What each opening starts in: the calendar, or the text input, for dates far away, such as a
-   * date of birth. Defaults to `'calendar'`.
-   */
-  initialMode?: 'calendar' | 'input';
-  /** A Clear button at the start of Cancel and OK */
-  clearable?: boolean;
-  /**
-   * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
-   * `'error'`, or a static color of the theme. Its buttons take it too.
-   */
-  color?: AccentColor;
-  /**
-   * `'basic'`, a basic dialog; `'full-screen'`, covering the window under a bar with a close button
-   * and Save, its months one under another; or `'adaptive'`, full-screen in a compact window,
-   * narrower than 600px, and basic in a wider one. Defaults to `'basic'`.
-   */
-  variant?: DialogVariant;
-}>();
+const { locale, messages, min, max, clearable, color, initialMode, variant, isDateDisabled } =
+  defineProps<{
+    /** The earliest date that can be chosen, `YYYY-MM-DD` */
+    min?: string;
+    /** The latest date that can be chosen, `YYYY-MM-DD` */
+    max?: string;
+    /** Makes dates unavailable, besides those outside `min` and `max`. */
+    isDateDisabled?: (date: string) => boolean;
+    /** A language tag. Without it, the one provided, or the document's, or the browser's. */
+    locale?: string;
+    /** Overrides the language's first day of the week: 1 (Monday) to 7 (Sunday). */
+    firstDayOfWeek?: number;
+    /** Replaces any of the text the dialog shows. */
+    messages?: Partial<DatePickerMessages>;
+    /**
+     * What each opening starts in: the calendar, or the text input, for dates far away, such as a
+     * date of birth. Defaults to `'calendar'`.
+     */
+    initialMode?: DatePickerMode;
+    /** A Clear button at the start of Cancel and OK */
+    clearable?: boolean;
+    /**
+     * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
+     * `'error'`, or a static color of the theme. Its buttons take it too.
+     */
+    color?: AccentColor;
+    /**
+     * `'basic'`, a basic dialog; `'full-screen'`, covering the window under a bar with a close
+     * button and Save, its months one under another; or `'adaptive'`, full-screen in a compact
+     * window, narrower than 600px, and basic in a wider one. Defaults to `'basic'`.
+     */
+    variant?: DialogVariant;
+  }>();
 /** The chosen date, `YYYY-MM-DD`, with `v-model`. It changes on OK. */
 const model = defineModel<string | undefined>();
 /** Whether the dialog is shown, with `v-model:open`. */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: datePickerDialogDefaults.open });
 defineSlots<{
   /** Without one, the `previous` icon registered with `createRio`. */
   'previous-icon'?: () => unknown;
@@ -92,9 +95,11 @@ defineSlots<{
   'close-icon'?: () => unknown;
 }>();
 
-const locale = useLocale(() => props.locale);
-const messages = useMessages('datePicker', locale, () => props.messages);
-const state = reactive<DatePickerState>(initialDatePickerState(model.value, locale.value, props));
+const resolvedLocale = useLocale(() => locale);
+const text = useMessages('datePicker', resolvedLocale, () => messages);
+const state = reactive<DatePickerState>(
+  initialDatePickerState(model.value, resolvedLocale.value, { min, max }),
+);
 // The content renders from opening until the closing motion ends.
 const rendered = ref(open.value);
 // Whether the window is compact, as `attachDialog` reports it
@@ -107,17 +112,17 @@ const dialog = createDatePickerDialog({
     ({
       value: model.value,
       open: open.value,
-      min: props.min,
-      max: props.max,
-      locale: locale.value,
-      clearable: props.clearable,
-      color: props.color,
-      initialMode: props.initialMode,
-      variant: props.variant,
+      min,
+      max,
+      locale: resolvedLocale.value,
+      clearable,
+      color,
+      initialMode,
+      variant,
       rendered: rendered.value,
     }) satisfies Record<keyof DatePickerDialogProps, unknown>,
-  isDateDisabled: (date) => !!props.isDateDisabled?.(date),
-  messages: () => messages.value,
+  isDateDisabled: (date) => !!isDateDisabled?.(date),
+  messages: () => text.value,
   state: () => state,
   compact: () => compact.value,
   ids: { title: `${id}-title`, headline: `${id}-headline` },
@@ -166,13 +171,13 @@ const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown }
   <dialog ref="root" v-bind="dialog.parts.root()" v-on="keepPresses">
     <template v-if="rendered">
       <div v-if="dialog.showsBar()" v-bind="dialog.parts.bar()">
-        <IconButton :label="messages.close" variant="standard" @click="dialog.cancel">
+        <IconButton :label="text.close" variant="standard" @click="dialog.cancel">
           <slot name="close-icon"><RioIcon alias="close" /></slot>
         </IconButton>
-        <Button variant="text" @click="dialog.confirm">{{ messages.save }}</Button>
+        <Button variant="text" @click="dialog.confirm">{{ text.save }}</Button>
       </div>
       <div v-bind="dialog.parts.header()">
-        <span v-bind="dialog.parts.title()">{{ messages.title }}</span>
+        <span v-bind="dialog.parts.title()">{{ text.title }}</span>
         <span v-bind="dialog.parts.headline()">{{ dialog.headline() }}</span>
         <IconButton variant="standard" :label="dialog.modeButtonLabel()" @click="dialog.switchMode">
           <slot v-if="state.mode === 'calendar'" name="edit-icon"><RioIcon alias="edit" /></slot>
@@ -189,7 +194,7 @@ const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown }
         :start="state.draft"
         :min
         :max
-        :locale
+        :locale="resolvedLocale"
         :first-day-of-week="firstDayOfWeek"
         :is-date-disabled="isDateDisabled"
         @select="dialog.select"
@@ -203,10 +208,10 @@ const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown }
         :selected="state.draft"
         :min
         :max
-        :locale
+        :locale="resolvedLocale"
         :first-day-of-week="firstDayOfWeek"
         :is-date-disabled="isDateDisabled"
-        :messages
+        :messages="text"
         @select="dialog.select"
       >
         <template #previous-icon><slot name="previous-icon" /></template>
@@ -218,16 +223,16 @@ const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown }
           v-bind="{ ...dialog.field(), ...fieldInput }"
           :model-value="state.text"
           variant="outlined"
-          :label="messages.fieldLabel"
+          :label="text.fieldLabel"
           @update:model-value="(text: string | number) => dialog.textInput(String(text))"
         />
       </div>
       <div v-bind="dialog.parts.actions()">
         <Button v-if="dialog.showsClear()" variant="text" @click="dialog.clear">
-          {{ messages.clear }}
+          {{ text.clear }}
         </Button>
-        <Button variant="text" @click="dialog.cancel">{{ messages.cancel }}</Button>
-        <Button variant="text" @click="dialog.confirm">{{ messages.ok }}</Button>
+        <Button variant="text" @click="dialog.cancel">{{ text.cancel }}</Button>
+        <Button variant="text" @click="dialog.confirm">{{ text.ok }}</Button>
       </div>
     </template>
   </dialog>

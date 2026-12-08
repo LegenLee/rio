@@ -49,6 +49,13 @@ const checkbox = createCheckbox({
       disabled,
       softDisabled,
     }) satisfies Record<keyof CheckboxProps, unknown>,
+  onChange(next) {
+    // Reported even when it is the value bound already, as checking an indeterminate one is
+    if (next === selected()) emit('update:modelValue', next);
+    else model.value = next;
+    // The input shows the checkbox's state again: an app that binds it may not have followed.
+    void nextTick(() => checkable?.sync());
+  },
 });
 
 const input = useTemplateRef<HTMLInputElement>('input');
@@ -60,13 +67,7 @@ onMounted(() => {
     checked: selected,
     indeterminate: () => !!indeterminate,
     blocked: checkbox.blocked,
-    onChange(checked) {
-      const next = checkbox.next(checked);
-      if (next === selected()) emit('update:modelValue', next);
-      else model.value = next;
-      // The input shows the checkbox's state again: an app that binds it may not have followed.
-      void nextTick(() => checkable?.sync());
-    },
+    onChange: checkbox.handleChange,
   });
 });
 onUpdated(() => checkable?.sync());

@@ -1,6 +1,8 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { DialogVariant } from '../dialog/dialog';
 import { showsFullScreen } from '../dialog/variant';
+import { resolveProps } from '../utils/object';
+import type { TextFieldVariant } from '../text-field/text-field';
 import { partStyle } from '../utils/style';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
@@ -35,6 +37,10 @@ import {
 /** M3 date pickers: a field with a calendar below it, or a calendar in a modal dialog. */
 export const DATE_PICKER_VARIANTS = ['docked', 'modal'] as const;
 export type DatePickerVariant = (typeof DATE_PICKER_VARIANTS)[number];
+
+/** What a modal picker shows: the calendar, or the text input */
+export const DATE_PICKER_MODES = ['calendar', 'input'] as const;
+export type DatePickerMode = (typeof DATE_PICKER_MODES)[number];
 
 /** What a calendar shows: the days of a month, the list of months (docked), or the years */
 export type CalendarView = 'days' | 'months' | 'years';
@@ -83,7 +89,7 @@ export interface CalendarOptions {
   /** Asks to show another month, `YYYY-MM`. */
   onMonthChange: (month: string) => void;
   /** Asks to move the focus to another date. */
-  onFocusChange: (date: string) => void;
+  onFocusedChange: (date: string) => void;
   /** Asks to show the days, the months, or the years. */
   onViewChange: (view: CalendarView) => void;
 }
@@ -213,10 +219,15 @@ export interface CalendarApi extends Record<CalendarWhen, () => boolean> {
   focusDate: (date: string) => void;
 }
 
+export const calendarDefaults = {
+  variant: 'docked',
+  view: 'days',
+} satisfies Pick<Required<CalendarProps>, 'variant' | 'view'>;
+
 export function createCalendar(options: CalendarOptions): CalendarApi {
-  const props = () => options.props();
-  const variant = () => props().variant ?? 'docked';
-  const view = () => props().view ?? 'days';
+  const props = () => resolveProps(calendarDefaults, options.props());
+  const variant = () => props().variant;
+  const view = () => props().view;
   const messages = () => options.messages();
   const today = () => options.today?.() ?? personsToday();
   const locale = () => props().locale;
@@ -241,19 +252,21 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
   };
   const focusDate = (date: string) => {
     if (monthOf(date) !== props().month) options.onMonthChange(monthOf(date));
-    options.onFocusChange(date);
+    options.onFocusedChange(date);
   };
   const goMonths = (months: number) => {
     const month = monthOf(addMonths(firstOfMonth(props().month), months));
     if (!monthReachable(month)) return;
     options.onMonthChange(month);
-    options.onFocusChange(clampDate(addMonths(props().focused, months), props().min, props().max));
+    options.onFocusedChange(
+      clampDate(addMonths(props().focused, months), props().min, props().max),
+    );
   };
   const showMonth = (month: string) => {
     options.onMonthChange(month);
     const day = props().focused.slice(7);
     const target = `${month}${day}`;
-    options.onFocusChange(
+    options.onFocusedChange(
       clampDate(
         isIsoDate(target) ? target : addDays(addMonths(firstOfMonth(month), 1), -1),
         props().min,
@@ -497,7 +510,7 @@ export const dateHeadline = (
   date: string | undefined,
   locale: string,
   messages: DatePickerMessages,
-  mode: 'calendar' | 'input',
+  mode: DatePickerMode,
 ) =>
   date && isIsoDate(date)
     ? formatDate(date, locale, { weekday: 'short', month: 'short', day: 'numeric' })
@@ -534,7 +547,7 @@ export interface DatePickerState {
   /** Why the text in the field isn't a date that can be chosen, shown as its error */
   textError?: string;
   /** The modal dialog's mode */
-  mode: 'calendar' | 'input';
+  mode: DatePickerMode;
   /**
    * Whether the picker's last opening came from the keyboard, so the focus goes into the calendar.
    * Opening starts the rest of the state afresh, and leaves this.
@@ -642,6 +655,8 @@ const pickerActions = (props: () => PickerBase, options: PickerCallbacks) => {
 export interface DatePickerProps extends PickerBase {
   /** Defaults to `'docked'`. */
   variant?: DatePickerVariant;
+  /** The field's look. Defaults to `'outlined'`, as the docked picker's spec has it. */
+  fieldVariant?: TextFieldVariant;
   /** Submits the date with a form under this name. */
   name?: string;
   disabled?: boolean;
@@ -707,6 +722,8 @@ export interface DatePickerApi extends Record<DatePickerWhen, () => boolean> {
   showsClear: () => boolean;
   /** The text field's placeholder, supporting text, and error */
   field: () => DateFieldProps;
+  /** The text field's variant */
+  fieldVariant: () => TextFieldVariant;
   calendarButtonLabel: () => string;
   /** Whether the last opening came from the keyboard, so the focus goes into the calendar */
   focusOnOpen: () => boolean;
@@ -732,9 +749,15 @@ export interface DatePickerApi extends Record<DatePickerWhen, () => boolean> {
   clear: () => void;
 }
 
+export const datePickerDefaults = {
+  open: false,
+  variant: 'docked',
+  fieldVariant: 'outlined',
+} satisfies Pick<Required<DatePickerProps>, 'open' | 'variant' | 'fieldVariant'>;
+
 export function createDatePicker(options: DatePickerOptions): DatePickerApi {
-  const props = () => options.props();
-  const variant = () => props().variant ?? 'docked';
+  const props = () => resolveProps(datePickerDefaults, options.props());
+  const variant = () => props().variant;
   const actions = pickerActions(props, options);
   const show = (fromKeyboard: boolean) => {
     if (props().disabled || props().open) return;
@@ -767,10 +790,16 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
       }),
       field: () => ({ class: 'rio-date-picker__field' }),
       calendarButton: () => ({
+        class: 'rio-date-picker__calendar-button',
         'aria-haspopup': 'dialog',
         'aria-expanded': String(!!props().open),
       }),
-      formValue: () => ({ type: 'hidden', name: props().name, value: props().value ?? '' }),
+      formValue: () => ({
+        class: 'rio-date-picker__form-value',
+        type: 'hidden',
+        name: props().name,
+        value: props().value ?? '',
+      }),
       // In the top layer, where the accent from the root starts over (`base/accent.css`)
       menu: () => ({
         class: 'rio-date-picker__menu',
@@ -781,6 +810,7 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
       modal: () => ({ class: 'rio-date-picker__modal' }),
       actions: () => ({ class: 'rio-date-picker__actions' }),
     },
+    fieldVariant: () => props().fieldVariant,
     field() {
       const p = props();
       const pattern = dateInputPattern(p.locale, options.messages());
@@ -831,11 +861,11 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
 
 export interface DatePickerDialogProps extends PickerBase {
   /** What each opening starts in. Defaults to `'calendar'`. */
-  initialMode?: 'calendar' | 'input';
+  initialMode?: DatePickerMode;
   /**
-   * `'basic'`, a basic dialog; `'full-screen'`, covering the window under a bar with a close button
-   * and Save, its months one under another; or `'adaptive'`, full-screen in a compact window,
-   * narrower than 600px, and basic in a wider one. Defaults to `'basic'`.
+   * `'basic'`, a basic dialog; `'full-screen'`, covering the window under a bar with a close
+   * button and Save, its months one under another; or `'adaptive'`, full-screen in a compact
+   * window, narrower than 600px, and basic in a wider one. Defaults to `'basic'`.
    */
   variant?: DialogVariant;
   /** Whether the content renders: from opening until the closing motion ends. The adapter keeps it. */
@@ -928,12 +958,18 @@ export interface DatePickerDialogApi extends Record<DatePickerDialogWhen, () => 
   clear: () => void;
 }
 
+export const datePickerDialogDefaults = {
+  open: false,
+  variant: 'basic',
+  initialMode: 'calendar',
+} satisfies Pick<Required<DatePickerDialogProps>, 'open' | 'variant' | 'initialMode'>;
+
 export function createDatePickerDialog(options: DatePickerDialogOptions): DatePickerDialogApi {
-  const props = () => options.props();
+  const props = () => resolveProps(datePickerDialogDefaults, options.props());
   const state = () => options.state();
   const actions = pickerActions(props, options);
   const rendered = () => props().rendered;
-  const fullScreen = () => showsFullScreen(props().variant ?? 'basic', options.compact?.());
+  const fullScreen = () => showsFullScreen(props().variant, options.compact?.());
   const confirm = () => {
     if (state().mode === 'input') {
       const result = actions.read(state().text);
@@ -1014,7 +1050,7 @@ export function createDatePickerDialog(options: DatePickerDialogOptions): DatePi
       confirm();
     },
     textInput: (text) => options.onStateChange({ text }),
-    opened: () => actions.opened({ mode: props().initialMode ?? 'calendar' }),
+    opened: () => actions.opened({ mode: props().initialMode }),
     fullScreenChanged() {
       const { focused } = state();
       options.onStateChange({

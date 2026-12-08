@@ -253,7 +253,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
 }
 
 export interface ListItemDomOptions {
-  /** The supporting text wraps onto more lines, or no longer does. */
+  /** The supporting text wraps onto more lines, or no longer does, as once detached. */
   onMultilineChange: (multiline: boolean) => void;
   /** Whether to measure where the text starts, from `createListItem`'s `measuresTextStart` */
   measuresTextStart?: () => boolean;
@@ -328,6 +328,11 @@ export function attachListItem(root: HTMLElement, options: ListItemDomOptions): 
     detach() {
       resize.disconnect();
       texts.disconnect();
+      // Unmeasured, it is one line, and its text starts where the stylesheet puts it.
+      if (multiline) {
+        multiline = false;
+        options.onMultilineChange(false);
+      }
       if (textStart !== undefined) options.onTextStartChange?.(undefined);
     },
   };

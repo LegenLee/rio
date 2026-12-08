@@ -10,7 +10,7 @@
 
 import { attachSpringProperty } from '../primitives/spring-property/spring-property';
 
-export interface SplitButtonMenuIconHandle {
+export interface SplitButtonMenuIconDomHandle {
   detach(): void;
 }
 
@@ -20,7 +20,7 @@ const inlineVar = (el: HTMLElement, name: string, unit: string) => (value: numbe
     : el.style.setProperty(name, `${value}${unit}`);
 
 /** Attach to the trailing button. */
-export function attachSplitButtonMenuIcon(trailing: HTMLElement): SplitButtonMenuIconHandle {
+export function attachSplitButtonMenuIcon(trailing: HTMLElement): SplitButtonMenuIconDomHandle {
   const token = 'standard-fast-spatial';
   const turn = attachSpringProperty(trailing, {
     target: '--rio-split-button-menu-turn-target',

@@ -50,7 +50,7 @@ packages/
       direction/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
       drag/
-        drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, and swipe
+        drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, carousel, and swipe
         swallow-click.ts    swallowing the click that follows a drag, for drag and reorder (not exported)
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
@@ -80,6 +80,7 @@ packages/
         morph.ts            Morph.kt, and so on: one file for each of the original's
         material-shapes.ts  Compose Material3's MaterialShapes, by name
         path.ts             cubicsPath: cubics as SVG path data (Rio's own)
+        goldens.ts          reads the original's output and builds each case with the port (tests only)
         goldens.test.ts     the port against the original's output
         __goldens__/        that output, as JSON (see Goldens)
       snap-scroll/
@@ -98,6 +99,9 @@ packages/
     density/
       density.ts            Density, DENSITIES, and densityVars, core's own: a component's `density` as `--rio-density` (see Core output)
       density.test.ts
+    breakpoints/
+      breakpoints.ts        BREAKPOINTS, BREAKPOINT_WIDTHS, and breakpointQuery: the window widths at which a layout changes, for adaptive dialogs and the search view
+      breakpoints.test.ts
     app-bar/
       app-bar.ts            small and flexible app bars: props, parts, the headline's heading level
       interaction.ts        whether content is scrolled under it, hiding or collapsing on scroll, and the trailing buttons' room for their overflow menu (DOM, tested through the Vue component)
@@ -130,6 +134,7 @@ packages/
       keyline-snap-position.ts  where each item snaps
       item.ts               an item's size, place, and mask for a scroll offset: Carousel.kt's carouselItem
       *.test.ts             the original's tests, ported, beside carousel.test.ts
+      goldens.ts            reads the original's output and builds each case with the port (tests only)
       goldens.test.ts       the port against the original's output
       __goldens__/          that output, as JSON (see Goldens)
     checkbox/
@@ -150,6 +155,7 @@ packages/
       date-range-picker.test.ts
     dialog/
       dialog.ts             props, parts, and the role
+      variant.ts            showsFullScreen: whether a variant shows full-screen in a window, for the dialog and the date pickers' dialogs
       interaction.ts        opening, closing requests, focus, and scrolling (DOM, tested through the Vue component)
       dialog.test.ts
     divider/
@@ -201,7 +207,7 @@ packages/
       progress.test.ts
     radio/
       radio.ts              the group and its radio buttons: props and parts
-      interaction.ts        Shift+Tab into a group with nothing selected (DOM, tested through the Vue components)
+      interaction.ts        where engines differ: Shift+Tab into a group with nothing selected, and the arrow keys at either end (DOM, tested through the Vue components)
       radio.test.ts
     scroll-field/
       scroll-field.ts       props, parts, keys, the values it takes, and the text typed for them
@@ -262,14 +268,14 @@ packages/
       tooltip.ts            plain and rich tooltips: props, parts, roles, placement
       interaction.ts        showing, hiding, and ARIA on the element (DOM, tested through the Vue component)
       tooltip.test.ts
-    parts.ts                PartAttrs, CancelableEvent, and mergePartAttrs (see Core output)
+    parts.ts                PartAttrs, CancelableEvent, KeyEvent, and mergePartAttrs (see Core output)
     utils/                  level 2 helpers (see Shared helpers)
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
       badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
       destination.ts        createDestination: a navigation destination's active state, link or button, and badge, for the navigation rail and the navigation bar
       disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both
       document-order.ts     inDocumentOrder: items in the order of their elements in the page, for overflow, and exported for the adapters, which order the children that register with tabs and selects by it
-      focus.ts              FOCUSABLE_SELECTOR, for text field and select; tabbablesIn: what Tab stops at, for dialog, toolbar, and snackbar; isVisible, for navigation rail, navigation bar, and snackbar
+      focus.ts              FOCUSABLE_SELECTOR, for text field, select, and list; tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and primitives/tab-wrap; isVisible, for navigation rail, side sheet, snackbar, and primitives/destination-keys; isRadio, for list and toolbar
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options
       keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too; TEXT_ENTRY_SELECTOR, the fields whose keys a component leaves alone, and ARROW_KEYS, for list and toolbar
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
@@ -283,6 +289,7 @@ packages/
     index.ts
   styles/src/
     base/                   CSS shared across components
+      accent.css            the accent variables a component's `color` sets, back to `initial` in overlays (see Core output)
       anchored-position.css pairs with core's primitives/anchored-position
       corner-morph.css      pairs with core's primitives/corner-morph
       density.css           registers `--rio-density`, the density scale, as an integer
@@ -303,6 +310,7 @@ packages/
     carousel.css            the list that scrolls the items, and each item moved, masked, and snapped as attachCarousel writes
     checkbox.css
     chip.css                the four chips and the chip set
+    date-picker.css         the docked and modal date pickers, and the range picker, on text-field.css and dialog.css
     dialog.css
     divider.css
     icon.css                RioIcon, and an icon font's glyph sized to its box; components size `.rio-icon` in their icon places
@@ -326,6 +334,7 @@ packages/
     switch.css
     tabs.css                primary and secondary, fixed and scrollable, and each tab's own indicator
     text-field.css
+    time-picker.css         the input, scroll, and dial time pickers, and their dialog, on scroll-field.css and dialog.css
     tailwind.css            Rio's theme for Tailwind CSS 4 (`@theme inline`), not one of Rio's stylesheets (see Cascade layers)
     theme-provider.css      lays a part of the page's theme out as if it weren't there (`display: contents`)
     toolbar.css             sets the --rio-button-*-color variables button.css reads
@@ -374,6 +383,12 @@ packages/
       Chip.vrt.test.ts      screenshot test (see Visual regression)
     corner-morph/
       corner-morph.ts       v-corner-morph, used inside components (not exported yet)
+    date-picker/
+      DatePicker.vue        the docked picker: a field, and the calendar below it; class and style on the root, other attributes on the field's input
+      DatePickerDialog.vue  the modal picker, a calendar or a field in a dialog
+      DateRangePickerDialog.vue  the range picker, a dialog of months one under another, or two fields
+      DatePickerCalendar.vue  the month calendar the two pickers share (internal)
+      DateRangeCalendar.vue  the months one under another, for the range picker and a full-screen date picker (internal)
     dialog/
       Dialog.vue            a <dialog> shown modally (see dialog.md)
     divider/
@@ -393,6 +408,9 @@ packages/
       FabMenu.vrt.test.ts   screenshot test (see Visual regression)
     icon-button/
       IconButton.vue
+    locale/
+      LocaleProvider.vue    RioLocaleProvider: the language for the components inside
+      locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided
     list/
       List.vue              the list, which keeps the selection and the tab stop, and tells of a reorderable list's moves
       ListItem.vue          class and style on the <li>, other attributes on the link or button when there is one
@@ -458,6 +476,8 @@ packages/
       Snackbar.vue          the snackbar alone, as the host draws it
       snackbar.ts           useSnackbar, and what the host provides
       Snackbar.vrt.test.ts  screenshot test (see Visual regression)
+    split-button/
+      SplitButton.vue       the leading button and the trailing one, which opens what the app gives it
     switch/
       Switch.vue            a native checkbox; class and style on the root, other attributes on the input
       Switch.vrt.test.ts    screenshot test (see Visual regression)
@@ -472,6 +492,11 @@ packages/
       Tabs.vrt.test.ts      screenshot test (see Visual regression)
     text-field/
       TextField.vue         class and style on the root, other attributes on the input
+    time-picker/
+      TimeInput.vue         the input time picker, on the page
+      TimeScroll.vue        the scroll time picker, on the page, which switches to the text input
+      TimePickerDialog.vue  the dial or scroll time picker in a modal dialog
+      TimePickerBody.vue    the fields, AM and PM, and the dial, which the three share (internal)
     rio/
       rio.ts                createRio: the theme and the language for the whole app, which it provides
     theme/
@@ -488,11 +513,21 @@ packages/
       setup.ts              fails a test during which Vue warns
       vrt.ts                shared setup for the screenshot tests
       scroll.ts             a box whose content scrolls, for the components that move with it
+      accent.ts             a theme with a static color, for the tests of a component's `color`
+      events.ts             the events that leave an overlay, for the components that stop them
+      focus-ring.ts         a focus ring drawn on another element than the focused one
+      swipe.ts              a finger swiping across an element, for the components that swipe
+      hold-swipe.ts         a finger held mid-swipe, for a screenshot of an item on its way
+      fontsource.d.ts       the types of the fonts' per-weight stylesheets
     contract.test.ts        every component against core's skeletons (see Testing)
     exports.test.ts         what the index passes on from core and tokens, and the docs' examples importing from it alone
     density.test.ts         each component's sizes at every step of the density scale, and where a density stops
     density.vrt.test.ts     the density scale's four steps, a row each
     accent.vrt.test.ts      the components that take a `color`, in tertiary and error beside the spec's
+    accent.test.ts          the colors each component's parts take from a `color`
+    attrs.test.ts           the app's attributes and a part's, merged on each element that takes both (see Core output)
+    detach.test.ts          the DOM behaviors' detach, reporting what they measured as gone
+    stylesheets.test.ts     the base stylesheets each component imports, for the variables it reads
     menu/                   a component family keeps its parts together
       Menu.vue
       MenuItem.vue
@@ -523,13 +558,14 @@ packages/
 - Exception: `@rio-m3e/styles` exposes CSS files one by one, including those in `base/` (`@rio-m3e/styles/switch.css`, `@rio-m3e/styles/base/ripple.css`).
 - Exception: `@rio-m3e/vue`'s browser build, `dist/browser/`, which pages load as files rather than through `exports` (see Browser build).
 - Inside the workspace, the `@rio-m3e/source` export condition points TypeScript and Vite at `src/` instead of `dist/`, so changes show up without a rebuild.
+- A component's DOM behavior, `attach<Component>`, takes `<Component>DomOptions` and gives back a `<Component>DomHandle`, apart from its API's `<Component>Options` (`attachSwitchHandle`, `SwitchHandleDomOptions`, `SwitchHandleDomHandle`). A primitive's are `<Primitive>Options` and `<Primitive>Handle` (`attachRipple`, `RippleOptions`, `RippleHandle`).
 
 ## Browser build
 
 A page without a bundler can't follow the imports the packages are built for: a browser imports no CSS from JavaScript, and resolves no package name without an import map. So `@rio-m3e/vue` also builds `dist/browser/`, for pages that load it as files, as from a CDN (`docs/guide/without-a-bundler.md`). `packages/vue/tsdown.config.ts` builds it beside the bundler build:
 
 - **One file with the whole library**, from `src/browser.ts`: `rio-vue.js`, an ES module for an import map, and `rio-vue.global.js`, a script that sets the `RioVue` global. `core` and `tokens` are bundled in, and exported whole as `core` and `tokens`, for what the page can't import without a bundler; Vue isn't, so the page's own Vue runs Rio. The packages bundled in are listed by name (`deps.alwaysBundle`), and anything else left outside but Vue fails the build (`deps.onlyImport`): a package `@rio-m3e/vue` starts to depend on, as `packages/shared` would be, goes on the list. The package's `unpkg` and `jsdelivr` fields point at the global script, as Vue's do.
-- **One stylesheet**, `rio-vue.css`: the CSS the components import, which the browser build's JavaScript leaves out. The bundler build writes it as it finishes, following its own modules' imports in the order a browser evaluates them, so the stylesheets keep the order a bundler gives an app that imports the whole library. That order matters where one stylesheet styles another component's parts, as `select.css` does the menu's.
+- **One stylesheet**, `rio-vue.css`: the CSS the components import, which the browser build's JavaScript leaves out. The bundler build writes it as it finishes, following its own modules' imports in the order a browser evaluates them, so the stylesheets keep the order a bundler gives an app that imports the whole library. That order matters wherever two of them set the same property on an element at the same specificity, in the same layer.
 - **`RioComponents`** registers every component and `v-ripple` by name, for templates written in the page's HTML. It lives only in `src/browser.ts`: in `index.ts` it would pull every component into every bundled app. It registers every value `index.ts` exports under a name of `Rio` and a capital, so only components take such names; helpers and constants don't (`createRio`, `iconsKey`).
 - A new component needs nothing more: `index.ts` exports it, and the browser build follows.
 - `pnpm test:browser-build`, after `pnpm build`, loads both forms the way such a page does and fails on any error, on a missing stylesheet or theme, on a component that doesn't respond, or on `core` and `tokens` out of reach (`scripts/check-browser-build.mjs`). CI runs it after the build.
@@ -580,7 +616,7 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
 
 For example, `createButton` returns `parts.root()`, `parts.touch()`, `parts.icon()`, and `parts.label()`, plus `showsIcon()`. The adapter tells `core` what content it has through `content` (`{ icon: true }` when the icon slot is filled), because only the adapter can see its slots or children; `core` turns that into attributes such as the switch's `data-icon`.
 
-Each component also exports its **skeleton** (`buttonSkeleton`, a `PartNode` tree): which part sits inside which, what element each one is, which render only on a decision such as `showsIcon`, and which hold content. It is the machine-readable form of the contract, which the contract tests check every adapter against (see Testing). When the props change which element a part is, the component exports a skeleton for each, and a decision that says which applies: a button with `href` is `buttonLinkSkeleton`, an `<a>`, while `isLink()` is true.
+Each component also exports its **skeleton** (`buttonSkeleton`, a `PartNode` tree): which part sits inside which, what element each one is, which render only on a decision such as `showsIcon`, and which hold content. It is the machine-readable form of the contract, which the contract tests check every adapter against (see Testing). When the props change which element a part is, the component exports a skeleton for each, and a decision that says which applies: a button with `href` is `buttonLinkSkeleton`, an `<a>`, while `isLink()` is true. The API's `skeleton()` is that decision: it gives the skeleton that applies, as the props and content now are, which the contract tests check the adapter's markup against. The component's name comes first in a skeleton's name, then the variant's (`buttonLinkSkeleton`, `dialogFullScreenSkeleton`).
 
 ## Adapters
 
@@ -588,6 +624,7 @@ How an adapter turns `core`'s API into components.
 
 - **An adapter holds only what its framework needs.** If a second adapter would have to write the same code again (DOM work, a default, a type), it belongs in `core`, or in `tokens` for the theme.
 - **Defaults live in `core`.** Adapters declare props without defaults, and `core` fills in whatever is still undefined. Every component with defaults (`switchDefaults`, `sliderDefaults`, ...) reads its props through `resolveProps` (`utils/object.ts`), which takes a prop passed as `undefined` as its default. Vue passes an absent string prop that way, and so does an adapter that hands on a prop the app left out, as a React one would. That leaves room for a button group to supply the size or shape a button didn't set. In Vue, list each prop twice (in the destructuring and in the getter passed to `core`) and end the getter with `satisfies Record<keyof ButtonProps, unknown>`, so a prop missing from the getter fails the build instead of silently disappearing.
+  - A prop only a DOM behavior reads is in `*Props` too, though `create*` doesn't read it, so its type and its default are every adapter's: a model such as a dialog's `open`, which the adapter owns and hands to `attachDialog`'s `sync` (its default, `dialogDefaults.open`, is the model's), or the snackbar host's `shortcut`, which it passes to `attachSnackbarHost`.
   - One catch: Vue turns an absent boolean prop into `false`. That is harmless while every boolean default in `core` is `false`. A boolean whose default is `true` needs `= undefined` in the destructuring, which stops the cast and lets `core`'s default through.
 - **A Vue component binds its state with `v-model`**, by the rules in Vue models, below.
 - **A Vue component types the attributes it passes on**, for an app with `strictTemplates`. Rio builds with vue-tsc's `fallthroughAttributes`, so a component whose single root takes them has that element's in its declarations. One that passes them to an element inside, merging them with its parts' in `mergePartAttrs`, or whose root is one tag or another, adds `ElementAttrs`, `ActionAttrs`, `ControlAttrs`, or `FieldAttrs` (`attrs/attrs.ts`) to its props with `/* @vue-ignore */`, which keeps them out of its runtime props, so they still fall through, as `attrs/attrs.test.ts` checks. Vue's own element types are too large for TypeScript in a props type, so these are written out. `type-tests/attrs.vue` holds every component to it.
@@ -691,7 +728,7 @@ A helper moves up only when a second caller actually needs it.
 
 Where the spec has no web version and Google's implementation is open source, Rio may port it rather than write its own. The shape library is one: `core/src/primitives/shapes/` is androidx graphics-shapes and Compose Material3's `MaterialShapes`, in TypeScript. The carousel's keylines are another: `core/src/carousel/` holds Compose Material3's carousel math, beside Rio's own carousel.
 
-- **One commit.** Port from one androidx commit (`079e2e3` today), and link the files at it. Moving to a newer one moves every ported file and the goldens together.
+- **One commit.** Port from one androidx commit (`079e2e3` today). Each file's header names the original's file and the commit, and the docs link the files at it (`foundations.md`'s Sources, `components/carousel.md`): a link to a file there runs past the comments' 100 columns. Moving to a newer one moves every ported file and the goldens together.
 - **The original's structure inside, Rio's API outside.** Each of the original's files becomes one file (all but `Format.kt`, which only formats debug output), internals and classes included, so a change upstream can be followed line by line. What is exported turns into plain data and functions (`createMorph` for `Morph`, `roundedPolygon` for `RoundedPolygon`'s constructors). Since the files hold internals too, `index.ts` exports from them by name, never with `export *`.
 - **Each file says where it came from**: the original file and commit, its copyright line ("Copyright 2022 The Android Open Source Project"), the Apache License 2.0, and after "Changed:", what Rio changed. `NOTICE` credits the projects ported.
 - **Numbers are 64-bit.** Android computes in 32-bit Floats; the port doesn't imitate their rounding. Where that changes the outcome, it follows what the original's code and comments mean.
@@ -756,11 +793,11 @@ Publishing needs a one-time setup on GitHub:
 
 Vitest runs three projects, configured in the root `vitest.config.ts`:
 
-| Project   | Covers                                                          | Runs in                                                        | Command            |
-| --------- | --------------------------------------------------------------- | -------------------------------------------------------------- | ------------------ |
-| `unit`    | `packages/tokens`, `packages/core` (except `primitives`)        | Node                                                           | `pnpm test`        |
-| `browser` | `packages/vue` (`*.test.ts`) and `packages/core/src/primitives` | Headless Chromium through Playwright                           | `pnpm test`        |
-| `vrt`     | `packages/vue` (`*.vrt.test.ts`)                                | Headless Chromium at 1280×720; in CI, the Playwright container | `pnpm test:visual` |
+| Project   | Covers                                                                             | Runs in                                                        | Command            |
+| --------- | ---------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------ |
+| `unit`    | `packages/tokens`, `packages/core` (except `primitives` and `utils/focus.ts`)      | Node                                                           | `pnpm test`        |
+| `browser` | `packages/vue` (`*.test.ts`), `packages/core/src/primitives`, and `utils/focus.ts` | Headless Chromium through Playwright                           | `pnpm test`        |
+| `vrt`     | `packages/vue` (`*.vrt.test.ts`)                                                   | Headless Chromium at 1280×720; in CI, the Playwright container | `pnpm test:visual` |
 
 - `pnpm test` watches for changes locally and runs once in CI. Pass `--run` to run once locally.
 - First-time setup: `pnpm exec playwright install chromium`.

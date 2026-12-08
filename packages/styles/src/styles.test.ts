@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 // TODO: Import `@rio-m3e/core` and `@rio-m3e/tokens` by name, as devDependencies, or move these
 // checks to a root test
-import { BREAKPOINT_WIDTHS } from '../../core/src/layout/breakpoints';
+import { BREAKPOINT_WIDTHS } from '../../core/src/breakpoints/breakpoints';
 import { COLOR_ROLES, colorVar } from '../../tokens/src/color/color';
 import { ELEVATION_LEVELS, elevationVar } from '../../tokens/src/elevation/elevation';
 import { SHAPE_CORNERS, shapeVar } from '../../tokens/src/shape/shape';

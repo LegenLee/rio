@@ -75,10 +75,10 @@ describe('createFabMenu', () => {
 
   test('the button opens a closed menu and closes an open one', () => {
     const closed = setup();
-    closed.menu.handleButtonClick(click());
+    closed.menu.handleButtonClick();
     expect(closed.onOpenChange).toHaveBeenCalledWith(true);
     const open = setup({ open: true });
-    open.menu.handleButtonClick(click());
+    open.menu.handleButtonClick();
     expect(open.onOpenChange).toHaveBeenCalledWith(false);
   });
 

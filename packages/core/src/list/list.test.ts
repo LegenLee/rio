@@ -1,8 +1,8 @@
 import { describe, expect, test, vi } from 'vitest';
-import { nextSelection } from '../utils/selection';
 import {
   createList,
   createListItem,
+  listItemSkeleton,
   type ListItemContent,
   type ListItemProps,
   type ListProps,
@@ -31,43 +31,17 @@ const itemSetup = (
   multiline = false,
 ) => {
   const { list, onChange } = listSetup(listProps, 'k1');
+  const onClick = vi.fn();
   const item = createListItem({
     props: () => props,
     list: () => list,
     key: 'k1',
     content: () => ({ ...none, ...content }),
     multiline: () => multiline,
+    onClick,
   });
-  return { item, onChange };
+  return { item, onChange, onClick };
 };
-
-describe('nextSelection', () => {
-  test('one at a time, any number, and none', () => {
-    const p = (selection: 'none' | 'single' | 'multiple', selected?: string | string[]) => ({
-      selection,
-      required: false,
-      selected,
-    });
-    expect(nextSelection(p('single', 'a'), 'b', true)).toEqual({ selected: 'b' });
-    expect(nextSelection(p('single', 'a'), 'a', false)).toEqual({ selected: undefined });
-    expect(nextSelection(p('single', 'a'), 'a', true)).toBeUndefined();
-    expect(nextSelection(p('multiple', ['a']), 'b', true)).toEqual({ selected: ['a', 'b'] });
-    expect(nextSelection(p('multiple', ['a', 'b']), 'a', false)).toEqual({ selected: ['b'] });
-    expect(nextSelection(p('none'), 'a', true)).toBeUndefined();
-  });
-
-  test('required keeps the last one', () => {
-    expect(
-      nextSelection({ selection: 'single', required: true, selected: 'a' }, 'a', false),
-    ).toBeUndefined();
-    expect(
-      nextSelection({ selection: 'multiple', required: true, selected: ['a'] }, 'a', false),
-    ).toBeUndefined();
-    expect(
-      nextSelection({ selection: 'multiple', required: true, selected: ['a', 'b'] }, 'a', false),
-    ).toEqual({ selected: ['b'] });
-  });
-});
 
 describe('createList', () => {
   test('a list, or with a selection, a list box named by its label', () => {
@@ -148,6 +122,21 @@ describe('createListItem', () => {
     );
     expect(itemSetup({ href: '/x' }).item.acts()).toBe(true);
     expect(itemSetup().item.acts()).toBe(false);
+  });
+
+  test('its skeleton: an action item’s, an `<a>` or a `<button>`, or else the item’s own', () => {
+    const tagOf = (props: ListItemProps, listProps: ListProps = {}) => {
+      const { item } = itemSetup(props, listProps);
+      expect(item.skeleton()).toBe(item.skeleton());
+      const action = item.skeleton().children?.find((node) => node.part === 'action');
+      return action?.tag;
+    };
+    expect(tagOf({ href: '/inbox' })).toBe('a');
+    expect(tagOf({ action: true })).toBe('button');
+    expect(itemSetup().item.skeleton()).toBe(listItemSkeleton);
+    expect(itemSetup({ value: 'a' }, { selection: 'single' }).item.skeleton()).toBe(
+      listItemSkeleton,
+    );
   });
 
   test('a static item: a plain list item, its content as given', () => {
@@ -361,16 +350,21 @@ describe('createListItem', () => {
     expect(itemSetup({}, {}, { supporting: true }, true).item.parts.root()['data-lines']).toBe('3');
   });
 
-  test('a click chooses an option; on a disabled item, nothing happens', () => {
-    const { item, onChange } = itemSetup({ value: 'a' }, { selection: 'multiple' });
-    const event = { preventDefault: vi.fn() };
-    expect(item.handleClick(event)).toBe(false);
-    expect(onChange).toHaveBeenLastCalledWith(['a']);
+  test('a click chooses an option, reports an action’s, and does nothing on a disabled one', () => {
+    const event = { preventDefault: vi.fn() } as unknown as MouseEvent;
+    const option = itemSetup({ value: 'a' }, { selection: 'multiple' });
+    option.item.handleClick(event);
+    expect(option.onChange).toHaveBeenLastCalledWith(['a']);
+    expect(option.onClick).not.toHaveBeenCalled();
     const disabled = itemSetup({ value: 'a', disabled: true }, { selection: 'multiple' });
-    expect(disabled.item.handleClick(event)).toBe(false);
+    disabled.item.handleClick(event);
     expect(event.preventDefault).toHaveBeenCalled();
     expect(disabled.onChange).not.toHaveBeenCalled();
-    expect(itemSetup({ action: true }).item.handleClick(event)).toBe(true);
-    expect(itemSetup({ action: true, disabled: true }).item.handleClick(event)).toBe(false);
+    const action = itemSetup({ action: true });
+    action.item.handleClick(event);
+    expect(action.onClick).toHaveBeenCalledWith(event);
+    const blocked = itemSetup({ action: true, disabled: true });
+    blocked.item.handleClick(event);
+    expect(blocked.onClick).not.toHaveBeenCalled();
   });
 });

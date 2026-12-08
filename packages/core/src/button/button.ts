@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
 import type { ButtonGroupValue } from '../button-group/button-group';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
@@ -13,7 +14,8 @@ export type ButtonVariant = (typeof BUTTON_VARIANTS)[number];
 export const BUTTON_SIZES = ['xsmall', 'small', 'medium', 'large', 'xlarge'] as const;
 export type ButtonSize = (typeof BUTTON_SIZES)[number];
 
-export type ButtonShape = 'round' | 'square';
+export const BUTTON_SHAPES = ['round', 'square'] as const;
+export type ButtonShape = (typeof BUTTON_SHAPES)[number];
 
 export interface ButtonProps {
   /** Defaults to `'filled'`. */
@@ -83,6 +85,8 @@ export interface ButtonOptions<E extends CancelableEvent = MouseEvent> {
   onClick: (event: E) => void;
   /** Called after an unblocked click on a toggle button, with the requested value. */
   onChange: (selected: boolean) => void;
+  /** The density, for an icon button built on this one: a button has none of its own. */
+  density?: () => Density | undefined;
 }
 
 /**
@@ -119,6 +123,8 @@ export interface ButtonApi<E extends CancelableEvent = MouseEvent> {
   showsIcon: () => boolean;
   /** Whether the root is an `<a>` (`buttonLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
+  /** `buttonSkeleton`, or `buttonLinkSkeleton` while `isLink()` */
+  skeleton: () => PartNode<keyof ButtonParts, 'showsIcon'>;
   /**
    * Whether it is selected, if it toggles now: `undefined` for a button that doesn't, as one
    * without `toggle`, a text button, or a link. As an overflow menu's item takes it.
@@ -136,6 +142,11 @@ const isToggle = (p: ButtonProps) => !!p.toggle && p.variant !== 'text' && !isLi
 export function createButton<E extends CancelableEvent = MouseEvent>(
   options: ButtonOptions<E>,
 ): ButtonApi<E> {
+  const style = (p: ButtonProps) =>
+    partStyle({
+      ...accentVars(p.color, { button: true }),
+      ...densityVars(options.density?.()),
+    });
   return {
     parts: {
       root() {
@@ -148,7 +159,7 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
             'data-variant': p.variant,
             'data-size': p.size,
             'data-shape': p.shape,
-            style: partStyle(accentVars(p.color, { button: true })),
+            style: style(p),
           };
         }
         const toggle = isToggle(p);
@@ -161,7 +172,7 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
           'data-size': p.size,
           'data-shape': p.shape,
           'data-selected': toggle ? String(p.selected) : undefined,
-          style: partStyle(accentVars(p.color, { button: true })),
+          style: style(p),
         };
       },
       touch: () => ({ class: 'rio-button__touch rio-touch-target', 'aria-hidden': 'true' }),
@@ -171,6 +182,7 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
     },
     showsIcon: () => !!options.content?.().icon,
     isLink: () => isLink(options.props()),
+    skeleton: () => (isLink(options.props()) ? buttonLinkSkeleton : buttonSkeleton),
     toggleState() {
       const p = resolveProps(buttonDefaults, options.props());
       return isToggle(p) ? !!p.selected : undefined;

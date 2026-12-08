@@ -292,11 +292,14 @@ export function createCardHeader(
 ): Record<CardHeaderWhen, () => boolean> & {
   parts: CardHeaderParts;
   /** The headline's tag: a heading of `headingLevel`, or a `<div>` */
-  headlineTag: () => string;
+  headlineTag: () => `h${HeadingLevel}` | 'div';
+  /** `cardHeaderSkeleton`'s, with the headline at `headingLevel` */
+  skeleton: () => PartNode<keyof CardHeaderParts, CardHeaderWhen>;
 } {
   const content = () => options.content?.() ?? NO_HEADER_CONTENT;
   return {
     headlineTag: () => headlineTagOf(options.props?.().headingLevel),
+    skeleton: () => cardHeaderSkeleton(options.props?.().headingLevel),
     parts: {
       root: () => ({ class: 'rio-card__header' }),
       leading: () => ({ class: 'rio-card__leading' }),

@@ -21,7 +21,7 @@ const setup = (props: Partial<CalendarProps> = {}) => {
   const calls = {
     onSelect: vi.fn(),
     onMonthChange: vi.fn(),
-    onFocusChange: vi.fn(),
+    onFocusedChange: vi.fn(),
     onViewChange: vi.fn(),
   };
   const calendar = createCalendar({
@@ -77,7 +77,7 @@ describe('createCalendar', () => {
       isDateDisabled: (date) => date.endsWith('-13'),
       onSelect: () => {},
       onMonthChange: () => {},
-      onFocusChange: () => {},
+      onFocusedChange: () => {},
       onViewChange: () => {},
     });
     expect(calendar.isDisabled('2026-11-04')).toBe(true);
@@ -87,10 +87,10 @@ describe('createCalendar', () => {
   });
 
   test('a click chooses an available day, and focuses it', () => {
-    const { calendar, onSelect, onFocusChange } = setup({ max: '2026-11-28' });
+    const { calendar, onSelect, onFocusedChange } = setup({ max: '2026-11-28' });
     calendar.handleDayClick('2026-11-03');
     expect(onSelect).toHaveBeenCalledWith('2026-11-03', false);
-    expect(onFocusChange).toHaveBeenCalledWith('2026-11-03');
+    expect(onFocusedChange).toHaveBeenCalledWith('2026-11-03');
     onSelect.mockClear();
     calendar.handleDayClick('2026-11-29');
     expect(onSelect).not.toHaveBeenCalled();
@@ -117,17 +117,17 @@ describe('createCalendar', () => {
   });
 
   test('focusing a date in another month shows that month', () => {
-    const { calendar, onMonthChange, onFocusChange } = setup();
+    const { calendar, onMonthChange, onFocusedChange } = setup();
     calendar.focusDate('2026-12-02');
     expect(onMonthChange).toHaveBeenCalledWith('2026-12');
-    expect(onFocusChange).toHaveBeenCalledWith('2026-12-02');
+    expect(onFocusedChange).toHaveBeenCalledWith('2026-12-02');
   });
 
   test('the arrows move by months, and stop at a month that can’t be reached', () => {
-    const { calendar, onMonthChange, onFocusChange } = setup({ max: '2026-12-10' });
+    const { calendar, onMonthChange, onFocusedChange } = setup({ max: '2026-12-10' });
     calendar.goMonths(1);
     expect(onMonthChange).toHaveBeenCalledWith('2026-12');
-    expect(onFocusChange).toHaveBeenCalledWith('2026-12-10');
+    expect(onFocusedChange).toHaveBeenCalledWith('2026-12-10');
     onMonthChange.mockClear();
     calendar.goMonths(2);
     expect(onMonthChange).not.toHaveBeenCalled();
@@ -330,6 +330,7 @@ describe('createDatePicker', () => {
 
   test('the calendar button tells what it opens and whether it is open', () => {
     expect(setup({ open: true }).picker.parts.calendarButton()).toEqual({
+      class: 'rio-date-picker__calendar-button',
       'aria-haspopup': 'dialog',
       'aria-expanded': 'true',
     });

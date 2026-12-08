@@ -3,6 +3,9 @@
 // Ported from androidx graphics-shapes, Shapes.kt, at androidx 079e2e3. Copyright 2022 The Android
 // Open Source Project, licensed under the Apache License, Version 2.0. Changed: ported to
 // TypeScript; the `RoundedPolygon.Companion` extensions are functions that take an options object.
+// Differs from the original: a pill star's vertices land on its outline when `startLocation` is
+// above 0, and the vertex at the end of the perimeter where the outline starts
+// (`pillStarVerticesFromNumVerts`).
 
 import type { CornerRounding } from './corner-rounding';
 import { FLOAT_PI, interpolate, radialToCartesian, TWO_PI } from './math';

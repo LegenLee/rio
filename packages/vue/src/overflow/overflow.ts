@@ -124,7 +124,6 @@ export function useOverflowHost(options: OverflowHostOptions): OverflowHost {
     handle?.detach();
     handle = undefined;
     attached = null;
-    gone.value = [];
   };
   const sync = () => {
     const container = options.container.value;

@@ -3,7 +3,7 @@ import {
   attachSplitButtonMenuIcon,
   createSplitButton,
   splitButtonDefaults,
-  type SplitButtonMenuIconHandle,
+  type SplitButtonMenuIconDomHandle,
   type SplitButtonProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -69,7 +69,7 @@ const trailing = useTemplateRef<HTMLButtonElement>('trailing');
 // For the app: the menu goes next to `trailing`, and focus goes back to it when the menu closes.
 defineExpose({ leading, trailing });
 
-let handle: SplitButtonMenuIconHandle | undefined;
+let handle: SplitButtonMenuIconDomHandle | undefined;
 onMounted(() => {
   handle = attachSplitButtonMenuIcon(trailing.value!);
 });

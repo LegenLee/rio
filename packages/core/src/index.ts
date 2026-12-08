@@ -32,7 +32,7 @@ export * from './fab-menu/fab-menu';
 export * from './fab-menu/interaction';
 export * from './icon/icon';
 export * from './icon-button/icon-button';
-export * from './layout/breakpoints';
+export * from './breakpoints/breakpoints';
 export * from './list/interaction';
 export * from './list/list';
 export * from './locale/locale';

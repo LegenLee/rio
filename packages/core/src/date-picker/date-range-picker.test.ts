@@ -12,7 +12,7 @@ import {
 const en = messagesFor('en').datePicker;
 
 const calendarSetup = (props: Partial<RangeCalendarProps> = {}) => {
-  const calls = { onSelect: vi.fn(), onFocusChange: vi.fn(), onMonthsChange: vi.fn() };
+  const calls = { onSelect: vi.fn(), onFocusedChange: vi.fn(), onMonthsChange: vi.fn() };
   const calendar = createRangeCalendar({
     props: () => ({
       focused: '2026-08-17',
@@ -159,23 +159,23 @@ describe('createRangeCalendar', () => {
   });
 
   test('a press on a day that can be chosen moves the focus and chooses it', () => {
-    const { calendar, onSelect, onFocusChange } = calendarSetup();
+    const { calendar, onSelect, onFocusedChange } = calendarSetup();
     calendar.handleDayClick('2026-08-30');
     expect(onSelect).not.toHaveBeenCalled();
     calendar.handleDayClick('2026-08-20');
-    expect(onFocusChange).toHaveBeenLastCalledWith('2026-08-20');
+    expect(onFocusedChange).toHaveBeenLastCalledWith('2026-08-20');
     expect(onSelect).toHaveBeenLastCalledWith('2026-08-20', false);
   });
 
   test('the focus moved past the months rendered renders up to its month', () => {
-    const { calendar, onMonthsChange, onFocusChange } = calendarSetup();
+    const { calendar, onMonthsChange, onFocusedChange } = calendarSetup();
     calendar.focusDate('2026-09-03');
     expect(onMonthsChange).not.toHaveBeenCalled();
     calendar.focusDate('2026-11-03');
     expect(onMonthsChange).toHaveBeenLastCalledWith('2026-07', '2026-11');
     calendar.focusDate('2025-12-31');
     expect(onMonthsChange).toHaveBeenLastCalledWith('2025-12', '2026-09');
-    expect(onFocusChange).toHaveBeenLastCalledWith('2025-12-31');
+    expect(onFocusedChange).toHaveBeenLastCalledWith('2025-12-31');
     expect(calendar.keyTarget('PageDown', true, '2026-08-17', false)).toBe('2027-08-17');
     expect(
       calendarSetup({ max: '2026-09-10' }).calendar.keyTarget(

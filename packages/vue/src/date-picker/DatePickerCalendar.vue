@@ -10,22 +10,24 @@ import {
   type DatePickerMessages,
   type DatePickerVariant,
   type MonthPagesDomHandle,
+  type CalendarProps,
 } from '@rio-m3e/core';
 import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { vRipple } from '../ripple/ripple';
 import RioIcon from '../icon/Icon.vue';
 
-const props = defineProps<{
-  variant: DatePickerVariant;
-  selected?: string;
-  min?: string;
-  max?: string;
-  locale: string;
-  firstDayOfWeek?: number;
-  isDateDisabled?: (date: string) => boolean;
-  messages: DatePickerMessages;
-}>();
+const { selected, min, max, locale, firstDayOfWeek, variant, messages, isDateDisabled } =
+  defineProps<{
+    variant: DatePickerVariant;
+    selected?: string;
+    min?: string;
+    max?: string;
+    locale: string;
+    firstDayOfWeek?: number;
+    isDateDisabled?: (date: string) => boolean;
+    messages: DatePickerMessages;
+  }>();
 const month = defineModel<string>('month', { required: true });
 const focused = defineModel<string>('focused', { required: true });
 const view = defineModel<CalendarView>('view', { required: true });
@@ -45,23 +47,25 @@ defineSlots<{
 /** The month most in view while the modal's months move, as `attachMonthPages` reports it */
 const inView = ref<string>();
 const calendar = createCalendar({
-  props: () => ({
-    inView: inView.value,
-    selected: props.selected,
-    month: month.value,
-    focused: focused.value,
-    view: view.value,
-    min: props.min,
-    max: props.max,
-    locale: props.locale,
-    firstDayOfWeek: props.firstDayOfWeek,
-    variant: props.variant,
-  }),
-  messages: () => props.messages,
-  isDateDisabled: (date) => !!props.isDateDisabled?.(date),
+  // `satisfies` fails the build if a prop added to CalendarProps is missing here.
+  props: () =>
+    ({
+      inView: inView.value,
+      selected,
+      month: month.value,
+      focused: focused.value,
+      view: view.value,
+      min,
+      max,
+      locale,
+      firstDayOfWeek,
+      variant,
+    }) satisfies Record<keyof CalendarProps, unknown>,
+  messages: () => messages,
+  isDateDisabled: (date) => !!isDateDisabled?.(date),
   onSelect: (date, confirm) => emit('select', date, confirm),
   onMonthChange: (next) => (month.value = next),
-  onFocusChange: (next) => (focused.value = next),
+  onFocusedChange: (next) => (focused.value = next),
   onViewChange: (next) => (view.value = next),
 });
 

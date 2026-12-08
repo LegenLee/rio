@@ -333,7 +333,11 @@ describe('input chips', () => {
     });
     expect(chip.removeText()).toEqual({ before: 'Remove', after: '' });
     expect([chip.showsRemoveBefore(), chip.showsRemoveAfter()]).toEqual([true, false]);
-    expect(chip.parts.removeBefore()).toEqual({ id: 'b', hidden: '' });
+    expect(chip.parts.removeBefore()).toEqual({
+      class: 'rio-chip__remove-before',
+      id: 'b',
+      hidden: '',
+    });
   });
 
   test('Korean names the label first', () => {

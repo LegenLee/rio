@@ -1,5 +1,6 @@
 import type { SearchMessages } from '../locale/messages';
-import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
+import type { CancelableEvent, KeyEvent, PartAttrs, PartNode } from '../parts';
+import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
@@ -154,8 +155,11 @@ export interface SearchApi extends Record<SearchWhen, () => boolean> {
   statusText: () => string;
   /** Opens the view, for a click on the bar's field. */
   handleFieldClick: () => void;
-  /** Opens the view on Down, for the field's `keydown`. */
-  handleFieldKeydown: (event: KeyboardEvent) => void;
+  /**
+   * Opens the view on Down, for the field's `keydown`. Down with Shift, Alt, Ctrl, or Meta, or one
+   * already handled, is left alone.
+   */
+  handleFieldKeydown: (event: KeyEvent) => void;
   /** Submits the query, for the search form's `submit`. */
   handleSubmit: (event: CancelableEvent) => void;
   /** Closes the view, for the back button. */
@@ -262,8 +266,8 @@ export function createSearch(options: SearchOptions): SearchApi {
       if (!props().disabled && !props().open) options.onOpenChange(true);
     },
     handleFieldKeydown(event) {
-      if (event.key !== 'ArrowDown' || event.defaultPrevented || event.shiftKey) return;
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== 'ArrowDown' || event.defaultPrevented) return;
+      if (event.shiftKey || hasModifier(event)) return;
       if (props().disabled || props().open) return;
       event.preventDefault();
       options.onOpenChange(true);

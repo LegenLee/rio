@@ -5,6 +5,7 @@ import {
   attachTimePicker,
   createTimePicker,
   initialTimePickerState,
+  timePickerDefaults,
   type DialogDomHandle,
   type HourCycle,
   type TimePickerDomHandle,
@@ -31,7 +32,15 @@ import { keepPresses } from '../overlay/presses';
 import TimePickerBody from './TimePickerBody.vue';
 import RioIcon from '../icon/Icon.vue';
 
-const props = defineProps<{
+const {
+  locale,
+  messages,
+  hourCycle,
+  layout,
+  picker: pickerKind,
+  initialMode,
+  color,
+} = defineProps<{
   /** A language tag. Without it, the one provided, or the document's, or the browser's. */
   locale?: string;
   /** Overrides the language's clock: 12 hours with AM and PM, or 24. */
@@ -53,7 +62,7 @@ const props = defineProps<{
 /** The time, `HH:MM` on a 24-hour clock, with `v-model`. It changes on OK. */
 const model = defineModel<string | undefined>();
 /** Whether the dialog is shown, with `v-model:open`. */
-const open = defineModel<boolean>('open', { default: false });
+const open = defineModel<boolean>('open', { default: timePickerDefaults.open });
 defineSlots<{
   /**
    * The mode button's icon on the dial or the scroll fields, which switches to the text input.
@@ -72,8 +81,8 @@ defineSlots<{
   'swipe-icon'?: () => unknown;
 }>();
 
-const locale = useLocale(() => props.locale);
-const messages = useMessages('timePicker', locale, () => props.messages);
+const resolvedLocale = useLocale(() => locale);
+const text = useMessages('timePicker', resolvedLocale, () => messages);
 const state = reactive<TimePickerState>(initialTimePickerState(model.value));
 // The content renders from opening until the closing motion ends.
 const rendered = ref(open.value);
@@ -85,15 +94,15 @@ const picker = createTimePicker({
     ({
       value: model.value,
       open: open.value,
-      locale: locale.value,
-      hourCycle: props.hourCycle,
-      layout: props.layout,
-      picker: props.picker,
-      initialMode: props.initialMode,
+      locale: resolvedLocale.value,
+      hourCycle,
+      layout,
+      picker: pickerKind,
+      initialMode,
       rendered: rendered.value,
-      color: props.color,
+      color,
     }) satisfies Record<keyof TimePickerProps, unknown>,
-  messages: () => messages.value,
+  messages: () => text.value,
   state: () => state,
   ids: { error: `${id}-error` },
   onChange: (next) => (model.value = next),
@@ -125,7 +134,7 @@ onMounted(() => {
     hourCycle: picker.hourCycle,
     onPick: picker.dialPick,
     onPeriod: picker.selectPeriod,
-    onHover: picker.hover,
+    onHoveredChange: picker.hover,
   });
 });
 watch(open, (next) => dialogHandle?.sync(next), { flush: 'post' });
@@ -164,8 +173,8 @@ const onKeydown = (event: KeyboardEvent) => {
           /></slot>
           <slot v-else name="swipe-icon"><RioIcon alias="swipe" /></slot>
         </IconButton>
-        <Button variant="text" @click="picker.cancel">{{ messages.cancel }}</Button>
-        <Button variant="text" @click="picker.confirm">{{ messages.ok }}</Button>
+        <Button variant="text" @click="picker.cancel">{{ text.cancel }}</Button>
+        <Button variant="text" @click="picker.confirm">{{ text.ok }}</Button>
       </div>
     </template>
   </dialog>

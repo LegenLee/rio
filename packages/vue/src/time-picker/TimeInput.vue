@@ -8,6 +8,7 @@ import {
   type TimePickerDomHandle,
   type TimePickerMessages,
   type TimePickerState,
+  type TimePickerProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
@@ -20,7 +21,7 @@ import { onBeforeUnmount, onMounted, reactive, useId, useTemplateRef, watch } fr
 import { useLocale, useMessages } from '../locale/locale';
 import TimePickerBody from './TimePickerBody.vue';
 
-const props = defineProps<{
+const { locale, messages, hourCycle, color } = defineProps<{
   /** A language tag. Without it, the one provided, or the document's, or the browser's. */
   locale?: string;
   /** Overrides the language's clock: 12 hours with AM and PM, or 24. */
@@ -36,26 +37,34 @@ const props = defineProps<{
 /** The time, `HH:MM` on a 24-hour clock, with `v-model`. */
 const model = defineModel<string | undefined>();
 
-const locale = useLocale(() => props.locale);
-const messages = useMessages('timePicker', locale, () => props.messages);
+const resolvedLocale = useLocale(() => locale);
+const text = useMessages('timePicker', resolvedLocale, () => messages);
 const state = reactive<TimePickerState>({ ...initialTimePickerState(model.value), mode: 'input' });
 const id = useId();
 const picker = createTimePicker({
   variant: 'inline',
-  props: () => ({
-    value: model.value,
-    locale: locale.value,
-    hourCycle: props.hourCycle,
-    color: props.color,
-  }),
-  messages: () => messages.value,
+  // `satisfies` fails the build if a prop added to TimePickerProps is missing here.
+  props: () =>
+    ({
+      value: model.value,
+      locale: resolvedLocale.value,
+      hourCycle,
+      color,
+      // The dialog's own
+      open: undefined,
+      layout: undefined,
+      picker: undefined,
+      initialMode: undefined,
+      rendered: undefined,
+    }) satisfies Record<keyof TimePickerProps, unknown>,
+  messages: () => text.value,
   state: () => state,
   ids: { error: `${id}-error` },
   onChange: (next) => (model.value = next),
   onStateChange: (next) => Object.assign(state, next),
 });
 picker.valueChanged();
-watch([model, locale, () => props.hourCycle], () => picker.valueChanged());
+watch([model, resolvedLocale, () => hourCycle], () => picker.valueChanged());
 
 const root = useTemplateRef<HTMLElement>('root');
 let handle: TimePickerDomHandle | undefined;
@@ -65,7 +74,7 @@ onMounted(() => {
     hourCycle: picker.hourCycle,
     onPick: picker.dialPick,
     onPeriod: picker.selectPeriod,
-    onHover: picker.hover,
+    onHoveredChange: picker.hover,
   });
 });
 // The dial renders in TimePickerBody, so this follows the state, not this component's updates.

@@ -76,7 +76,7 @@ const readingContext = (width: number, height: number) => {
     | CanvasRenderingContext2D
     | OffscreenCanvasRenderingContext2D
     | null;
-  if (!context) throw new Error('Rio: no 2D canvas to read the image with');
+  if (!context) throw new Error('[rio] no 2D canvas to read the image with');
   return context;
 };
 

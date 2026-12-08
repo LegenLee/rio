@@ -27,7 +27,7 @@
 // - `onCompactChange` reports whether the window is compact, narrower than 600px, as it changes,
 //   for an adaptive search to show the view full-screen there.
 
-import { breakpointQuery } from '../layout/breakpoints';
+import { breakpointQuery } from '../breakpoints/breakpoints';
 import { attachModal } from '../primitives/modal/modal';
 import { inDocumentOrder } from '../utils/document-order';
 import { tabbablesIn } from '../utils/focus';

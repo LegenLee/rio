@@ -9,8 +9,8 @@
 //   Up to the one before; on a 24-hour clock, 11 leads to 12 on the inner ring, and 23 back to 0.
 //   Enter and Space pick the number, without going on to the minutes.
 // - The numbers overlap, 60 of them for the minutes, so the pointer goes through them to the dial:
-//   `onHover` reports the number nearest the pointer, the one a press would pick, for its hover
-//   state, rather than the one drawn on top.
+//   `onHoveredChange` reports the number nearest the pointer, the one a press would pick, for its
+//   hover state, rather than the one drawn on top.
 // - On the AM and PM buttons, the arrow keys choose the other one, as in a radio group.
 // - A text field focused other than by the pointer, as by Tab or as the dialog opens, has its text
 //   selected, so typing replaces both digits.
@@ -33,8 +33,11 @@ export interface TimePickerDomOptions {
   onPick: (value: number, release: boolean) => void;
   /** AM or PM chosen with the arrow keys */
   onPeriod: (pm: boolean) => void;
-  /** The number nearest a pointer that hovers over the dial, or none, as it changes */
-  onHover: (value: number | undefined) => void;
+  /**
+   * The number nearest a pointer that hovers over the dial, or none, as it changes. Once detached,
+   * none.
+   */
+  onHoveredChange: (value: number | undefined) => void;
 }
 
 export interface TimePickerDomHandle {
@@ -81,9 +84,9 @@ export function attachTimePicker(
     const value = face && hoverAt ? valueAt(face, hoverAt.x, hoverAt.y) : undefined;
     if (value === hovered) return;
     hovered = value;
-    options.onHover(value);
+    options.onHoveredChange(value);
   };
-  const onHover = (event: PointerEvent) => {
+  const onHoverMove = (event: PointerEvent) => {
     if (event.pointerType === 'touch') return;
     const over = (event.target as Element).closest('.rio-time-picker__dial');
     hoverAt = over || dragging ? { x: event.clientX, y: event.clientY, face: dial() } : undefined;
@@ -178,7 +181,7 @@ export function attachTimePicker(
 
   root.addEventListener('pointerdown', onPointerDown);
   root.addEventListener('pointermove', onPointerMove);
-  root.addEventListener('pointermove', onHover);
+  root.addEventListener('pointermove', onHoverMove);
   root.addEventListener('pointerleave', onPointerLeave);
   root.addEventListener('pointerup', onPointerUp);
   root.addEventListener('pointercancel', onPointerCancel);
@@ -204,13 +207,19 @@ export function attachTimePicker(
     detach() {
       root.removeEventListener('pointerdown', onPointerDown);
       root.removeEventListener('pointermove', onPointerMove);
-      root.removeEventListener('pointermove', onHover);
+      root.removeEventListener('pointermove', onHoverMove);
       root.removeEventListener('pointerleave', onPointerLeave);
       root.removeEventListener('pointerup', onPointerUp);
       root.removeEventListener('pointercancel', onPointerCancel);
       root.removeEventListener('keydown', onKeydown);
       root.removeEventListener('focusin', onFocusIn);
       root.removeEventListener('click', onClick);
+      // No pointer hovers over a dial it no longer watches.
+      hoverAt = undefined;
+      if (hovered !== undefined) {
+        hovered = undefined;
+        options.onHoveredChange(undefined);
+      }
     },
   };
 }

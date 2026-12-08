@@ -54,7 +54,7 @@ let handle: FabMenuDomHandle | undefined;
 onMounted(() => {
   handle = attachFabMenu(
     { root: root.value!, button: button.value!, list: list.value! },
-    { onClose: () => (open.value = false), onRoomChange: (next) => (room.value = next) },
+    { onOpenChange: (next) => (open.value = next), onRoomChange: (next) => (room.value = next) },
   );
   handle.sync(open.value);
 });

@@ -15,23 +15,41 @@ import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useId, useTemplat
 import { useLocale } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
 
-const props = defineProps<
-  Omit<ScrollFieldProps, 'value' | 'options' | 'format' | 'editing' | 'invalid'> & {
-    /** The value in the middle, with `v-model`. */
-    modelValue?: T;
-    /** The values it takes, in order, in place of `min`, `max`, and `step`. */
-    options?: readonly T[];
-    /**
-     * Writes a value. By default, a number is written in the language's digits, with at least two
-     * of them, and text as it is.
-     */
-    format?: (value: T) => string;
-    /** The modifiers given to `v-model`, as `.trim` */
-    modelModifiers?: ModelModifiers;
-  }
->();
+export interface Props<T extends ScrollFieldValue> extends Omit<
+  ScrollFieldProps,
+  'value' | 'options' | 'format' | 'editing' | 'invalid'
+> {
+  /** The value in the middle, with `v-model`. */
+  modelValue?: T;
+  /** The values it takes, in order, in place of `min`, `max`, and `step`. */
+  options?: readonly T[];
+  /**
+   * Writes a value. By default, a number is written in the language's digits, with at least two
+   * of them, and text as it is.
+   */
+  format?: (value: T) => string;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
+}
+
+const {
+  modelValue,
+  locale,
+  min,
+  max,
+  step,
+  options,
+  format,
+  label,
+  loop,
+  size,
+  name,
+  color,
+  disabled,
+  softDisabled,
+} = defineProps<Props<T>>();
 defineEmits<{ 'update:modelValue': [value: T] }>();
-const model = useValueModel(() => props.modelValue);
+const model = useValueModel(() => modelValue);
 /**
  * Whether it takes typed text in place of scrolling, with `v-model:editing`. The field keeps it
  * when it isn't bound.
@@ -43,7 +61,7 @@ const editing = defineModel<boolean>('editing', { default: scrollFieldDefaults.e
  */
 const invalid = defineModel<boolean>('invalid', { default: scrollFieldDefaults.invalid });
 
-const locale = useLocale(() => props.locale);
+const resolvedLocale = useLocale(() => locale);
 // What attachScrollField reports: the item in the middle, and whether a scroll at once put it there
 const center = ref<number>();
 const centerAtOnce = ref(false);
@@ -53,22 +71,22 @@ const field = createScrollField({
   props: () =>
     ({
       value: model.value,
-      min: props.min,
-      max: props.max,
-      step: props.step,
-      options: props.options,
+      min,
+      max,
+      step,
+      options,
       // The field passes it only the values it takes, of the type the app binds.
-      format: props.format as ((value: ScrollFieldValue) => string) | undefined,
-      label: props.label,
-      loop: props.loop,
-      size: props.size,
+      format: format as ((value: ScrollFieldValue) => string) | undefined,
+      label,
+      loop,
+      size,
       editing: editing.value,
       invalid: invalid.value,
-      locale: locale.value,
-      name: props.name,
-      color: props.color,
-      disabled: props.disabled,
-      softDisabled: props.softDisabled,
+      locale: resolvedLocale.value,
+      name,
+      color,
+      disabled,
+      softDisabled,
     }) satisfies Record<keyof ScrollFieldProps, unknown>,
   ids: { options: `${id}-option` },
   center: () => center.value,

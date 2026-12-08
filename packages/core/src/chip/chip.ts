@@ -176,6 +176,8 @@ export interface ActionChipApi<E extends CancelableEvent = MouseEvent> {
   showsIcon: () => boolean;
   /** Whether the root is an `<a>` (`actionChipLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
+  /** `actionChipSkeleton`, or `actionChipLinkSkeleton` while `isLink()` */
+  skeleton: () => PartNode<keyof ActionChipParts, 'showsIcon'>;
   /** Whether a press can't act now: disabled or soft-disabled. */
   blocked: () => boolean;
   /** Attach to the root element's `click`. */
@@ -234,6 +236,7 @@ function createActionChip<E extends CancelableEvent>(
     },
     showsIcon,
     isLink,
+    skeleton: () => (isLink() ? actionChipLinkSkeleton : actionChipSkeleton),
     blocked: () => isBlocked(props()),
     handleClick(event) {
       if (isBlocked(props())) {
@@ -380,6 +383,8 @@ export interface FilterChipApi<E extends CancelableEvent = MouseEvent> {
    * not a `menu` chip
    */
   removable: () => boolean;
+  /** `filterChipSkeleton`, or `filterChipRemovableSkeleton` while `removable()` */
+  skeleton: () => PartNode<keyof FilterChipParts, FilterChipWhen>;
   showsRemoveBefore: () => boolean;
   showsRemoveAfter: () => boolean;
   /** The remove button's words around the label, as the parts that hold them show them. */
@@ -460,6 +465,7 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
     showsSelectedIcon,
     showsTrailing,
     removable,
+    skeleton: () => (removable() ? filterChipRemovableSkeleton : filterChipSkeleton),
     showsRemoveBefore: remove.showsRemoveBefore,
     showsRemoveAfter: remove.showsRemoveAfter,
     removeText: remove.removeText,
@@ -576,6 +582,8 @@ export interface InputChipApi<E extends CancelableEvent = MouseEvent> {
   parts: InputChipParts;
   /** Whether the action is a `<button>` (`inputChipSkeleton`), not a `removeOnly` chip's span. */
   isAction: () => boolean;
+  /** `inputChipSkeleton`, or `inputChipRemoveOnlySkeleton` on a `removeOnly` chip */
+  skeleton: () => PartNode<keyof InputChipParts, InputChipWhen>;
   showsIcon: () => boolean;
   showsAvatar: () => boolean;
   showsRemoveBefore: () => boolean;
@@ -657,8 +665,16 @@ function removeButton(
       },
       removeTouch: () => ({ class: 'rio-chip__touch rio-touch-target', 'aria-hidden': 'true' }),
       removeIcon: () => ({ class: 'rio-chip__remove-icon', 'aria-hidden': 'true' }),
-      removeBefore: () => ({ id: options.ids.removeBefore || undefined, hidden: '' }),
-      removeAfter: () => ({ id: options.ids.removeAfter || undefined, hidden: '' }),
+      removeBefore: () => ({
+        class: 'rio-chip__remove-before',
+        id: options.ids.removeBefore || undefined,
+        hidden: '',
+      }),
+      removeAfter: () => ({
+        class: 'rio-chip__remove-after',
+        id: options.ids.removeAfter || undefined,
+        hidden: '',
+      }),
     },
     removeText,
     showsRemoveBefore: () => removeText().before !== '',
@@ -723,6 +739,7 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
       ...remove.parts,
     },
     isAction: () => !props().removeOnly,
+    skeleton: () => (props().removeOnly ? inputChipRemoveOnlySkeleton : inputChipSkeleton),
     showsIcon,
     showsAvatar,
     showsRemoveBefore: remove.showsRemoveBefore,

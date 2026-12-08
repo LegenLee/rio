@@ -17,7 +17,23 @@ import { type ModelModifiers, useValueModel } from '../model/model';
 
 // The app's attributes, such as `aria-label` or `aria-labelledby`, which name the group, go to the
 // root, as Vue passes them on.
-const props = defineProps<
+const {
+  modelValue,
+  locale,
+  messages,
+  min,
+  max,
+  step,
+  stops,
+  size,
+  vertical,
+  valueIndicator,
+  format,
+  disabled,
+  softDisabled,
+  color,
+  name,
+} = defineProps<
   Omit<RangeSliderProps, 'value'> & {
     /** The start and the end of the range, with `v-model`. */
     modelValue?: [number, number];
@@ -28,30 +44,30 @@ const props = defineProps<
   }
 >();
 defineEmits<{ 'update:modelValue': [value: [number, number]] }>();
-const model = useValueModel(() => props.modelValue);
+const model = useValueModel(() => modelValue);
 
-const locale = useLocale(() => props.locale);
-const messages = useMessages('slider', locale, () => props.messages);
+const resolvedLocale = useLocale(() => locale);
+const text = useMessages('slider', resolvedLocale, () => messages);
 const slider = createRangeSlider({
   // `satisfies` fails the build if a prop added to RangeSliderProps is missing here.
   props: () =>
     ({
       value: model.value,
-      min: props.min,
-      max: props.max,
-      step: props.step,
-      stops: props.stops,
-      size: props.size,
-      vertical: props.vertical,
-      valueIndicator: props.valueIndicator,
-      format: props.format,
-      locale: locale.value,
-      disabled: props.disabled,
-      softDisabled: props.softDisabled,
-      color: props.color,
-      name: props.name,
+      min,
+      max,
+      step,
+      stops,
+      size,
+      vertical,
+      valueIndicator,
+      format,
+      locale: resolvedLocale.value,
+      disabled,
+      softDisabled,
+      color,
+      name,
     }) satisfies Record<keyof RangeSliderProps, unknown>,
-  messages: () => messages.value,
+  messages: () => text.value,
   onChange(next) {
     model.value = next;
     // The inputs show the app's values again, whether or not it followed.

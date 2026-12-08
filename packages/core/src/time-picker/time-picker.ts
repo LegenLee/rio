@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 import { formatNumber } from '../date-picker/date';
 import { formatMessage, type TimePickerMessages } from '../locale/messages';
@@ -236,7 +237,10 @@ export interface TimePickerApi extends Record<TimePickerWhen, () => boolean> {
   handleNumberClick: (event: { detail: number }, value: number) => void;
   /** A value the hour's or the minute's scroll field moved to */
   scrollPick: (field: TimeSelection, value: ScrollFieldValue) => void;
-  /** The number a pointer hovers nearest on the dial, or none (`attachTimePicker`'s `onHover`) */
+  /**
+   * The number a pointer hovers nearest on the dial, or none (`attachTimePicker`'s
+   * `onHoveredChange`)
+   */
   hover: (value: number | undefined) => void;
   hourInput: (text: string) => void;
   minuteInput: (text: string) => void;
@@ -274,8 +278,15 @@ export const initialTimePickerState = (value: string | undefined): TimePickerSta
   };
 };
 
+export const timePickerDefaults = {
+  open: false,
+  picker: 'dial',
+  layout: 'auto',
+  initialMode: 'picker',
+} satisfies Pick<Required<TimePickerProps>, 'open' | 'picker' | 'layout' | 'initialMode'>;
+
 export function createTimePicker(options: TimePickerOptions): TimePickerApi {
-  const props = () => options.props();
+  const props = () => resolveProps(timePickerDefaults, options.props());
   const state = () => options.state();
   const messages = () => options.messages();
   const dialog = options.variant === 'dialog';
@@ -285,7 +296,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
   const twoDigits = (value: number) => (value < 10 ? number(0) : '') + number(value);
   /** The time the fields show: the draft in the dialog, the value inline */
   const shown = (): Time | undefined => parseTime(dialog ? state().draft : props().value);
-  const kind = (): TimePickerKind => (scroll ? 'scroll' : (props().picker ?? 'dial'));
+  const kind = (): TimePickerKind => (scroll ? 'scroll' : props().picker);
   /** What shows: the dial, the scroll fields, or the text input */
   const view = (): TimePickerKind | 'input' =>
     options.variant === 'inline' || state().mode === 'input' ? 'input' : kind();
@@ -383,7 +394,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
             : messages().selectTime
           : undefined,
         'data-mode': view(),
-        'data-layout': dialog ? (props().layout ?? 'auto') : undefined,
+        'data-layout': dialog ? props().layout : undefined,
         'data-hour-cycle': String(cycle()),
         style: partStyle(accentVars(props().color)),
       }),
@@ -567,7 +578,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
       options.onStateChange({
         ...start,
         draft: props().value ?? writeTime({ hour: 0, minute: 0 }),
-        mode: props().initialMode ?? 'picker',
+        mode: props().initialMode,
         ...fieldsFrom(time),
       });
     },

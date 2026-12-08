@@ -499,8 +499,8 @@ export interface DatePickerMenuDomOptions {
   field: () => HTMLElement | null | undefined;
   /** Whether the opening came from the keyboard (`DatePickerApi.focusOnOpen`) */
   focusOnOpen: () => boolean;
-  /** The calendar closes on its own: a press outside, the focus leaving, or Escape. */
-  onClose: () => void;
+  /** Asks to close the calendar, with `false`: a press outside, the focus leaving, or Escape. */
+  onOpenChange: (open: boolean) => void;
 }
 
 export interface DatePickerMenuDomHandle {
@@ -516,7 +516,10 @@ export function attachDatePickerMenu(
   options: DatePickerMenuDomOptions,
 ): DatePickerMenuDomHandle {
   const document = root.ownerDocument;
-  const overlay = attachOverlay(menu, { mode: 'manual', onClose: options.onClose });
+  const overlay = attachOverlay(menu, {
+    mode: 'manual',
+    onClose: () => options.onOpenChange(false),
+  });
   // Stays attached while closed, so a closing animation keeps its place.
   const anchored = attachAnchoredPosition(menu, {
     anchor: options.anchor,
@@ -539,13 +542,13 @@ export function attachDatePickerMenu(
   const onPointerDown = (event: PointerEvent) => {
     if (!isOpen() || root.contains(event.target as Node)) return;
     inside = false;
-    options.onClose();
+    options.onOpenChange(false);
   };
   const onFocusOut = (event: FocusEvent) => {
     const next = event.relatedTarget as Node | null;
     // Only to somewhere else on the page: the focus going nowhere, as on a press on the calendar's
     // background, leaves it open.
-    if (isOpen() && next && !root.contains(next)) options.onClose();
+    if (isOpen() && next && !root.contains(next)) options.onOpenChange(false);
   };
   document.addEventListener('pointerdown', onPointerDown, { capture: true });
   root.addEventListener('focusout', onFocusOut);

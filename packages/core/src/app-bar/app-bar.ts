@@ -132,7 +132,9 @@ export const appBarSkeleton = (level: HeadingLevel = 1): PartNode<AppBarPart, Ap
 export interface AppBarApi extends Record<AppBarWhen, () => boolean> {
   parts: AppBarParts;
   /** The headline's element, `h1` to `h6` */
-  headingTag: () => `h${HeadingLevel}`;
+  headlineTag: () => `h${HeadingLevel}`;
+  /** `appBarSkeleton`'s, with the headline at `headingLevel` */
+  skeleton: () => PartNode<AppBarPart, AppBarWhen>;
   /** Whether it shows scrolled: the `scrolled` prop, or else what the scroll target reports */
   scrolled: () => boolean;
   /** What it does as the content scrolls: `'collapse'` only for a flexible bar */
@@ -198,7 +200,8 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
     showsSubtitle: () => content().subtitle,
     showsSearch: () => searches() && !!content().search,
     showsTrailing: () => content().trailing,
-    headingTag: () => `h${props().headingLevel}`,
+    headlineTag: () => `h${props().headingLevel}`,
+    skeleton: () => appBarSkeleton(props().headingLevel),
     scrolled,
     scrollBehavior,
     overflow: () => ({

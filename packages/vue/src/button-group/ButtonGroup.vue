@@ -2,7 +2,7 @@
 import {
   attachButtonGroup,
   createButtonGroup,
-  type ButtonGroupHandle,
+  type ButtonGroupDomHandle,
   type ButtonGroupProps,
   type ButtonGroupSelected,
 } from '@rio-m3e/core';
@@ -86,7 +86,7 @@ provide(buttonGroupKey, {
 
 const root = useTemplateRef<HTMLElement>('root');
 const more = useOverflowHost({ overflow: group.overflow, container: root });
-let handle: ButtonGroupHandle | undefined;
+let handle: ButtonGroupDomHandle | undefined;
 onMounted(() => {
   handle = attachButtonGroup(root.value!);
 });

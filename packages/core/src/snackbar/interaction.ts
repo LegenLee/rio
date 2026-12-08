@@ -5,10 +5,10 @@
 // - Each snackbar stays for its duration, then leaves, and the next one shows once its closing
 //   motion has ended. The time stops while the pointer is over the snackbar, the focus is in it,
 //   or the page is hidden, and runs on from where it stopped.
-// - A snackbar doesn't take the focus. `onAnnounce` gives the message for the adapter's status
-//   region (`live`), politely, a moment after it shows, and empties it first: some screen readers
-//   miss a change made at once, and only an emptied region that fills again after a moment reads
-//   the same message twice.
+// - A snackbar doesn't take the focus. `onAnnouncementChange` gives the message for the adapter's
+//   status region (`live`), politely, a moment after it shows, and empties it first: some screen
+//   readers miss a change made at once, and only an emptied region that fills again after a moment
+//   reads the same message twice.
 // - The snackbar sits `offset` above the bottom of the window, or above the FABs, toolbars, and
 //   navigation bars under its place that stay put on the screen, and the `anchor` the app names,
 //   wherever it is: each one that overlaps the snackbar's width, and reaches up into its place,
@@ -47,15 +47,16 @@ export interface SnackbarHostDomOptions {
   placement: () => SnackbarPlacement;
   /**
    * How far, in px, the snackbar is now moved to clear what stays put on the screen: lifted off
-   * the bottom of the window, and kept off its start and end edges. The adapter keeps it for
-   * `createSnackbarHost`'s `clearance`.
+   * the bottom of the window, and kept off its start and end edges, or not at all once detached.
+   * The adapter keeps it for `createSnackbarHost`'s `clearance`.
    */
   onClearanceChange?: (clearance: SnackbarClearance) => void;
   /**
    * The message for the status region to hold: the shown snackbar's, a moment after it shows, or
-   * `''` to empty it first and as it leaves. The adapter renders it in the `live` part.
+   * `''` to empty it first, as it leaves, and once detached. The adapter renders it in the `live`
+   * part.
    */
-  onAnnounce?: (message: string) => void;
+  onAnnouncementChange?: (message: string) => void;
   /** The key combination that moves the focus to the snackbar, read at each key press */
   shortcut?: () => string | undefined;
 }
@@ -199,11 +200,17 @@ export function attachSnackbarHost(
   // The announcement
 
   let announceTimer: ReturnType<typeof setTimeout> | undefined;
+  /** The message the status region holds, as last reported */
+  let announcement = '';
+  const reportAnnouncement = (message: string) => {
+    announcement = message;
+    options.onAnnouncementChange?.(message);
+  };
   const announce = (message: string | undefined) => {
     clearTimeout(announceTimer);
-    options.onAnnounce?.('');
+    reportAnnouncement('');
     if (message === undefined) return;
-    announceTimer = setTimeout(() => options.onAnnounce?.(message), ANNOUNCE_DELAY_MS);
+    announceTimer = setTimeout(() => reportAnnouncement(message), ANNOUNCE_DELAY_MS);
   };
 
   // Focus. The element the focus came from, while it is in the snackbar
@@ -513,6 +520,12 @@ export function attachSnackbarHost(
       document.defaultView?.removeEventListener('resize', onWindowResize);
       unwatchSizes();
       if (isOpen()) root.hidePopover();
+      // Nothing is announced, nor kept clear of, any more.
+      if (announcement !== '') reportAnnouncement('');
+      if (clearance.lift !== 0 || clearance.start !== 0 || clearance.end !== 0) {
+        clearance = { lift: 0, start: 0, end: 0 };
+        options.onClearanceChange?.(clearance);
+      }
     },
   };
 }

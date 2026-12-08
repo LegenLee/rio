@@ -151,7 +151,7 @@ export interface SnackbarHostParts {
   root: () => PartAttrs;
   /**
    * A status region, visually hidden, that announces each message as its snackbar shows. It holds
-   * the message `attachSnackbarHost` gives (`onAnnounce`).
+   * the message `attachSnackbarHost` gives (`onAnnouncementChange`).
    */
   live: () => PartAttrs;
 }

@@ -124,6 +124,8 @@ export interface FabApi<E extends CancelableEvent = MouseEvent> {
   shrinksOnScroll: () => boolean;
   /** Whether the root is an `<a>` (`fabLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
+  /** `fabSkeleton`, or `fabLinkSkeleton` while `isLink()` */
+  skeleton: () => PartNode<keyof FabParts, 'showsIcon'>;
   /** Attach to the root element's `click`. */
   handleClick: (event: E) => void;
 }
@@ -174,6 +176,7 @@ export function createFab<E extends CancelableEvent = MouseEvent>(
     showsLabel,
     shrinksOnScroll,
     isLink,
+    skeleton: () => (isLink() ? fabLinkSkeleton : fabSkeleton),
     handleClick(event) {
       options.onClick(event);
     },

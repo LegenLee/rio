@@ -1,7 +1,8 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { createCheckbox, type CheckboxProps } from './checkbox';
 
-const setup = (props: CheckboxProps = {}) => createCheckbox({ props: () => props });
+const onChange = vi.fn();
+const setup = (props: CheckboxProps = {}) => createCheckbox({ props: () => props, onChange });
 
 describe('createCheckbox', () => {
   test('an unchecked native checkbox by default', () => {
@@ -37,8 +38,12 @@ describe('createCheckbox', () => {
       'data-selected': 'false',
       'data-indeterminate': '',
     });
-    expect([checkbox.next(false), checkbox.next(true)]).toEqual([true, true]);
-    expect(setup({ selected: true }).next(false)).toBe(false);
+    checkbox.handleChange(false);
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    checkbox.handleChange(true);
+    expect(onChange).toHaveBeenLastCalledWith(true);
+    setup({ selected: true }).handleChange(false);
+    expect(onChange).toHaveBeenLastCalledWith(false);
   });
 
   test('error marks the input invalid', () => {
@@ -65,5 +70,6 @@ test('props an adapter passes as undefined take the defaults', () => {
     'data-indeterminate': undefined,
     'data-error': undefined,
   });
-  expect(checkbox.next(true)).toBe(true);
+  checkbox.handleChange(true);
+  expect(onChange).toHaveBeenLastCalledWith(true);
 });

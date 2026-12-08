@@ -23,16 +23,16 @@
 // - `dismiss` asks to close, as Escape does, for the close or Cancel button the adapter renders.
 
 import type { CancelableEvent } from '../parts';
-import { breakpointQuery } from '../layout/breakpoints';
+import { breakpointQuery } from '../breakpoints/breakpoints';
 import { attachModal } from '../primitives/modal/modal';
 import { tabbablesIn } from '../utils/focus';
 import type { DialogOverflow } from './dialog';
 
 /**
  * What asks the dialog to close: Escape (or the back gesture), a click on the scrim, or the close
- * or Cancel button of a full-screen or adaptive dialog (`dismiss`)
+ * or Cancel button of a full-screen or adaptive dialog (`'button'`, through `dismiss`)
  */
-export type DialogCancelReason = 'escape' | 'scrim' | 'dismiss';
+export type DialogCancelReason = 'escape' | 'scrim' | 'button';
 
 export interface DialogCancelEvent extends CancelableEvent {
   readonly reason: DialogCancelReason;
@@ -65,7 +65,7 @@ export interface DialogDomHandle {
   sync(open: boolean): void;
   /** Call it after each render: the content may scroll now, or take the focus it was due. */
   update(): void;
-  /** Asks to close, as Escape does: `onCancel` gets an event with the `'dismiss'` reason. */
+  /** Asks to close, as Escape does: `onCancel` gets an event with the `'button'` reason. */
   dismiss(): void;
   detach(): void;
 }
@@ -195,7 +195,7 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
       if (focusDue) focusFirst();
     },
     dismiss() {
-      cancel('dismiss');
+      cancel('button');
     },
     detach() {
       compact?.removeEventListener('change', onCompactChange);

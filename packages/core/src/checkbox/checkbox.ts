@@ -45,6 +45,11 @@ export const checkboxDefaults = {
 export interface CheckboxOptions {
   /** Returns the current prop values. The adapter owns the state. */
   props: () => CheckboxProps;
+  /**
+   * A change by the person asks for this value: checked, when it was indeterminate, whatever the
+   * input says; otherwise what the input shows. The adapter sets `selected`.
+   */
+  onChange: (selected: boolean) => void;
 }
 
 /** The checkbox's markup, part by part. `checkboxSkeleton` says how the adapter nests them. */
@@ -79,11 +84,8 @@ export interface CheckboxApi {
   parts: CheckboxParts;
   /** Whether a press can't change it now: disabled or soft-disabled. For `attachCheckable`. */
   blocked: () => boolean;
-  /**
-   * The value a change by the person asks for, given what the input shows after it: checked,
-   * when it was indeterminate, whatever the input says. Report this to the app.
-   */
-  next: (checked: boolean) => boolean;
+  /** Attach to the input's change, with what it shows after it (`attachCheckable`'s `onChange`). */
+  handleChange: (checked: boolean) => void;
 }
 
 export function createCheckbox(options: CheckboxOptions): CheckboxApi {
@@ -117,6 +119,6 @@ export function createCheckbox(options: CheckboxOptions): CheckboxApi {
       icon: () => ({ class: 'rio-checkbox__icon' }),
     },
     blocked: unavailable,
-    next: (checked) => (props().indeterminate ? true : checked),
+    handleChange: (checked) => options.onChange(props().indeterminate ? true : checked),
   };
 }

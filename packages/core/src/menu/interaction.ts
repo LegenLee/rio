@@ -4,7 +4,7 @@
 //
 // - Opening places the menu, then focuses the selected item, or else the first.
 // - An anchor that is a menu button (`aria-haspopup="menu"`) is the menu's trigger: Down on it asks
-//   to open the menu at its first item, and Up at its last, through `onOpen`; a menu with a
+//   to open the menu at its first item, and Up at its last, through `onOpenChange`; a menu with a
 //   selection opens at the selected item either way. A disabled trigger, as a soft-disabled button,
 //   opens nothing. In a column of items, as a vertical toolbar or a list, Up and Down stay the
 //   column's: what holds the trigger takes the key first. It points at the menu (`aria-controls`),
@@ -59,15 +59,11 @@ export interface MenuDomOptions {
   /** The placement props, read when the menu opens. */
   props: () => Pick<MenuProps, 'side' | 'align' | 'offset'>;
   /**
-   * The menu closed, or asks to close, on its own: Escape, a click outside, Tab, or another
-   * overlay opening. The adapter sets `open` to false.
+   * Asks to close the menu, which closed on its own (Escape, a click outside, Tab, or another
+   * overlay opening), or to open it, from its trigger, an anchor that is a menu button, with its
+   * arrow keys. The adapter sets `open`.
    */
-  onClose: () => void;
-  /**
-   * The trigger, an anchor that is a menu button, asks to open the menu, with its arrow keys. The
-   * adapter sets `open` to true.
-   */
-  onOpen?: () => void;
+  onOpenChange: (open: boolean) => void;
   /** The menu takes the inactive shape, or the active one again, for `createMenu`'s `inactive`. */
   onInactiveChange?: (inactive: boolean) => void;
 }
@@ -248,7 +244,7 @@ function setup(
   const overlay = attachOverlay(root, {
     mode: 'auto',
     onClose: (reason) => {
-      if (!(reanchoring && reason === 'dismiss')) options.onClose();
+      if (!(reanchoring && reason === 'dismiss')) options.onOpenChange(false);
     },
   });
 
@@ -335,7 +331,7 @@ function setup(
     if (event.key === 'Tab') {
       if (nested) return;
       // Not prevented: the browser moves on from the element that opened the menu.
-      options.onClose();
+      options.onOpenChange(false);
       returnTarget()?.focus();
       return;
     }
@@ -347,7 +343,7 @@ function setup(
     const handled = () => event.preventDefault();
     if (nested && event.key === (isRtl(root) ? 'ArrowRight' : 'ArrowLeft')) {
       handled();
-      options.onClose();
+      options.onOpenChange(false);
       return;
     }
     switch (event.key) {
@@ -452,7 +448,7 @@ function setup(
     if (trigger?.parentElement?.closest('[aria-orientation="vertical"]')) return;
     event.preventDefault();
     openAt = event.key === 'ArrowDown' ? 'first' : 'last';
-    options.onOpen?.();
+    options.onOpenChange(true);
   };
   // A press or a move away from the trigger forgets an arrow key the app didn't open the menu for.
   const forgetOpenAt = () => (openAt = undefined);
@@ -691,7 +687,10 @@ export function attachSubMenu(
     {
       anchor: () => item,
       props: () => SUBMENU_PLACEMENT,
-      onClose: () => request(false),
+      // A submenu opens from its item's own keys and clicks, not as a menu button's menu.
+      onOpenChange: (next) => {
+        if (!next) request(false);
+      },
       onInactiveChange: options.onInactiveChange,
     },
     { focusOnShow: () => focusIn },

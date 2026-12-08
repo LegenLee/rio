@@ -8,6 +8,7 @@ import {
   type SwipeHandle,
   type SwipeSide,
   type SwipeWidths,
+  mergePartAttrs,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
@@ -134,7 +135,7 @@ onBeforeUnmount(() => {
       :is="card.tag()"
       ref="root"
       v-ripple="card.acts()"
-      v-bind="{ ...card.parts.root(), ...rest }"
+      v-bind="mergePartAttrs(rest, card.parts.root())"
       @click="card.handleClick"
     >
       <slot />

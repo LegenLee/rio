@@ -19,7 +19,7 @@ describe('density', () => {
 
   test('a root part writes it after the accent variables', () => {
     const checkbox = (props: CheckboxProps) =>
-      createCheckbox({ props: () => props }).parts.root().style;
+      createCheckbox({ props: () => props, onChange: () => {} }).parts.root().style;
     expect(checkbox({ density: -1 })).toBe('--rio-density: -1');
     expect(checkbox({ color: 'error', density: -3 })).toMatch(
       /^--rio-accent: var\(--rio-color-error\);.*; --rio-density: -3$/,

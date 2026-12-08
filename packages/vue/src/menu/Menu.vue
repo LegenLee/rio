@@ -88,8 +88,7 @@ onMounted(() => {
   handle = attachMenu(root.value!, {
     anchor: anchorTarget,
     props: () => ({ side, align, offset }),
-    onClose: () => (open.value = false),
-    onOpen: () => (open.value = true),
+    onOpenChange: (next) => (open.value = next),
     onInactiveChange: (next) => (inactive.value = next),
   });
   handle.sync(open.value);
