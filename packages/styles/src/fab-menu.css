@@ -11,286 +11,293 @@
  * read on m3.material.io. The FAB shrinks to the close button on the fast spatial spring, and each
  * item grows from its end, on the same spring, as it fades in, the closest first.
  *
- * Size and variant rules sit inside `:where()`, so they add no specificity, and apps can
- * override any of them with a single class.
+ * Size and variant rules sit inside `:where()`, so they add no specificity. An app's own styles win
+ * over every rule here, whatever their specificity, as Rio's are in a cascade layer
+ * (`rio.components`).
  */
 
-/* The button and the items are placed in it; an app's own place for it, as `fixed`, comes first. */
-:where(.rio-fab-menu) {
-  position: relative;
-}
+@layer rio.theme, rio.base, rio.components;
 
-.rio-fab-menu {
-  /* Size: small, 56px, the default */
-  --_size: 56px;
-  --_icon-size: 24px;
-  --_radius: var(--rio-shape-corner-large);
-
-  /* Variant: tonal, the default */
-  --_container: var(--rio-accent-container, var(--rio-color-primary-container));
-  --_content: var(--rio-on-accent-container, var(--rio-color-on-primary-container));
-
-  display: inline-block;
-  box-sizing: border-box;
-  inline-size: var(--_size);
-  block-size: var(--_size);
-  vertical-align: middle;
-}
-
-/* Sizes */
-
-.rio-fab-menu:where([data-size='medium']) {
-  --_size: 80px;
-  --_icon-size: 28px;
-  --_radius: var(--rio-shape-corner-large-increased);
-}
-
-.rio-fab-menu:where([data-size='large']) {
-  --_size: 96px;
-  --_icon-size: 36px;
-  --_radius: var(--rio-shape-corner-extra-large);
-}
-
-/* Variants */
-
-.rio-fab-menu:where([data-variant='filled']) {
-  --_container: var(--rio-accent, var(--rio-color-primary));
-  --_content: var(--rio-on-accent, var(--rio-color-on-primary));
-}
-
-/*
- * The FAB, which turns into the close button: 56px and round, on the accent, in the corner the
- * two share at the top and the end. The page's writing mode doesn't turn it: the items go up.
- */
-
-.rio-fab-menu > .rio-fab-menu__button {
-  position: absolute;
-  /* The items scroll behind it. */
-  z-index: 1;
-  top: 0;
-  inset-inline-end: 0;
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  width: var(--_size);
-  height: var(--_size);
-  margin: 0;
-  padding: 0;
-  /* Transparent, but forced-colors mode paints it, which keeps the button's edge visible. */
-  border: 1px solid transparent;
-  border-radius: var(--_radius);
-  background-color: var(--_container);
-  box-shadow: var(--rio-elevation-level3);
-  color: var(--_content);
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  /* Its length is physical, as browsers name the transitions of logical lengths. */
-  transition:
-    width var(--rio-motion-fast-spatial),
-    height var(--rio-motion-fast-spatial),
-    border-radius var(--rio-motion-fast-spatial),
-    background-color var(--rio-motion-fast-effects),
-    color var(--rio-motion-fast-effects),
-    box-shadow var(--rio-motion-fast-effects);
-}
-
-.rio-fab-menu[data-open] > .rio-fab-menu__button {
-  width: 56px;
-  height: 56px;
-  border-radius: 28px;
-  background-color: var(--rio-accent, var(--rio-color-primary));
-  color: var(--rio-on-accent, var(--rio-color-on-primary));
-}
-
-/* The state layer (::before) and the ripple (::after) cover the border too, in any load order. */
-.rio-fab-menu > .rio-fab-menu__button::before,
-.rio-fab-menu > .rio-fab-menu__button::after {
-  inset: -1px;
-}
-
-/* The FAB's icon, and the close icon in its place: one fades into the other as both go to 20px. */
-.rio-fab-menu__icon,
-.rio-fab-menu__close-icon {
-  display: inline-flex;
-  grid-area: 1 / 1;
-  width: var(--_icon-size);
-  height: var(--_icon-size);
-  font-size: var(--_icon-size);
-  transition:
-    width var(--rio-motion-fast-spatial),
-    height var(--rio-motion-fast-spatial),
-    font-size var(--rio-motion-fast-spatial),
-    opacity var(--rio-motion-fast-effects);
-}
-
-.rio-fab-menu__close-icon {
-  opacity: 0;
-}
-
-.rio-fab-menu[data-open] :is(.rio-fab-menu__icon, .rio-fab-menu__close-icon) {
-  width: 20px;
-  height: 20px;
-  font-size: 20px;
-}
-
-.rio-fab-menu[data-open] .rio-fab-menu__icon {
-  opacity: 0;
-}
-
-.rio-fab-menu[data-open] .rio-fab-menu__close-icon {
-  opacity: 1;
-}
-
-:is(.rio-fab-menu__icon, .rio-fab-menu__close-icon, .rio-fab-menu__item-icon)
-  > :is(svg, img, :where(.rio-icon)) {
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-/*
- * The items: a column 8px above the close button, 4px apart, at its end. The list reaches down
- * to the button's bottom, so items that need more room than the window has scroll behind the
- * button (`--rio-fab-menu-room`, from `attachFabMenu`); its padding keeps the items' focus rings
- * and shadows from the scrolling's edges.
- */
-
-.rio-fab-menu__list {
-  position: absolute;
-  bottom: calc(var(--_size) - 56px);
-  inset-inline-end: -16px;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 4px;
-  box-sizing: border-box;
-  width: max-content;
-  max-height: var(--rio-fab-menu-room, none);
-  margin: 0;
-  padding: 16px 16px calc(56px + 8px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-  /* Presses beside and between the items reach the page. */
-  pointer-events: none;
-  /* Closed, it hides once the items have gone: shrunk, and faded, which reduced motion keeps. */
-  visibility: hidden;
-  transition: visibility 0s linear
-    max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration));
-}
-
-.rio-fab-menu[data-open] > .rio-fab-menu__list {
-  visibility: visible;
-  transition-delay: 0s;
-}
-
-/*
- * An item: a pill 56px high around its icon and label, on the accent's container. It grows from
- * its end, its content at its end while it grows: a column of none of the content's width, or of
- * all of it, as `auto` can't animate. Part way, the pill takes that part of the content's width,
- * and the column that part of the pill's, so the column goes at the pill's end.
- */
-
-.rio-fab-menu__item {
-  --_order: 0;
-
-  display: grid;
-  grid-template-columns: minmax(0, 0fr);
-  justify-content: end;
-  box-sizing: border-box;
-  min-height: 56px;
-  margin: 0;
-  padding: 0;
-  /* Transparent, but forced-colors mode paints it, which keeps the pill's edge visible. */
-  border: 1px solid transparent;
-  border-radius: 28px;
-  overflow: clip;
-  overflow-clip-margin: 1px;
-  background-color: var(--rio-accent-container, var(--rio-color-primary-container));
-  box-shadow: var(--rio-elevation-level0);
-  color: var(--rio-on-accent-container, var(--rio-color-on-primary-container));
-  font: var(--rio-typescale-title-medium);
-  letter-spacing: var(--rio-typescale-title-medium-tracking);
-  white-space: nowrap;
-  cursor: pointer;
-  opacity: 0;
-  pointer-events: auto;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition:
-    grid-template-columns var(--rio-motion-fast-spatial),
-    opacity var(--rio-motion-fast-effects),
-    box-shadow var(--rio-motion-fast-effects);
-}
-
-/* Opening, the closest item first, each about 30ms after the one under it. */
-.rio-fab-menu[data-open] .rio-fab-menu__item {
-  grid-template-columns: minmax(0, 1fr);
-  opacity: 1;
-  transition:
-    grid-template-columns var(--rio-motion-fast-spatial) calc(var(--_order) * 30ms),
-    opacity var(--rio-motion-fast-effects) calc(var(--_order) * 30ms),
-    box-shadow var(--rio-motion-fast-effects);
-}
-
-.rio-fab-menu__item:nth-last-child(2) {
-  --_order: 1;
-}
-
-.rio-fab-menu__item:nth-last-child(3) {
-  --_order: 2;
-}
-
-.rio-fab-menu__item:nth-last-child(4) {
-  --_order: 3;
-}
-
-.rio-fab-menu__item:nth-last-child(5) {
-  --_order: 4;
-}
-
-.rio-fab-menu__item:nth-last-child(n + 6) {
-  --_order: 5;
-}
-
-.rio-fab-menu__list > .rio-fab-menu__item::before,
-.rio-fab-menu__list > .rio-fab-menu__item::after {
-  inset: -1px;
-}
-
-.rio-fab-menu__content {
-  display: flex;
-  align-items: center;
-  justify-self: end;
-  gap: 8px;
-  box-sizing: border-box;
-  inline-size: max-content;
-  /* 24px from the pill's edges; the border takes its share. */
-  padding-inline: 23px;
-}
-
-.rio-fab-menu__item-icon {
-  display: inline-flex;
-  flex: none;
-  inline-size: 24px;
-  block-size: 24px;
-  font-size: 24px;
-}
-
-/* Interaction: hover lifts the button a level, from 3 to 4, and an item from 0 to 4; focus lifts
-   an item to 3; a press brings either to 3. */
-
-@media (hover: hover) {
-  .rio-fab-menu > .rio-fab-menu__button:hover,
-  .rio-fab-menu__list > .rio-fab-menu__item:hover {
-    box-shadow: var(--rio-elevation-level4);
+@layer rio.components {
+  /* The button and the items are placed in it; an app's own place for it, as `fixed`, comes
+     first. */
+  :where(.rio-fab-menu) {
+    position: relative;
   }
-}
 
-.rio-fab-menu__list > .rio-fab-menu__item:focus-visible {
-  box-shadow: var(--rio-elevation-level3);
-}
+  .rio-fab-menu {
+    /* Size: small, 56px, the default */
+    --_size: 56px;
+    --_icon-size: 24px;
+    --_radius: var(--rio-shape-corner-large);
 
-.rio-fab-menu > .rio-fab-menu__button[data-pressed],
-.rio-fab-menu__list > .rio-fab-menu__item[data-pressed] {
-  box-shadow: var(--rio-elevation-level3);
+    /* Variant: tonal, the default */
+    --_container: var(--rio-accent-container, var(--rio-color-primary-container));
+    --_content: var(--rio-on-accent-container, var(--rio-color-on-primary-container));
+
+    display: inline-block;
+    box-sizing: border-box;
+    inline-size: var(--_size);
+    block-size: var(--_size);
+    vertical-align: middle;
+  }
+
+  /* Sizes */
+
+  .rio-fab-menu:where([data-size='medium']) {
+    --_size: 80px;
+    --_icon-size: 28px;
+    --_radius: var(--rio-shape-corner-large-increased);
+  }
+
+  .rio-fab-menu:where([data-size='large']) {
+    --_size: 96px;
+    --_icon-size: 36px;
+    --_radius: var(--rio-shape-corner-extra-large);
+  }
+
+  /* Variants */
+
+  .rio-fab-menu:where([data-variant='filled']) {
+    --_container: var(--rio-accent, var(--rio-color-primary));
+    --_content: var(--rio-on-accent, var(--rio-color-on-primary));
+  }
+
+  /*
+   * The FAB, which turns into the close button: 56px and round, on the accent, in the corner the
+   * two share at the top and the end. The page's writing mode doesn't turn it: the items go up.
+   */
+
+  .rio-fab-menu > .rio-fab-menu__button {
+    position: absolute;
+    /* The items scroll behind it. */
+    z-index: 1;
+    top: 0;
+    inset-inline-end: 0;
+    display: grid;
+    place-items: center;
+    box-sizing: border-box;
+    width: var(--_size);
+    height: var(--_size);
+    margin: 0;
+    padding: 0;
+    /* Transparent, but forced-colors mode paints it, which keeps the button's edge visible. */
+    border: 1px solid transparent;
+    border-radius: var(--_radius);
+    background-color: var(--_container);
+    box-shadow: var(--rio-elevation-level3);
+    color: var(--_content);
+    cursor: pointer;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    /* Its length is physical, as browsers name the transitions of logical lengths. */
+    transition:
+      width var(--rio-motion-fast-spatial),
+      height var(--rio-motion-fast-spatial),
+      border-radius var(--rio-motion-fast-spatial),
+      background-color var(--rio-motion-fast-effects),
+      color var(--rio-motion-fast-effects),
+      box-shadow var(--rio-motion-fast-effects);
+  }
+
+  .rio-fab-menu[data-open] > .rio-fab-menu__button {
+    width: 56px;
+    height: 56px;
+    border-radius: 28px;
+    background-color: var(--rio-accent, var(--rio-color-primary));
+    color: var(--rio-on-accent, var(--rio-color-on-primary));
+  }
+
+  /* The state layer (::before) and the ripple (::after) cover the border too, in any load order. */
+  .rio-fab-menu > .rio-fab-menu__button::before,
+  .rio-fab-menu > .rio-fab-menu__button::after {
+    inset: -1px;
+  }
+
+  /* The FAB's icon, and the close icon in its place: one fades into the other as both go to
+     20px. */
+  .rio-fab-menu__icon,
+  .rio-fab-menu__close-icon {
+    display: inline-flex;
+    grid-area: 1 / 1;
+    width: var(--_icon-size);
+    height: var(--_icon-size);
+    font-size: var(--_icon-size);
+    transition:
+      width var(--rio-motion-fast-spatial),
+      height var(--rio-motion-fast-spatial),
+      font-size var(--rio-motion-fast-spatial),
+      opacity var(--rio-motion-fast-effects);
+  }
+
+  .rio-fab-menu__close-icon {
+    opacity: 0;
+  }
+
+  .rio-fab-menu[data-open] :is(.rio-fab-menu__icon, .rio-fab-menu__close-icon) {
+    width: 20px;
+    height: 20px;
+    font-size: 20px;
+  }
+
+  .rio-fab-menu[data-open] .rio-fab-menu__icon {
+    opacity: 0;
+  }
+
+  .rio-fab-menu[data-open] .rio-fab-menu__close-icon {
+    opacity: 1;
+  }
+
+  :is(.rio-fab-menu__icon, .rio-fab-menu__close-icon, .rio-fab-menu__item-icon)
+    > :is(svg, img, :where(.rio-icon)) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  /*
+   * The items: a column 8px above the close button, 4px apart, at its end. The list reaches down
+   * to the button's bottom, so items that need more room than the window has scroll behind the
+   * button (`--rio-fab-menu-room`, from `attachFabMenu`); its padding keeps the items' focus rings
+   * and shadows from the scrolling's edges.
+   */
+
+  .rio-fab-menu__list {
+    position: absolute;
+    bottom: calc(var(--_size) - 56px);
+    inset-inline-end: -16px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 4px;
+    box-sizing: border-box;
+    width: max-content;
+    max-height: var(--rio-fab-menu-room, none);
+    margin: 0;
+    padding: 16px 16px calc(56px + 8px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    /* Presses beside and between the items reach the page. */
+    pointer-events: none;
+    /* Closed, it hides once the items have gone: shrunk, and faded, which reduced motion keeps. */
+    visibility: hidden;
+    transition: visibility 0s linear
+      max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration));
+  }
+
+  .rio-fab-menu[data-open] > .rio-fab-menu__list {
+    visibility: visible;
+    transition-delay: 0s;
+  }
+
+  /*
+   * An item: a pill 56px high around its icon and label, on the accent's container. It grows from
+   * its end, its content at its end while it grows: a column of none of the content's width, or of
+   * all of it, as `auto` can't animate. Part way, the pill takes that part of the content's width,
+   * and the column that part of the pill's, so the column goes at the pill's end.
+   */
+
+  .rio-fab-menu__item {
+    --_order: 0;
+
+    display: grid;
+    grid-template-columns: minmax(0, 0fr);
+    justify-content: end;
+    box-sizing: border-box;
+    min-height: 56px;
+    margin: 0;
+    padding: 0;
+    /* Transparent, but forced-colors mode paints it, which keeps the pill's edge visible. */
+    border: 1px solid transparent;
+    border-radius: 28px;
+    overflow: clip;
+    overflow-clip-margin: 1px;
+    background-color: var(--rio-accent-container, var(--rio-color-primary-container));
+    box-shadow: var(--rio-elevation-level0);
+    color: var(--rio-on-accent-container, var(--rio-color-on-primary-container));
+    font: var(--rio-typescale-title-medium);
+    letter-spacing: var(--rio-typescale-title-medium-tracking);
+    white-space: nowrap;
+    cursor: pointer;
+    opacity: 0;
+    pointer-events: auto;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      grid-template-columns var(--rio-motion-fast-spatial),
+      opacity var(--rio-motion-fast-effects),
+      box-shadow var(--rio-motion-fast-effects);
+  }
+
+  /* Opening, the closest item first, each about 30ms after the one under it. */
+  .rio-fab-menu[data-open] .rio-fab-menu__item {
+    grid-template-columns: minmax(0, 1fr);
+    opacity: 1;
+    transition:
+      grid-template-columns var(--rio-motion-fast-spatial) calc(var(--_order) * 30ms),
+      opacity var(--rio-motion-fast-effects) calc(var(--_order) * 30ms),
+      box-shadow var(--rio-motion-fast-effects);
+  }
+
+  .rio-fab-menu__item:nth-last-child(2) {
+    --_order: 1;
+  }
+
+  .rio-fab-menu__item:nth-last-child(3) {
+    --_order: 2;
+  }
+
+  .rio-fab-menu__item:nth-last-child(4) {
+    --_order: 3;
+  }
+
+  .rio-fab-menu__item:nth-last-child(5) {
+    --_order: 4;
+  }
+
+  .rio-fab-menu__item:nth-last-child(n + 6) {
+    --_order: 5;
+  }
+
+  .rio-fab-menu__list > .rio-fab-menu__item::before,
+  .rio-fab-menu__list > .rio-fab-menu__item::after {
+    inset: -1px;
+  }
+
+  .rio-fab-menu__content {
+    display: flex;
+    align-items: center;
+    justify-self: end;
+    gap: 8px;
+    box-sizing: border-box;
+    inline-size: max-content;
+    /* 24px from the pill's edges; the border takes its share. */
+    padding-inline: 23px;
+  }
+
+  .rio-fab-menu__item-icon {
+    display: inline-flex;
+    flex: none;
+    inline-size: 24px;
+    block-size: 24px;
+    font-size: 24px;
+  }
+
+  /* Interaction: hover lifts the button a level, from 3 to 4, and an item from 0 to 4; focus lifts
+     an item to 3; a press brings either to 3. */
+
+  @media (hover: hover) {
+    .rio-fab-menu > .rio-fab-menu__button:hover,
+    .rio-fab-menu__list > .rio-fab-menu__item:hover {
+      box-shadow: var(--rio-elevation-level4);
+    }
+  }
+
+  .rio-fab-menu__list > .rio-fab-menu__item:focus-visible {
+    box-shadow: var(--rio-elevation-level3);
+  }
+
+  .rio-fab-menu > .rio-fab-menu__button[data-pressed],
+  .rio-fab-menu__list > .rio-fab-menu__item[data-pressed] {
+    box-shadow: var(--rio-elevation-level3);
+  }
 }

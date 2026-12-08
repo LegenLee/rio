@@ -10,27 +10,31 @@
  *   place; while a drag goes on (`data-reordering`), the pointer grabs.
  */
 
-[data-reorderable] > * {
-  -webkit-touch-callout: none;
-  user-select: none;
-}
+@layer rio.theme, rio.base, rio.components;
 
-[data-reorderable] > * :is(input, textarea, [contenteditable]:not([contenteditable='false'])) {
-  -webkit-touch-callout: default;
-  user-select: text;
-}
+@layer rio.base {
+  [data-reorderable] > * {
+    -webkit-touch-callout: none;
+    user-select: none;
+  }
 
-[data-reorder-handle] {
-  touch-action: none;
-  cursor: grab;
-}
+  [data-reorderable] > * :is(input, textarea, [contenteditable]:not([contenteditable='false'])) {
+    -webkit-touch-callout: default;
+    user-select: text;
+  }
 
-[data-reordering],
-[data-reordering] * {
-  cursor: grabbing;
-}
+  [data-reorder-handle] {
+    touch-action: none;
+    cursor: grab;
+  }
 
-[data-reorder-dragged] {
-  position: relative;
-  z-index: 1;
+  [data-reordering],
+  [data-reordering] * {
+    cursor: grabbing;
+  }
+
+  [data-reorder-dragged] {
+    position: relative;
+    z-index: 1;
+  }
 }

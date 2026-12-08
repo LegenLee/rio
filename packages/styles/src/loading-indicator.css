@@ -12,35 +12,40 @@
  * container, go through the accent variables (`base/accent.css`), which a `color` prop sets.
  */
 
-.rio-loading-indicator {
-  display: inline-block;
-  flex: none;
-  inline-size: var(--rio-loading-indicator-size, 48px);
-  block-size: var(--rio-loading-indicator-size, 48px);
-  vertical-align: middle;
-  /* The container's shape, full (a circle), which also clips the uncontained indicator, as Compose does */
-  border-radius: 50%;
-  overflow: hidden;
-  color: var(--rio-loading-indicator-color, var(--rio-accent, var(--rio-color-primary)));
-}
+@layer rio.theme, rio.base, rio.components;
 
-.rio-loading-indicator[data-contained] {
-  background-color: var(
-    --rio-loading-indicator-container-color,
-    var(--rio-accent-container, var(--rio-color-primary-container))
-  );
-  color: var(
-    --rio-loading-indicator-color,
-    var(--rio-on-accent-container, var(--rio-color-on-primary-container))
-  );
-}
+@layer rio.components {
+  .rio-loading-indicator {
+    display: inline-block;
+    flex: none;
+    inline-size: var(--rio-loading-indicator-size, 48px);
+    block-size: var(--rio-loading-indicator-size, 48px);
+    vertical-align: middle;
+    /* The container's shape, full (a circle), which also clips the uncontained indicator, as
+       Compose does */
+    border-radius: 50%;
+    overflow: hidden;
+    color: var(--rio-loading-indicator-color, var(--rio-accent, var(--rio-color-primary)));
+  }
 
-.rio-loading-indicator__svg {
-  display: block;
-  inline-size: 100%;
-  block-size: 100%;
-}
+  .rio-loading-indicator[data-contained] {
+    background-color: var(
+      --rio-loading-indicator-container-color,
+      var(--rio-accent-container, var(--rio-color-primary-container))
+    );
+    color: var(
+      --rio-loading-indicator-color,
+      var(--rio-on-accent-container, var(--rio-color-on-primary-container))
+    );
+  }
 
-.rio-loading-indicator__indicator {
-  fill: currentColor;
+  .rio-loading-indicator__svg {
+    display: block;
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .rio-loading-indicator__indicator {
+    fill: currentColor;
+  }
 }

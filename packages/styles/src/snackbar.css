@@ -26,167 +26,171 @@
  *   as the action is.
  */
 
-/*
- * A density set around the snackbar stays outside it: what is inside lays out at its default,
- * unless it sets its own (`base/density.css`). The rule adds no specificity.
- */
-:where(.rio-snackbar) {
-  --rio-density: 0;
-}
+@layer rio.theme, rio.base, rio.components;
 
-/* The host: in the top layer, at the bottom of the window, as wide as the snackbar */
+@layer rio.components {
+  /*
+   * A density set around the snackbar stays outside it: what is inside lays out at its default,
+   * unless it sets its own (`base/density.css`). The rule adds no specificity.
+   */
+  :where(.rio-snackbar) {
+    --rio-density: 0;
+  }
 
-.rio-snackbar-host {
-  --_margin: 12px;
+  /* The host: in the top layer, at the bottom of the window, as wide as the snackbar */
 
-  box-sizing: border-box;
-  /* `offset` above the window's bottom and its safe area, or above what core lifts it over */
-  inset-block: auto
-    calc(
-      max(var(--rio-snackbar-lift, 0px), env(safe-area-inset-bottom, 0px)) +
-        var(--rio-snackbar-offset, var(--_margin))
-    );
-  /* In the width a rail beside it leaves */
-  inset-inline: var(--rio-snackbar-clear-start, 0px) var(--rio-snackbar-clear-end, 0px);
-  inline-size: min(
-    600px,
-    100% - var(--rio-snackbar-clear-start, 0px) - var(--rio-snackbar-clear-end, 0px) - 2 *
-      var(--_margin)
-  );
-  block-size: auto;
-  margin: 0 auto;
-  border: 0;
-  padding: 0;
-  overflow: visible;
-  background: none;
-  color: inherit;
-  transition:
-    opacity var(--rio-motion-fast-effects),
-    scale var(--rio-motion-fast-spatial),
-    overlay var(--rio-motion-fast-effects) allow-discrete,
-    display var(--rio-motion-fast-effects) allow-discrete;
-}
-
-.rio-snackbar-host[data-align='start'] {
-  margin-inline: var(--_margin) auto;
-}
-
-/* Wider than a compact window, it is as wide as its message, which wraps past 600px. */
-@media (width >= 600px) {
   .rio-snackbar-host {
-    inline-size: fit-content;
-    max-inline-size: min(
+    --_margin: 12px;
+
+    box-sizing: border-box;
+    /* `offset` above the window's bottom and its safe area, or above what core lifts it over */
+    inset-block: auto
+      calc(
+        max(var(--rio-snackbar-lift, 0px), env(safe-area-inset-bottom, 0px)) +
+          var(--rio-snackbar-offset, var(--_margin))
+      );
+    /* In the width a rail beside it leaves */
+    inset-inline: var(--rio-snackbar-clear-start, 0px) var(--rio-snackbar-clear-end, 0px);
+    inline-size: min(
       600px,
       100% - var(--rio-snackbar-clear-start, 0px) - var(--rio-snackbar-clear-end, 0px) - 2 *
         var(--_margin)
     );
+    block-size: auto;
+    margin: 0 auto;
+    border: 0;
+    padding: 0;
+    overflow: visible;
+    background: none;
+    color: inherit;
+    transition:
+      opacity var(--rio-motion-fast-effects),
+      scale var(--rio-motion-fast-spatial),
+      overlay var(--rio-motion-fast-effects) allow-discrete,
+      display var(--rio-motion-fast-effects) allow-discrete;
   }
-}
 
-/* Leaving, it takes no more presses: they reach the page under it. */
-.rio-snackbar-host:not(:popover-open) {
-  opacity: 0;
-  scale: 0.8;
-  pointer-events: none;
-}
+  .rio-snackbar-host[data-align='start'] {
+    margin-inline: var(--_margin) auto;
+  }
 
-@starting-style {
-  .rio-snackbar-host:popover-open {
+  /* Wider than a compact window, it is as wide as its message, which wraps past 600px. */
+  @media (width >= 600px) {
+    .rio-snackbar-host {
+      inline-size: fit-content;
+      max-inline-size: min(
+        600px,
+        100% - var(--rio-snackbar-clear-start, 0px) - var(--rio-snackbar-clear-end, 0px) - 2 *
+          var(--_margin)
+      );
+    }
+  }
+
+  /* Leaving, it takes no more presses: they reach the page under it. */
+  .rio-snackbar-host:not(:popover-open) {
     opacity: 0;
     scale: 0.8;
+    pointer-events: none;
   }
-}
 
-/* Without `overlay`, leaving is instant, as for a menu (`menu.css`). */
-@supports not (overlay: auto) {
-  .rio-snackbar-host:not(:popover-open) {
-    transition: none;
+  @starting-style {
+    .rio-snackbar-host:popover-open {
+      opacity: 0;
+      scale: 0.8;
+    }
   }
-}
 
-/* The status region that announces each message, hidden from view */
-.rio-snackbar-live {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  margin: -1px;
-  padding: 0;
-  border: 0;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
+  /* Without `overlay`, leaving is instant, as for a menu (`menu.css`). */
+  @supports not (overlay: auto) {
+    .rio-snackbar-host:not(:popover-open) {
+      transition: none;
+    }
+  }
 
-/* The snackbar */
+  /* The status region that announces each message, hidden from view */
+  .rio-snackbar-live {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    margin: -1px;
+    padding: 0;
+    border: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
-.rio-snackbar {
-  /* The close button */
-  --rio-button-standard-content-color: var(--rio-color-inverse-on-surface);
-  --rio-focus-ring-color: var(--rio-color-inverse-primary);
+  /* The snackbar */
 
-  box-sizing: border-box;
-  display: flex;
-  align-items: center;
-  min-block-size: 48px;
-  padding-inline: 16px 8px;
-  border-radius: var(--rio-shape-corner-extra-small);
-  background-color: var(--rio-color-inverse-surface);
-  color: var(--rio-color-inverse-on-surface);
-  box-shadow: var(--rio-elevation-level3);
-  font: var(--rio-typescale-body-medium);
-  letter-spacing: var(--rio-typescale-body-medium-tracking);
-}
-
-.rio-snackbar[data-dismissible] {
-  padding-inline-end: 4px;
-}
-
-.rio-snackbar__supporting-text {
-  flex: 1 1 auto;
-  min-inline-size: 0;
-  padding-block: 14px;
-  overflow-wrap: break-word;
-}
-
-/* Without the close button, the message keeps 8px after it, before the action or the end. */
-.rio-snackbar:not([data-dismissible]) .rio-snackbar__supporting-text {
-  padding-inline-end: 8px;
-}
-
-.rio-snackbar__actions {
-  /* The action's text button */
-  --rio-accent: var(--rio-color-inverse-primary);
-
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 4px;
-}
-
-/* The action under the message */
-
-.rio-snackbar[data-action-on-new-line] {
-  flex-direction: column;
-  align-items: stretch;
-  padding-inline-end: 0;
-}
-
-.rio-snackbar[data-action-on-new-line] .rio-snackbar__supporting-text {
-  padding-inline-end: 16px;
-}
-
-.rio-snackbar[data-action-on-new-line] .rio-snackbar__actions {
-  align-self: flex-end;
-  padding-block-end: 4px;
-  padding-inline-end: 8px;
-}
-
-.rio-snackbar[data-action-on-new-line][data-dismissible] .rio-snackbar__actions {
-  padding-inline-end: 4px;
-}
-
-@media (forced-colors: active) {
   .rio-snackbar {
-    border: 1px solid CanvasText;
+    /* The close button */
+    --rio-button-standard-content-color: var(--rio-color-inverse-on-surface);
+    --rio-focus-ring-color: var(--rio-color-inverse-primary);
+
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    min-block-size: 48px;
+    padding-inline: 16px 8px;
+    border-radius: var(--rio-shape-corner-extra-small);
+    background-color: var(--rio-color-inverse-surface);
+    color: var(--rio-color-inverse-on-surface);
+    box-shadow: var(--rio-elevation-level3);
+    font: var(--rio-typescale-body-medium);
+    letter-spacing: var(--rio-typescale-body-medium-tracking);
+  }
+
+  .rio-snackbar[data-dismissible] {
+    padding-inline-end: 4px;
+  }
+
+  .rio-snackbar__supporting-text {
+    flex: 1 1 auto;
+    min-inline-size: 0;
+    padding-block: 14px;
+    overflow-wrap: break-word;
+  }
+
+  /* Without the close button, the message keeps 8px after it, before the action or the end. */
+  .rio-snackbar:not([data-dismissible]) .rio-snackbar__supporting-text {
+    padding-inline-end: 8px;
+  }
+
+  .rio-snackbar__actions {
+    /* The action's text button */
+    --rio-accent: var(--rio-color-inverse-primary);
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 4px;
+  }
+
+  /* The action under the message */
+
+  .rio-snackbar[data-action-on-new-line] {
+    flex-direction: column;
+    align-items: stretch;
+    padding-inline-end: 0;
+  }
+
+  .rio-snackbar[data-action-on-new-line] .rio-snackbar__supporting-text {
+    padding-inline-end: 16px;
+  }
+
+  .rio-snackbar[data-action-on-new-line] .rio-snackbar__actions {
+    align-self: flex-end;
+    padding-block-end: 4px;
+    padding-inline-end: 8px;
+  }
+
+  .rio-snackbar[data-action-on-new-line][data-dismissible] .rio-snackbar__actions {
+    padding-inline-end: 4px;
+  }
+
+  @media (forced-colors: active) {
+    .rio-snackbar {
+      border: 1px solid CanvasText;
+    }
   }
 }

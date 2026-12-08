@@ -1,0 +1,8 @@
+/*
+ * The order of the site's cascade layers, before any of them is declared: VitePress's reset
+ * (`__vitepress_base`, Tailwind's preflight) first, then Rio's, so Rio's components outside the
+ * demos, as the home page's buttons and the Theme sheet, win over the reset. Imported first, so it
+ * comes first in the site's stylesheet.
+ */
+
+@layer __vitepress_base, rio;

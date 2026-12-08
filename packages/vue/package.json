@@ -11,6 +11,7 @@
   },
   "files": [
     "dist",
+    "tailwind.css",
     "NOTICE"
   ],
   "type": "module",
@@ -23,6 +24,7 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./tailwind.css": "./tailwind.css",
     "./package.json": "./package.json"
   },
   "publishConfig": {

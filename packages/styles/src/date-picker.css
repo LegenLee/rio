@@ -24,530 +24,534 @@
  * fallbacks. The buttons inside take the accent too.
  */
 
-/*
- * A density set around the calendar stays outside it, docked or in a dialog: what is inside lays
- * out at its default, unless it sets its own (`base/density.css`). The field a docked picker opens
- * from takes the density around it. The rule adds no specificity.
- */
-:where(.rio-date-picker__menu, .rio-date-picker__calendar) {
-  --rio-density: 0;
-}
-
-.rio-date-picker {
-  display: inline-flex;
-  flex-direction: column;
-  vertical-align: top;
-}
-
-/* The calendar, in either picker */
-
-.rio-date-picker__calendar {
-  --_cell: 48px;
-
-  display: flex;
-  flex-direction: column;
-  padding-inline: 12px;
-  color: var(--rio-color-on-surface);
-  font: var(--rio-typescale-body-large);
-  letter-spacing: var(--rio-typescale-body-large-tracking);
-}
-
-.rio-date-picker__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  block-size: 64px;
-}
-
-.rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__header {
-  block-size: 56px;
-  padding-inline-end: 4px;
-}
-
-/* No space at the sides: the arrows' 48px targets reach the container's edges. */
-.rio-date-picker__calendar[data-variant='docked'] .rio-date-picker__header {
-  margin-inline: -8px;
-}
-
-.rio-date-picker__menu-group {
-  display: flex;
-  align-items: center;
-}
-
-/* The month and year buttons, with their dropdown arrow */
-.rio-date-picker__menu-button {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  block-size: 40px;
-  padding-inline: 12px 8px;
-  border: 0;
-  border-radius: var(--rio-shape-corner-full);
-  background: none;
-  color: var(--rio-color-on-surface-variant);
-  font: var(--rio-typescale-label-large);
-  letter-spacing: var(--rio-typescale-label-large-tracking);
-  cursor: pointer;
-}
-
-.rio-date-picker__menu-button:disabled {
-  color: color-mix(
-    in srgb,
-    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
-    transparent
-  );
-  cursor: default;
-}
-
-.rio-date-picker__dropdown-icon {
-  display: inline-flex;
-  inline-size: 18px;
-  block-size: 18px;
-}
-
-.rio-date-picker__dropdown-icon > :is(svg, img, :where(.rio-icon)) {
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-.rio-date-picker__menu-button[aria-expanded='true'] .rio-date-picker__dropdown-icon {
-  rotate: 180deg;
-}
-
-/* The grid of days */
-
-.rio-date-picker__grid {
-  border-collapse: collapse;
-  table-layout: fixed;
-  inline-size: calc(7 * var(--_cell));
-}
-
-.rio-date-picker__weekday {
-  block-size: var(--_cell);
-  padding: 0;
-  font: inherit;
-  font-weight: inherit;
-  text-align: center;
-}
-
-.rio-date-picker__cell {
-  inline-size: var(--_cell);
-  block-size: var(--_cell);
-  padding: 0;
-  text-align: center;
-}
-
-.rio-date-picker__day {
-  --_day: var(--rio-color-on-surface);
-
-  inline-size: 40px;
-  block-size: 40px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--rio-shape-corner-full);
-  background: none;
-  color: var(--_day);
-  font: inherit;
-  letter-spacing: inherit;
-  cursor: pointer;
-}
-
-.rio-date-picker__day[aria-current='date'] {
-  --_day: var(--rio-accent, var(--rio-color-primary));
-
-  box-shadow: inset 0 0 0 1px var(--rio-accent, var(--rio-color-primary));
-}
-
-.rio-date-picker__day[data-outside] {
-  --_day: color-mix(in srgb, var(--rio-color-on-surface) 38%, transparent);
-}
-
-.rio-date-picker__day[data-selected]:not([data-outside]) {
-  --_day: var(--rio-on-accent, var(--rio-color-on-primary));
-
-  background-color: var(--rio-accent, var(--rio-color-primary));
-  box-shadow: none;
-}
-
-.rio-date-picker__day[aria-disabled='true'] {
-  --_day: color-mix(
-    in srgb,
-    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
-    transparent
-  );
-
-  cursor: default;
-}
-
-.rio-date-picker__day[aria-disabled='true'][data-selected] {
-  background-color: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
-}
-
-.rio-date-picker__day.rio-state-layer[aria-disabled='true']::before {
-  opacity: 0;
-}
-
-/*
- * Modal: the weekdays above the months, and the months side by side, the month shown between the
- * ones before and after it. They scroll one at a time, snapping, without a scrollbar, inside the
- * calendar's sides (`attachMonthPages`); the weekdays stay where they are.
- */
-.rio-date-picker__calendar[data-variant='modal'] > .rio-date-picker__weekdays {
-  inline-size: calc(7 * var(--_cell));
-  padding-inline: 0;
-}
-
-.rio-date-picker__pages {
-  display: flex;
-  inline-size: calc(7 * var(--_cell));
-  overflow-x: auto;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
-
-.rio-date-picker__pages::-webkit-scrollbar {
-  display: none;
-}
-
-.rio-date-picker__pages > .rio-date-picker__grid {
-  flex: none;
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-}
-
-/* The lists of months (docked) and years */
-
-/* Positioned, so its options' offsets count from it, for scrolling to the one shown */
-.rio-date-picker__list {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  block-size: calc(7 * var(--_cell));
-  margin-inline: -12px;
-  overflow-y: auto;
-}
-
-.rio-date-picker__option {
-  display: flex;
-  flex: none;
-  align-items: center;
-  block-size: 48px;
-  margin: 0;
-  padding-inline: 16px;
-  border: 0;
-  background: none;
-  color: var(--rio-color-on-surface);
-  font: inherit;
-  letter-spacing: inherit;
-  text-align: start;
-  cursor: pointer;
-}
-
-.rio-date-picker__option[data-selected] {
-  background-color: var(--rio-color-surface-variant);
-}
-
-.rio-date-picker__option[aria-disabled='true'] {
-  color: color-mix(
-    in srgb,
-    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
-    transparent
-  );
-  cursor: default;
-}
-
-/* The modal calendar's years: three to a row, as pills */
-.rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__list {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  align-content: start;
-  row-gap: 16px;
-  margin-inline: 0;
-  padding-block: 16px;
-  border-block-start: 1px solid var(--rio-color-outline-variant);
-}
-
-.rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__option {
-  justify-content: center;
-  justify-self: center;
-  inline-size: 72px;
-  block-size: 36px;
-  padding: 0;
-  border-radius: var(--rio-shape-corner-full);
-  color: var(--rio-color-on-surface-variant);
-}
-
-.rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__option[data-selected] {
-  background-color: var(--rio-accent, var(--rio-color-primary));
-  color: var(--rio-on-accent, var(--rio-color-on-primary));
-}
-
-/* The text buttons under a calendar */
-.rio-date-picker__actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 8px;
-  padding: 4px 12px 8px;
-}
-
-.rio-date-picker__menu .rio-date-picker__actions {
-  padding-block-end: 4px;
-}
-
-.rio-date-picker__actions > :first-child:not(:only-child, :nth-last-child(2)) {
-  margin-inline-end: auto;
-}
-
-/* The docked calendar */
-
-.rio-date-picker__menu {
-  box-sizing: border-box;
-  flex-direction: column;
-  inline-size: 360px;
-  max-inline-size: var(--rio-anchored-available-width, 360px);
-  max-block-size: var(--rio-anchored-available-height, none);
-  margin: 0;
-  padding: 0;
-  overflow-y: auto;
-  border: 0;
-  border-radius: var(--rio-shape-corner-large);
-  background-color: var(--rio-color-surface-container-high);
-  color: var(--rio-color-on-surface);
-  box-shadow: var(--rio-elevation-level3);
-}
-
-.rio-date-picker__menu:popover-open {
-  display: flex;
-}
-
-/* The modal dialog: a basic dialog's container, 360px wide, without its padding */
-
-.rio-dialog.rio-date-picker-dialog {
-  inline-size: 360px;
-  min-inline-size: 0;
-  max-inline-size: min(360px, 100% - 48px);
-  padding: 0;
-  color: var(--rio-color-on-surface);
-}
-
-.rio-date-picker-dialog[open] {
-  display: flex;
-}
-
-.rio-date-picker-dialog__header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  align-items: end;
-  min-block-size: 120px;
-  box-sizing: border-box;
-  padding: 16px 16px 12px 24px;
-  color: var(--rio-color-on-surface-variant);
-}
-
-.rio-date-picker-dialog__title {
-  grid-column: 1 / -1;
-  align-self: start;
-  font: var(--rio-typescale-label-large);
-  letter-spacing: var(--rio-typescale-label-large-tracking);
-}
-
-.rio-date-picker-dialog__headline {
-  font: var(--rio-typescale-headline-large);
-  letter-spacing: var(--rio-typescale-headline-large-tracking);
-}
-
-.rio-date-picker-dialog__divider {
-  border-block-start: 1px solid var(--rio-color-outline-variant);
-}
-
-.rio-date-picker-dialog__input {
-  display: flex;
-  flex-direction: column;
-  padding: 16px 24px 0;
-}
-
-.rio-date-picker-dialog__input > .rio-text-field {
-  inline-size: 100%;
-}
-
-/* The range picker: a basic dialog 568px tall */
-
-.rio-dialog.rio-date-range-picker {
-  block-size: 568px;
-}
-
-/* A modal dialog is placed between the window's edges: `fit-content` keeps it as tall as its
-   content, where `auto` would stretch it. */
-.rio-dialog.rio-date-range-picker[data-mode='input'] {
-  block-size: fit-content;
-}
-
-.rio-date-range-picker .rio-date-picker-dialog__header {
-  min-block-size: 128px;
-}
-
-.rio-date-picker-dialog:is(.rio-date-range-picker, [data-full-screen])
-  .rio-date-picker-dialog__headline {
-  font: var(--rio-typescale-title-large);
-  letter-spacing: var(--rio-typescale-title-large-tracking);
-}
-
-/*
- * The full-screen pickers (`data-full-screen`), for a range or one date: the window covered, on
- * the modal picker's container color, without its corners or shadow (`dialog.css`), under a bar
- * with the close button and Save. Values come from the spec's range selection tokens and
- * measurement drawing: the bar 12px from the top, the close button in a 48px place at the start,
- * Save 12px from the end; the title and the headline, title large, 16px after the close button's
- * place, 8px apart and 12px above the divider, which makes the 128px header; the mode button in a
- * 48px place 12px from the end.
- */
-.rio-dialog.rio-date-picker-dialog[data-full-screen] {
-  inline-size: 100%;
-  max-inline-size: none;
-  block-size: 100%;
-}
-
-.rio-dialog.rio-date-picker-dialog[data-full-screen]::before {
-  background-color: var(--rio-color-surface-container-high);
-}
-
-.rio-date-picker-dialog__bar {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  box-sizing: border-box;
-  block-size: 60px;
-  padding-block-start: 12px;
-  padding-inline: 0 12px;
-}
-
-.rio-date-picker-dialog__bar > .rio-icon-button {
-  margin-inline: 4px;
-}
-
-.rio-date-picker-dialog[data-full-screen] .rio-date-picker-dialog__header {
-  row-gap: 8px;
-  min-block-size: 0;
-  padding: 0;
-  padding-block-end: 12px;
-  padding-inline: 64px 12px;
-}
-
-.rio-date-picker-dialog[data-full-screen] .rio-date-picker-dialog__title {
-  grid-column: 1;
-}
-
-.rio-date-picker-dialog[data-full-screen] .rio-date-picker-dialog__header > .rio-icon-button {
-  grid-row: 1 / span 2;
-  grid-column: 2;
-  align-self: end;
-  margin-inline: 4px;
-}
-
-/* The weekdays stay above the months, which scroll; the rows reach the container's edges. */
-.rio-date-picker__calendar[data-variant='months'] {
-  flex: 1;
-  min-block-size: 0;
-  padding-inline: 0;
-}
-
-.rio-date-picker__weekdays {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  padding-inline: 12px;
-}
-
-.rio-date-picker__weekdays > .rio-date-picker__weekday {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  block-size: var(--_cell);
-}
-
-/* Positioned, so the months' offsets count from it. The browser's own scroll anchoring is off:
-   attachRangeCalendar keeps the months in view where they were as more are added above. */
-.rio-date-picker__months {
-  position: relative;
-  flex: 1;
-  min-block-size: 0;
-  padding-inline: 12px;
-  overflow-y: auto;
-  overflow-anchor: none;
-  overscroll-behavior: contain;
-}
-
-.rio-date-picker__subhead {
-  padding: 20px 24px 8px;
-  color: var(--rio-color-on-surface-variant);
-  font: var(--rio-typescale-title-small);
-  letter-spacing: var(--rio-typescale-title-small-tracking);
-}
-
-.rio-date-picker__calendar[data-variant='months'] .rio-date-picker__grid {
-  inline-size: 100%;
-}
-
-/* A month far from those in view keeps its place: as tall as its weeks, without its days. The days
-   are blocks, so no line of text makes a row taller than a cell, as a large font would. */
-.rio-date-picker__placeholder {
-  block-size: calc(var(--rio-date-picker-weeks) * var(--_cell));
-}
-
-.rio-date-picker__calendar[data-variant='months'] .rio-date-picker__day {
-  display: block;
-  margin-inline: auto;
-}
-
-.rio-date-picker__calendar[data-variant='months'] .rio-date-picker__cell {
-  position: relative;
-  inline-size: auto;
-}
-
-/* The band under the range: from the middle of the start to the middle of the end */
-.rio-date-picker__cell:is([data-in-range], [data-range-start], [data-range-end])::before {
-  content: '';
-  position: absolute;
-  inset-block: 4px;
-  inset-inline: 0;
-  background-color: var(--rio-accent-container, var(--rio-color-secondary-container));
-}
-
-.rio-date-picker__cell[data-range-start]::before {
-  inset-inline-start: 50%;
-}
-
-.rio-date-picker__cell[data-range-end]::before {
-  inset-inline-end: 50%;
-}
-
-.rio-date-picker__cell:first-child:is([data-in-range], [data-range-end])::before {
-  inset-inline-start: -12px;
-}
-
-.rio-date-picker__cell:last-child:is([data-in-range], [data-range-start])::before {
-  inset-inline-end: -12px;
-}
-
-.rio-date-picker__cell[data-in-range] > .rio-date-picker__day {
-  --_day: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
-}
-
-/* The months scroll under the buttons, with a divider between them. */
-.rio-date-picker-dialog:is(.rio-date-range-picker, [data-full-screen])[data-mode='calendar']
+@layer rio.theme, rio.base, rio.components;
+
+@layer rio.components {
+  /*
+   * A density set around the calendar stays outside it, docked or in a dialog: what is inside lays
+   * out at its default, unless it sets its own (`base/density.css`). The field a docked picker
+   * opens from takes the density around it. The rule adds no specificity.
+   */
+  :where(.rio-date-picker__menu, .rio-date-picker__calendar) {
+    --rio-density: 0;
+  }
+
+  .rio-date-picker {
+    display: inline-flex;
+    flex-direction: column;
+    vertical-align: top;
+  }
+
+  /* The calendar, in either picker */
+
+  .rio-date-picker__calendar {
+    --_cell: 48px;
+
+    display: flex;
+    flex-direction: column;
+    padding-inline: 12px;
+    color: var(--rio-color-on-surface);
+    font: var(--rio-typescale-body-large);
+    letter-spacing: var(--rio-typescale-body-large-tracking);
+  }
+
+  .rio-date-picker__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    block-size: 64px;
+  }
+
+  .rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__header {
+    block-size: 56px;
+    padding-inline-end: 4px;
+  }
+
+  /* No space at the sides: the arrows' 48px targets reach the container's edges. */
+  .rio-date-picker__calendar[data-variant='docked'] .rio-date-picker__header {
+    margin-inline: -8px;
+  }
+
+  .rio-date-picker__menu-group {
+    display: flex;
+    align-items: center;
+  }
+
+  /* The month and year buttons, with their dropdown arrow */
+  .rio-date-picker__menu-button {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    block-size: 40px;
+    padding-inline: 12px 8px;
+    border: 0;
+    border-radius: var(--rio-shape-corner-full);
+    background: none;
+    color: var(--rio-color-on-surface-variant);
+    font: var(--rio-typescale-label-large);
+    letter-spacing: var(--rio-typescale-label-large-tracking);
+    cursor: pointer;
+  }
+
+  .rio-date-picker__menu-button:disabled {
+    color: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+    cursor: default;
+  }
+
+  .rio-date-picker__dropdown-icon {
+    display: inline-flex;
+    inline-size: 18px;
+    block-size: 18px;
+  }
+
+  .rio-date-picker__dropdown-icon > :is(svg, img, :where(.rio-icon)) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  .rio-date-picker__menu-button[aria-expanded='true'] .rio-date-picker__dropdown-icon {
+    rotate: 180deg;
+  }
+
+  /* The grid of days */
+
+  .rio-date-picker__grid {
+    border-collapse: collapse;
+    table-layout: fixed;
+    inline-size: calc(7 * var(--_cell));
+  }
+
+  .rio-date-picker__weekday {
+    block-size: var(--_cell);
+    padding: 0;
+    font: inherit;
+    font-weight: inherit;
+    text-align: center;
+  }
+
+  .rio-date-picker__cell {
+    inline-size: var(--_cell);
+    block-size: var(--_cell);
+    padding: 0;
+    text-align: center;
+  }
+
+  .rio-date-picker__day {
+    --_day: var(--rio-color-on-surface);
+
+    inline-size: 40px;
+    block-size: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rio-shape-corner-full);
+    background: none;
+    color: var(--_day);
+    font: inherit;
+    letter-spacing: inherit;
+    cursor: pointer;
+  }
+
+  .rio-date-picker__day[aria-current='date'] {
+    --_day: var(--rio-accent, var(--rio-color-primary));
+
+    box-shadow: inset 0 0 0 1px var(--rio-accent, var(--rio-color-primary));
+  }
+
+  .rio-date-picker__day[data-outside] {
+    --_day: color-mix(in srgb, var(--rio-color-on-surface) 38%, transparent);
+  }
+
+  .rio-date-picker__day[data-selected]:not([data-outside]) {
+    --_day: var(--rio-on-accent, var(--rio-color-on-primary));
+
+    background-color: var(--rio-accent, var(--rio-color-primary));
+    box-shadow: none;
+  }
+
+  .rio-date-picker__day[aria-disabled='true'] {
+    --_day: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+
+    cursor: default;
+  }
+
+  .rio-date-picker__day[aria-disabled='true'][data-selected] {
+    background-color: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
+  }
+
+  .rio-date-picker__day.rio-state-layer[aria-disabled='true']::before {
+    opacity: 0;
+  }
+
+  /*
+   * Modal: the weekdays above the months, and the months side by side, the month shown between the
+   * ones before and after it. They scroll one at a time, snapping, without a scrollbar, inside the
+   * calendar's sides (`attachMonthPages`); the weekdays stay where they are.
+   */
+  .rio-date-picker__calendar[data-variant='modal'] > .rio-date-picker__weekdays {
+    inline-size: calc(7 * var(--_cell));
+    padding-inline: 0;
+  }
+
+  .rio-date-picker__pages {
+    display: flex;
+    inline-size: calc(7 * var(--_cell));
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .rio-date-picker__pages::-webkit-scrollbar {
+    display: none;
+  }
+
+  .rio-date-picker__pages > .rio-date-picker__grid {
+    flex: none;
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+
+  /* The lists of months (docked) and years */
+
+  /* Positioned, so its options' offsets count from it, for scrolling to the one shown */
+  .rio-date-picker__list {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    block-size: calc(7 * var(--_cell));
+    margin-inline: -12px;
+    overflow-y: auto;
+  }
+
+  .rio-date-picker__option {
+    display: flex;
+    flex: none;
+    align-items: center;
+    block-size: 48px;
+    margin: 0;
+    padding-inline: 16px;
+    border: 0;
+    background: none;
+    color: var(--rio-color-on-surface);
+    font: inherit;
+    letter-spacing: inherit;
+    text-align: start;
+    cursor: pointer;
+  }
+
+  .rio-date-picker__option[data-selected] {
+    background-color: var(--rio-color-surface-variant);
+  }
+
+  .rio-date-picker__option[aria-disabled='true'] {
+    color: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+    cursor: default;
+  }
+
+  /* The modal calendar's years: three to a row, as pills */
+  .rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__list {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-content: start;
+    row-gap: 16px;
+    margin-inline: 0;
+    padding-block: 16px;
+    border-block-start: 1px solid var(--rio-color-outline-variant);
+  }
+
+  .rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__option {
+    justify-content: center;
+    justify-self: center;
+    inline-size: 72px;
+    block-size: 36px;
+    padding: 0;
+    border-radius: var(--rio-shape-corner-full);
+    color: var(--rio-color-on-surface-variant);
+  }
+
+  .rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__option[data-selected] {
+    background-color: var(--rio-accent, var(--rio-color-primary));
+    color: var(--rio-on-accent, var(--rio-color-on-primary));
+  }
+
+  /* The text buttons under a calendar */
   .rio-date-picker__actions {
-  border-block-start: 1px solid var(--rio-color-outline-variant);
-}
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    padding: 4px 12px 8px;
+  }
 
-/* The two text fields, side by side */
-.rio-date-range-picker .rio-date-picker-dialog__input {
-  flex-direction: row;
-  gap: 16px;
-}
+  .rio-date-picker__menu .rio-date-picker__actions {
+    padding-block-end: 4px;
+  }
 
-.rio-date-range-picker .rio-date-picker-dialog__input > .rio-text-field {
-  flex: 1;
-  min-inline-size: 0;
+  .rio-date-picker__actions > :first-child:not(:only-child, :nth-last-child(2)) {
+    margin-inline-end: auto;
+  }
+
+  /* The docked calendar */
+
+  .rio-date-picker__menu {
+    box-sizing: border-box;
+    flex-direction: column;
+    inline-size: 360px;
+    max-inline-size: var(--rio-anchored-available-width, 360px);
+    max-block-size: var(--rio-anchored-available-height, none);
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    border: 0;
+    border-radius: var(--rio-shape-corner-large);
+    background-color: var(--rio-color-surface-container-high);
+    color: var(--rio-color-on-surface);
+    box-shadow: var(--rio-elevation-level3);
+  }
+
+  .rio-date-picker__menu:popover-open {
+    display: flex;
+  }
+
+  /* The modal dialog: a basic dialog's container, 360px wide, without its padding */
+
+  .rio-dialog.rio-date-picker-dialog {
+    inline-size: 360px;
+    min-inline-size: 0;
+    max-inline-size: min(360px, 100% - 48px);
+    padding: 0;
+    color: var(--rio-color-on-surface);
+  }
+
+  .rio-date-picker-dialog[open] {
+    display: flex;
+  }
+
+  .rio-date-picker-dialog__header {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: end;
+    min-block-size: 120px;
+    box-sizing: border-box;
+    padding: 16px 16px 12px 24px;
+    color: var(--rio-color-on-surface-variant);
+  }
+
+  .rio-date-picker-dialog__title {
+    grid-column: 1 / -1;
+    align-self: start;
+    font: var(--rio-typescale-label-large);
+    letter-spacing: var(--rio-typescale-label-large-tracking);
+  }
+
+  .rio-date-picker-dialog__headline {
+    font: var(--rio-typescale-headline-large);
+    letter-spacing: var(--rio-typescale-headline-large-tracking);
+  }
+
+  .rio-date-picker-dialog__divider {
+    border-block-start: 1px solid var(--rio-color-outline-variant);
+  }
+
+  .rio-date-picker-dialog__input {
+    display: flex;
+    flex-direction: column;
+    padding: 16px 24px 0;
+  }
+
+  .rio-date-picker-dialog__input > .rio-text-field {
+    inline-size: 100%;
+  }
+
+  /* The range picker: a basic dialog 568px tall */
+
+  .rio-dialog.rio-date-range-picker {
+    block-size: 568px;
+  }
+
+  /* A modal dialog is placed between the window's edges: `fit-content` keeps it as tall as its
+     content, where `auto` would stretch it. */
+  .rio-dialog.rio-date-range-picker[data-mode='input'] {
+    block-size: fit-content;
+  }
+
+  .rio-date-range-picker .rio-date-picker-dialog__header {
+    min-block-size: 128px;
+  }
+
+  .rio-date-picker-dialog:is(.rio-date-range-picker, [data-full-screen])
+    .rio-date-picker-dialog__headline {
+    font: var(--rio-typescale-title-large);
+    letter-spacing: var(--rio-typescale-title-large-tracking);
+  }
+
+  /*
+   * The full-screen pickers (`data-full-screen`), for a range or one date: the window covered, on
+   * the modal picker's container color, without its corners or shadow (`dialog.css`), under a bar
+   * with the close button and Save. Values come from the spec's range selection tokens and
+   * measurement drawing: the bar 12px from the top, the close button in a 48px place at the start,
+   * Save 12px from the end; the title and the headline, title large, 16px after the close button's
+   * place, 8px apart and 12px above the divider, which makes the 128px header; the mode button in a
+   * 48px place 12px from the end.
+   */
+  .rio-dialog.rio-date-picker-dialog[data-full-screen] {
+    inline-size: 100%;
+    max-inline-size: none;
+    block-size: 100%;
+  }
+
+  .rio-dialog.rio-date-picker-dialog[data-full-screen]::before {
+    background-color: var(--rio-color-surface-container-high);
+  }
+
+  .rio-date-picker-dialog__bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    block-size: 60px;
+    padding-block-start: 12px;
+    padding-inline: 0 12px;
+  }
+
+  .rio-date-picker-dialog__bar > .rio-icon-button {
+    margin-inline: 4px;
+  }
+
+  .rio-date-picker-dialog[data-full-screen] .rio-date-picker-dialog__header {
+    row-gap: 8px;
+    min-block-size: 0;
+    padding: 0;
+    padding-block-end: 12px;
+    padding-inline: 64px 12px;
+  }
+
+  .rio-date-picker-dialog[data-full-screen] .rio-date-picker-dialog__title {
+    grid-column: 1;
+  }
+
+  .rio-date-picker-dialog[data-full-screen] .rio-date-picker-dialog__header > .rio-icon-button {
+    grid-row: 1 / span 2;
+    grid-column: 2;
+    align-self: end;
+    margin-inline: 4px;
+  }
+
+  /* The weekdays stay above the months, which scroll; the rows reach the container's edges. */
+  .rio-date-picker__calendar[data-variant='months'] {
+    flex: 1;
+    min-block-size: 0;
+    padding-inline: 0;
+  }
+
+  .rio-date-picker__weekdays {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    padding-inline: 12px;
+  }
+
+  .rio-date-picker__weekdays > .rio-date-picker__weekday {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    block-size: var(--_cell);
+  }
+
+  /* Positioned, so the months' offsets count from it. The browser's own scroll anchoring is off:
+     attachRangeCalendar keeps the months in view where they were as more are added above. */
+  .rio-date-picker__months {
+    position: relative;
+    flex: 1;
+    min-block-size: 0;
+    padding-inline: 12px;
+    overflow-y: auto;
+    overflow-anchor: none;
+    overscroll-behavior: contain;
+  }
+
+  .rio-date-picker__subhead {
+    padding: 20px 24px 8px;
+    color: var(--rio-color-on-surface-variant);
+    font: var(--rio-typescale-title-small);
+    letter-spacing: var(--rio-typescale-title-small-tracking);
+  }
+
+  .rio-date-picker__calendar[data-variant='months'] .rio-date-picker__grid {
+    inline-size: 100%;
+  }
+
+  /* A month far from those in view keeps its place: as tall as its weeks, without its days. The
+     days are blocks, so no line of text makes a row taller than a cell, as a large font would. */
+  .rio-date-picker__placeholder {
+    block-size: calc(var(--rio-date-picker-weeks) * var(--_cell));
+  }
+
+  .rio-date-picker__calendar[data-variant='months'] .rio-date-picker__day {
+    display: block;
+    margin-inline: auto;
+  }
+
+  .rio-date-picker__calendar[data-variant='months'] .rio-date-picker__cell {
+    position: relative;
+    inline-size: auto;
+  }
+
+  /* The band under the range: from the middle of the start to the middle of the end */
+  .rio-date-picker__cell:is([data-in-range], [data-range-start], [data-range-end])::before {
+    content: '';
+    position: absolute;
+    inset-block: 4px;
+    inset-inline: 0;
+    background-color: var(--rio-accent-container, var(--rio-color-secondary-container));
+  }
+
+  .rio-date-picker__cell[data-range-start]::before {
+    inset-inline-start: 50%;
+  }
+
+  .rio-date-picker__cell[data-range-end]::before {
+    inset-inline-end: 50%;
+  }
+
+  .rio-date-picker__cell:first-child:is([data-in-range], [data-range-end])::before {
+    inset-inline-start: -12px;
+  }
+
+  .rio-date-picker__cell:last-child:is([data-in-range], [data-range-start])::before {
+    inset-inline-end: -12px;
+  }
+
+  .rio-date-picker__cell[data-in-range] > .rio-date-picker__day {
+    --_day: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+  }
+
+  /* The months scroll under the buttons, with a divider between them. */
+  .rio-date-picker-dialog:is(.rio-date-range-picker, [data-full-screen])[data-mode='calendar']
+    .rio-date-picker__actions {
+    border-block-start: 1px solid var(--rio-color-outline-variant);
+  }
+
+  /* The two text fields, side by side */
+  .rio-date-range-picker .rio-date-picker-dialog__input {
+    flex-direction: row;
+    gap: 16px;
+  }
+
+  .rio-date-range-picker .rio-date-picker-dialog__input > .rio-text-field {
+    flex: 1;
+    min-inline-size: 0;
+  }
 }

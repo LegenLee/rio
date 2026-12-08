@@ -11,88 +11,92 @@
  * order. None of them touch what the disabled and pressed rules set, so those still apply.
  */
 
-.rio-button.rio-icon-button {
-  /* Small, default width */
-  --_icon-size: 24px;
-  --_padding: 8px;
-  --_elevation: none;
-  --_hover-elevation: none;
-  /* Density (`base/density.css`): 4px less height and width per step, down to 24px */
-  --_density: clamp(-3, var(--rio-density, 0), 0);
-  --_dense-height: max(24px, calc(var(--_height) + 4px * var(--_density)));
-  --_round: calc(var(--_dense-height) / 2);
+@layer rio.theme, rio.base, rio.components;
 
-  inline-size: max(24px, calc(var(--_icon-size) + 2 * var(--_padding) + 4px * var(--_density)));
-  block-size: var(--_dense-height);
-  padding: 0;
-}
+@layer rio.components {
+  .rio-button.rio-icon-button {
+    /* Small, default width */
+    --_icon-size: 24px;
+    --_padding: 8px;
+    --_elevation: none;
+    --_hover-elevation: none;
+    /* Density (`base/density.css`): 4px less height and width per step, down to 24px */
+    --_density: clamp(-3, var(--rio-density, 0), 0);
+    --_dense-height: max(24px, calc(var(--_height) + 4px * var(--_density)));
+    --_round: calc(var(--_dense-height) / 2);
 
-/* With density, the small sizes' corners stay apart from round: square, selected, and pressed stay
-   under half the height. */
-.rio-button.rio-icon-button:where([data-size='xsmall'], [data-size='small']) {
-  --_square: min(var(--rio-shape-corner-medium), calc(var(--_round) - 4px));
-  --_selected-round: min(var(--rio-shape-corner-medium), calc(var(--_round) - 4px));
-  --_pressed: min(var(--rio-shape-corner-small), calc(var(--_round) - 8px));
-}
+    inline-size: max(24px, calc(var(--_icon-size) + 2 * var(--_padding) + 4px * var(--_density)));
+    block-size: var(--_dense-height);
+    padding: 0;
+  }
 
-/* Sizes: icon size and the padding beside it for each width */
+  /* With density, the small sizes' corners stay apart from round: square, selected, and pressed
+     stay under half the height. */
+  .rio-button.rio-icon-button:where([data-size='xsmall'], [data-size='small']) {
+    --_square: min(var(--rio-shape-corner-medium), calc(var(--_round) - 4px));
+    --_selected-round: min(var(--rio-shape-corner-medium), calc(var(--_round) - 4px));
+    --_pressed: min(var(--rio-shape-corner-small), calc(var(--_round) - 8px));
+  }
 
-.rio-button.rio-icon-button:where([data-size='xsmall']) {
-  --_icon-size: 20px;
-  --_padding: 6px;
-}
+  /* Sizes: icon size and the padding beside it for each width */
 
-.rio-button.rio-icon-button:where([data-size='xsmall'][data-width='narrow']) {
-  --_padding: 4px;
-}
+  .rio-button.rio-icon-button:where([data-size='xsmall']) {
+    --_icon-size: 20px;
+    --_padding: 6px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='xsmall'][data-width='wide']) {
-  --_padding: 10px;
-}
+  .rio-button.rio-icon-button:where([data-size='xsmall'][data-width='narrow']) {
+    --_padding: 4px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='small'][data-width='narrow']) {
-  --_padding: 4px;
-}
+  .rio-button.rio-icon-button:where([data-size='xsmall'][data-width='wide']) {
+    --_padding: 10px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='small'][data-width='wide']) {
-  --_padding: 14px;
-}
+  .rio-button.rio-icon-button:where([data-size='small'][data-width='narrow']) {
+    --_padding: 4px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='medium']) {
-  --_icon-size: 24px;
-  --_padding: 16px;
-}
+  .rio-button.rio-icon-button:where([data-size='small'][data-width='wide']) {
+    --_padding: 14px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='medium'][data-width='narrow']) {
-  --_padding: 12px;
-}
+  .rio-button.rio-icon-button:where([data-size='medium']) {
+    --_icon-size: 24px;
+    --_padding: 16px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='medium'][data-width='wide']) {
-  --_padding: 24px;
-}
+  .rio-button.rio-icon-button:where([data-size='medium'][data-width='narrow']) {
+    --_padding: 12px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='large']) {
-  --_icon-size: 32px;
-  --_padding: 32px;
-}
+  .rio-button.rio-icon-button:where([data-size='medium'][data-width='wide']) {
+    --_padding: 24px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='large'][data-width='narrow']) {
-  --_padding: 16px;
-}
+  .rio-button.rio-icon-button:where([data-size='large']) {
+    --_icon-size: 32px;
+    --_padding: 32px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='large'][data-width='wide']) {
-  --_padding: 48px;
-}
+  .rio-button.rio-icon-button:where([data-size='large'][data-width='narrow']) {
+    --_padding: 16px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='xlarge']) {
-  --_icon-size: 40px;
-  --_padding: 48px;
-}
+  .rio-button.rio-icon-button:where([data-size='large'][data-width='wide']) {
+    --_padding: 48px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='xlarge'][data-width='narrow']) {
-  --_padding: 32px;
-}
+  .rio-button.rio-icon-button:where([data-size='xlarge']) {
+    --_icon-size: 40px;
+    --_padding: 48px;
+  }
 
-.rio-button.rio-icon-button:where([data-size='xlarge'][data-width='wide']) {
-  --_padding: 72px;
+  .rio-button.rio-icon-button:where([data-size='xlarge'][data-width='narrow']) {
+    --_padding: 32px;
+  }
+
+  .rio-button.rio-icon-button:where([data-size='xlarge'][data-width='wide']) {
+    --_padding: 72px;
+  }
 }

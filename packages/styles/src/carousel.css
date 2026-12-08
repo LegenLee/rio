@@ -17,188 +17,192 @@
  * state layer and the ripple over the content, as an item is mostly an image.
  */
 
-/* Its items take their widths from its own, so its own takes nothing from theirs: in a grid,
-   their widths would widen it, and a hero's large item with it, without end. */
-.rio-carousel {
-  box-sizing: border-box;
-  padding-inline: 16px;
-  contain: inline-size;
-}
+@layer rio.theme, rio.base, rio.components;
 
-.rio-carousel[data-layout='uncontained'] {
-  padding-inline: 0;
-}
+@layer rio.components {
+  /* Its items take their widths from its own, so its own takes nothing from theirs: in a grid,
+     their widths would widen it, and a hero's large item with it, without end. */
+  .rio-carousel {
+    box-sizing: border-box;
+    padding-inline: 16px;
+    contain: inline-size;
+  }
 
-.rio-carousel__list {
-  display: flex;
-  gap: 8px;
-  box-sizing: border-box;
-  block-size: 100%;
-  margin: 0;
-  padding: 8px 0;
-  list-style: none;
-  overflow: auto hidden;
-  overscroll-behavior-x: contain;
-  scroll-snap-type: x mandatory;
-  scrollbar-width: none;
-}
+  .rio-carousel[data-layout='uncontained'] {
+    padding-inline: 0;
+  }
 
-.rio-carousel__list::-webkit-scrollbar {
-  display: none;
-}
+  .rio-carousel__list {
+    display: flex;
+    gap: 8px;
+    box-sizing: border-box;
+    block-size: 100%;
+    margin: 0;
+    padding: 8px 0;
+    list-style: none;
+    overflow: auto hidden;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
 
-/* A mouse drags the list (`attachCarousel`): it follows the pointer, not where the items snap. */
-.rio-carousel__list[data-dragging] {
-  scroll-snap-type: none;
-  user-select: none;
-}
+  .rio-carousel__list::-webkit-scrollbar {
+    display: none;
+  }
 
-.rio-carousel__list[data-dragging],
-.rio-carousel__list[data-dragging] * {
-  cursor: grabbing;
-}
+  /* A mouse drags the list (`attachCarousel`): it follows the pointer, not where the items snap. */
+  .rio-carousel__list[data-dragging] {
+    scroll-snap-type: none;
+    user-select: none;
+  }
 
-/* An uncontained carousel scrolls freely. */
-.rio-carousel[data-layout='uncontained'] .rio-carousel__list {
-  scroll-snap-type: none;
-}
+  .rio-carousel__list[data-dragging],
+  .rio-carousel__list[data-dragging] * {
+    cursor: grabbing;
+  }
 
-/* Under reduced motion, nothing moves or masks the items: an uncontained carousel's padding is the
-   list's own. */
-@media (prefers-reduced-motion: reduce) {
+  /* An uncontained carousel scrolls freely. */
   .rio-carousel[data-layout='uncontained'] .rio-carousel__list {
-    padding-inline-start: 16px;
-  }
-}
-
-.rio-carousel__item {
-  display: flex;
-  flex: none;
-  inline-size: var(--rio-carousel-item-size, 186px);
-  scroll-snap-align: start;
-  scroll-snap-stop: always;
-  scroll-margin-inline-start: var(--rio-carousel-snap, 0px);
-}
-
-/*
- * What takes the focus and the presses: moved, and cut to the mask, with room for its shadow, so
- * the parts the mask hides don't take a press meant for the item beside it. The `<li>` around it
- * stays where it is laid out, where the list's scroll snaps.
- */
-.rio-carousel-item {
-  --_mask: var(--rio-carousel-mask, 0px);
-  --_corner: var(--rio-shape-corner-extra-large);
-
-  position: relative;
-  display: flex;
-  flex: 1;
-  min-inline-size: 0;
-  color: inherit;
-  text-decoration: none;
-  outline: none;
-  clip-path: inset(-4px calc(var(--_mask) - 4px) round calc(var(--_corner) + 4px));
-  translate: calc(var(--rio-carousel-shift, 0px) * var(--rio-dir-sign, 1)) 0;
-  -webkit-tap-highlight-color: transparent;
-}
-
-.rio-carousel-item:is([data-kind='link'], [data-kind='button']) {
-  cursor: pointer;
-}
-
-.rio-carousel-item[data-disabled] {
-  cursor: default;
-}
-
-/* The shadow, and the focus ring, of the item as its mask shows it */
-.rio-carousel-item::before,
-.rio-carousel-item::after {
-  content: '';
-  position: absolute;
-  inset: 0 var(--_mask);
-  border-radius: var(--_corner);
-  pointer-events: none;
-}
-
-.rio-carousel-item::before {
-  box-shadow: var(--rio-elevation-level0);
-  transition: box-shadow var(--rio-motion-fast-effects);
-}
-
-/* The focus ring inside the item, as the list clips what is outside it */
-.rio-carousel-item::after {
-  outline: var(--rio-state-focus-indicator-thickness) none
-    var(--rio-focus-ring-color, var(--rio-color-secondary));
-  outline-offset: var(--rio-state-focus-indicator-inner-offset);
-}
-
-.rio-carousel-item:focus-visible::after {
-  outline-style: solid;
-}
-
-.rio-carousel-item__surface {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  flex: 1;
-  flex-direction: column;
-  min-inline-size: 0;
-  overflow: hidden;
-  clip-path: inset(0 var(--_mask) round var(--_corner));
-  background-color: var(--rio-color-surface);
-  color: var(--rio-color-on-surface);
-}
-
-/* Inside `:where()`, so the app's own size wins. */
-:where(.rio-carousel-item__surface > :is(img, video, picture)) {
-  display: block;
-  flex: 1;
-  inline-size: 100%;
-  min-block-size: 0;
-  object-fit: cover;
-}
-
-/* The state layer and the ripple, over the content */
-.rio-carousel-item__surface::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background-color: var(--rio-color-on-surface);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--rio-motion-fast-effects);
-}
-
-.rio-carousel-item__surface[data-ripple]::after {
-  z-index: 1;
-  color: var(--rio-color-on-surface);
-}
-
-@media (hover: hover) {
-  .rio-carousel-item:is([data-kind='link'], [data-kind='button']):not(
-      [data-disabled]
-    ):hover::before {
-    box-shadow: var(--rio-elevation-level1);
+    scroll-snap-type: none;
   }
 
-  .rio-carousel-item:is([data-kind='link'], [data-kind='button']):not([data-disabled]):hover
-    > .rio-carousel-item__surface::before {
-    opacity: var(--rio-state-hover-state-layer-opacity);
+  /* Under reduced motion, nothing moves or masks the items: an uncontained carousel's padding is
+     the list's own. */
+  @media (prefers-reduced-motion: reduce) {
+    .rio-carousel[data-layout='uncontained'] .rio-carousel__list {
+      padding-inline-start: 16px;
+    }
   }
-}
 
-.rio-carousel-item:is([data-kind='link'], [data-kind='button']):not([data-disabled]):focus-visible
-  > .rio-carousel-item__surface::before {
-  opacity: var(--rio-state-focus-state-layer-opacity);
-}
+  .rio-carousel__item {
+    display: flex;
+    flex: none;
+    inline-size: var(--rio-carousel-item-size, 186px);
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+    scroll-margin-inline-start: var(--rio-carousel-snap, 0px);
+  }
 
-/* Disabled: the item at 38%, as the container's token has it */
-.rio-carousel-item[data-disabled] > .rio-carousel-item__surface {
-  opacity: var(--rio-state-disabled-state-layer-opacity);
-}
+  /*
+   * What takes the focus and the presses: moved, and cut to the mask, with room for its shadow, so
+   * the parts the mask hides don't take a press meant for the item beside it. The `<li>` around it
+   * stays where it is laid out, where the list's scroll snaps.
+   */
+  .rio-carousel-item {
+    --_mask: var(--rio-carousel-mask, 0px);
+    --_corner: var(--rio-shape-corner-extra-large);
 
-@media (forced-colors: active) {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-inline-size: 0;
+    color: inherit;
+    text-decoration: none;
+    outline: none;
+    clip-path: inset(-4px calc(var(--_mask) - 4px) round calc(var(--_corner) + 4px));
+    translate: calc(var(--rio-carousel-shift, 0px) * var(--rio-dir-sign, 1)) 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .rio-carousel-item:is([data-kind='link'], [data-kind='button']) {
+    cursor: pointer;
+  }
+
+  .rio-carousel-item[data-disabled] {
+    cursor: default;
+  }
+
+  /* The shadow, and the focus ring, of the item as its mask shows it */
+  .rio-carousel-item::before,
   .rio-carousel-item::after {
-    outline-color: Highlight;
+    content: '';
+    position: absolute;
+    inset: 0 var(--_mask);
+    border-radius: var(--_corner);
+    pointer-events: none;
+  }
+
+  .rio-carousel-item::before {
+    box-shadow: var(--rio-elevation-level0);
+    transition: box-shadow var(--rio-motion-fast-effects);
+  }
+
+  /* The focus ring inside the item, as the list clips what is outside it */
+  .rio-carousel-item::after {
+    outline: var(--rio-state-focus-indicator-thickness) none
+      var(--rio-focus-ring-color, var(--rio-color-secondary));
+    outline-offset: var(--rio-state-focus-indicator-inner-offset);
+  }
+
+  .rio-carousel-item:focus-visible::after {
+    outline-style: solid;
+  }
+
+  .rio-carousel-item__surface {
+    position: relative;
+    isolation: isolate;
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-inline-size: 0;
+    overflow: hidden;
+    clip-path: inset(0 var(--_mask) round var(--_corner));
+    background-color: var(--rio-color-surface);
+    color: var(--rio-color-on-surface);
+  }
+
+  /* Inside `:where()`, so the app's own size wins. */
+  :where(.rio-carousel-item__surface > :is(img, video, picture)) {
+    display: block;
+    flex: 1;
+    inline-size: 100%;
+    min-block-size: 0;
+    object-fit: cover;
+  }
+
+  /* The state layer and the ripple, over the content */
+  .rio-carousel-item__surface::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background-color: var(--rio-color-on-surface);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--rio-motion-fast-effects);
+  }
+
+  .rio-carousel-item__surface[data-ripple]::after {
+    z-index: 1;
+    color: var(--rio-color-on-surface);
+  }
+
+  @media (hover: hover) {
+    .rio-carousel-item:is([data-kind='link'], [data-kind='button']):not(
+        [data-disabled]
+      ):hover::before {
+      box-shadow: var(--rio-elevation-level1);
+    }
+
+    .rio-carousel-item:is([data-kind='link'], [data-kind='button']):not([data-disabled]):hover
+      > .rio-carousel-item__surface::before {
+      opacity: var(--rio-state-hover-state-layer-opacity);
+    }
+  }
+
+  .rio-carousel-item:is([data-kind='link'], [data-kind='button']):not([data-disabled]):focus-visible
+    > .rio-carousel-item__surface::before {
+    opacity: var(--rio-state-focus-state-layer-opacity);
+  }
+
+  /* Disabled: the item at 38%, as the container's token has it */
+  .rio-carousel-item[data-disabled] > .rio-carousel-item__surface {
+    opacity: var(--rio-state-disabled-state-layer-opacity);
+  }
+
+  @media (forced-colors: active) {
+    .rio-carousel-item::after {
+      outline-color: Highlight;
+    }
   }
 }

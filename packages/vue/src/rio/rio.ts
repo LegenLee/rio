@@ -1,5 +1,12 @@
 import { resolveLocale, type PartialMessages } from '@rio-m3e/core';
-import { attachTheme, createThemeCss, languageHeightOf, type ThemeOptions } from '@rio-m3e/tokens';
+import {
+  DEFAULT_SOURCE_COLOR,
+  attachThemeSheet,
+  createThemeCss,
+  languageHeightOf,
+  pageThemeOptions,
+  type ThemeOptions,
+} from '@rio-m3e/tokens';
 import {
   computed,
   effectScope,
@@ -19,10 +26,13 @@ export type RioThemeOptions = ThemeOptions;
 export interface RioOptions {
   /**
    * The theme, written as `--rio-*` variables on the document's root as the app installs Rio,
-   * before it mounts. A ref or a getter writes it again when it changes. Without its own
-   * `languageHeight`, the line heights follow the script of the app's language (`locale`).
+   * before it mounts, in a stylesheet in Rio's `rio.theme` cascade layer, so the page's own styles
+   * outside Rio's layers win over it. A ref or a getter writes it again when it changes. Without
+   * its own `languageHeight`, the line heights follow the script of the app's language (`locale`).
+   * Without a theme, the default one, every option at its default and no `color-scheme`
+   * (`pageThemeOptions`); `false` writes none.
    */
-  theme?: MaybeRefOrGetter<RioThemeOptions | undefined>;
+  theme?: MaybeRefOrGetter<RioThemeOptions | false | undefined>;
   /**
    * The app's language, such as `ko` or `en-GB`. A ref or a getter changes it later. Without one,
    * the document's, then the browser's, then English.
@@ -43,16 +53,29 @@ export interface RioOptions {
 /** A Vue plugin, for `app.use` */
 export interface RioPlugin {
   install(app: App): void;
-  /** The theme as a stylesheet, for server rendering: put it in the page's `<head>`. Empty without a theme. */
+  /**
+   * The theme as the stylesheet the page gets, for server rendering: put it in the page's `<head>`.
+   * Without a theme, the default one; empty with `theme: false`.
+   */
   readonly css: string;
 }
 
-/** The theme, with the line heights for the language's script unless it gives its own */
-const withLanguageHeight = (theme: RioThemeOptions | undefined, locale: string | undefined) =>
-  theme && {
-    ...theme,
-    languageHeight: theme.languageHeight ?? languageHeightOf(resolveLocale(locale)),
-  };
+/**
+ * The page's theme for the app's option, with the line heights for the language's script unless it
+ * gives its own
+ */
+function pageTheme(
+  theme: RioThemeOptions | false | undefined,
+  locale: string | undefined,
+): RioThemeOptions | undefined {
+  const page = pageThemeOptions(theme);
+  return (
+    page && {
+      ...page,
+      languageHeight: page.languageHeight ?? languageHeightOf(resolveLocale(locale)),
+    }
+  );
+}
 
 /**
  * Rio for a whole app: `app.use(createRio({ theme: { sourceColor: '#6750a4' }, locale: 'ko' }))`.
@@ -61,15 +84,22 @@ const withLanguageHeight = (theme: RioThemeOptions | undefined, locale: string |
 export function createRio(options: RioOptions = {}): RioPlugin {
   return {
     get css() {
-      const theme = withLanguageHeight(toValue(options.theme), toValue(options.locale));
+      const theme = pageTheme(toValue(options.theme), toValue(options.locale));
       return theme ? createThemeCss(theme) : '';
     },
     install(app) {
       app.provide(localeKey, toRef(options.locale));
-      // For a `RioThemeProvider` inside, which nests its own theme over it
+      // For a `RioThemeProvider` inside, which nests its own theme over it: the app's, with the
+      // source color it takes without one. The default theme isn't one: under it, the page's own
+      // styles may have the theme, which a provider's defaults would write over.
       app.provide(
         themeKey,
-        computed(() => toValue(options.theme)),
+        computed(() => {
+          const theme = toValue(options.theme);
+          return theme
+            ? { ...theme, sourceColor: theme.sourceColor ?? DEFAULT_SOURCE_COLOR }
+            : undefined;
+        }),
       );
       app.provide(
         iconsKey,
@@ -83,18 +113,17 @@ export function createRio(options: RioOptions = {}): RioPlugin {
         })),
       );
       // On a server there is no document: the page takes `css` instead.
-      if (options.theme === undefined || typeof document === 'undefined') return;
-      // Written at once, before the app mounts, and again as the theme changes
-      const theme = attachTheme(document.documentElement);
+      if (typeof document === 'undefined') return;
+      // Written at once, before the app mounts, and again as the theme changes, in a stylesheet of
+      // its own, as `css` has it
+      const sheet = attachThemeSheet(document);
       const scope = effectScope(true);
       scope.run(() =>
-        watchEffect(() =>
-          theme.update(withLanguageHeight(toValue(options.theme), toValue(options.locale))),
-        ),
+        watchEffect(() => sheet.update(pageTheme(toValue(options.theme), toValue(options.locale)))),
       );
       app.onUnmount(() => {
         scope.stop();
-        theme.detach();
+        sheet.detach();
       });
     },
   };
