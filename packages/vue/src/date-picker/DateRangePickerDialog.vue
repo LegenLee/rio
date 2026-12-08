@@ -18,11 +18,14 @@ import TextField from '../text-field/TextField.vue';
 import DateRangeCalendar from './DateRangeCalendar.vue';
 import PickerDialog from './PickerDialog.vue';
 import type { DatePickerAppProps } from './props';
+import type { ElementAttrs } from '../attrs/attrs';
 import { useShownWhileOpen } from '../overlay/shown';
 
 const { locale, messages, min, max, clearable, color, initialMode, variant, isDateDisabled } =
   defineProps<
-    Omit<DateRangePickerDialogProps, 'start' | 'end' | 'open' | 'locale'> & DatePickerAppProps
+    Omit<DateRangePickerDialogProps, 'start' | 'end' | 'open' | 'locale'> &
+      DatePickerAppProps &
+      /* @vue-ignore */ ElementAttrs
   >();
 /** The range's start, `YYYY-MM-DD`, with `v-model:start`. It changes on OK. */
 const start = defineModel<string | undefined>('start');
