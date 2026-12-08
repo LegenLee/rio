@@ -60,6 +60,6 @@ describe('createDestination', () => {
     expect(badge(0)).toEqual([true, 0]);
     expect(badge('New')).toEqual([true, 'New']);
     expect(badge(false)).toEqual([false, undefined]);
-    expect(badge('')).toEqual([false, '']);
+    expect(badge('')).toEqual([false, undefined]);
   });
 });

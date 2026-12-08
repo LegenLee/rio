@@ -32,6 +32,7 @@ import { focusIsNowhere, isRadio } from '../primitives/focus/focus';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import { createTypeahead } from '../utils/typeahead';
+import { LIST_ITEM_CLASS } from './list';
 
 export interface ListDomOptions {
   /** The key of the item the tab stop is on, as the adapter has it. */
@@ -50,7 +51,7 @@ const keyOf = (el: Element) => (el as HTMLElement).dataset.listFocus;
 
 export function attachList(root: HTMLElement, options: ListDomOptions): ListDomHandle {
   const document = root.ownerDocument;
-  const items = () => [...root.querySelectorAll<HTMLElement>(':scope > .rio-list-item')];
+  const items = () => [...root.querySelectorAll<HTMLElement>(`:scope > .${LIST_ITEM_CLASS.root}`)];
   /** An item's option, or its action */
   const primaryOf = (item: HTMLElement) =>
     item.matches('[data-list-focus]')
@@ -61,7 +62,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     item.matches("[data-kind='link'], [data-kind='button']")
       ? [
           ...item.querySelectorAll<HTMLElement>(
-            `:scope > .rio-list-item__trailing :is(${FOCUSABLE_SELECTOR})`,
+            `:scope > .${LIST_ITEM_CLASS.trailing} :is(${FOCUSABLE_SELECTOR})`,
           ),
         ].filter((el) => !el.matches(':disabled'))
       : [];
@@ -70,7 +71,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     item.matches("[data-kind='option']")
       ? [
           ...item.querySelectorAll<HTMLElement>(
-            `:scope > :is(.rio-list-item__leading, .rio-list-item__trailing) :is(${FOCUSABLE_SELECTOR})`,
+            `:scope > :is(.${LIST_ITEM_CLASS.leading}, .${LIST_ITEM_CLASS.trailing}) :is(${FOCUSABLE_SELECTOR})`,
           ),
         ]
       : [];
@@ -81,7 +82,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
   const stops = () =>
     items().flatMap((item) => [primaryOf(item) ?? [], secondariesOf(item)].flat());
   const itemKey = (el: Element) =>
-    keyOf(el) ?? keyOf(primaryOf(el.closest<HTMLElement>('.rio-list-item')!)!);
+    keyOf(el) ?? keyOf(primaryOf(el.closest<HTMLElement>(`.${LIST_ITEM_CLASS.root}`)!)!);
   /** Where Tab enters: the selected item, or else the first */
   const preferred = () => {
     const list = primaries();
@@ -167,10 +168,10 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     const all = primaries();
     const labels = all.map(
       (primary) =>
-        primary.closest('.rio-list-item')?.querySelector('.rio-list-item__label')?.textContent ??
-        '',
+        primary.closest(`.${LIST_ITEM_CLASS.root}`)?.querySelector(`.${LIST_ITEM_CLASS.label}`)
+          ?.textContent ?? '',
     );
-    const own = target.closest<HTMLElement>('.rio-list-item');
+    const own = target.closest<HTMLElement>(`.${LIST_ITEM_CLASS.root}`);
     const current = own ? all.indexOf(primaryOf(own)!) : -1;
     event.preventDefault();
     all[search.find(event.key, labels, current)]?.focus();
@@ -194,7 +195,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     if (event.key === ' ' || event.key === 'Enter') {
       // Options and links: a click chooses or follows. Buttons do it themselves.
       const option = target.getAttribute('role') === 'option';
-      const link = target.matches('a.rio-list-item__action');
+      const link = target.matches(`a.${LIST_ITEM_CLASS.action}`);
       if (option || (link && event.key === ' ')) {
         event.preventDefault();
         target.click();
@@ -274,7 +275,7 @@ export function attachListItem(root: HTMLElement, options: ListItemDomOptions): 
   /** Where the text starts from the item's start edge, moving with the leading element's size */
   const measureText = () => {
     const text = options.measuresTextStart?.()
-      ? root.querySelector<HTMLElement>('.rio-list-item__text')
+      ? root.querySelector<HTMLElement>(`.${LIST_ITEM_CLASS.text}`)
       : null;
     let next: number | undefined;
     // From the layout's offsets, which a transform on the way, as a scale, doesn't change. The
@@ -291,7 +292,7 @@ export function attachListItem(root: HTMLElement, options: ListItemDomOptions): 
   // The text takes the room the leading element leaves, so its size changes as that moves it.
   const texts = new ResizeObserver(measureText);
   const measure = () => {
-    const supporting = root.querySelector<HTMLElement>('.rio-list-item__supporting');
+    const supporting = root.querySelector<HTMLElement>(`.${LIST_ITEM_CLASS.supporting}`);
     const lineHeight = supporting ? parseFloat(getComputedStyle(supporting).lineHeight) : NaN;
     // More than one line: taller than a line and a half, in the layout's pixels, which a transform
     // on the way, as a scale, doesn't change
@@ -303,14 +304,16 @@ export function attachListItem(root: HTMLElement, options: ListItemDomOptions): 
   };
   const resize = new ResizeObserver(measure);
   const sync = () => {
-    const supporting = root.querySelector('.rio-list-item__supporting');
+    const supporting = root.querySelector(`.${LIST_ITEM_CLASS.supporting}`);
     if (supporting !== observed) {
       if (observed) resize.unobserve(observed);
       if (supporting) resize.observe(supporting);
       observed = supporting;
     }
     measure();
-    const text = options.measuresTextStart?.() ? root.querySelector('.rio-list-item__text') : null;
+    const text = options.measuresTextStart?.()
+      ? root.querySelector(`.${LIST_ITEM_CLASS.text}`)
+      : null;
     if (text !== observedText) {
       if (observedText) texts.unobserve(observedText);
       if (text) texts.observe(text);

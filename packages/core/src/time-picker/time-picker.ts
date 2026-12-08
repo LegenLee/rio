@@ -106,6 +106,18 @@ export interface DialItem {
   inner: boolean;
 }
 
+/**
+ * The classes the picker's DOM behavior selects on (`interaction.ts`), as its parts write them: one
+ * place for both.
+ */
+export const TIME_PICKER_CLASS = {
+  input: 'rio-time-picker__input',
+  scroll: 'rio-time-picker__scroll',
+  periodButton: 'rio-time-picker__period-button',
+  dial: 'rio-time-picker__dial',
+  number: 'rio-time-picker__number',
+} as const;
+
 export interface TimePickerParts {
   /** Inline: the picker. Dialog: a `<dialog>` with a basic dialog's container and motion. */
   root: () => PartAttrs;
@@ -353,7 +365,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
 
   const close = () => options.onOpenChange?.(false);
   const inputField = (field: TimeSelection, label: string): PartAttrs => ({
-    class: 'rio-time-picker__field rio-time-picker__input rio-focus-ring',
+    class: `rio-time-picker__field ${TIME_PICKER_CLASS.input} rio-focus-ring`,
     inputmode: 'numeric',
     maxlength: '2',
     autocomplete: 'off',
@@ -363,7 +375,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
     'data-field': field,
   });
   const scrollPart = (field: TimeSelection): PartAttrs => ({
-    class: 'rio-time-picker__scroll',
+    class: TIME_PICKER_CLASS.scroll,
     'data-field': field,
   });
   const toggleField = (selection: TimeSelection, label: string): PartAttrs => ({
@@ -429,7 +441,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         'aria-label': messages().period,
       }),
       am: () => ({
-        class: 'rio-time-picker__period-button rio-state-layer rio-focus-ring',
+        class: `${TIME_PICKER_CLASS.periodButton} rio-state-layer rio-focus-ring`,
         type: 'button',
         role: 'radio',
         'aria-checked': String(!pmNow()),
@@ -441,7 +453,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         'aria-hidden': 'true',
       }),
       pm: () => ({
-        class: 'rio-time-picker__period-button rio-state-layer rio-focus-ring',
+        class: `${TIME_PICKER_CLASS.periodButton} rio-state-layer rio-focus-ring`,
         type: 'button',
         role: 'radio',
         'aria-checked': String(pmNow()),
@@ -452,7 +464,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
       dial: () => {
         const selected = selectedItem();
         return {
-          class: 'rio-time-picker__dial',
+          class: TIME_PICKER_CLASS.dial,
           role: 'group',
           'aria-label': state().selection === 'hour' ? messages().hour : messages().minute,
           'data-selection': state().selection,
@@ -471,7 +483,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         const selected =
           selectedItem()?.value === item.value && selectedItem()?.inner === item.inner;
         return {
-          class: 'rio-time-picker__number rio-state-layer rio-focus-ring',
+          class: `${TIME_PICKER_CLASS.number} rio-state-layer rio-focus-ring`,
           type: 'button',
           // Out of the tab order: Enter on the field's toggle moves the focus onto the dial.
           tabindex: '-1',

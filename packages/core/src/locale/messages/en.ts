@@ -1,5 +1,8 @@
 import type { RioMessages } from '../messages';
 
+/** What a small badge says, after the name of what it marks: one text for every component */
+const newNotification = 'New notification';
+
 export const en: RioMessages = {
   chip: {
     remove: 'Remove {label}',
@@ -45,12 +48,12 @@ export const en: RioMessages = {
     moved: 'Moved to position {position} of {count}',
   },
   navigationBar: {
-    newNotification: 'New notification',
+    newNotification,
   },
   navigationRail: {
     menu: 'Navigation menu',
     navigation: 'Navigation',
-    newNotification: 'New notification',
+    newNotification,
   },
   overflow: {
     more: 'More options',
@@ -78,7 +81,7 @@ export const en: RioMessages = {
     dismiss: 'Dismiss',
   },
   tabs: {
-    newNotification: 'New notification',
+    newNotification,
   },
   textField: {
     counter: 'Character count: {count} of {max}',

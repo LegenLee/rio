@@ -70,6 +70,15 @@ export interface MenuOptions {
   inactive?: () => boolean;
 }
 
+/**
+ * The classes the menu's DOM behavior selects on (`interaction.ts`), as its parts write them: one
+ * place for both.
+ */
+export const MENU_CLASS = {
+  root: 'rio-menu',
+  itemLabel: 'rio-menu-item__label',
+} as const;
+
 export interface MenuParts {
   /** The surface, shown in the top layer. Its children are items, dividers, and groups. */
   root: () => PartAttrs;
@@ -110,7 +119,7 @@ export function createMenu(options: MenuOptions): MenuApi {
       root() {
         const p = props();
         return {
-          class: 'rio-menu',
+          class: MENU_CLASS.root,
           role: 'menu',
           id: options.id,
           'aria-label': p.label,
@@ -286,7 +295,7 @@ export function createMenuItem<E extends CancelableEvent = MouseEvent>(
       touch: () => ({ class: 'rio-menu-item__touch', 'aria-hidden': 'true' }),
       icon: () => ({ class: 'rio-menu-item__icon', 'aria-hidden': 'true' }),
       text: () => ({ class: 'rio-menu-item__text' }),
-      label: () => ({ class: 'rio-menu-item__label' }),
+      label: () => ({ class: MENU_CLASS.itemLabel }),
       supportingText: () => ({ class: 'rio-menu-item__supporting-text' }),
       trailingText: () => ({ class: 'rio-menu-item__trailing-text' }),
       trailingIcon: () => ({ class: 'rio-menu-item__trailing-icon', 'aria-hidden': 'true' }),

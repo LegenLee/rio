@@ -12,6 +12,7 @@ describe('createBadgedName', () => {
     for (const badge of [undefined, false, ''] as const) {
       const name = named({ badge });
       expect(name.showsBadge()).toBe(false);
+      expect(name.badgeValue()).toBeUndefined();
       expect(name.name()).toBeUndefined();
     }
   });

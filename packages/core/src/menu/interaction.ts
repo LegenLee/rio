@@ -42,7 +42,7 @@ import { attachOverlay } from '../primitives/overlay/overlay';
 import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
 import { createTypeahead } from '../utils/typeahead';
-import { menuDefaults, type MenuProps } from './menu';
+import { MENU_CLASS, menuDefaults, type MenuProps } from './menu';
 import { DISABLED_SELECTOR } from '../utils/disabled';
 
 /**
@@ -178,7 +178,8 @@ const endGrace = (state: MenuState) => {
 // The open menus of one tree, a menu and its open submenus, share the active shape: the one the
 // pointer or the focus was last in has it, and the others are inactive. With one menu open, it is
 // simply active. Each menu hears of its own as it changes.
-const menuAround = (element: Element) => element.parentElement?.closest<HTMLElement>('.rio-menu');
+const menuAround = (element: Element) =>
+  element.parentElement?.closest<HTMLElement>(`.${MENU_CLASS.root}`);
 const topOf = (menu: HTMLElement) => {
   let top = menu;
   for (let up = menuAround(menu); up; up = menuAround(up)) top = up;
@@ -208,7 +209,7 @@ const shapeTree = (menu: HTMLElement, active?: HTMLElement) => {
   // Closed since: the nearest menu still open around it takes over.
   let current: HTMLElement | null | undefined = activeMenus.get(top) ?? top;
   while (current && !current.matches(':popover-open')) current = menuAround(current);
-  const open = [top, ...top.querySelectorAll<HTMLElement>('.rio-menu')].filter((each) =>
+  const open = [top, ...top.querySelectorAll<HTMLElement>(`.${MENU_CLASS.root}`)].filter((each) =>
     each.matches(':popover-open'),
   );
   for (const each of open) setInactive(each, open.length > 1 && each !== current);
@@ -318,7 +319,8 @@ function setup(
   const typeahead = (key: string) => {
     const all = items();
     const labels = all.map(
-      (item) => item.querySelector('.rio-menu-item__label')?.textContent ?? item.textContent ?? '',
+      (item) =>
+        item.querySelector(`.${MENU_CLASS.itemLabel}`)?.textContent ?? item.textContent ?? '',
     );
     all[search.find(key, labels, focused())]?.focus();
   };

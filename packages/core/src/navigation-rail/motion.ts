@@ -18,18 +18,21 @@
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { readSpringParams, solveSpring, type SpringParams } from '../primitives/spring/spring';
 import { isRtl } from '../primitives/direction/direction';
+import { NAVIGATION_RAIL_CLASS } from './navigation-rail';
 
 /** How long the label beside the icon waits to show as the rail expands */
 const LABEL_DELAY = 100;
 /** How far it slides along the line as it shows */
 const LABEL_SLIDE = 24;
 
-const ICON = 'rio-navigation-rail__icon';
-const INDICATOR = 'rio-navigation-rail__indicator';
-const STATE = 'rio-navigation-rail__state';
-const LABEL = 'rio-navigation-rail__label';
-const UNDER_LABEL = 'rio-navigation-rail__under-label';
-const SECTION = 'rio-navigation-rail__section';
+const {
+  icon: ICON,
+  indicator: INDICATOR,
+  state: STATE,
+  label: LABEL,
+  underLabel: UNDER_LABEL,
+  section: SECTION,
+} = NAVIGATION_RAIL_CLASS;
 const MOVING = [ICON, INDICATOR, STATE, LABEL, UNDER_LABEL, SECTION]
   .map((name) => `.${name}`)
   .join(', ');

@@ -26,6 +26,7 @@ import { swallowNextClick } from '../primitives/drag/swallow-click';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { createSpring, type Spring, type SpringParams } from '../primitives/spring/spring';
 import { clamp } from '../utils/number';
+import { LIST_ITEM_CLASS } from './list';
 
 export interface ListReorderDomOptions {
   /** The item at `from` moved to `to`, the others making room: the app moves it in its data. */
@@ -67,7 +68,9 @@ export function attachListReorder(
   const document = root.ownerDocument;
   const view = document.defaultView ?? window;
   /** The items, in their order */
-  const itemsOf = () => [...root.querySelectorAll<HTMLElement>(':scope > .rio-list-item')];
+  const itemsOf = () => [
+    ...root.querySelectorAll<HTMLElement>(`:scope > .${LIST_ITEM_CLASS.root}`),
+  ];
   /** A disabled item stays where it is; the others still make room. */
   const movable = (item: HTMLElement) => !item.hasAttribute('data-disabled');
   const placeOf = (rect: DOMRect, from: number): Place => ({

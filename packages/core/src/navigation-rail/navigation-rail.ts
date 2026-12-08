@@ -85,6 +85,23 @@ export interface NavigationRailOptions {
   onExpandedChange: (expanded: boolean) => void;
 }
 
+/**
+ * The classes the rail's DOM behaviors select on (`interaction.ts`, `motion.ts`), as its parts
+ * write them: one place for both.
+ */
+export const NAVIGATION_RAIL_CLASS = {
+  modal: 'rio-navigation-rail__modal',
+  panel: 'rio-navigation-rail__panel',
+  menu: 'rio-navigation-rail__menu',
+  action: 'rio-navigation-rail__action',
+  state: 'rio-navigation-rail__state',
+  indicator: 'rio-navigation-rail__indicator',
+  icon: 'rio-navigation-rail__icon',
+  label: 'rio-navigation-rail__label',
+  underLabel: 'rio-navigation-rail__under-label',
+  section: 'rio-navigation-rail__section',
+} as const;
+
 export interface NavigationRailParts {
   /** The rail in the layout: its room, collapsed or expanded, and its container */
   root: () => PartAttrs;
@@ -190,20 +207,20 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
         };
       },
       modal: () => ({
-        class: 'rio-navigation-rail__modal',
+        class: NAVIGATION_RAIL_CLASS.modal,
         'aria-label': props().label ?? options.messages().navigation,
         // Dialogs start from the theme's colors (`base/accent.css`); the rail's goes on.
         style: partStyle(accentVars(props().color)),
       }),
       panel: () => ({
-        class: 'rio-navigation-rail__panel',
+        class: NAVIGATION_RAIL_CLASS.panel,
         'aria-label': props().label,
         // A rail that hides never shows its content collapsed, so it keeps it expanded, as the rail
         // or its modal closes.
         'data-expanded': expanded() || props().hideWhenCollapsed ? '' : undefined,
       }),
       header: () => ({ class: 'rio-navigation-rail__header' }),
-      menu: () => ({ class: 'rio-navigation-rail__menu' }),
+      menu: () => ({ class: NAVIGATION_RAIL_CLASS.menu }),
       fab: () => ({ class: 'rio-navigation-rail__fab' }),
       items: () => ({ class: 'rio-navigation-rail__items', role: 'list' }),
     },
@@ -360,16 +377,16 @@ export function createNavigationRailItem<E extends CancelableEvent = MouseEvent>
         class: 'rio-navigation-rail__item',
         style: partStyle(accentVars(options.props().color)),
       }),
-      action: () => destination.action('rio-navigation-rail__action'),
+      action: () => destination.action(NAVIGATION_RAIL_CLASS.action),
       content: () => ({ class: 'rio-navigation-rail__content' }),
       state: () => ({
-        class: 'rio-navigation-rail__state rio-focus-ring-target',
+        class: `${NAVIGATION_RAIL_CLASS.state} rio-focus-ring-target`,
         'data-focus-ring': 'inner',
       }),
-      indicator: () => ({ class: 'rio-navigation-rail__indicator' }),
-      icon: () => ({ class: 'rio-navigation-rail__icon', 'aria-hidden': 'true' }),
-      label: () => ({ class: 'rio-navigation-rail__label' }),
-      underLabel: () => ({ class: 'rio-navigation-rail__under-label', 'aria-hidden': 'true' }),
+      indicator: () => ({ class: NAVIGATION_RAIL_CLASS.indicator }),
+      icon: () => ({ class: NAVIGATION_RAIL_CLASS.icon, 'aria-hidden': 'true' }),
+      label: () => ({ class: NAVIGATION_RAIL_CLASS.label }),
+      underLabel: () => ({ class: NAVIGATION_RAIL_CLASS.underLabel, 'aria-hidden': 'true' }),
     },
     active: destination.active,
     isLink: destination.isLink,
@@ -429,7 +446,7 @@ export function createNavigationRailSection(
   const showsLabel = () => !!options.props().label;
   return {
     parts: {
-      root: () => ({ class: 'rio-navigation-rail__section' }),
+      root: () => ({ class: NAVIGATION_RAIL_CLASS.section }),
       label: () => ({ class: 'rio-navigation-rail__section-label', id: options.ids.label }),
       items: () => ({
         class: 'rio-navigation-rail__section-items',

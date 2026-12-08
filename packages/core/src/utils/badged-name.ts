@@ -30,7 +30,9 @@ export function createBadgedName(
   };
   const badgeValue = () => {
     const { badge } = props();
-    return typeof badge === 'number' || typeof badge === 'string' ? badge : undefined;
+    return typeof badge === 'number' || (typeof badge === 'string' && badge !== '')
+      ? badge
+      : undefined;
   };
   const badge = createBadge({ props: () => ({ value: badgeValue(), locale: props().locale }) });
   return {

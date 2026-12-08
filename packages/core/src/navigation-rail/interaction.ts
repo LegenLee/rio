@@ -19,6 +19,7 @@ import { handleDestinationKeys } from '../primitives/destination-keys/destinatio
 import { attachModal, type ModalHandle } from '../primitives/modal/modal';
 import { focusIsNowhere, isVisible } from '../primitives/focus/focus';
 import { captureRail, playRail, type RailSnapshot } from './motion';
+import { NAVIGATION_RAIL_CLASS } from './navigation-rail';
 
 export interface NavigationRailDomOptions {
   /** Escape or a click on the scrim asks to collapse a modal rail. The adapter sets `expanded`. */
@@ -55,10 +56,10 @@ export interface NavigationRailDomHandle {
   detach(): void;
 }
 
-const ACTION = '.rio-navigation-rail__action';
-const MODAL = ':scope > .rio-navigation-rail__modal';
-const MENU_BUTTON = '.rio-navigation-rail__menu button';
-const PANEL = '.rio-navigation-rail__panel';
+const ACTION = `.${NAVIGATION_RAIL_CLASS.action}`;
+const MODAL = `:scope > .${NAVIGATION_RAIL_CLASS.modal}`;
+const MENU_BUTTON = `.${NAVIGATION_RAIL_CLASS.menu} button`;
+const PANEL = `.${NAVIGATION_RAIL_CLASS.panel}`;
 
 /** Settles once the animations have ended, or been canceled */
 const ended = (animations: Animation[]) =>

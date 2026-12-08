@@ -296,6 +296,20 @@ export interface ListItemOptions<E extends CancelableEvent = MouseEvent> {
   onClick?: (event: E) => void;
 }
 
+/**
+ * The classes the item's DOM behaviors select on (`interaction.ts`, `reorder.ts`), as its parts
+ * write them: one place for both.
+ */
+export const LIST_ITEM_CLASS = {
+  root: 'rio-list-item',
+  action: 'rio-list-item__action',
+  leading: 'rio-list-item__leading',
+  text: 'rio-list-item__text',
+  label: 'rio-list-item__label',
+  supporting: 'rio-list-item__supporting',
+  trailing: 'rio-list-item__trailing',
+} as const;
+
 export interface ListItemParts {
   /** An `<li>`: with a selection, the option itself */
   root: () => PartAttrs;
@@ -523,7 +537,7 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
         const k = kind();
         const disabled = !!props().disabled;
         return {
-          class: 'rio-list-item rio-focus-ring-target',
+          class: `${LIST_ITEM_CLASS.root} rio-focus-ring-target`,
           'data-focus-ring': 'inner',
           ...(k === 'option'
             ? {
@@ -557,19 +571,19 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
         // `disabled`, which would take it out of the keys' reach.
         const disabled = !!p.disabled;
         return {
-          class: 'rio-list-item__action',
+          class: LIST_ITEM_CLASS.action,
           ...(kind() === 'link'
             ? linkAttrs({ href: p.href, disabled: false, softDisabled: disabled })
             : { type: 'button', 'aria-disabled': disabled ? 'true' : undefined }),
           ...focusable(),
         };
       },
-      leading: () => ({ class: 'rio-list-item__leading' }),
-      text: () => ({ class: 'rio-list-item__text' }),
+      leading: () => ({ class: LIST_ITEM_CLASS.leading }),
+      text: () => ({ class: LIST_ITEM_CLASS.text }),
       overline: () => ({ class: 'rio-list-item__overline' }),
-      label: () => ({ class: 'rio-list-item__label' }),
-      supporting: () => ({ class: 'rio-list-item__supporting' }),
-      trailing: () => ({ class: 'rio-list-item__trailing' }),
+      label: () => ({ class: LIST_ITEM_CLASS.label }),
+      supporting: () => ({ class: LIST_ITEM_CLASS.supporting }),
+      trailing: () => ({ class: LIST_ITEM_CLASS.trailing }),
       handle: () => ({
         class: 'rio-list-item__handle',
         'data-reorder-handle': '',
