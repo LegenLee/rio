@@ -6,6 +6,10 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Fixed
+
+- A `RioCarousel` takes no width from its items, whose widths come from its own: in a grid, they widened it, and a hero carousel grew without end, until the browser gave up.
+
 ## [0.9.0] - 2026-12-08
 
 ### Added

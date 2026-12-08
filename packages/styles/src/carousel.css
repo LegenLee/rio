@@ -17,9 +17,12 @@
  * state layer and the ripple over the content, as an item is mostly an image.
  */
 
+/* Its items take their widths from its own, so its own takes nothing from theirs: in a grid,
+   their widths would widen it, and a hero's large item with it, without end. */
 .rio-carousel {
   box-sizing: border-box;
   padding-inline: 16px;
+  contain: inline-size;
 }
 
 .rio-carousel[data-layout='uncontained'] {
