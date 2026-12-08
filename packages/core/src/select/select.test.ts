@@ -13,7 +13,7 @@ const OPTIONS: SelectOptionInfo[] = [
   { value: 'm', label: 'Medium' },
   { value: 2, label: 'Large' },
 ];
-const ids = { field: 'f', label: 'l', listbox: 'lb', supportingText: 'st' };
+const id = 's';
 
 const setup = (props: SelectProps = {}, content?: SelectContent) => {
   const onChange = vi.fn();
@@ -22,7 +22,7 @@ const setup = (props: SelectProps = {}, content?: SelectContent) => {
     props: () => ({ label: 'Size', ...props }),
     options: () => OPTIONS,
     content: content && (() => content),
-    ids,
+    id,
     onChange,
     onOpenChange,
   });
@@ -55,20 +55,24 @@ describe('createSelect', () => {
     const { parts } = setup({ open: true, required: true, error: true }).select;
     expect(parts.field()).toEqual({
       class: 'rio-text-field__input rio-select__field',
-      id: 'f',
+      id: 's-field',
       role: 'combobox',
       tabindex: '0',
-      'aria-labelledby': 'l',
+      'aria-labelledby': 's-label',
       'aria-haspopup': 'listbox',
       'aria-expanded': 'true',
-      'aria-controls': 'lb',
+      'aria-controls': 's-listbox',
       'aria-required': 'true',
       'aria-invalid': 'true',
       'aria-disabled': undefined,
       'aria-describedby': undefined,
     });
-    expect(parts.label()).toMatchObject({ id: 'l' });
-    expect(parts.listbox()).toMatchObject({ id: 'lb', role: 'listbox', 'aria-labelledby': 'l' });
+    expect(parts.label()).toMatchObject({ id: 's-label' });
+    expect(parts.listbox()).toMatchObject({
+      id: 's-listbox',
+      role: 'listbox',
+      'aria-labelledby': 's-label',
+    });
   });
 
   test('without a label, the list takes the name the app gave the field', () => {
@@ -76,7 +80,7 @@ describe('createSelect', () => {
       createSelect({
         props: () => ({}),
         options: () => OPTIONS,
-        ids,
+        id,
         appName: () => appName,
         onChange: () => {},
         onOpenChange: () => {},
@@ -131,7 +135,7 @@ describe('createSelect', () => {
       createSelect({
         props: () => ({ label: 'Size', selected }),
         options: () => [],
-        ids,
+        id,
         onChange: vi.fn(),
         onOpenChange: vi.fn(),
       }).parts.root()['data-populated'];
@@ -204,7 +208,7 @@ describe('createSelect', () => {
     expect(select.supportingTextNow()).toBe('Required');
     expect(select.showsErrorText()).toBe(true);
     expect(select.parts.supportingText().role).toBe('alert');
-    expect(select.parts.field()['aria-describedby']).toBe('st');
+    expect(select.parts.field()['aria-describedby']).toBe('s-supporting');
   });
 
   test('the list takes the menu’s color style and motion', () => {
@@ -241,15 +245,10 @@ describe('createSelectOption', () => {
     });
   });
 
-  test('its text: the label, or else what the adapter read from the page', () => {
-    const option = (label: string | undefined, text?: string) =>
-      createSelectOption({
-        props: () => ({ value: 'us', label }),
-        select: () => undefined,
-        text: text === undefined ? undefined : () => text,
-      });
-    expect(option('US', 'United States').labelText()).toBe('US');
-    expect(option(undefined, 'United States').labelText()).toBe('United States');
+  test('its text: the label, or else none', () => {
+    const option = (label: string | undefined) =>
+      createSelectOption({ props: () => ({ value: 'us', label }), select: () => undefined });
+    expect(option('US').labelText()).toBe('US');
     expect(option(undefined).labelText()).toBe('');
   });
 

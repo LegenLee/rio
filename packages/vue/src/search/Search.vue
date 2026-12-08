@@ -98,7 +98,7 @@ const search = createSearch({
     }) satisfies Record<keyof SearchProps, unknown>,
   content: () => ({ leading: !!slots.leading, trailing: !!slots.trailing }),
   messages: () => text.value,
-  ids: { view: `${id}-view`, text: `${id}-text` },
+  id,
   compact: () => compact.value,
   results: () => results.value,
   announcing: () => announcing.value,
@@ -169,8 +169,12 @@ const clear = () => {
     <dialog ref="view" v-bind="search.parts.view()" v-on="keepPresses">
       <div v-bind="search.parts.header()">
         <div v-bind="search.parts.back()">
-          <IconButton :label="text.back" variant="standard" @click="search.close">
-            <slot name="back-icon"><RioIcon alias="back" /></slot>
+          <IconButton
+            :label="search.backButton().label"
+            :variant="search.backButton().variant"
+            @click="search.close"
+          >
+            <slot name="back-icon"><RioIcon :alias="search.backButton().icon" /></slot>
           </IconButton>
         </div>
         <form v-bind="search.parts.form()" @submit="search.handleSubmit">
@@ -190,8 +194,12 @@ const clear = () => {
           />
         </form>
         <div v-if="search.showsClear()" v-bind="search.parts.clear()">
-          <IconButton :label="text.clear" variant="standard" @click="clear">
-            <slot name="clear-icon"><RioIcon alias="close" /></slot>
+          <IconButton
+            :label="search.clearButton().label"
+            :variant="search.clearButton().variant"
+            @click="clear"
+          >
+            <slot name="clear-icon"><RioIcon :alias="search.clearButton().icon" /></slot>
           </IconButton>
         </div>
         <div v-if="search.showsTrailing()" v-bind="search.parts.viewTrailing()">

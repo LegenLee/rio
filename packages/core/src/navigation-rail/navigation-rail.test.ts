@@ -113,12 +113,20 @@ describe('createNavigationRail', () => {
 
   test('the menu button says whether the rail is expanded, and switches it', () => {
     const collapsed = setup({ menu: true });
-    expect(collapsed.rail.menuButton()).toEqual({ 'aria-expanded': 'false' });
+    expect(collapsed.rail.menuButton()).toEqual({
+      label: 'Navigation menu',
+      variant: 'standard',
+      icon: 'expand-rail',
+      attrs: { 'aria-expanded': 'false' },
+    });
     expect(collapsed.rail.menuIcon()).toBe('expand-rail');
     collapsed.rail.toggle();
     expect(collapsed.onExpandedChange).toHaveBeenCalledWith(true);
     const expanded = setup({ menu: true, expanded: true });
-    expect(expanded.rail.menuButton()).toEqual({ 'aria-expanded': 'true' });
+    expect(expanded.rail.menuButton()).toMatchObject({
+      icon: 'collapse-rail',
+      attrs: { 'aria-expanded': 'true' },
+    });
     expect(expanded.rail.menuIcon()).toBe('collapse-rail');
     expanded.rail.toggle();
     expect(expanded.onExpandedChange).toHaveBeenCalledWith(false);
@@ -257,7 +265,7 @@ describe('createNavigationRailSection', () => {
   test('its header names its list', () => {
     const section = createNavigationRailSection({
       props: () => ({ label: 'Labels' }),
-      ids: { label: 'section-label' },
+      id: 'section',
     });
     expect(section.showsLabel()).toBe(true);
     expect(section.parts.label()).toEqual({
@@ -272,7 +280,7 @@ describe('createNavigationRailSection', () => {
   });
 
   test('without a header, an unnamed list', () => {
-    const section = createNavigationRailSection({ props: () => ({}), ids: { label: 'x' } });
+    const section = createNavigationRailSection({ props: () => ({}), id: 'x' });
     expect(section.showsLabel()).toBe(false);
     expect(section.parts.items()['aria-labelledby']).toBeUndefined();
   });

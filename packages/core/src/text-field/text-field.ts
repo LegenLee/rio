@@ -113,8 +113,10 @@ export interface TextFieldOptions {
   props: () => TextFieldProps;
   /** Without it, the field has no icons. */
   content?: () => TextFieldContent;
-  /** Ids for the parts the input refers to, unique in the document. The adapter makes them. */
-  ids: { input: string; prefix: string; suffix: string; supportingText: string; counter: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
+  /** The app's own id for the input, which stays its id, for a `<label for>` of its own */
+  appId?: () => string | undefined;
   /** A growing field's text area, fitted to its text, as `attachTextField` reports it */
   fit?: () => TextFieldFit | undefined;
   /**
@@ -295,7 +297,15 @@ const NO_CONTENT: TextFieldContent = { leadingIcon: false, trailingIcon: false }
 export function createTextField(options: TextFieldOptions): TextFieldApi {
   const props = () => resolveProps(textFieldDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
-  const { ids } = options;
+  const ids = {
+    get input() {
+      return options.appId?.() || `${options.id}-input`;
+    },
+    prefix: `${options.id}-prefix`,
+    suffix: `${options.id}-suffix`,
+    supportingText: `${options.id}-supporting`,
+    counter: `${options.id}-counter`,
+  };
 
   const showsLabel = () => !!props().label;
   const showsPrefix = () => !!props().prefix;

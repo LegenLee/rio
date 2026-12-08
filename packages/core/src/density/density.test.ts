@@ -30,7 +30,7 @@ describe('density', () => {
   test('a text field writes it on its root', () => {
     const field = createTextField({
       props: () => ({ density: -2 }),
-      ids: { input: 'i', prefix: 'p', suffix: 's', supportingText: 't', counter: 'c' },
+      id: 'f',
       messages: () => messagesFor('en').textField,
     });
     expect(field.parts.root().style).toBe('--rio-density: -2');
@@ -40,7 +40,7 @@ describe('density', () => {
     const select = createSelect({
       props: () => ({ density: -3 }),
       options: () => [],
-      ids: { field: 'f', label: 'l', listbox: 'lb', supportingText: 'st' },
+      id: 's',
       onChange: () => {},
       onOpenChange: () => {},
     });

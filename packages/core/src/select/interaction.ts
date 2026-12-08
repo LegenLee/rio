@@ -18,8 +18,14 @@
 //   browser's autofill does, is reported. When the browser focuses it, as a failed `required`
 //   check does, the focus goes on to the field. A form's reset puts it back in line with the
 //   adapter's selection; resetting the selection is the app's.
+// - The options' labels are read as they render and change, for the field to show an option
+//   without a `label` of its own (`onLabelsChange`).
+// - Disabled while open, the list closes.
 
-import { attachAnchoredPosition } from '../primitives/anchored-position/anchored-position';
+import {
+  attachAnchoredPosition,
+  type AnchoredPlacement,
+} from '../primitives/anchored-position/anchored-position';
 import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
@@ -48,15 +54,27 @@ export interface SelectDomOptions {
   onOpenChange: (open: boolean) => void;
   /** The native `<select>` changed on its own, as autofill changes it: the values it holds now */
   onNativeChange: (values: string[]) => void;
+  /**
+   * The options' labels as rendered, by the options' elements: once attached, and whenever they
+   * change; none once detached. The adapter gives them as the `label` of the options without one of
+   * their own.
+   */
+  onLabelsChange: (labels: ReadonlyMap<HTMLElement, string>) => void;
 }
 
 export interface SelectDomHandle {
   /** Brings the list in line with `open`. Call it once attached, and whenever `open` changes. */
   sync(open: boolean): void;
-  /** Puts the native `<select>` in line with the selection. Call it after each render. */
+  /**
+   * Puts the native `<select>` in line with the selection, and closes the list of a select that is
+   * now disabled. Call it after each render.
+   */
   update(): void;
   detach(): void;
 }
+
+/** The list's place: below the field, or above it without room there */
+const BELOW_OR_ABOVE: AnchoredPlacement = { side: 'bottom', align: 'start', fallbacks: ['top'] };
 
 /** How many options Page Up and Page Down move */
 const PAGE = 10;
@@ -77,9 +95,7 @@ export function attachSelect(
   // Stays attached while the list is closed, so a closing animation keeps its place.
   const anchored = attachAnchoredPosition(listbox, {
     anchor: () => container,
-    side: 'bottom',
-    align: 'start',
-    fallbacks: ['top'],
+    placement: () => BELOW_OR_ABOVE,
   });
 
   const isOpen = () => listbox.matches(':popover-open');
@@ -231,10 +247,26 @@ export function attachSelect(
     else open();
   };
 
+  // The options' labels, reported when an option or its text changes
+  let reported: { items: HTMLElement[]; labels: string[] } = { items: [], labels: [] };
+  const reportLabels = () => {
+    const all = items();
+    const next = labels(all).map((label) => label.trim());
+    const same =
+      all.length === reported.items.length &&
+      all.every((item, i) => item === reported.items[i] && next[i] === reported.labels[i]);
+    if (same) return;
+    reported = { items: all, labels: next };
+    options.onLabelsChange(new Map(all.map((item, i) => [item, next[i]!])));
+  };
+  const mutations = new MutationObserver(reportLabels);
+  mutations.observe(listbox, { childList: true, subtree: true, characterData: true });
+
   // The hidden native `<select>`
   const update = () => {
     const values = options.selected();
     for (const option of native.options) option.selected = values.includes(option.value);
+    if (options.disabled() && isOpen()) options.onOpenChange(false);
   };
   const onNativeChange = () =>
     options.onNativeChange([...native.selectedOptions].map((option) => option.value));
@@ -247,6 +279,7 @@ export function attachSelect(
   native.addEventListener('focus', onNativeFocus);
   const reset = attachFormReset([native], update);
   update();
+  reportLabels();
 
   return {
     sync(next) {
@@ -265,6 +298,11 @@ export function attachSelect(
     },
     update,
     detach() {
+      mutations.disconnect();
+      if (reported.items.length) {
+        reported = { items: [], labels: [] };
+        options.onLabelsChange(new Map());
+      }
       reset.detach();
       field.removeEventListener('keydown', onFieldKeydown);
       listbox.removeEventListener('keydown', onListKeydown);

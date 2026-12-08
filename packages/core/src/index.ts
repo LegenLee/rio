@@ -31,6 +31,7 @@ export {
   badgeSkeleton,
   createBadge,
   type BadgeApi,
+  type BadgeContent,
   type BadgeOptions,
   type BadgeParts,
   type BadgeProps,
@@ -210,6 +211,7 @@ export {
   datePickerSkeleton,
   initialDatePickerState,
   type CalendarApi,
+  type CalendarArrow,
   type CalendarOptions,
   type CalendarParts,
   type CalendarProps,
@@ -564,6 +566,7 @@ export {
 export {
   mergePartAttrs,
   type CancelableEvent,
+  type InnerButton,
   type KeyEvent,
   type PartAttrs,
   type PartNode,
@@ -571,6 +574,7 @@ export {
 export {
   attachAnchoredPosition,
   type AnchoredAlign,
+  type AnchoredPlacement,
   type AnchoredPositionHandle,
   type AnchoredPositionOptions,
   type AnchoredSide,
@@ -599,7 +603,19 @@ export {
   type OverflowOptions,
 } from './primitives/overflow/overflow';
 export type { SelectionChange } from './utils/selection';
-export type { OverflowProps, OverflowSettings } from './utils/overflow';
+export {
+  createOverflowItem,
+  createOverflowMenu,
+  overflowItemSkeleton,
+  overflowMenuSkeleton,
+  type OverflowItemParts,
+  type OverflowMenuApi,
+  type OverflowMenuItem,
+  type OverflowMenuOptions,
+  type OverflowMenuParts,
+  type OverflowProps,
+  type OverflowSettings,
+} from './overflow/overflow';
 export {
   attachOverlay,
   OVERLAY_PRESS_EVENTS,
@@ -914,7 +930,6 @@ export {
   attachTabs,
   type TabPanelsDomHandle,
   type TabPanelsDomOptions,
-  type TabPanelsPosition,
   type TabsBetween,
   type TabsDomHandle,
   type TabsDomOptions,
@@ -989,6 +1004,8 @@ export {
 } from './theme-provider/theme-provider';
 export {
   attachTimePicker,
+  attachTimePickerDialog,
+  type TimePickerDialogDomOptions,
   type TimePickerDomHandle,
   type TimePickerDomOptions,
 } from './time-picker/interaction';

@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { messagesFor } from '../locale/messages';
 import {
   createSnackbar,
   createSnackbarHost,
@@ -6,7 +7,8 @@ import {
   type SnackbarProps,
 } from './snackbar';
 
-const setup = (props: SnackbarProps = {}) => createSnackbar({ props: () => props });
+const setup = (props: SnackbarProps = {}) =>
+  createSnackbar({ props: () => props, messages: () => messagesFor('en').snackbar });
 const host = (props: SnackbarHostProps = {}) => createSnackbarHost({ props: () => props });
 
 describe('createSnackbar', () => {
@@ -87,4 +89,10 @@ describe('createSnackbarHost', () => {
       '--rio-snackbar-offset: 12px; --rio-snackbar-clear-start: 96px',
     );
   });
+});
+
+test('the action’s text button, labeled with it, and the close button, in its language', () => {
+  const snackbar = setup({ action: 'Undo' });
+  expect(snackbar.actionButton()).toEqual({ label: 'Undo', variant: 'text' });
+  expect(snackbar.closeButton()).toEqual({ label: 'Dismiss', variant: 'standard', icon: 'close' });
 });

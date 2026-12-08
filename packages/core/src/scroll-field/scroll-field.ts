@@ -210,8 +210,8 @@ export function scrollFieldCopies(count: number, loop: boolean): number {
 export interface ScrollFieldOptions {
   /** Returns the current prop values. The adapter owns the state. */
   props: () => ScrollFieldProps;
-  /** Unique within the page: the options' ids start with `options`. */
-  ids: { options: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /**
    * The item in the middle, counted across the copies, as `attachScrollField` reports it
    * (`onCenterChange`). The adapter keeps it. Until then, the value's item.
@@ -307,13 +307,13 @@ export interface ScrollFieldApi {
   /** Attach to the root's `keydown`. */
   handleKeydown: (event: ScrollFieldKeyEvent) => void;
   /**
-   * Asks for an item's value. Attach to each item's `click`, and to `attachScrollField`'s
-   * `onCenterChange` when the person scrolled the item into the middle.
+   * Asks for an item's value. Attach to each item's `click`; `attachScrollField` calls it for an
+   * item the person scrolled into the middle.
    */
   selectItem: (index: number) => void;
   /**
-   * Asks for the value `by` places from the value, as the arrow keys do. Attach to
-   * `attachScrollField`'s `onStep`. Whether the field takes it: not while blocked or editing.
+   * Asks for the value `by` places from the value, as the arrow keys do; `attachScrollField` calls
+   * it for a notch of a mouse wheel. Whether the field takes it: not while blocked or editing.
    */
   step: (by: number) => boolean;
   /** The value typed text stands for (`readScrollFieldText`). */
@@ -323,6 +323,7 @@ export interface ScrollFieldApi {
 }
 
 export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
+  const ids = { options: `${options.id}-option` };
   /** Defaults under the given props, skipping props that are explicitly `undefined`. */
   const props = () => resolveProps(scrollFieldDefaults, options.props());
   const values = () => scrollFieldValues(props());
@@ -346,7 +347,7 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
     const raw = options.props();
     return scrollFieldText(valueOf(raw, item % countOf(raw)), raw);
   };
-  const optionId = (at: number) => `${options.ids.options}-${at}`;
+  const optionId = (at: number) => `${ids.options}-${at}`;
   const size = () => {
     const p = props();
     if (p.size) return p.size;

@@ -61,24 +61,11 @@ const root = useTemplateRef<HTMLElement>('root');
 let handle: TabPanelsDomHandle | undefined;
 onMounted(() => {
   handle = attachTabPanels(root.value!, {
-    selected: () => {
-      const selected = group?.selected();
-      return selected === undefined ? -1 : values().indexOf(selected);
-    },
-    onSelect: (index) => {
-      const value = values()[index];
-      if (value !== undefined) group?.choose(value);
-    },
-    onInViewChange: (index) => swipe?.setInView(index === undefined ? undefined : values()[index]),
-    onPositionChange: (position) => {
-      const from = position && values()[position.from];
-      const to = position && values()[position.to];
-      swipe?.follow?.(
-        position && from !== undefined && to !== undefined
-          ? { from, to, fraction: position.fraction }
-          : undefined,
-      );
-    },
+    values,
+    selected: () => group?.selected(),
+    onSelect: (value) => group?.choose(value),
+    onInViewChange: (value) => swipe?.setInView(value),
+    onPositionChange: (between) => swipe?.follow?.(between),
     onHeightChange: (next) => (height.value = next),
   });
 });

@@ -8,10 +8,10 @@ import {
   type TextFieldProps,
 } from './text-field';
 
-const ids = { input: 'i', prefix: 'p', suffix: 's', supportingText: 't', counter: 'c' };
+const id = 'f';
 const messages = () => messagesFor('en').textField;
 const setup = (props: TextFieldProps = {}, content?: TextFieldContent) =>
-  createTextField({ props: () => props, content: content && (() => content), ids, messages });
+  createTextField({ props: () => props, content: content && (() => content), id, messages });
 
 describe('createTextField', () => {
   test('a filled single-line field by default, the label for the input', () => {
@@ -28,10 +28,10 @@ describe('createTextField', () => {
       'data-error': undefined,
       'data-disabled': undefined,
     });
-    expect(field.parts.label()).toEqual({ class: 'rio-text-field__label', for: 'i' });
+    expect(field.parts.label()).toEqual({ class: 'rio-text-field__label', for: 'f-input' });
     expect(field.parts.input()).toEqual({
       class: 'rio-text-field__input',
-      id: 'i',
+      id: 'f-input',
       disabled: undefined,
       readonly: undefined,
       required: undefined,
@@ -63,7 +63,9 @@ describe('createTextField', () => {
 
   test('the input is described by the prefix, the suffix, the supporting text, and the counter', () => {
     const field = setup({ prefix: '$', suffix: 'USD', supportingText: 'Hint', maxlength: 8 });
-    expect(field.parts.input()['aria-describedby']).toBe('p s t c');
+    expect(field.parts.input()['aria-describedby']).toBe(
+      'f-prefix f-suffix f-supporting f-counter',
+    );
     expect(field.parts.input().maxlength).toBe('8');
   });
 
@@ -89,7 +91,7 @@ describe('createTextField', () => {
     expect(field.parts.counterText()['aria-hidden']).toBe('true');
     const ko = createTextField({
       props: () => ({ value: 'abc', maxlength: 6 }),
-      ids,
+      id,
       messages: () => messagesFor('ko').textField,
     });
     expect(ko.counterLabel()).toBe('글자 수: 6자 중 3자');
@@ -103,7 +105,7 @@ describe('createTextField', () => {
     ) =>
       createTextField({
         props: () => props,
-        ids,
+        id,
         messages,
         validation: () => (message === undefined ? undefined : { message, announcement }),
       });
@@ -166,7 +168,7 @@ describe('createTextField', () => {
   test('grow: the text area as high as its text, scrolling past its most lines, as measured', () => {
     let fit: TextFieldFit | undefined;
     const fitted = (props: TextFieldProps) =>
-      createTextField({ props: () => props, ids, messages, fit: () => fit }).parts.textarea();
+      createTextField({ props: () => props, id, messages, fit: () => fit }).parts.textarea();
     expect(fitted({ multiline: true, grow: true }).style).toBeUndefined();
     fit = { height: 72, scrolls: true };
     expect(fitted({ multiline: true, grow: true })).toMatchObject({

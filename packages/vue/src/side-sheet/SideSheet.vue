@@ -10,12 +10,13 @@ import {
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/sheet.css';
-import { computed, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, useId, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import type { ElementAttrs } from '../attrs/attrs';
+import { useShownWhileOpen } from '../overlay/shown';
 
 interface Props extends Omit<SideSheetProps, 'open'> {
   /** Names the sheet. Without it, give the sheet an `aria-label`. */
@@ -54,25 +55,23 @@ const text = useMessages(
 );
 
 const id = useId();
+// A modal sheet's panel renders from opening until the closing motion ends.
+const panel = useShownWhileOpen(() => open.value);
 const sheet = createSideSheet({
   // `satisfies` fails the build if a prop added to SideSheetProps is missing here.
   props: () =>
     ({ open: open.value, modal, backButton }) satisfies Record<keyof SideSheetProps, unknown>,
   content: () => ({ headline: !!headline, actions: !!slots.actions }),
   messages: () => text.value,
-  ids: { headline: `${id}-headline` },
+  id,
   onOpenChange: (next) => (open.value = next),
+  shown: panel.shown,
 });
 
-// A modal sheet's content renders from opening until the closing motion ends; a standard one's
-// stays.
-const shown = ref(open.value);
+// A standard sheet's panel stays as it closes, so turned modal, it is closed.
 watch(open, (next) => {
-  if (next) shown.value = true;
-  // A standard sheet's content stays as it closes; turned modal, it is closed.
-  else if (!sheet.modal()) shown.value = false;
+  if (!next && !sheet.modal()) panel.closed();
 });
-const rendered = computed(() => !sheet.modal() || shown.value);
 
 const root = useTemplateRef<HTMLElement>('root');
 let handle: SideSheetDomHandle | undefined;
@@ -84,9 +83,7 @@ watch(
     handle = element
       ? attachSideSheet(element, {
           onOpenChange: (next) => (open.value = next),
-          onClosed: () => {
-            if (!open.value) shown.value = false;
-          },
+          onClosed: panel.closed,
           from: before,
         })
       : undefined;
@@ -107,17 +104,25 @@ onBeforeUnmount(() => handle?.detach());
     v-bind="sheet.parts.root()"
     v-on="sheet.modal() ? keepPresses : {}"
   >
-    <div v-if="rendered" v-bind="sheet.parts.panel()">
+    <div v-if="sheet.showsPanel()" v-bind="sheet.parts.panel()">
       <div v-bind="sheet.parts.header()">
         <div v-if="sheet.showsBack()" v-bind="sheet.parts.back()">
-          <IconButton :label="text.back" variant="standard" @click="emit('back', $event)">
-            <slot name="back-icon"><RioIcon alias="back" /></slot>
+          <IconButton
+            :label="sheet.backButton().label"
+            :variant="sheet.backButton().variant"
+            @click="emit('back', $event)"
+          >
+            <slot name="back-icon"><RioIcon :alias="sheet.backButton().icon" /></slot>
           </IconButton>
         </div>
         <h2 v-if="sheet.showsHeadline()" v-bind="sheet.parts.headline()">{{ headline }}</h2>
         <div v-bind="sheet.parts.close()">
-          <IconButton :label="text.close" variant="standard" @click="sheet.handleClose">
-            <slot name="close-icon"><RioIcon alias="close" /></slot>
+          <IconButton
+            :label="sheet.closeButton().label"
+            :variant="sheet.closeButton().variant"
+            @click="sheet.handleClose"
+          >
+            <slot name="close-icon"><RioIcon :alias="sheet.closeButton().icon" /></slot>
           </IconButton>
         </div>
       </div>

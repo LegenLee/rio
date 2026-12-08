@@ -4,8 +4,8 @@ import type { InjectionKey } from 'vue';
 /** An option, as `RioSelectOption` registers it with its select */
 export interface SelectOptionEntry {
   value: () => SelectValue;
-  /** The option's label as text */
-  label: () => string;
+  /** The option's `label` prop */
+  label: () => string | undefined;
   /** The option's element, which puts the options in the order they appear */
   element: () => HTMLElement | null | undefined;
 }

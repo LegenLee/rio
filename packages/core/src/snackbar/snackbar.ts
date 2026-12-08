@@ -8,7 +8,8 @@
 //   start edge, above the FABs, toolbars, and navigation bars under its place, and a status region
 //   apart from it, which announces each message.
 
-import type { PartAttrs, PartNode } from '../parts';
+import type { SnackbarMessages } from '../locale/messages';
+import type { InnerButton, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
 
@@ -28,6 +29,8 @@ export const snackbarDefaults = {
 
 export interface SnackbarOptions {
   props: () => SnackbarProps;
+  /** The close button's label, in the snackbar's language */
+  messages: () => SnackbarMessages;
 }
 
 export interface SnackbarParts {
@@ -57,6 +60,10 @@ export interface SnackbarApi extends Record<SnackbarWhen, () => boolean> {
   showsAction: () => boolean;
   /** Whether it has a close button */
   showsDismiss: () => boolean;
+  /** The action's text button, labeled with `action` */
+  actionButton: () => InnerButton<'text'>;
+  /** The close button, which dismisses the snackbar */
+  closeButton: () => InnerButton<'standard'>;
 }
 
 export function createSnackbar(options: SnackbarOptions): SnackbarApi {
@@ -80,6 +87,8 @@ export function createSnackbar(options: SnackbarOptions): SnackbarApi {
     },
     showsAction,
     showsDismiss,
+    actionButton: () => ({ label: props().action ?? '', variant: 'text' }),
+    closeButton: () => ({ label: options.messages().dismiss, variant: 'standard', icon: 'close' }),
     showsActions,
   };
 }

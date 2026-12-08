@@ -78,7 +78,10 @@ export const selectDefaults = {
 /** An option as the select sees it. The adapter collects them, in the order they appear. */
 export interface SelectOptionInfo {
   value: SelectValue;
-  /** The option's label as text, which the field shows while it is selected */
+  /**
+   * The option's text, which the field shows while it is selected: its `label`, or else the text of
+   * its label as rendered (`attachSelect`'s `onLabelsChange`)
+   */
   label: string;
 }
 
@@ -93,8 +96,10 @@ export interface SelectOptions {
   options: () => readonly SelectOptionInfo[];
   /** Without it, the field has no icon. */
   content?: () => SelectContent;
-  /** Ids for the parts that refer to each other, unique in the document. The adapter makes them. */
-  ids: { field: string; label: string; listbox: string; supportingText: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
+  /** The app's own id for the field, which stays its id, for an `aria-labelledby` of its own */
+  appId?: () => string | undefined;
   /**
    * The name the app gave the field itself, without a `label`: its `aria-label`, or the ids in its
    * `aria-labelledby`. The list, which the app's attributes don't reach, takes the same name.
@@ -251,7 +256,14 @@ const NO_CONTENT: SelectContent = { leadingIcon: false };
 export function createSelect(options: SelectOptions): SelectApi {
   const props = () => resolveProps(selectDefaults, options.props());
   const content = () => options.content?.() ?? NO_CONTENT;
-  const { ids } = options;
+  const ids = {
+    get field() {
+      return options.appId?.() || `${options.id}-field`;
+    },
+    label: `${options.id}-label`,
+    listbox: `${options.id}-listbox`,
+    supportingText: `${options.id}-supporting`,
+  };
 
   const selectedValues = () => valuesOf(props().selected);
   const isSelected = (value: SelectValue) => selectedValues().includes(value);
@@ -405,9 +417,9 @@ export interface SelectOptionProps {
   /** What the select's `v-model` takes when this option is chosen */
   value: SelectValue;
   /**
-   * The option's text, which the field and the native `<select>` show, and the option too when the
-   * adapter gives it no content of its own. A server render has it. Without it, the adapter reads
-   * the option's text from the page once it renders.
+   * The option's text, which the field and the native `<select>` show, and the option too when it
+   * has no content of its own. A server render has it. Without it, the text of the option's label
+   * as rendered, once it renders.
    */
   label?: string;
   /** Still focusable, but can't be chosen. */
@@ -432,8 +444,6 @@ export interface SelectOptionContent {
 
 export interface SelectOptionOptions<E extends CancelableEvent = MouseEvent> {
   props: () => SelectOptionProps;
-  /** The option's text as the adapter reads it from the page, once rendered, for `labelText` */
-  text?: () => string;
   /** Without it, the option has only a label. */
   content?: () => SelectOptionContent;
   /** The select the option is in */
@@ -488,10 +498,7 @@ export interface SelectOptionApi<E extends CancelableEvent = MouseEvent> extends
 > {
   parts: SelectOptionParts;
   selected: () => boolean;
-  /**
-   * The option's text, which the field and the native `<select>` show: its `label`, or else its
-   * text as read from the page. The option shows it too while it has no content of its own.
-   */
+  /** The option's `label`, which the option shows while it has no content of its own */
   labelText: () => string;
   /** Attach to the option's `click`. */
   handleClick: (event: E) => void;
@@ -541,7 +548,7 @@ export function createSelectOption<E extends CancelableEvent = MouseEvent>(
     showsTrailingText: () => content().trailingText,
     showsTrailingIcon: () => content().trailingIcon,
     selected,
-    labelText: () => options.props().label ?? options.text?.() ?? '',
+    labelText: () => options.props().label ?? '',
     handleClick(event) {
       if (props().disabled) {
         event.preventDefault();

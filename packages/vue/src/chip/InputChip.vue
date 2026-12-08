@@ -68,11 +68,7 @@ const chip = createInputChip({
     }) satisfies Record<keyof InputChipProps, unknown>,
   content: () => ({ icon: !!slots.icon, avatar: !!slots.avatar }),
   messages: () => text.value,
-  ids: {
-    label: `${id}-label`,
-    removeBefore: `${id}-remove-before`,
-    removeAfter: `${id}-remove-after`,
-  },
+  id,
   key: item.key,
   tabStop: item.tabStop,
   onClick: (event) => emit('click', event),

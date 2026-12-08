@@ -1,5 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
-import type { OverflowProps, OverflowSettings } from '../utils/overflow';
+import type { OverflowProps, OverflowSettings } from '../overflow/overflow';
 import { partStyle } from '../utils/style';
 import type { ButtonShape, ButtonSize } from '../button/button';
 import type { PartAttrs, PartNode } from '../parts';

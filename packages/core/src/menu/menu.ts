@@ -61,7 +61,10 @@ export interface MenuOptions {
   onChange: (selected: MenuSelected) => void;
   /** Called with the requested `open`, such as `false` once an item is chosen. */
   onOpenChange: (open: boolean) => void;
-  /** The menu's id, which its trigger points at, or a submenu's item */
+  /**
+   * An id unique in the document, from which the menu's is made, which its trigger points at, or a
+   * submenu's item
+   */
   id?: string;
   /**
    * Whether the menu has the inactive shape, with another open menu of its tree active, from
@@ -121,7 +124,7 @@ export function createMenu(options: MenuOptions): MenuApi {
         return {
           class: MENU_CLASS.root,
           role: 'menu',
-          id: options.id,
+          id: options.id && `${options.id}-menu`,
           'aria-label': p.label,
           'data-variant': p.variant,
           'data-instant': p.instant ? '' : undefined,
@@ -348,8 +351,8 @@ export interface SubMenuOptions {
   onChange: (selected: MenuSelected) => void;
   /** Called with the requested `open`: `true` for a click on its item. */
   onOpenChange: (open: boolean) => void;
-  /** The submenu's id, unique in the document, which its item points at. The adapter makes it. */
-  ids: { menu: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** As a menu's `inactive` */
   inactive?: () => boolean;
 }
@@ -369,6 +372,7 @@ export interface SubMenuApi {
  * sits and the submenu after it; the submenu shows in the top layer next to the item.
  */
 export function createSubMenu(options: SubMenuOptions): SubMenuApi {
+  const ids = { menu: `${options.id}-menu` };
   const menu = createMenu({
     props: () => {
       const p = options.props();
@@ -383,7 +387,8 @@ export function createSubMenu(options: SubMenuOptions): SubMenuApi {
       };
     },
     onChange: options.onChange,
-    id: options.ids.menu,
+    // The menu makes its own id from it (`ids.menu`).
+    id: options.id,
     inactive: options.inactive,
     // A choice in a submenu closes the whole menu, not only the submenu.
     onOpenChange: (open) => {
@@ -400,7 +405,7 @@ export function createSubMenu(options: SubMenuOptions): SubMenuApi {
     submenu: {
       open: options.open,
       onOpen: () => options.onOpenChange(true),
-      menuId: options.ids.menu,
+      menuId: ids.menu,
     },
   });
   return { item, menu };

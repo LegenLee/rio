@@ -1,5 +1,5 @@
 import type { PartAttrs, PartNode } from '../parts';
-import type { OverflowProps, OverflowSettings } from '../utils/overflow';
+import type { OverflowProps, OverflowSettings } from '../overflow/overflow';
 import { resolveProps } from '../utils/object';
 
 /**

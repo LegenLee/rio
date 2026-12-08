@@ -73,7 +73,7 @@ const menu = createMenu({
   onOpenChange: (next) => (open.value = next),
   inactive: () => inactive.value,
   // For the trigger's `aria-controls`. An `id` of the app's, given to the menu, takes its place.
-  id: `${useId()}-menu`,
+  id: useId(),
 });
 
 provide(menuKey, menu);
@@ -95,27 +95,9 @@ onMounted(() => {
 });
 // After the render, so items that came with the change can take the focus.
 watch(open, (next) => handle?.sync(next), { flush: 'post' });
-// A template ref is still empty when the menu first renders, and a context menu's point moves. A
-// point is compared by value: an inline `{ x, y }` is a new object on every render.
-const pointOf = () => {
-  const target = anchorTarget();
-  return target && 'x' in target && 'y' in target && !('getBoundingClientRect' in target)
-    ? target
-    : undefined;
-};
-const anchorKey = () => {
-  const point = pointOf();
-  return point ? `${point.x},${point.y}` : anchorTarget();
-};
-watch([anchorKey, () => pointOf()?.element], () => handle?.update(), { flush: 'post' });
-// An `id` of the app's may change, and the trigger's `aria-controls` with it.
-let renderedId: string | undefined;
-onUpdated(() => {
-  const id = root.value?.id;
-  if (id === renderedId) return;
-  renderedId = id;
-  handle?.update();
-});
+// The anchor may have changed, as a template ref filling in or a context menu's point moving, and
+// the menu's id with an `id` of the app's.
+onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());
 </script>
 

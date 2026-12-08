@@ -55,11 +55,10 @@ const picker = createTimePicker({
       layout: undefined,
       picker: undefined,
       initialMode: undefined,
-      rendered: undefined,
     }) satisfies Record<keyof TimePickerProps, unknown>,
   messages: () => text.value,
   state: () => state,
-  ids: { error: `${id}-error` },
+  id,
   onChange: (next) => (model.value = next),
   onStateChange: (next) => Object.assign(state, next),
 });

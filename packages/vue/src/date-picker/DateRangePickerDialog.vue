@@ -35,6 +35,7 @@ import { keepPresses } from '../overlay/presses';
 import TextField from '../text-field/TextField.vue';
 import DateRangeCalendar from './DateRangeCalendar.vue';
 import RioIcon from '../icon/Icon.vue';
+import { useShownWhileOpen } from '../overlay/shown';
 
 const { locale, messages, min, max, clearable, color, initialMode, variant, isDateDisabled } =
   defineProps<{
@@ -93,7 +94,7 @@ const state = reactive<DateRangePickerState>(
   initialDateRangePickerState(start.value, end.value, resolvedLocale.value, { min, max }),
 );
 // The content renders from opening until the closing motion ends.
-const rendered = ref(open.value);
+const content = useShownWhileOpen(() => open.value);
 // Whether the window is compact, as `attachDialog` reports it
 const compact = ref(false);
 
@@ -112,25 +113,24 @@ const dialog = createDateRangePickerDialog({
       color,
       initialMode,
       variant,
-      rendered: rendered.value,
     }) satisfies Record<keyof DateRangePickerDialogProps, unknown>,
   isDateDisabled: (date) => !!isDateDisabled?.(date),
   messages: () => text.value,
   state: () => state,
   compact: () => compact.value,
-  ids: { title: `${id}-title`, headline: `${id}-headline` },
+  id,
   onChange: (nextStart, nextEnd) => {
     start.value = nextStart;
     end.value = nextEnd;
   },
   onOpenChange: (next) => (open.value = next),
   onStateChange: (next) => Object.assign(state, next),
+  shown: content.shown,
 });
 if (open.value) dialog.opened();
 watch(open, (next) => {
   if (!next) return;
   dialog.opened();
-  rendered.value = true;
 });
 
 const root = useTemplateRef<HTMLDialogElement>('root');
@@ -138,9 +138,7 @@ let handle: DialogDomHandle | undefined;
 onMounted(() => {
   handle = attachDatePickerDialog(root.value!, {
     onOpenChange: (next) => (open.value = next),
-    onClosed: () => {
-      if (!open.value) rendered.value = false;
-    },
+    onClosed: content.closed,
     onCompactChange: (next) => (compact.value = next),
   });
   handle.sync(open.value);
@@ -158,36 +156,49 @@ const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown }
 
 <template>
   <dialog ref="root" v-bind="dialog.parts.root()" v-on="keepPresses">
-    <template v-if="rendered">
+    <template v-if="dialog.showsContent()">
       <div v-if="dialog.showsBar()" v-bind="dialog.parts.bar()">
-        <IconButton :label="text.close" variant="standard" @click="dialog.cancel">
-          <slot name="close-icon"><RioIcon alias="close" /></slot>
+        <IconButton
+          :label="dialog.closeButton().label"
+          :variant="dialog.closeButton().variant"
+          @click="dialog.cancel"
+        >
+          <slot name="close-icon"><RioIcon :alias="dialog.closeButton().icon" /></slot>
         </IconButton>
-        <Button variant="text" @click="dialog.confirm">{{ text.save }}</Button>
+        <Button :variant="dialog.saveButton().variant" @click="dialog.confirm">{{
+          dialog.saveButton().label
+        }}</Button>
       </div>
       <div v-bind="dialog.parts.header()">
         <span v-bind="dialog.parts.title()">{{ text.rangeTitle }}</span>
         <span v-bind="dialog.parts.headline()">{{ dialog.headline() }}</span>
-        <IconButton variant="standard" :label="dialog.modeButtonLabel()" @click="dialog.switchMode">
-          <slot v-if="state.mode === 'calendar'" name="edit-icon"><RioIcon alias="edit" /></slot>
-          <slot v-else name="calendar-icon"><RioIcon alias="calendar" /></slot>
+        <IconButton
+          :label="dialog.modeButton().label"
+          :variant="dialog.modeButton().variant"
+          @click="dialog.switchMode"
+        >
+          <slot v-if="dialog.showsEditIcon()" name="edit-icon"
+            ><RioIcon :alias="dialog.modeButton().icon"
+          /></slot>
+          <slot v-else name="calendar-icon"><RioIcon :alias="dialog.modeButton().icon" /></slot>
         </IconButton>
       </div>
       <div v-bind="dialog.parts.divider()" />
-      <DateRangeCalendar
-        v-if="dialog.calendarMode()"
-        v-model:focused="state.focused"
-        v-model:first-month="state.firstMonth"
-        v-model:last-month="state.lastMonth"
-        :start="state.start"
-        :end="state.end"
-        :min
-        :max
-        :locale="resolvedLocale"
-        :first-day-of-week="firstDayOfWeek"
-        :is-date-disabled="isDateDisabled"
-        @select="dialog.select"
-      />
+      <div v-if="dialog.calendarMode()" v-bind="dialog.parts.calendar()">
+        <DateRangeCalendar
+          v-model:focused="state.focused"
+          v-model:first-month="state.firstMonth"
+          v-model:last-month="state.lastMonth"
+          :start="state.start"
+          :end="state.end"
+          :min
+          :max
+          :locale="resolvedLocale"
+          :first-day-of-week="firstDayOfWeek"
+          :is-date-disabled="isDateDisabled"
+          @select="dialog.select"
+        />
+      </div>
       <div v-if="dialog.inputMode()" v-bind="dialog.parts.input()">
         <TextField
           v-bind="{ ...dialog.startField(), ...fieldInput }"
@@ -205,11 +216,19 @@ const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown }
         />
       </div>
       <div v-bind="dialog.parts.actions()">
-        <Button v-if="dialog.showsClear()" variant="text" @click="dialog.clear">
-          {{ text.clear }}
+        <Button
+          v-if="dialog.showsClear()"
+          :variant="dialog.clearButton().variant"
+          @click="dialog.clear"
+        >
+          {{ dialog.clearButton().label }}
         </Button>
-        <Button variant="text" @click="dialog.cancel">{{ text.cancel }}</Button>
-        <Button variant="text" @click="dialog.confirm">{{ text.ok }}</Button>
+        <Button :variant="dialog.cancelButton().variant" @click="dialog.cancel">{{
+          dialog.cancelButton().label
+        }}</Button>
+        <Button :variant="dialog.confirmButton().variant" @click="dialog.confirm">{{
+          dialog.confirmButton().label
+        }}</Button>
       </div>
     </template>
   </dialog>

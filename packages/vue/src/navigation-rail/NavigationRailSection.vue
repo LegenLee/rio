@@ -14,7 +14,7 @@ defineSlots<{
 const section = createNavigationRailSection({
   // `satisfies` fails the build if a prop added to NavigationRailSectionProps is missing here.
   props: () => ({ label }) satisfies Record<keyof NavigationRailSectionProps, unknown>,
-  ids: { label: `${useId()}-label` },
+  id: useId(),
 });
 </script>
 

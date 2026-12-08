@@ -88,7 +88,7 @@ const sub = createSubMenu({
   // Made of the items' values, which are the app's: a value, or a list with a multiple selection.
   onChange: (selected) => (model.value = selected as T),
   onOpenChange: (next) => (open.value = next),
-  ids: { menu: `${id}-menu` },
+  id,
   inactive: () => inactive.value,
 });
 const { item } = sub;

@@ -163,8 +163,6 @@ watch(
     handle?.detach();
     handle = element
       ? attachDatePickerMenu(root.value!, element, {
-          anchor: () => root.value?.querySelector<HTMLElement>('.rio-text-field__frame'),
-          field: () => root.value?.querySelector<HTMLElement>('.rio-text-field__input'),
           focusOnOpen: picker.focusOnOpen,
           // Closing on its own cancels, as Cancel does.
           onOpenChange: (next) => {
@@ -215,12 +213,12 @@ const fieldInput = {
         <template #trailing-icon>
           <IconButton
             v-bind="picker.parts.calendarButton()"
-            variant="standard"
-            :label="picker.calendarButtonLabel()"
+            :label="picker.calendarButton().label"
+            :variant="picker.calendarButton().variant"
             :disabled
             @click="picker.toggle"
           >
-            <slot name="calendar-icon"><RioIcon alias="calendar" /></slot>
+            <slot name="calendar-icon"><RioIcon :alias="picker.calendarButton().icon" /></slot>
           </IconButton>
         </template>
       </TextField>
@@ -246,12 +244,20 @@ const fieldInput = {
           <template #next-icon><slot name="next-icon" /></template>
           <template #dropdown-icon><slot name="dropdown-icon" /></template>
         </DatePickerCalendar>
-        <div v-if="state.view === 'days'" v-bind="picker.parts.actions()">
-          <Button v-if="picker.showsClear()" variant="text" @click="picker.clear">
-            {{ text.clear }}
+        <div v-if="picker.showsActions()" v-bind="picker.parts.actions()">
+          <Button
+            v-if="picker.showsClear()"
+            :variant="picker.clearButton().variant"
+            @click="picker.clear"
+          >
+            {{ picker.clearButton().label }}
           </Button>
-          <Button variant="text" @click="picker.cancel">{{ text.cancel }}</Button>
-          <Button variant="text" @click="picker.confirm">{{ text.ok }}</Button>
+          <Button :variant="picker.cancelButton().variant" @click="picker.cancel">{{
+            picker.cancelButton().label
+          }}</Button>
+          <Button :variant="picker.confirmButton().variant" @click="picker.confirm">{{
+            picker.confirmButton().label
+          }}</Button>
         </div>
       </template>
     </div>

@@ -122,11 +122,7 @@ const chip = createFilterChip({
   onChange: (next) => (selected.value = next),
   onOpenChange: (next) => (open.value = next),
   messages: () => text.value,
-  ids: {
-    label: `${id}-label`,
-    removeBefore: `${id}-remove-before`,
-    removeAfter: `${id}-remove-after`,
-  },
+  id,
   onRemove: () => emit('remove'),
 });
 

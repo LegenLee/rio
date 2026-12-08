@@ -1,5 +1,5 @@
 import type { SearchMessages } from '../locale/messages';
-import type { CancelableEvent, KeyEvent, PartAttrs, PartNode } from '../parts';
+import type { CancelableEvent, InnerButton, KeyEvent, PartAttrs, PartNode } from '../parts';
 import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
@@ -61,8 +61,8 @@ export interface SearchOptions {
   props: () => SearchProps;
   content?: () => SearchContent;
   messages: () => SearchMessages;
-  /** Ids for the parts other parts point at */
-  ids: { view: string; text: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** Whether the window is compact, as `attachSearch` reports it, for an adaptive layout */
   compact?: () => boolean;
   /** Whether the view holds suggestions or results, as `attachSearch` reports it */
@@ -164,6 +164,10 @@ export interface SearchApi extends Record<SearchWhen, () => boolean> {
   handleSubmit: (event: CancelableEvent) => void;
   /** Closes the view, for the back button. */
   close: () => void;
+  /** The view's back button, which closes it (`close`) */
+  backButton: () => InnerButton<'standard'>;
+  /** The view's clear button, which empties the query (`clear`) */
+  clearButton: () => InnerButton<'standard'>;
   /** Empties the query, for the clear button. */
   clear: () => void;
 }
@@ -179,7 +183,7 @@ const placeStyle = (place: SearchPlace | undefined) =>
 
 export function createSearch(options: SearchOptions): SearchApi {
   const props = () => resolveProps(searchDefaults, options.props());
-  const { ids } = options;
+  const ids = { view: `${options.id}-view`, text: `${options.id}-text` };
 
   const fullScreen = () => {
     const { layout } = props();
@@ -278,5 +282,7 @@ export function createSearch(options: SearchOptions): SearchApi {
     },
     close: () => options.onOpenChange(false),
     clear: () => options.onChange(''),
+    backButton: () => ({ label: options.messages().back, variant: 'standard', icon: 'back' }),
+    clearButton: () => ({ label: options.messages().clear, variant: 'standard', icon: 'close' }),
   };
 }

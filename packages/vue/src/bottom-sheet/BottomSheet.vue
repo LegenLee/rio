@@ -16,6 +16,7 @@ import '@rio-m3e/styles/sheet.css';
 import { onBeforeUnmount, onMounted, onUpdated, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
+import { useShownWhileOpen } from '../overlay/shown';
 
 interface Props extends Omit<BottomSheetProps, 'open'> {
   /** A language tag, for the drag handle's name. Without it, the one provided, or the page's. */
@@ -46,6 +47,8 @@ const detent = ref<BottomSheetDetent>('expanded');
 const layout = shallowRef<BottomSheetLayout>();
 /** Whether the content is scrolled from its top */
 const scrolled = ref(false);
+// The content renders from opening until the closing motion ends.
+const content = useShownWhileOpen(() => open.value);
 const sheet = createBottomSheet({
   // `satisfies` fails the build if a prop added to BottomSheetProps is missing here.
   props: () =>
@@ -56,12 +59,7 @@ const sheet = createBottomSheet({
   scrolled: () => scrolled.value,
   onDetentChange: (next) => (detent.value = next),
   onOpenChange: (next) => (open.value = next),
-});
-
-// The content renders from opening until the closing motion ends.
-const rendered = ref(open.value);
-watch(open, (next) => {
-  if (next) rendered.value = true;
+  shown: content.shown,
 });
 
 const root = useTemplateRef<HTMLDialogElement>('root');
@@ -72,9 +70,7 @@ onMounted(() => {
     onDetentChange: (next) => (detent.value = next),
     onLayoutChange: (next) => (layout.value = next),
     onScrolledChange: (next) => (scrolled.value = next),
-    onClosed: () => {
-      if (!open.value) rendered.value = false;
-    },
+    onClosed: content.closed,
     detent: sheet.detent,
     dragHandle: sheet.showsHandle,
   });
@@ -89,8 +85,8 @@ onBeforeUnmount(() => handle?.detach());
 
 <template>
   <dialog ref="root" v-bind="sheet.parts.root()" v-on="keepPresses">
-    <template v-if="rendered">
-      <div v-if="sheet.showsHandle()" v-bind="sheet.parts.header()">
+    <template v-if="sheet.showsContent()">
+      <div v-if="sheet.showsHeader()" v-bind="sheet.parts.header()">
         <button v-bind="sheet.parts.handle()" @click="sheet.handleHandleClick" />
       </div>
       <div v-bind="sheet.parts.content()"><slot /></div>

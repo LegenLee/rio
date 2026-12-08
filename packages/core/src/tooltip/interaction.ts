@@ -29,7 +29,7 @@ import { attachOverlay, type OverlayHandle } from '../primitives/overlay/overlay
 import type { TooltipPlacement } from './tooltip';
 
 export interface TooltipDomOptions {
-  /** Where the tooltip shows, read when it opens. */
+  /** Where the tooltip shows, read each time it is placed. */
   placement: () => TooltipPlacement;
   /** Whether it opens on a click and stays open. */
   persistent: () => boolean;
@@ -154,21 +154,9 @@ export function attachTooltip(
   };
 
   let anchored: AnchoredPositionHandle | undefined;
-  let placement = '';
-  const place = () => {
-    const p = options.placement();
-    const key = `${p.side} ${p.align} ${p.offset}`;
-    if (anchored && key === placement) return anchored;
-    anchored?.detach();
-    placement = key;
-    anchored = attachAnchoredPosition(root, {
-      anchor: element,
-      side: p.side,
-      align: p.align,
-      offset: p.offset,
-    });
-    return anchored;
-  };
+  // Attached as it first opens
+  const place = () =>
+    (anchored ??= attachAnchoredPosition(root, { anchor: element, placement: options.placement }));
 
   // ARIA on the element, which belongs to the app: only the id Rio adds is taken away again.
   let described: { element: HTMLElement; id: string } | undefined;

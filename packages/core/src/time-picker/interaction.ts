@@ -18,7 +18,11 @@
 //   Space or Enter on it switch to it, that field's text input takes the focus.
 // - After the adapter shows the other field's numbers, the focus, when it was on a number, goes to
 //   where the dial starts, whether the adapter replaced the numbers or reused them.
+//
+// The dialog (`attachTimePickerDialog`), as a dialog (`attachDialog`): opening, the focus goes to
+// the hour field, its toggle, its scroll field, or its text input.
 
+import { attachDialog, type DialogDomHandle, type DialogDomOptions } from '../dialog/interaction';
 import { hasModifier } from '../utils/keyboard';
 import { focusIsNowhere } from '../primitives/focus/focus';
 import { TIME_PICKER_CLASS } from './time-picker';
@@ -224,4 +228,17 @@ export function attachTimePicker(
       }
     },
   };
+}
+
+export type TimePickerDialogDomOptions = Pick<DialogDomOptions, 'onOpenChange' | 'onClosed'>;
+
+/** `root` is the time picker dialog's root, a `<dialog>`. */
+export function attachTimePickerDialog(
+  root: HTMLDialogElement,
+  options: TimePickerDialogDomOptions,
+): DialogDomHandle {
+  return attachDialog(root, {
+    ...options,
+    initialFocus: () => root.querySelector<HTMLElement>('[data-field="hour"]'),
+  });
 }

@@ -8,6 +8,7 @@ import {
   initialDatePickerState,
   type DatePickerDialogProps,
   type DatePickerProps,
+  type DatePickerState,
   dateInputPattern,
   initialFocus,
   readDateInput,
@@ -39,6 +40,26 @@ const setup = (props: Partial<CalendarProps> = {}) => {
 };
 
 describe('createCalendar', () => {
+  test('docked, menus between their arrows; modal, one button and the months’ arrows', () => {
+    const docked = setup().calendar;
+    expect([docked.showsDockedHeader(), docked.showsModalHeader()]).toEqual([true, false]);
+    const modal = setup({ variant: 'modal' }).calendar;
+    expect([modal.showsDockedHeader(), modal.showsModalHeader()]).toEqual([false, true]);
+    expect(docked.parts.menuGroup()).toEqual({ class: 'rio-date-picker__menu-group' });
+  });
+
+  test('an arrow’s icon button, as its part says', () => {
+    const { calendar } = setup({ max: '2026-11-30' });
+    expect(calendar.arrow('previousMonth')).toEqual({
+      class: 'rio-date-picker__nav',
+      label: 'Previous month',
+      disabled: false,
+      variant: 'standard',
+    });
+    expect(calendar.arrow('nextMonth').disabled).toBe(true);
+    expect(calendar.parts.nextMonth().disabled).toBe('');
+  });
+
   test('the week starts where the language starts it, unless the app says otherwise', () => {
     expect(setup().calendar.weekdays()).toEqual([7, 1, 2, 3, 4, 5, 6]);
     expect(setup({ locale: 'de-DE' }).calendar.weekdays()).toEqual([1, 2, 3, 4, 5, 6, 7]);
@@ -243,6 +264,22 @@ describe('createDatePicker', () => {
   };
   const key = (name: string, altKey = false) => ({ key: name, altKey, preventDefault: vi.fn() });
 
+  test('its buttons show with the days, not with a month or year list', () => {
+    const picker = (view: DatePickerState['view']) =>
+      createDatePicker({
+        props: () => ({ locale: 'en-US' }),
+        messages: () => en,
+        state: () => ({ ...initialDatePickerState(undefined, 'en-US'), view }),
+        onChange: () => {},
+        onOpenChange: () => {},
+        onStateChange: () => {},
+      });
+    expect([picker('days'), picker('years')].map((each) => each.showsActions())).toEqual([
+      true,
+      false,
+    ]);
+  });
+
   test('typed text is read: a date, an error, or nothing', () => {
     const { picker, onChange, state } = setup({ value: '2026-11-27' });
     picker.textInput('1-2-2026');
@@ -334,7 +371,11 @@ describe('createDatePicker', () => {
       'aria-haspopup': 'dialog',
       'aria-expanded': 'true',
     });
-    expect(setup().picker.calendarButtonLabel()).toBe('Choose date');
+    expect(setup().picker.calendarButton()).toEqual({
+      label: 'Choose date',
+      variant: 'standard',
+      icon: 'calendar',
+    });
   });
 });
 
@@ -344,17 +385,24 @@ describe('createDatePickerDialog', () => {
     const onChange = vi.fn();
     const onOpenChange = vi.fn();
     const dialog = createDatePickerDialog({
-      props: () => ({ locale: 'en-US', rendered: true, ...props }),
+      props: () => ({ locale: 'en-US', open: true, ...props }),
       messages: () => en,
       state: () => state,
       compact: compact === undefined ? undefined : () => compact,
-      ids: { title: 't', headline: 'h' },
+      id: 'd',
       onChange,
       onOpenChange,
       onStateChange: (next) => (state = { ...state, ...next }),
     });
     return { dialog, onChange, onOpenChange, state: () => state };
   };
+
+  test('the mode button shows the edit icon in the calendar, and the calendar icon in the input', () => {
+    expect(setup().dialog.showsEditIcon()).toBe(true);
+    const { dialog } = setup({ initialMode: 'input', value: '2026-11-27' });
+    dialog.opened();
+    expect(dialog.showsEditIcon()).toBe(false);
+  });
 
   test('opens in the initial mode; switching carries the date across', () => {
     const { dialog, state } = setup({ value: '2026-11-27', initialMode: 'input' });
@@ -403,7 +451,7 @@ describe('createDatePickerDialog', () => {
     expect(compact.parts.bar()).toEqual({ class: 'rio-date-picker-dialog__bar' });
     expect(setup({ variant: 'adaptive' }, false).dialog.fullScreen()).toBe(false);
     expect(setup({ variant: 'full-screen' }, false).dialog.fullScreen()).toBe(true);
-    const closed = setup({ variant: 'full-screen', rendered: false }).dialog;
+    const closed = setup({ variant: 'full-screen', open: false }).dialog;
     expect([closed.fullScreen(), closed.showsBar()]).toEqual([true, false]);
   });
 

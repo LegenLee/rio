@@ -19,7 +19,6 @@ import {
   onMounted,
   onUpdated,
   provide,
-  ref,
   useTemplateRef,
   watch,
 } from 'vue';
@@ -29,6 +28,7 @@ import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import { navigationRailKey } from './context';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useShownWhileOpen } from '../overlay/shown';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `active`.
 export interface Props<T extends NavigationRailValue> extends Omit<
@@ -66,8 +66,6 @@ const slots = defineSlots<{
 const resolvedLocale = useLocale(() => locale);
 const text = useMessages('navigationRail', resolvedLocale, () => messages);
 
-/** Whether the modal still shows: from expanding until its closing motion ends */
-const modalShown = ref(false);
 const rail = createNavigationRail({
   // `satisfies` fails the build if a prop added to NavigationRailProps is missing here.
   props: () =>
@@ -82,21 +80,16 @@ const rail = createNavigationRail({
       color,
     }) satisfies Record<keyof NavigationRailProps, unknown>,
   content: () => ({ fab: !!slots.fab }),
-  modalShown: () => modalShown.value,
+  modalShown: () => modalContent.shown(),
   messages: () => text.value,
   // Each destination's value is the app's, one of the type it binds.
   onChange: (value) => (model.value = value as T),
   onExpandedChange: (next) => (expanded.value = next),
 });
-// From the start too, for a rail expanded as it mounts: else, collapsing it would take the content
-// out of the modal at once, before its closing motion.
-watch(
-  rail.modalOpen,
-  (open) => {
-    if (open) modalShown.value = true;
-  },
-  { immediate: true },
-);
+// Whether the modal still shows: from expanding until its closing motion ends. From the start too,
+// for a rail expanded as it mounts: else, collapsing it would take the content out of the modal at
+// once, before its closing motion.
+const modalContent = useShownWhileOpen(rail.modalOpen);
 
 provide(navigationRailKey, {
   isActive: rail.isActive,
@@ -111,9 +104,7 @@ let handle: NavigationRailDomHandle | undefined;
 onMounted(async () => {
   handle = attachNavigationRail(root.value!, {
     onExpandedChange: (next) => (expanded.value = next),
-    onModalClosed: () => {
-      if (!rail.modalOpen()) modalShown.value = false;
-    },
+    onModalClosed: modalContent.closed,
   });
   // Once the content has moved into a modal that is open from the start
   await nextTick();
@@ -141,15 +132,15 @@ onBeforeUnmount(() => {
         <div v-if="rail.showsHeader()" v-bind="rail.parts.header()">
           <div v-if="rail.showsMenu()" v-bind="rail.parts.menu()">
             <IconButton
-              :label="text.menu"
-              variant="standard"
-              v-bind="rail.menuButton()"
+              :label="rail.menuButton().label"
+              :variant="rail.menuButton().variant"
+              v-bind="rail.menuButton().attrs"
               @click="rail.toggle()"
             >
               <slot v-if="rail.expanded()" name="collapse-icon">
-                <RioIcon :alias="rail.menuIcon()" />
+                <RioIcon :alias="rail.menuButton().icon" />
               </slot>
-              <slot v-else name="expand-icon"><RioIcon :alias="rail.menuIcon()" /></slot>
+              <slot v-else name="expand-icon"><RioIcon :alias="rail.menuButton().icon" /></slot>
             </IconButton>
           </div>
           <div v-if="rail.showsFab()" v-bind="rail.parts.fab()">

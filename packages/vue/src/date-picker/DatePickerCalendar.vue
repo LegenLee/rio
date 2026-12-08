@@ -69,13 +69,6 @@ const calendar = createCalendar({
   onViewChange: (next) => (view.value = next),
 });
 
-/** An arrow button's label and whether it can be used, from its part */
-const nav = (part: Record<string, string | undefined>) => ({
-  label: part['aria-label']!,
-  disabled: part.disabled !== undefined,
-  class: part.class,
-});
-
 const root = useTemplateRef<HTMLElement>('root');
 let handle: CalendarDomHandle | undefined;
 onMounted(() => {
@@ -125,13 +118,9 @@ onBeforeUnmount(() => {
 <template>
   <div ref="root" v-bind="calendar.parts.root()">
     <div v-bind="calendar.parts.header()">
-      <template v-if="variant === 'docked'">
-        <span class="rio-date-picker__menu-group">
-          <IconButton
-            v-bind="nav(calendar.parts.previousMonth())"
-            variant="standard"
-            @click="calendar.goMonths(-1)"
-          >
+      <template v-if="calendar.showsDockedHeader()">
+        <span v-bind="calendar.parts.menuGroup()">
+          <IconButton v-bind="calendar.arrow('previousMonth')" @click="calendar.goMonths(-1)">
             <slot name="previous-icon"><RioIcon alias="previous" /></slot>
           </IconButton>
           <button
@@ -144,20 +133,12 @@ onBeforeUnmount(() => {
               ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
             ></span>
           </button>
-          <IconButton
-            v-bind="nav(calendar.parts.nextMonth())"
-            variant="standard"
-            @click="calendar.goMonths(1)"
-          >
+          <IconButton v-bind="calendar.arrow('nextMonth')" @click="calendar.goMonths(1)">
             <slot name="next-icon"><RioIcon alias="next" /></slot>
           </IconButton>
         </span>
-        <span class="rio-date-picker__menu-group">
-          <IconButton
-            v-bind="nav(calendar.parts.previousYear())"
-            variant="standard"
-            @click="calendar.goMonths(-12)"
-          >
+        <span v-bind="calendar.parts.menuGroup()">
+          <IconButton v-bind="calendar.arrow('previousYear')" @click="calendar.goMonths(-12)">
             <slot name="previous-icon"><RioIcon alias="previous" /></slot>
           </IconButton>
           <button
@@ -170,11 +151,7 @@ onBeforeUnmount(() => {
               ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
             ></span>
           </button>
-          <IconButton
-            v-bind="nav(calendar.parts.nextYear())"
-            variant="standard"
-            @click="calendar.goMonths(12)"
-          >
+          <IconButton v-bind="calendar.arrow('nextYear')" @click="calendar.goMonths(12)">
             <slot name="next-icon"><RioIcon alias="next" /></slot>
           </IconButton>
         </span>
@@ -186,15 +163,11 @@ onBeforeUnmount(() => {
             ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
           ></span>
         </button>
-        <span class="rio-date-picker__menu-group">
-          <IconButton
-            v-bind="nav(calendar.parts.previousMonth())"
-            variant="standard"
-            @click="turn(-1)"
-          >
+        <span v-bind="calendar.parts.menuGroup()">
+          <IconButton v-bind="calendar.arrow('previousMonth')" @click="turn(-1)">
             <slot name="previous-icon"><RioIcon alias="previous" /></slot>
           </IconButton>
-          <IconButton v-bind="nav(calendar.parts.nextMonth())" variant="standard" @click="turn(1)">
+          <IconButton v-bind="calendar.arrow('nextMonth')" @click="turn(1)">
             <slot name="next-icon"><RioIcon alias="next" /></slot>
           </IconButton>
         </span>

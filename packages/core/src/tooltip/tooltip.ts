@@ -52,8 +52,8 @@ export interface TooltipOptions {
   props: () => TooltipProps;
   /** Without it, the tooltip has only its text. */
   content?: () => TooltipContent;
-  /** Ids for the parts that others refer to, unique in the document. The adapter makes them. */
-  ids: { root: string; subhead: string; supportingText: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** Whether its element is in an app bar, where a plain tooltip shows below it by default */
   inAppBar?: () => boolean;
   /**
@@ -126,7 +126,11 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
   const content = () => options.content?.() ?? NO_CONTENT;
   const showsSubhead = () => rich() && content().subhead;
   const showsActions = () => rich() && content().actions;
-  const { ids } = options;
+  const ids = {
+    root: `${options.id}-tooltip`,
+    subhead: `${options.id}-subhead`,
+    supportingText: `${options.id}-text`,
+  };
 
   return {
     parts: {

@@ -115,16 +115,9 @@ const field = createTextField({
       validationMessages,
     }) satisfies Record<keyof TextFieldProps, unknown>,
   content: () => ({ leadingIcon: !!slots['leading-icon'], trailingIcon: !!slots['trailing-icon'] }),
-  ids: {
-    // The app's own id stays the input's, for a <label for> or aria-labelledby of its own.
-    get input() {
-      return typeof attrs.id === 'string' && attrs.id ? attrs.id : `${id}-input`;
-    },
-    prefix: `${id}-prefix`,
-    suffix: `${id}-suffix`,
-    supportingText: `${id}-supporting`,
-    counter: `${id}-counter`,
-  },
+  id,
+  // The app's own id stays the input's, for a <label for> or aria-labelledby of its own.
+  appId: () => (typeof attrs.id === 'string' ? attrs.id : undefined),
   fit: () => fit.value,
   validation: () => validation.value,
   messages: () => text.value,

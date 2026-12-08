@@ -69,11 +69,10 @@ const picker = createTimePicker({
       layout: undefined,
       picker: undefined,
       initialMode: undefined,
-      rendered: undefined,
     }) satisfies Record<keyof TimePickerProps, unknown>,
   messages: () => text.value,
   state: () => state,
-  ids: { error: `${id}-error` },
+  id,
   onChange: (next) => (model.value = next),
   onStateChange: (next) => Object.assign(state, next),
 });
@@ -101,14 +100,14 @@ onBeforeUnmount(() => handle?.detach());
     <TimePickerBody :picker>
       <template #toggle>
         <IconButton
-          variant="standard"
-          :label="picker.modeButtonLabel()"
+          :label="picker.modeButton().label"
+          :variant="picker.modeButton().variant"
           @click="picker.switchMode()"
         >
           <slot v-if="picker.modeButtonIcon() === 'keyboard'" name="keyboard-icon"
-            ><RioIcon alias="keyboard"
+            ><RioIcon :alias="picker.modeButton().icon"
           /></slot>
-          <slot v-else name="swipe-icon"><RioIcon alias="swipe" /></slot>
+          <slot v-else name="swipe-icon"><RioIcon :alias="picker.modeButton().icon" /></slot>
         </IconButton>
       </template>
     </TimePickerBody>

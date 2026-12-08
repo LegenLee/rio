@@ -270,6 +270,25 @@ describe('attachListReorder', () => {
     expect(document.querySelector('[aria-live="polite"]')).toBeNull();
   });
 
+  test('in a modal dialog, its new place is heard from inside the dialog', () => {
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    onTestFinished(() => dialog.remove());
+    const { items } = setup();
+    dialog.append(root);
+    dialog.showModal();
+    items()[1]!
+      .querySelector('button')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
+      );
+    const region = dialog.querySelector('[aria-live="polite"]')!;
+    expect(region.textContent).toBe('Moved to position 3 of 4');
+    expect(document.body.querySelector(':scope > [aria-live="polite"]')).toBeNull();
+    handle!.detach();
+    expect(dialog.querySelector('[aria-live="polite"]')).toBeNull();
+  });
+
   test('moved by the keys, the items slide from where they were, the focus staying', async () => {
     const { items } = setup();
     const [, b, c] = items();

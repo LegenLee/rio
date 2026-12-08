@@ -40,6 +40,7 @@ const snackbar = createSnackbar({
   // `satisfies` fails the build if a prop added to SnackbarProps is missing here.
   props: () =>
     ({ action, dismissible, actionOnNewLine }) satisfies Record<keyof SnackbarProps, unknown>,
+  messages: () => text.value,
 });
 </script>
 
@@ -49,16 +50,20 @@ const snackbar = createSnackbar({
       <slot>{{ message }}</slot>
     </div>
     <div v-if="snackbar.showsActions()" v-bind="snackbar.parts.actions()">
-      <Button v-if="snackbar.showsAction()" variant="text" @click="emit('action')">
-        {{ action }}
+      <Button
+        v-if="snackbar.showsAction()"
+        :variant="snackbar.actionButton().variant"
+        @click="emit('action')"
+      >
+        {{ snackbar.actionButton().label }}
       </Button>
       <IconButton
         v-if="snackbar.showsDismiss()"
-        :label="text.dismiss"
-        variant="standard"
+        :label="snackbar.closeButton().label"
+        :variant="snackbar.closeButton().variant"
         @click="emit('dismiss')"
       >
-        <slot name="close-icon"><RioIcon alias="close" /></slot>
+        <slot name="close-icon"><RioIcon :alias="snackbar.closeButton().icon" /></slot>
       </IconButton>
     </div>
   </div>

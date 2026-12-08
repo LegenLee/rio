@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import {
   type AccentColor,
-  attachDialog,
   attachTimePicker,
+  attachTimePickerDialog,
   createTimePicker,
   initialTimePickerState,
   timePickerDefaults,
@@ -24,13 +24,14 @@ import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/dialog.css';
 import '@rio-m3e/styles/time-picker.css';
-import { onBeforeUnmount, onMounted, reactive, ref, useId, useTemplateRef, watch } from 'vue';
+import { onBeforeUnmount, onMounted, reactive, useId, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import TimePickerBody from './TimePickerBody.vue';
 import RioIcon from '../icon/Icon.vue';
+import { useShownWhileOpen } from '../overlay/shown';
 
 const {
   locale,
@@ -85,7 +86,7 @@ const resolvedLocale = useLocale(() => locale);
 const text = useMessages('timePicker', resolvedLocale, () => messages);
 const state = reactive<TimePickerState>(initialTimePickerState(model.value));
 // The content renders from opening until the closing motion ends.
-const rendered = ref(open.value);
+const content = useShownWhileOpen(() => open.value);
 const id = useId();
 const picker = createTimePicker({
   variant: 'dialog',
@@ -99,34 +100,29 @@ const picker = createTimePicker({
       layout,
       picker: pickerKind,
       initialMode,
-      rendered: rendered.value,
       color,
     }) satisfies Record<keyof TimePickerProps, unknown>,
   messages: () => text.value,
   state: () => state,
-  ids: { error: `${id}-error` },
+  id,
   onChange: (next) => (model.value = next),
   onOpenChange: (next) => (open.value = next),
   onStateChange: (next) => Object.assign(state, next),
+  shown: content.shown,
 });
 if (open.value) picker.opened();
 watch(open, (next) => {
   if (!next) return;
   picker.opened();
-  rendered.value = true;
 });
 
 const root = useTemplateRef<HTMLDialogElement>('root');
 let dialogHandle: DialogDomHandle | undefined;
 let handle: TimePickerDomHandle | undefined;
 onMounted(() => {
-  dialogHandle = attachDialog(root.value!, {
+  dialogHandle = attachTimePickerDialog(root.value!, {
     onOpenChange: (next) => (open.value = next),
-    onClosed: () => {
-      if (!open.value) rendered.value = false;
-    },
-    // The hour field: its toggle, its scroll field, or its text input
-    initialFocus: () => root.value?.querySelector<HTMLElement>('[data-field="hour"]'),
+    onClosed: content.closed,
   });
   dialogHandle.sync(open.value);
   handle = attachTimePicker(root.value!, {
@@ -144,37 +140,33 @@ onBeforeUnmount(() => {
   dialogHandle?.detach();
   handle?.detach();
 });
-
-// Enter in the text input confirms, as OK does.
-const onKeydown = (event: KeyboardEvent) => {
-  if (event.key !== 'Enter' || state.mode !== 'input') return;
-  if (!(event.target as Element).matches('input')) return;
-  event.preventDefault();
-  picker.confirm();
-};
 </script>
 
 <template>
-  <dialog ref="root" v-bind="picker.parts.root()" @keydown="onKeydown" v-on="keepPresses">
-    <template v-if="rendered">
+  <dialog ref="root" v-bind="picker.parts.root()" v-on="keepPresses">
+    <template v-if="picker.showsContent()">
       <TimePickerBody :picker />
       <div v-if="picker.showsError()" v-bind="picker.parts.error()">{{ picker.error() }}</div>
       <div v-bind="picker.parts.actions()">
         <IconButton
-          variant="standard"
-          :label="picker.modeButtonLabel()"
+          :label="picker.modeButton().label"
+          :variant="picker.modeButton().variant"
           @click="picker.switchMode()"
         >
           <slot v-if="picker.modeButtonIcon() === 'keyboard'" name="keyboard-icon"
-            ><RioIcon alias="keyboard"
+            ><RioIcon :alias="picker.modeButton().icon"
           /></slot>
           <slot v-else-if="picker.modeButtonIcon() === 'clock'" name="clock-icon"
-            ><RioIcon alias="clock"
+            ><RioIcon :alias="picker.modeButton().icon"
           /></slot>
-          <slot v-else name="swipe-icon"><RioIcon alias="swipe" /></slot>
+          <slot v-else name="swipe-icon"><RioIcon :alias="picker.modeButton().icon" /></slot>
         </IconButton>
-        <Button variant="text" @click="picker.cancel">{{ text.cancel }}</Button>
-        <Button variant="text" @click="picker.confirm">{{ text.ok }}</Button>
+        <Button :variant="picker.cancelButton().variant" @click="picker.cancel">{{
+          picker.cancelButton().label
+        }}</Button>
+        <Button :variant="picker.confirmButton().variant" @click="picker.confirm">{{
+          picker.confirmButton().label
+        }}</Button>
       </div>
     </template>
   </dialog>

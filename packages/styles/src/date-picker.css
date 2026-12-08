@@ -42,7 +42,11 @@
     vertical-align: top;
   }
 
-  /* The calendar, in either picker */
+  /* The calendar, in either picker. In a dialog, its place, which lays nothing out of its own. */
+
+  .rio-date-picker-dialog__calendar {
+    display: contents;
+  }
 
   .rio-date-picker__calendar {
     --_cell: 48px;

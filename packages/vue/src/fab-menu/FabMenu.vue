@@ -41,7 +41,7 @@ const menu = createFabMenu({
       unknown
     >,
   onOpenChange: (next) => (open.value = next),
-  id: `${useId()}-items`,
+  id: useId(),
   room: () => room.value,
 });
 

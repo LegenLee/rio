@@ -88,7 +88,7 @@ const field = createScrollField({
       disabled,
       softDisabled,
     }) satisfies Record<keyof ScrollFieldProps, unknown>,
-  ids: { options: `${id}-option` },
+  id,
   center: () => center.value,
   centerAtOnce: () => centerAtOnce.value,
   // One of the values it takes, which are the app's, of the type it binds
@@ -105,22 +105,16 @@ let handle: ScrollFieldDomHandle | undefined;
 
 onMounted(() => {
   handle = attachScrollField(root.value!, {
+    field,
     viewport: () => viewport.value,
     input: () => input.value,
-    targetIndex: field.targetIndex,
-    readText: field.readText,
-    completeText: field.completeText,
-    onCenterChange(index, byPerson, atOnce) {
+    onCenterChange(index, atOnce) {
       center.value = index;
       centerAtOnce.value = atOnce;
-      if (byPerson) field.selectItem(index);
     },
     onChange: (next) => (model.value = next as T),
-    value: field.value,
-    valueText: field.valueText,
     onEditingChange: (next) => (editing.value = next),
     onInvalidChange: (next) => (invalid.value = next),
-    onStep: field.step,
   });
 });
 onUpdated(() => handle?.sync());

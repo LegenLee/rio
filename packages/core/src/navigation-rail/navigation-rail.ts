@@ -15,7 +15,7 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { NavigationRailMessages } from '../locale/messages';
-import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
+import type { CancelableEvent, InnerButton, PartAttrs, PartNode } from '../parts';
 import { createDestination } from '../utils/destination';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
@@ -171,8 +171,8 @@ export interface NavigationRailApi extends Record<NavigationRailWhen, () => bool
   choose: (value: NavigationRailValue | undefined) => void;
   /** The menu button's press: expands the rail, or collapses it. */
   toggle: () => void;
-  /** Attributes for the menu button the adapter renders in `menu` */
-  menuButton: () => PartAttrs;
+  /** The menu button the adapter renders in `menu`: its label, its icon (`menuIcon`), `aria-expanded` */
+  menuButton: () => InnerButton<'standard'>;
   /** The icon the menu button draws: to expand the rail, or to collapse it */
   menuIcon: () => NavigationRailMenuIcon;
 }
@@ -238,7 +238,12 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
       if (modalOpen()) options.onExpandedChange(false);
     },
     toggle: () => options.onExpandedChange(!expanded()),
-    menuButton: () => ({ 'aria-expanded': String(expanded()) }),
+    menuButton: () => ({
+      label: options.messages().menu,
+      variant: 'standard',
+      icon: expanded() ? 'collapse-rail' : 'expand-rail',
+      attrs: { 'aria-expanded': String(expanded()) },
+    }),
     menuIcon: () => (expanded() ? 'collapse-rail' : 'expand-rail'),
   };
 }
@@ -411,8 +416,8 @@ export interface NavigationRailSectionProps {
 
 export interface NavigationRailSectionOptions {
   props: () => NavigationRailSectionProps;
-  /** An id for the header, unique in the document, which names the section's list. The adapter makes it. */
-  ids: { label: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
 }
 
 export interface NavigationRailSectionParts {
@@ -444,15 +449,16 @@ export interface NavigationRailSectionApi {
 export function createNavigationRailSection(
   options: NavigationRailSectionOptions,
 ): NavigationRailSectionApi {
+  const ids = { label: `${options.id}-label` };
   const showsLabel = () => !!options.props().label;
   return {
     parts: {
       root: () => ({ class: NAVIGATION_RAIL_CLASS.section }),
-      label: () => ({ class: 'rio-navigation-rail__section-label', id: options.ids.label }),
+      label: () => ({ class: 'rio-navigation-rail__section-label', id: ids.label }),
       items: () => ({
         class: 'rio-navigation-rail__section-items',
         role: 'list',
-        'aria-labelledby': showsLabel() ? options.ids.label : undefined,
+        'aria-labelledby': showsLabel() ? ids.label : undefined,
       }),
     },
     showsLabel,

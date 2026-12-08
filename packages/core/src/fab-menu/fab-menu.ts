@@ -48,7 +48,7 @@ export interface FabMenuOptions {
   props: () => FabMenuProps;
   /** The FAB was pressed: the adapter opens or closes the menu. */
   onOpenChange: (open: boolean) => void;
-  /** The items' id, unique in the page, for the FAB's `aria-controls` */
+  /** An id unique in the document, from which the items' is made, for the FAB's `aria-controls` */
   id: string;
   /** The items' room, in px, as `attachFabMenu` reports it */
   room?: () => number | undefined;
@@ -122,7 +122,7 @@ export function createFabMenu(options: FabMenuOptions): FabMenuApi {
           // The label names it open or closed; `aria-expanded` tells which.
           'aria-label': p.label,
           'aria-expanded': String(p.open),
-          'aria-controls': options.id,
+          'aria-controls': `${options.id}-items`,
         };
       },
       // The icons only decorate; the label names the button.
@@ -132,7 +132,7 @@ export function createFabMenu(options: FabMenuOptions): FabMenuApi {
         const p = props();
         return {
           class: 'rio-fab-menu__list',
-          id: options.id,
+          id: `${options.id}-items`,
           role: 'group',
           'aria-label': p.label,
           // Closed, the items fade out of reach, the keyboard's and assistive technology's.

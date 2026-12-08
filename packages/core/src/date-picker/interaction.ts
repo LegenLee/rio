@@ -52,7 +52,10 @@
 //   with the focus in the calendar gives it back to the field.
 
 import { attachDialog, type DialogDomHandle, type DialogDomOptions } from '../dialog/interaction';
-import { attachAnchoredPosition } from '../primitives/anchored-position/anchored-position';
+import {
+  attachAnchoredPosition,
+  type AnchoredPlacement,
+} from '../primitives/anchored-position/anchored-position';
 import { isRtl } from '../primitives/direction/direction';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
@@ -490,11 +493,10 @@ const columnsOf = (options: HTMLElement[]) => {
   return count > 0 ? count : 1;
 };
 
+/** The calendar's place: below the field, or above it without room there */
+const BELOW_OR_ABOVE: AnchoredPlacement = { side: 'bottom', align: 'start', fallbacks: ['top'] };
+
 export interface DatePickerMenuDomOptions {
-  /** The field's box, which the calendar is placed against */
-  anchor: () => HTMLElement | null | undefined;
-  /** The field's input, which gets the focus back */
-  field: () => HTMLElement | null | undefined;
   /** Whether the opening came from the keyboard (`DatePickerApi.focusOnOpen`) */
   focusOnOpen: () => boolean;
   /** Asks to close the calendar, with `false`: a press outside, the focus leaving, or Escape. */
@@ -507,7 +509,10 @@ export interface DatePickerMenuDomHandle {
   detach(): void;
 }
 
-/** `root` holds the field and the calendar, `menu`. */
+/**
+ * `root` holds the field and the calendar, `menu`. The calendar is placed against the field's frame,
+ * and the field's input gets the focus back.
+ */
 export function attachDatePickerMenu(
   root: HTMLElement,
   menu: HTMLElement,
@@ -520,10 +525,8 @@ export function attachDatePickerMenu(
   });
   // Stays attached while closed, so a closing animation keeps its place.
   const anchored = attachAnchoredPosition(menu, {
-    anchor: options.anchor,
-    side: 'bottom',
-    align: 'start',
-    fallbacks: ['top'],
+    anchor: () => root.querySelector<HTMLElement>('.rio-text-field__frame'),
+    placement: () => BELOW_OR_ABOVE,
   });
   const isOpen = () => menu.matches(':popover-open');
   // Whether the focus is in the calendar, kept from its events: the adapter may take the
@@ -567,7 +570,7 @@ export function attachDatePickerMenu(
         const hadFocus = inside || menu.contains(document.activeElement);
         inside = false;
         overlay.hide();
-        if (hadFocus) options.field()?.focus();
+        if (hadFocus) root.querySelector<HTMLElement>('.rio-text-field__input')?.focus();
       }
     },
     detach() {

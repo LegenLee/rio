@@ -3,6 +3,7 @@ import {
   attachTabs,
   createTabs,
   mergePartAttrs,
+  type TabsBetween,
   type TabsDomHandle,
   type TabsMessages,
   type TabsProps,
@@ -25,7 +26,7 @@ import {
 } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
-import { tabGroupKey, tabGroupSwipeKey, tabsKey, type TabsSwipeBetween } from './context';
+import { tabGroupKey, tabGroupSwipeKey, tabsKey } from './context';
 import type { ElementAttrs } from '../attrs/attrs';
 
 export interface Props<T extends TabValue> extends Omit<TabsProps, 'selected'> {
@@ -128,16 +129,10 @@ const list = useTemplateRef<HTMLElement>('list');
 let handle: TabsDomHandle | undefined;
 // In a tab group, the indicator follows a swipe across the panels.
 const swipe = inject(tabGroupSwipeKey, undefined);
-const elementOf = (value: TabValue) =>
-  registered.value.find((tab) => tab.value() === value)?.element() ?? undefined;
-const follow = (between: TabsSwipeBetween | undefined) => {
-  const from = between && elementOf(between.from);
-  const to = between && elementOf(between.to);
-  handle?.follow(from && to ? { from, to, fraction: between!.fraction } : undefined);
-};
+const follow = (between: TabsBetween | undefined) => handle?.follow(between);
 onMounted(() => {
   mounted.value = true;
-  handle = attachTabs(root.value!, list.value!, { scrollable: tabs.scrollable });
+  handle = attachTabs(root.value!, list.value!, { scrollable: tabs.scrollable, values });
   if (swipe) swipe.follow = follow;
 });
 // After the tabs have rendered the selection

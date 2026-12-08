@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { createBadge, type BadgeProps } from './badge';
+import { badgeAnchorSkeleton, badgeSkeleton, createBadge, type BadgeProps } from './badge';
 
 const setup = (props: BadgeProps = {}) =>
   createBadge({ props: () => ({ locale: 'en', ...props }) });
@@ -40,4 +40,11 @@ describe('createBadge', () => {
     );
     expect(setup({ color: 'bad name' }).parts.root().style).toBeUndefined();
   });
+});
+
+test('in an anchor while it marks an element of the app’s, else on its own', () => {
+  const anchored = createBadge({ props: () => ({}), content: () => ({ anchor: true }) });
+  expect([anchored.showsAnchor(), anchored.skeleton()]).toEqual([true, badgeAnchorSkeleton]);
+  const lone = createBadge({ props: () => ({}) });
+  expect([lone.showsAnchor(), lone.skeleton()]).toEqual([false, badgeSkeleton]);
 });

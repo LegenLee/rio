@@ -156,7 +156,7 @@ describe('filter chips', () => {
       onChange: vi.fn(),
       onOpenChange: vi.fn(),
       messages: () => ({ remove: 'Remove {label}' }),
-      ids: { label: 'l', removeBefore: 'b', removeAfter: 'a' },
+      id: 'c',
       onRemove,
     });
     expect(chip.removable()).toBe(true);
@@ -177,8 +177,8 @@ describe('filter chips', () => {
       type: 'button',
       'aria-pressed': 'true',
     });
-    expect(chip.parts.label().id).toBe('l');
-    expect(chip.parts.remove()['aria-labelledby']).toBe('b l');
+    expect(chip.parts.label().id).toBe('c-label');
+    expect(chip.parts.remove()['aria-labelledby']).toBe('c-remove-before c-label');
     expect(chip.removeText()).toEqual({ before: 'Remove', after: '' });
     chip.handleRemoveClick(event());
     chip.handleKeydown({
@@ -334,7 +334,7 @@ describe('a filter chip in a chip set', () => {
 });
 
 describe('input chips', () => {
-  const ids = { label: 'l', removeBefore: 'b', removeAfter: 'a' };
+  const id = 'c';
   const setup = (
     props: InputChipProps = {},
     locale = 'en',
@@ -348,7 +348,7 @@ describe('input chips', () => {
         props: () => props,
         content: () => content,
         messages: () => messagesFor(locale).chip,
-        ids,
+        id,
         key: tabStop === undefined ? undefined : () => 'k',
         tabStop: () => tabStop,
         onClick,
@@ -370,18 +370,18 @@ describe('input chips', () => {
       tabindex: undefined,
       'data-chip-focus': undefined,
     });
-    expect(chip.parts.label()).toEqual({ class: 'rio-chip__label', id: 'l' });
+    expect(chip.parts.label()).toEqual({ class: 'rio-chip__label', id: 'c-label' });
     expect(chip.parts.remove()).toMatchObject({
       class: 'rio-chip__remove rio-focus-ring',
       type: 'button',
-      'aria-labelledby': 'b l',
+      'aria-labelledby': 'c-remove-before c-label',
       tabindex: undefined,
     });
     expect(chip.removeText()).toEqual({ before: 'Remove', after: '' });
     expect([chip.showsRemoveBefore(), chip.showsRemoveAfter()]).toEqual([true, false]);
     expect(chip.parts.removeBefore()).toEqual({
       class: 'rio-chip__remove-before',
-      id: 'b',
+      id: 'c-remove-before',
       hidden: '',
     });
   });
@@ -389,14 +389,14 @@ describe('input chips', () => {
   test('Korean names the label first', () => {
     const { chip } = setup({}, 'ko');
     expect(chip.removeText()).toEqual({ before: '', after: '삭제' });
-    expect(chip.parts.remove()['aria-labelledby']).toBe('l a');
+    expect(chip.parts.remove()['aria-labelledby']).toBe('c-label c-remove-after');
   });
 
   test('a message without the label keeps its words before it', () => {
     const chip = createInputChip({
       props: () => ({}),
       messages: () => ({ remove: 'Delete' }),
-      ids,
+      id,
       onClick: vi.fn(),
       onRemove: vi.fn(),
     });
@@ -565,7 +565,7 @@ describe('props an adapter passes as undefined take the defaults', () => {
     const chip = createInputChip({
       props: () => ({ removeOnly: undefined, disabled: undefined }),
       messages: () => messagesFor('en').chip,
-      ids: { label: 'l', removeBefore: 'b', removeAfter: 'a' },
+      id: 'c',
       onClick: vi.fn(),
       onRemove: vi.fn(),
     });

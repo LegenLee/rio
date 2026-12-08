@@ -230,7 +230,6 @@ describe('createRangeCalendar', () => {
 const setup = (props: Partial<DateRangePickerDialogProps> = {}, compact?: boolean) => {
   const current: DateRangePickerDialogProps = {
     locale: 'en-US',
-    rendered: true,
     open: true,
     ...props,
   };
@@ -249,7 +248,7 @@ const setup = (props: Partial<DateRangePickerDialogProps> = {}, compact?: boolea
     props: () => current,
     messages: () => en,
     state: () => state,
-    ids: { title: 'the-title', headline: 'the-headline' },
+    id: 'the',
     compact: compact === undefined ? undefined : () => compact,
     onChange,
     onOpenChange,
@@ -302,7 +301,7 @@ describe('createDateRangePickerDialog', () => {
   test("'full-screen' and 'basic' whatever the window; the bar only while it renders", () => {
     expect(setup({ variant: 'full-screen' }, false).dialog.fullScreen()).toBe(true);
     expect(setup({ variant: 'basic' }, true).dialog.fullScreen()).toBe(false);
-    const closed = setup({ variant: 'full-screen', rendered: false }).dialog;
+    const closed = setup({ variant: 'full-screen', open: false }).dialog;
     expect([closed.fullScreen(), closed.showsBar()]).toEqual([true, false]);
   });
 
@@ -387,10 +386,10 @@ describe('createDateRangePickerDialog', () => {
     dialog.select('2026-08-23', false);
     expect(dialog.headline()).toBe('Aug 17 – Aug 23');
     const korean = createDateRangePickerDialog({
-      props: () => ({ locale: 'ko-KR', rendered: true, start: '2026-08-17', end: '2026-08-23' }),
+      props: () => ({ locale: 'ko-KR', open: true, start: '2026-08-17', end: '2026-08-23' }),
       messages: () => messagesFor('ko').datePicker,
       state: () => initialDateRangePickerState('2026-08-17', '2026-08-23', 'ko-KR'),
-      ids: { title: 't', headline: 'h' },
+      id: 'd',
       onChange: vi.fn(),
       onOpenChange: vi.fn(),
       onStateChange: vi.fn(),
@@ -408,7 +407,7 @@ describe('createDateRangePickerDialog', () => {
     expect(dialog.parts.title().id).toBe('the-title');
     expect(dialog.parts.headline()).toMatchObject({ id: 'the-headline', 'aria-live': 'polite' });
     expect([dialog.calendarMode(), dialog.inputMode()]).toEqual([true, false]);
-    expect(setup({ rendered: false }).dialog.calendarMode()).toBe(false);
+    expect(setup({ open: false }).dialog.calendarMode()).toBe(false);
   });
 
   test('the text input carries the range, and reads it back', () => {

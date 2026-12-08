@@ -57,7 +57,7 @@ export interface MenuAnchorPoint extends AnchorPoint {
 export interface MenuDomOptions {
   /** What the menu opens from: an element, such as a button, or a point, for a context menu. */
   anchor: () => HTMLElement | MenuAnchorPoint | null | undefined;
-  /** The placement props, read when the menu opens. */
+  /** The placement props, read each time the menu is placed. */
   props: () => Pick<MenuProps, 'side' | 'align' | 'offset'>;
   /**
    * Asks to close the menu, which closed on its own (Escape, a click outside, Tab, or another
@@ -73,9 +73,10 @@ export interface MenuDomHandle {
   /** Brings the menu in line with `open`. Call it once attached, and whenever `open` changes. */
   sync(open: boolean): void;
   /**
-   * Call it when the anchor changes. An anchor other than the one the menu opened at is a new
-   * request, as from another right-click: an open menu opens afresh there, with its opening motion.
-   * One that fills in where there was none, such as a template ref, only places it.
+   * Call it after each render: it follows the anchor and the menu's id, and does nothing while
+   * neither changed. An anchor other than the one the menu opened at is a new request, as from
+   * another right-click: an open menu opens afresh there, with its opening motion. One that fills
+   * in where there was none, such as a template ref, only places it.
    */
   update(): void;
   detach(): void;
@@ -122,6 +123,14 @@ const isElement = (
 /** Points are compared by value: an inline `{ x, y }` is a new object on every render. */
 const samePoint = (a: MenuAnchorPoint, b: MenuAnchorPoint) =>
   a.x === b.x && a.y === b.y && a.element === b.element;
+
+type Anchor = ReturnType<MenuDomOptions['anchor']>;
+/** An element or none as it is, a point as its values then */
+const snapshot = (anchor: Anchor): Anchor =>
+  anchor && !isElement(anchor) ? { ...anchor } : (anchor ?? undefined);
+const sameAnchor = (a: Anchor, b: Anchor) =>
+  (a ?? undefined) === (b ?? undefined) ||
+  (!!a && !!b && !isElement(a) && !isElement(b) && samePoint(a, b));
 
 type Point = { x: number; y: number };
 
@@ -262,7 +271,6 @@ function setup(
   };
 
   let anchored: AnchoredPositionHandle | undefined;
-  let placement = '';
   /** What had the focus when the menu opened */
   let opener: HTMLElement | null = null;
 
@@ -291,23 +299,14 @@ function setup(
     return { x: rect.left + pinned!.x, y: rect.top + pinned!.y };
   };
 
-  const place = () => {
+  const placement = () => {
     const p = resolveProps({ ...menuDefaults, alignOffset: 0 }, options.props());
-    const key = `${p.side} ${p.align} ${p.offset} ${p.alignOffset}`;
-    if (anchored && key === placement) return anchored;
-    anchored?.detach();
-    placement = key;
-    // Stays attached while the menu is closed, so a closing animation keeps its place.
-    anchored = attachAnchoredPosition(root, {
-      anchor: anchorNow,
-      side: p.side,
-      align: p.align,
-      offset: p.offset,
-      alignOffset: p.alignOffset,
-      fallbacks: FALLBACKS[p.side],
-    });
-    return anchored;
+    const { side, align, offset, alignOffset } = p;
+    return { side, align, offset, alignOffset, fallbacks: FALLBACKS[side] };
   };
+  // Attached as it first opens. It stays attached while the menu is closed, so a closing animation
+  // keeps its place.
+  const place = () => (anchored ??= attachAnchoredPosition(root, { anchor: anchorNow, placement }));
 
   const returnTarget = () => {
     const anchor = options.anchor();
@@ -435,7 +434,7 @@ function setup(
   let openAt: 'first' | 'last' | undefined;
   /** The `aria-controls` it wrote on the trigger, which it takes off or follows; not the app's */
   let controls: string | undefined;
-  const isTrigger = (anchor: ReturnType<MenuDomOptions['anchor']>): anchor is HTMLElement =>
+  const isTrigger = (anchor: Anchor): anchor is HTMLElement =>
     isElement(anchor) && ['menu', 'true'].includes(anchor.getAttribute('aria-haspopup') ?? '');
   // Listening on the document, so what holds the trigger takes the key first: a list, or a vertical
   // toolbar, whose arrows move between its items.
@@ -494,6 +493,8 @@ function setup(
 
   /** What the menu last opened at: its anchor element or point, or null for none */
   let shownAt: HTMLElement | MenuAnchorPoint | null = null;
+  /** The anchor as `update` last saw it: one that is the same leaves nothing to do. */
+  let seen = snapshot(options.anchor());
   // An anchor other than that one is a new request, as from another right-click. One that fills
   // in where there was none, such as a template ref after the first render, isn't.
   const isNewAnchor = () => {
@@ -608,6 +609,9 @@ function setup(
     },
     update() {
       syncTrigger();
+      const anchor = options.anchor();
+      if (sameAnchor(anchor, seen)) return;
+      seen = snapshot(anchor);
       pin(false);
       if (!root.matches(':popover-open')) {
         // Closed by the release a moment ago (Windows), with the browser's word of it, the

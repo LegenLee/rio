@@ -62,7 +62,7 @@ const tooltip = createTooltip({
       offset,
     }) satisfies Record<keyof TooltipProps, unknown>,
   content: () => ({ subhead: !!subhead, actions: !!slots.actions }),
-  ids: { root: `${id}-tooltip`, subhead: `${id}-subhead`, supportingText: `${id}-text` },
+  id,
   inAppBar: () => inAppBar,
   repeatsName: () => repeatsName.value,
 });

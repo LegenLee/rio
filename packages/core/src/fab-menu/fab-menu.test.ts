@@ -14,7 +14,7 @@ const setup = (props: Partial<FabMenuProps> = {}) => {
   const menu = createFabMenu({
     props: () => ({ label: 'Share', ...props }),
     onOpenChange,
-    id: 'share-items',
+    id: 'share',
   });
   return { menu, onOpenChange };
 };

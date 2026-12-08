@@ -1,7 +1,7 @@
 import type { AccentColor } from '../accent/accent';
 import type { FabSize, FabVariant } from '../fab/fab';
 import type { PartAttrs, PartNode } from '../parts';
-import type { OverflowProps, OverflowSettings } from '../utils/overflow';
+import type { OverflowProps, OverflowSettings } from '../overflow/overflow';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
 

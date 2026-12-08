@@ -24,6 +24,7 @@ import {
   onUpdated,
   provide,
   shallowReactive,
+  shallowRef,
   useAttrs,
   useId,
   useTemplateRef,
@@ -87,12 +88,17 @@ const slots = defineSlots<{
 }>();
 
 const entries = shallowReactive<SelectOptionEntry[]>([]);
+/** The options' labels as rendered, from `attachSelect`, for those without a `label` */
+const rendered = shallowRef<ReadonlyMap<HTMLElement, string>>(new Map());
 /** The options, in the order they appear once rendered */
 const options = () =>
-  inDocumentOrder(entries, (entry) => entry.element()).map((entry) => ({
-    value: entry.value(),
-    label: entry.label(),
-  }));
+  inDocumentOrder(entries, (entry) => entry.element()).map((entry) => {
+    const element = entry.element();
+    return {
+      value: entry.value(),
+      label: entry.label() ?? (element && rendered.value.get(element)) ?? '',
+    };
+  });
 
 const id = useId();
 const attrs = useAttrs();
@@ -119,15 +125,9 @@ const select = createSelect({
     }) satisfies Record<keyof SelectProps, unknown>,
   options,
   content: () => ({ leadingIcon: !!slots['leading-icon'] }),
-  ids: {
-    // The app's own id stays the field's, for an aria-labelledby of its own.
-    get field() {
-      return typeof attrs.id === 'string' && attrs.id ? attrs.id : `${id}-field`;
-    },
-    label: `${id}-label`,
-    listbox: `${id}-listbox`,
-    supportingText: `${id}-supporting`,
-  },
+  id,
+  // The app's own id stays the field's, for an aria-labelledby of its own.
+  appId: () => (typeof attrs.id === 'string' ? attrs.id : undefined),
   appName: () => ({
     label: typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : undefined,
     labelledBy: typeof attrs['aria-labelledby'] === 'string' ? attrs['aria-labelledby'] : undefined,
@@ -167,6 +167,7 @@ onMounted(() => {
       selected: () => select.selectedValues().map(select.nativeValue),
       onOpenChange: select.setOpen,
       onNativeChange: select.nativeChanged,
+      onLabelsChange: (labels) => (rendered.value = labels),
     },
   );
   handle.sync(open.value);
@@ -176,10 +177,6 @@ watch(
   () => open.value,
   (next) => handle?.sync(next),
   { flush: 'post' },
-);
-watch(
-  () => disabled,
-  (next) => next && select.setOpen(false),
 );
 onUpdated(() => handle?.update());
 onBeforeUnmount(() => handle?.detach());

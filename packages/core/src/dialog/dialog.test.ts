@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { messagesFor } from '../locale/messages';
 import {
   createDialog,
   dialogSkeleton,
@@ -7,17 +8,43 @@ import {
   type DialogProps,
 } from './dialog';
 
-const ids = { headline: 'd-headline', content: 'd-content' };
+const id = 'd';
+const messages = () => messagesFor('en').dialog;
 const full: DialogContent = { icon: true, headline: true, actions: true };
+/** An open dialog, unless the props say otherwise */
 const setup = (props: DialogProps = {}, content?: DialogContent, compact?: boolean) =>
   createDialog({
-    props: () => props,
+    props: () => ({ open: true, ...props }),
+    messages,
     content: content && (() => content),
-    ids,
+    id,
     compact: compact === undefined ? undefined : () => compact,
   });
 
 describe('createDialog', () => {
+  test('its content shows while open, and closed, while the adapter says it still shows', () => {
+    let shown = false;
+    const dialog = createDialog({
+      props: () => ({ open: false }),
+      content: () => full,
+      messages,
+      id,
+      shown: () => shown,
+    });
+    expect([dialog.showsContent(), dialog.showsHeadline(), dialog.showsActions()]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+    shown = true;
+    expect([dialog.showsContent(), dialog.showsHeadline(), dialog.showsActions()]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect(setup({}, full).showsContent()).toBe(true);
+  });
+
   test('an alert dialog by default, named by its headline and described by its content', () => {
     const dialog = setup({}, { icon: false, headline: true, actions: true });
     expect(dialog.parts.root()).toEqual({
@@ -136,4 +163,10 @@ describe('createDialog', () => {
       expect(setup({ variant: 'adaptive' }, content).fullScreen()).toBe(false);
     });
   });
+});
+
+test('its close and Cancel buttons, in its language', () => {
+  const dialog = setup({ variant: 'adaptive' });
+  expect(dialog.closeButton()).toEqual({ label: 'Close', variant: 'standard', icon: 'close' });
+  expect(dialog.cancelButton()).toEqual({ label: 'Cancel', variant: 'text' });
 });

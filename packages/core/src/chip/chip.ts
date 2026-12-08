@@ -297,11 +297,14 @@ export interface FilterChipOptions<
   onOpenChange: (open: boolean) => void;
   /**
    * A `removable` chip's remove button's name, in the chip's language. A `removable` chip needs it,
-   * and `ids`: without them, the remove button is named by nothing.
+   * and an `id`: without them, the remove button is named by nothing.
    */
   messages?: () => ChipMessages;
-  /** A `removable` chip's ids: the label, which names the remove button too, and its own words */
-  ids?: { label: string; removeBefore: string; removeAfter: string };
+  /**
+   * A `removable` chip's id, unique in the document, from which the ids of its label, which names
+   * the remove button too, and of the remove button's own words are made
+   */
+  id?: string;
   /**
    * A `removable` chip: the person asks to remove it, by its remove button, Backspace, or Delete.
    */
@@ -429,7 +432,7 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
   const showsIcon = () => showsSelectedIcon() || (!props().selected && content().icon);
   const showsTrailing = () => props().menu && content().dropdownIcon;
   const removable = () => props().removable && !props().menu;
-  const ids = options.ids ?? { label: '', removeBefore: '', removeAfter: '' };
+  const ids = chipIds(options.id);
   const remove = removeButton(props, {
     messages: () => options.messages?.() ?? { remove: '' },
     ids,
@@ -523,8 +526,11 @@ export interface InputChipOptions<
   content?: () => InputChipContent;
   /** The remove button's name, in the chip's language. */
   messages: () => ChipMessages;
-  /** Ids for the label, which names the remove button too, and the remove button's own words. */
-  ids: { label: string; removeBefore: string; removeAfter: string };
+  /**
+   * An id unique in the document, from which the ids of its label, which names the remove button
+   * too, and of the remove button's own words are made
+   */
+  id: string;
   /** Called for a click on the chip's action that isn't blocked (not on a `removeOnly` chip). */
   onClick: (event: E) => void;
   /** Called when the person asks to remove the chip: its remove button, or Backspace or Delete. */
@@ -641,6 +647,16 @@ const splitAroundLabel = (message: string) => {
  * A chip's remove button, which input chips and removable filter chips share: its parts, its
  * name after the label, and what asks to remove the chip
  */
+/** A removable chip's ids, from its own: its label's and its remove button's words' */
+const chipIds = (id: string | undefined) =>
+  id
+    ? {
+        label: `${id}-label`,
+        removeBefore: `${id}-remove-before`,
+        removeAfter: `${id}-remove-after`,
+      }
+    : { label: '', removeBefore: '', removeAfter: '' };
+
 function removeButton(
   props: () => { disabled: boolean; softDisabled: boolean },
   options: ChipSetMembership & {
@@ -719,7 +735,8 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
 ): InputChipApi<E> {
   const props = () => resolveProps(chipDefaults, options.props());
   const content = () => options.content?.() ?? { icon: false, avatar: false };
-  const remove = removeButton(props, { ...options, only: () => props().removeOnly });
+  const ids = chipIds(options.id);
+  const remove = removeButton(props, { ...options, ids, only: () => props().removeOnly });
   const showsAvatar = () => content().avatar;
   const showsIcon = () => !showsAvatar() && content().icon;
   const blocked = () => isBlocked(props());
@@ -754,7 +771,7 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
       state: statePart,
       icon: () => ({ class: 'rio-chip__icon', 'aria-hidden': 'true' }),
       avatar: () => ({ class: 'rio-chip__avatar', 'aria-hidden': 'true' }),
-      label: () => ({ class: 'rio-chip__label', id: options.ids.label }),
+      label: () => ({ class: 'rio-chip__label', id: ids.label }),
       ...remove.parts,
     },
     isAction: () => !props().removeOnly,

@@ -4,7 +4,7 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/menu.css';
-import { inject, onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef } from 'vue';
+import { inject, onBeforeUnmount, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
 import { selectKey } from './context';
 
@@ -32,9 +32,6 @@ const slots = defineSlots<{
 const select = inject(selectKey, undefined);
 if (!select) throw new Error('RioSelectOption has to be inside a RioSelect.');
 
-// The option's text as read from the page once rendered, for `labelText` without a `label`
-const text = ref('');
-
 const option = createSelectOption({
   // `satisfies` fails the build if a prop added to SelectOptionProps is missing here.
   props: () => ({ value, label, disabled }) satisfies Record<keyof SelectOptionProps, unknown>,
@@ -45,19 +42,14 @@ const option = createSelectOption({
     trailingIcon: !!slots['trailing-icon'],
   }),
   select: () => select,
-  text: () => text.value,
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-const labelElement = useTemplateRef<HTMLElement>('label');
-const read = () => (text.value = labelElement.value?.textContent?.trim() ?? '');
 const unregister = select.register({
   value: () => value,
-  label: option.labelText,
+  label: () => label,
   element: () => root.value,
 });
-onMounted(read);
-onUpdated(read);
 onBeforeUnmount(unregister);
 </script>
 
@@ -68,7 +60,7 @@ onBeforeUnmount(unregister);
       <slot name="icon" :selected="option.selected()" />
     </span>
     <span v-bind="option.parts.text()">
-      <span ref="label" v-bind="option.parts.label()"><slot>{{ option.labelText() }}</slot></span>
+      <span v-bind="option.parts.label()"><slot>{{ option.labelText() }}</slot></span>
       <span v-if="option.showsSupportingText()" v-bind="option.parts.supportingText()">
         <slot name="supporting-text" />
       </span>

@@ -14,7 +14,7 @@ const setup = (props: SearchProps = {}) => {
   const search = createSearch({
     props: () => props,
     messages: () => messagesFor('en').search,
-    ids: { view: 'view', text: 'text' },
+    id: 's',
     onOpenChange,
     onChange: () => {},
     onSearch: () => {},
@@ -71,5 +71,15 @@ describe('handleFieldKeydown', () => {
       expect(onOpenChange).not.toHaveBeenCalled();
       expect(event.preventDefault).not.toHaveBeenCalled();
     }
+  });
+});
+
+test('the view’s back and clear buttons, in its language', () => {
+  const { search } = setup();
+  expect(search.backButton()).toEqual({ label: 'Back', variant: 'standard', icon: 'back' });
+  expect(search.clearButton()).toEqual({
+    label: 'Clear',
+    variant: 'standard',
+    icon: 'close',
   });
 });

@@ -1,5 +1,6 @@
 import {
   attachListItem,
+  attachSelect,
   attachSlider,
   attachSnackbarHost,
   attachTimePicker,
@@ -55,6 +56,30 @@ describe('detach reports the measurements gone', () => {
     expect(reports).toEqual([true]);
     handle.detach();
     expect(reports).toEqual([true, false]);
+  });
+
+  test('a select, no labels read from its options', () => {
+    const container = mount(document.createElement('div'));
+    const field = container.appendChild(document.createElement('div'));
+    const listbox = mount(document.createElement('div'));
+    const option = listbox.appendChild(document.createElement('button'));
+    option.setAttribute('role', 'option');
+    option.innerHTML = '<span class="rio-menu-item__label"> Small </span>';
+    const native = mount(document.createElement('select'));
+    const reports: string[][] = [];
+    const handle = attachSelect(
+      { container, field, listbox, native },
+      {
+        disabled: () => false,
+        selected: () => [],
+        onOpenChange: () => {},
+        onNativeChange: () => {},
+        onLabelsChange: (labels) => reports.push([...labels.values()]),
+      },
+    );
+    expect(reports).toEqual([['Small']]);
+    handle.detach();
+    expect(reports).toEqual([['Small'], []]);
   });
 
   test('a time picker, no number hovered', () => {

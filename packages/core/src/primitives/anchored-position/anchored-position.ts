@@ -21,7 +21,8 @@
 //
 // Call `update()` right after showing the element, so it is placed before it first paints. From
 // then on it follows the anchor: scrolling anywhere, resizing the window, and a change of size of
-// either element place it again, once per frame. Scrolling inside the element doesn't.
+// either element place it again, once per frame. Scrolling inside the element doesn't. The anchor
+// and the placement are read each time it is placed.
 //
 // Not handled: vertical writing modes, and the visual viewport (pinch zoom, or a phone's on-screen
 // keyboard), which can cover part of the window it places against.
@@ -38,9 +39,8 @@ export interface AnchorPoint {
   y: number;
 }
 
-export interface AnchoredPositionOptions {
-  /** Returns the anchor. Placing is skipped while it returns nothing. */
-  anchor: () => Element | AnchorPoint | null | undefined;
+/** Where the element goes against its anchor */
+export interface AnchoredPlacement {
   /** The preferred side of the anchor. Defaults to `'bottom'`. */
   side?: AnchoredSide;
   /** Which edges line up along that side. Defaults to `'start'`. */
@@ -57,6 +57,13 @@ export interface AnchoredPositionOptions {
   fallbacks?: readonly AnchoredSide[];
   /** Space kept from the edges of the window, in px. Defaults to 8. */
   padding?: number;
+}
+
+export interface AnchoredPositionOptions {
+  /** Returns the anchor. Placing is skipped while it returns nothing. */
+  anchor: () => Element | AnchorPoint | null | undefined;
+  /** Returns the placement. Without it, the defaults. */
+  placement?: () => AnchoredPlacement;
 }
 
 export interface AnchoredPositionHandle {
@@ -92,12 +99,6 @@ export function attachAnchoredPosition(
   const document = floating.ownerDocument;
   const view = document.defaultView!;
   floating.dataset.anchored = '';
-  const offset = options.offset ?? 0;
-  const alignOffset = options.alignOffset ?? 0;
-  const padding = options.padding ?? 8;
-  const preferred = options.side ?? 'bottom';
-  const align = options.align ?? 'start';
-  const candidates = [...new Set([preferred, ...(options.fallbacks ?? [OPPOSITE[preferred]])])];
 
   /** Rounds to the device's pixel grid, so text in the element stays sharp. */
   const snap = (value: number) => Math.round(value * view.devicePixelRatio) / view.devicePixelRatio;
@@ -134,6 +135,13 @@ export function attachAnchoredPosition(
     if (!target || floating.getClientRects().length === 0) return;
     if (!isPoint(target) && !target.isConnected) return;
     observeAnchor(isPoint(target) ? undefined : target);
+    const placement = options.placement?.() ?? {};
+    const offset = placement.offset ?? 0;
+    const alignOffset = placement.alignOffset ?? 0;
+    const padding = placement.padding ?? 8;
+    const preferred = placement.side ?? 'bottom';
+    const align = placement.align ?? 'start';
+    const candidates = [...new Set([preferred, ...(placement.fallbacks ?? [OPPOSITE[preferred]])])];
 
     const anchor = isPoint(target)
       ? { left: target.x, right: target.x, top: target.y, bottom: target.y, width: 0 }

@@ -15,9 +15,10 @@
 // - Let go, it glides into the place made for it, on the same spring, and the move is reported
 //   once it is there. Escape, or the browser taking the pointer, puts everything back.
 // - Alt with Up or Down moves the item with the focus one place, at once, and assistive technology
-//   hears its new place (`announcement`), from a live region the reorder keeps in the document's
-//   body. Once the adapter has rendered the new order (`sync`), the items slide there from where
-//   they were, and the focus stays on the moved item.
+//   hears its new place (`announcement`), from a live region the reorder keeps in the list's
+//   dialog, where a modal one keeps assistive technology, or else in the document's body. Once the
+//   adapter has rendered the new order (`sync`), the items slide there from where they were, and
+//   the focus stays on the moved item.
 //
 // What the drag changes every frame, the items' `transform`, it writes on them directly, and takes
 // off once the order it reported has rendered. The root has `data-reordering` while a drag goes on.
@@ -114,15 +115,18 @@ export function attachListReorder(
     offsets.clear();
   };
 
-  // The live region assistive technology hears a move from
+  // The live region assistive technology hears a move from. A modal dialog leaves out what is
+  // outside it, so in the list's dialog, if it is in one; at its corner, adding nothing to scroll.
   let region: HTMLElement | undefined;
   const announce = (text: string) => {
-    if (!region) {
+    const container = root.closest('dialog, [aria-modal="true"]') ?? document.body;
+    if (region?.parentElement !== container) {
+      region?.remove();
       region = document.createElement('div');
       region.setAttribute('aria-live', 'polite');
       region.style.cssText =
-        'position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;';
-      document.body.append(region);
+        'position: absolute; top: 0; left: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap;';
+      container.append(region);
     }
     region.textContent = text;
   };

@@ -1,4 +1,5 @@
-import type { PartAttrs, PartNode } from '../parts';
+import type { DialogMessages } from '../locale/messages';
+import type { InnerButton, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 import { showsFullScreen } from './variant';
 
@@ -52,14 +53,21 @@ export interface DialogOverflow {
 
 export interface DialogOptions {
   props: () => DialogProps;
+  /** The close and Cancel buttons' labels, in the dialog's language */
+  messages: () => DialogMessages;
   /** Without it, the dialog has only its content. */
   content?: () => DialogContent;
   /** Without it, the content doesn't overflow. */
   overflow?: () => DialogOverflow;
-  /** Ids for the parts the dialog refers to, unique in the document. The adapter makes them. */
-  ids: { headline: string; content: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** Whether the window is compact, as `attachDialog` reports it, for an adaptive dialog */
   compact?: () => boolean;
+  /**
+   * Whether the content still shows, closed, until the closing motion ends (`attachDialog`'s
+   * `onClosed`), as the adapter keeps it. Without it, the content shows while `open`.
+   */
+  shown?: () => boolean;
 }
 
 export interface DialogParts {
@@ -79,11 +87,11 @@ export interface DialogParts {
 }
 
 type DialogPart = keyof DialogParts;
-type DialogWhen = 'showsIcon' | 'showsHeadline' | 'showsActions';
+type DialogWhen = 'showsContent' | 'showsIcon' | 'showsHeadline' | 'showsActions';
 
 /**
- * The markup of an open dialog. The parts inside render from opening until `attachDialog`'s
- * `onClosed`; a closed dialog is the empty `<dialog>`.
+ * The dialog's markup. The parts inside render from opening until `attachDialog`'s `onClosed`
+ * (`showsContent`); a closed dialog is the empty `<dialog>`.
  */
 export const dialogSkeleton: PartNode<DialogPart, DialogWhen> = {
   part: 'root',
@@ -91,14 +99,14 @@ export const dialogSkeleton: PartNode<DialogPart, DialogWhen> = {
   children: [
     { part: 'icon', tag: 'div', when: 'showsIcon', content: true },
     { part: 'headline', tag: 'h2', when: 'showsHeadline', content: true },
-    { part: 'content', tag: 'div', content: true },
+    { part: 'content', tag: 'div', when: 'showsContent', content: true },
     { part: 'actions', tag: 'div', when: 'showsActions', content: true },
   ],
 };
 
 /**
- * The markup of an open full-screen dialog: the header, with the close button, the headline, and
- * the confirming button, over the content.
+ * The full-screen dialog's markup: the header, with the close button, the headline, and the
+ * confirming button, over the content, while it shows (`showsContent`).
  */
 export const dialogFullScreenSkeleton: PartNode<DialogPart, DialogWhen> = {
   part: 'root',
@@ -107,13 +115,14 @@ export const dialogFullScreenSkeleton: PartNode<DialogPart, DialogWhen> = {
     {
       part: 'header',
       tag: 'div',
+      when: 'showsContent',
       children: [
         { part: 'dismiss', tag: 'div', content: true },
         { part: 'headline', tag: 'h2', when: 'showsHeadline', content: true },
         { part: 'actions', tag: 'div', when: 'showsActions', content: true },
       ],
     },
-    { part: 'content', tag: 'div', content: true },
+    { part: 'content', tag: 'div', when: 'showsContent', content: true },
   ],
 };
 
@@ -126,6 +135,10 @@ export interface DialogApi extends Record<DialogWhen, () => boolean> {
    * or an adaptive dialog's Cancel button, first among the actions, in a wider window.
    */
   showsDismiss: () => boolean;
+  /** A full-screen dialog's close button, which asks to close (`attachDialog`'s `dismiss`) */
+  closeButton: () => InnerButton<'standard'>;
+  /** An adaptive dialog's Cancel button, in a wider window, which asks to close too */
+  cancelButton: () => InnerButton<'text'>;
   /** `dialogFullScreenSkeleton` or `dialogSkeleton`, as it shows */
   skeleton: () => PartNode<DialogPart, DialogWhen>;
 }
@@ -140,10 +153,13 @@ export function createDialog(options: DialogOptions): DialogApi {
   const role = (): DialogRole =>
     props().role ?? (props().variant === 'basic' ? 'alertdialog' : 'dialog');
   // A full-screen dialog has no icon; its header holds the headline and the confirming button.
-  const showsIcon = () => content().icon && !fullScreen();
-  const showsHeadline = () => content().headline;
-  const showsActions = () => content().actions || (showsDismiss() && !fullScreen());
-  const { ids } = options;
+  /** From opening until the closing motion ends */
+  const showsContent = () => props().open || !!options.shown?.();
+  const showsIcon = () => showsContent() && content().icon && !fullScreen();
+  const showsHeadline = () => showsContent() && content().headline;
+  const showsActions = () =>
+    showsContent() && (content().actions || (showsDismiss() && !fullScreen()));
+  const ids = { headline: `${options.id}-headline`, content: `${options.id}-content` };
 
   return {
     parts: {
@@ -154,8 +170,8 @@ export function createDialog(options: DialogOptions): DialogApi {
           // A `<dialog>` is a dialog already.
           role: alert ? 'alertdialog' : undefined,
           'aria-labelledby': showsHeadline() ? ids.headline : undefined,
-          // An alert dialog's message is read with its name.
-          'aria-describedby': alert ? ids.content : undefined,
+          // An alert dialog's message is read with its name, while it shows.
+          'aria-describedby': alert && showsContent() ? ids.content : undefined,
           // With an icon, the icon and the headline are centered.
           'data-icon': showsIcon() ? '' : undefined,
           'data-full-screen': fullScreen() ? '' : undefined,
@@ -179,11 +195,14 @@ export function createDialog(options: DialogOptions): DialogApi {
       },
       actions: () => ({ class: 'rio-dialog__actions' }),
     },
+    showsContent,
     showsIcon,
     showsHeadline,
     showsActions,
     fullScreen,
     showsDismiss,
+    closeButton: () => ({ label: options.messages().close, variant: 'standard', icon: 'close' }),
+    cancelButton: () => ({ label: options.messages().cancel, variant: 'text' }),
     skeleton: () => (fullScreen() ? dialogFullScreenSkeleton : dialogSkeleton),
   };
 }
