@@ -1,5 +1,5 @@
 import { mdiCheck, mdiChevronLeft, mdiClockOutline, mdiHome, mdiMenuRight } from '@mdi/js';
-import { describe, expect, test } from 'vitest';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, ref, type VNode } from 'vue';
 import { createRio } from '../rio/rio';
@@ -40,6 +40,21 @@ describe('RioIcon', () => {
     expect(getComputedStyle(glyph, '::before').content).toBe('"home"');
     expect(span.getBoundingClientRect().height).toBe(18);
     expect(getComputedStyle(glyph).fontSize).toBe('18px');
+  });
+
+  test('the box sizes the glyph, over the font’s own class outside any layer', async () => {
+    // As Material Symbols' stylesheet writes it
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = '.material-symbols-outlined { font-size: 24px; line-height: 1.5; }';
+    onTestFinished(() => style.remove());
+    const span = (await show(() =>
+      h('span', { style: { '--rio-icon-size': '18px' } }, [h(Icon, { icon: symbols('home') })]),
+    ))!;
+    const glyph = span.firstElementChild as HTMLElement;
+    expect(getComputedStyle(glyph).fontSize).toBe('18px');
+    expect(getComputedStyle(glyph).lineHeight).toBe('18px');
+    const [box, drawn] = [span, glyph].map((element) => element.getBoundingClientRect());
+    expect([drawn.top, drawn.height]).toEqual([box.top, 18]);
   });
 
   test('an icon font’s class, which its stylesheet draws', async () => {

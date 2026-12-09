@@ -87,13 +87,14 @@ import Sizes from './demos/icon/Sizes.vue';
 - **24px**, the spec's standard size. `--rio-icon-size` resizes it, as to the spec's 20, 40, or 48dp; in a component's slot, the component sizes it. It takes the color of the text around it.
 - **Hidden from assistive technology** (Rio's choice): the components name what their buttons do, so an icon would only repeat it. An icon that means something on its own needs a name on what holds it, as an icon button's `label`, or text beside it.
 - **A ligature's name isn't text in the page** (Rio's choice): the stylesheet draws it, so it is neither read, selected, nor found by the browser's search. An icon font's glyph is as tall as the icon's box, at any size.
+- **The box sizes an icon font's glyph** (Rio's choice), over the font's own class, as Material Symbols' `font-size: 24px`: the glyph's `font-size` and `line-height` are `!important`. To change the size, set `--rio-icon-size`, not the glyph's font size.
 - **With `alias`**, it draws the app's icon for that alias, and `icon` is left out. Right to left, an alias's icon that points along the line is mirrored; an `icon` is drawn as it is.
 - Without an icon, as for an alias the app didn't register or a name without `resolve`, it draws nothing.
 
 ### Drawing
 
 - **SVG paths**: an `<svg>` with one `<path>`, whose paths, given apart, are joined; the view box is `0 0 24 24` unless the icon gives its own. The path is filled in the text's color.
-- **An icon font**: a `<span>` box with a `<span>` in it that carries the font's class. A ligature's name is in `data-ligature`, which the stylesheet draws in `::before`. The box is a size container, so the glyph's font size is the box's height (`100cqb`).
+- **An icon font**: a `<span>` box with a `<span>` in it that carries the font's class. A ligature's name is in `data-ligature`, which the stylesheet draws in `::before`. The box is a size container, so the glyph's font size is the box's height (`100cqb`), and its line as high.
 - **A component**: drawn as it is, with `rio-icon` and `aria-hidden="true"` on its root.
 - For other adapters, `createIcon`'s parts give the attributes, and `iconSvgSkeleton` and `iconFontSkeleton` the markup.
 

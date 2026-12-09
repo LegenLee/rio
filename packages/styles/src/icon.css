@@ -31,9 +31,11 @@
     user-select: none;
   }
 
+  /* The box sizes the glyph, not the font's own class, as Material Symbols' `font-size: 24px`
+     outside any layer would: an !important in a layer wins over it. */
   span.rio-icon > * {
-    font-size: 100cqb;
-    line-height: 1;
+    font-size: 100cqb !important;
+    line-height: 1 !important;
   }
 
   /* An icon that points along the line, drawn for one of Rio's aliases, mirrored right to left

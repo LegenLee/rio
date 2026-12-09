@@ -8,6 +8,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ### Fixed
 
+- A `RioIcon` drawn from an icon font is as large as its box, `--rio-icon-size` or the place it sits in, over the font's own class outside any layer, as Material Symbols' `font-size: 24px`, which drew the glyph 24px and off center in a smaller box. The glyph's `font-size` and `line-height` are `!important`: an app sizes the icon with `--rio-icon-size`.
 - A `RioButtonGroup` in a row too narrow for it, whose buttons the row shrinks, as with an app's `min-width: 0`, keeps its width as a button is pressed, where the group narrowed and the buttons jumped as the press started and ended. A press moves the buttons' own widths, which the row shrinks as it shrank them; a shrunk icon button grows by 15% of the width it shows, and one with a label by less.
 
 ## [0.10.1] - 2026-12-09
