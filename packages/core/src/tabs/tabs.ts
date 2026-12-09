@@ -332,6 +332,14 @@ export interface TabOptions<E extends CancelableEvent = MouseEvent> {
   onClick?: (event: E) => void;
 }
 
+/**
+ * The class the tabs' DOM behavior selects on (`interaction.ts`), as the tabs' parts write it: one
+ * place for both.
+ */
+export const TAB_CLASS = {
+  indicator: 'rio-tab__indicator',
+} as const;
+
 /** A tab's markup, part by part. `tabSkeleton` says how the adapter nests them. */
 export interface TabParts {
   /** The `tab`, a button */
@@ -450,7 +458,7 @@ export function createTab<E extends CancelableEvent = MouseEvent>(
         hidden: layout() === 'icon' ? '' : undefined,
       }),
       badge: () => ({ class: 'rio-tab__badge' }),
-      indicator: () => ({ class: 'rio-tab__indicator' }),
+      indicator: () => ({ class: TAB_CLASS.indicator }),
     },
     selected,
     layout,

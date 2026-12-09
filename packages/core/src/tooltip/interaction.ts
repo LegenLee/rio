@@ -23,7 +23,7 @@ import {
   type AnchoredPositionHandle,
 } from '../primitives/anchored-position/anchored-position';
 import { attachOverlay, type OverlayHandle } from '../primitives/overlay/overlay';
-import type { TooltipPlacement } from './tooltip';
+import { TOOLTIP_CLASS, type TooltipPlacement } from './tooltip';
 
 export interface TooltipDomOptions {
   /** Where the tooltip shows, read each time it is placed. */
@@ -170,7 +170,7 @@ export function attachTooltip(
   const updateAria = () => {
     const target = element();
     const text = options.interactive()
-      ? root.querySelector<HTMLElement>('.rio-tooltip__supporting-text')
+      ? root.querySelector<HTMLElement>(`.${TOOLTIP_CLASS.supportingText}`)
       : root;
     const repeats = !!target && !!text && holds(nameOf(target), textOf(text));
     if (repeats !== repeatsName) {

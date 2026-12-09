@@ -18,7 +18,7 @@
 import { attachDrag, type DragHandle, type DragInfo } from '../primitives/drag/drag';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { attachModal } from '../primitives/modal/modal';
-import type { BottomSheetDetent, BottomSheetLayout } from './bottom-sheet';
+import { BOTTOM_SHEET_CLASS, type BottomSheetDetent, type BottomSheetLayout } from './bottom-sheet';
 
 export interface BottomSheetDomOptions {
   /** Escape, a click on the scrim, or a drag down past the last height asks to close. */
@@ -58,8 +58,8 @@ const VELOCITY_THRESHOLD = 125;
 /** A slow drag goes on to the next height once this far, in px, from where it started. */
 const POSITIONAL_THRESHOLD = 56;
 
-const HEADER = ':scope > .rio-bottom-sheet__header';
-const CONTENT = ':scope > .rio-bottom-sheet__content';
+const HEADER = `:scope > .${BOTTOM_SHEET_CLASS.header}`;
+const CONTENT = `:scope > .${BOTTOM_SHEET_CLASS.content}`;
 const DRAG = '--rio-bottom-sheet-drag';
 
 /**

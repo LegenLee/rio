@@ -54,6 +54,14 @@ export interface SideSheetOptions {
   shown?: () => boolean;
 }
 
+/**
+ * The class the sheet's DOM behavior selects on (`interaction.ts`), as its parts write it: one
+ * place for both.
+ */
+export const SIDE_SHEET_CLASS = {
+  content: 'rio-side-sheet__content',
+} as const;
+
 /** The side sheet's markup, part by part. The skeletons say how the adapter nests them. */
 export interface SideSheetParts {
   /** A modal sheet's `<dialog>`, or a standard sheet's element beside the content */
@@ -160,7 +168,7 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
       back: () => ({ class: 'rio-side-sheet__back' }),
       headline: () => ({ class: 'rio-side-sheet__headline', id: ids.headline }),
       close: () => ({ class: 'rio-side-sheet__close' }),
-      content: () => ({ class: 'rio-side-sheet__content' }),
+      content: () => ({ class: SIDE_SHEET_CLASS.content }),
       actions: () => ({ class: 'rio-side-sheet__actions' }),
     },
     showsPanel,

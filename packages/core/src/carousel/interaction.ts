@@ -35,7 +35,12 @@ import {
 } from '../primitives/reduced-motion/reduced-motion';
 import { tabbablesIn } from '../primitives/focus/focus';
 import { hasModifier } from '../utils/keyboard';
-import { CAROUSEL_ITEM_WIDTH, type CarouselLayout, type CarouselLayoutInfo } from './carousel';
+import {
+  CAROUSEL_ITEM_CLASS,
+  CAROUSEL_ITEM_WIDTH,
+  type CarouselLayout,
+  type CarouselLayoutInfo,
+} from './carousel';
 import { calculateMaxScrollOffset, placeCarouselItem } from './item';
 import { getSnapPositionOffset } from './keyline-snap-position';
 import { heroKeylineList, multiBrowseKeylineList, uncontainedKeylineList } from './keylines';
@@ -63,7 +68,8 @@ const UNCONTAINED_PADDING = 16;
 /** How fast a drag let go goes on to the next item, in px/s, slower ones resting on the nearest */
 const FLING_VELOCITY = 400;
 
-const actionOf = (item: Element) => item.querySelector<HTMLElement>(':scope > .rio-carousel-item');
+const actionOf = (item: Element) =>
+  item.querySelector<HTMLElement>(`:scope > .${CAROUSEL_ITEM_CLASS.root}`);
 
 /**
  * `list` is the carousel's `list` part, the `<ul>` that scrolls, whose element children are the

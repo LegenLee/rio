@@ -84,6 +84,17 @@ export interface AppBarOptions {
   overflowing?: () => boolean;
 }
 
+/**
+ * The classes the bar's DOM behavior selects on (`interaction.ts`), as its parts write them: one
+ * place for both.
+ */
+export const APP_BAR_CLASS = {
+  leading: 'rio-app-bar__leading',
+  text: 'rio-app-bar__text',
+  search: 'rio-app-bar__search',
+  collapsedHeadline: 'rio-app-bar__collapsed-headline',
+} as const;
+
 export interface AppBarParts {
   root: () => PartAttrs;
   leading: () => PartAttrs;
@@ -181,17 +192,17 @@ export function createAppBar(options: AppBarOptions): AppBarApi {
           'data-overflow': p.overflow ? '' : undefined,
         };
       },
-      leading: () => ({ class: 'rio-app-bar__leading' }),
-      text: () => ({ class: 'rio-app-bar__text' }),
+      leading: () => ({ class: APP_BAR_CLASS.leading }),
+      text: () => ({ class: APP_BAR_CLASS.text }),
       headline: () => ({ class: 'rio-app-bar__headline' }),
       subtitle: () => ({ class: 'rio-app-bar__subtitle' }),
       trailing: () => ({
         class: 'rio-app-bar__trailing',
         'data-overflowing': options.overflowing?.() ? '' : undefined,
       }),
-      search: () => ({ class: 'rio-app-bar__search' }),
+      search: () => ({ class: APP_BAR_CLASS.search }),
       collapsedHeadline: () => ({
-        class: 'rio-app-bar__collapsed-headline',
+        class: APP_BAR_CLASS.collapsedHeadline,
         'aria-hidden': 'true',
         inert: '',
       }),

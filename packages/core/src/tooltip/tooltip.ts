@@ -64,6 +64,14 @@ export interface TooltipOptions {
   repeatsName?: () => boolean;
 }
 
+/**
+ * The class the tooltip's DOM behavior selects on (`interaction.ts`), as its parts write it: one
+ * place for both.
+ */
+export const TOOLTIP_CLASS = {
+  supportingText: 'rio-tooltip__supporting-text',
+} as const;
+
 export interface TooltipParts {
   /**
    * Wraps the element the tooltip is for, then the tooltip itself, without a box of its own. The
@@ -155,7 +163,7 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
         };
       },
       subhead: () => ({ class: 'rio-tooltip__subhead', id: ids.subhead }),
-      supportingText: () => ({ class: 'rio-tooltip__supporting-text', id: ids.supportingText }),
+      supportingText: () => ({ class: TOOLTIP_CLASS.supportingText, id: ids.supportingText }),
       actions: () => ({ class: 'rio-tooltip__actions' }),
     },
     showsSubhead,

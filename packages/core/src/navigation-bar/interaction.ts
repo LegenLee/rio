@@ -16,6 +16,7 @@
 import { createBottomBarHide } from '../primitives/bar-placement/bar-placement';
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
+import { NAVIGATION_BAR_CLASS } from './navigation-bar';
 
 export interface NavigationBarDomOptions {
   /** Whether it hides as the content scrolls (`createNavigationBar`'s `hidesOnScroll`) */
@@ -35,7 +36,7 @@ export interface NavigationBarDomHandle {
   detach(): void;
 }
 
-const ACTION = '.rio-navigation-bar__action';
+const ACTION = `.${NAVIGATION_BAR_CLASS.action}`;
 
 /**
  * `root` is the bar's root, with its items inside, as `createNavigationBar` and

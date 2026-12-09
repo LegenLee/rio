@@ -62,7 +62,7 @@ import { attachOverlay } from '../primitives/overlay/overlay';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { hasModifier } from '../utils/keyboard';
-import type { CalendarApi } from './date-picker';
+import { DATE_PICKER_CLASS, type CalendarApi } from './date-picker';
 import type { RangeCalendarApi } from './date-range-picker';
 import { clamp } from '../utils/number';
 import { focusIsNowhere } from '../primitives/focus/focus';
@@ -154,7 +154,7 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     if (event.defaultPrevented || hasModifier(event)) return;
     const element = event.target as HTMLElement;
     if (event.shiftKey && (event.key === 'M' || event.key === 'Y')) {
-      const button = root.querySelectorAll<HTMLElement>('.rio-date-picker__menu-button');
+      const button = root.querySelectorAll<HTMLElement>(`.${DATE_PICKER_CLASS.menuButton}`);
       const choice = event.key === 'M' ? button[0] : button[button.length - 1];
       if (choice) {
         event.preventDefault();
@@ -333,7 +333,7 @@ export function attachRangeCalendar(
   options: RangeCalendarDomOptions,
 ): CalendarDomHandle {
   const document = root.ownerDocument;
-  const viewport = () => root.querySelector<HTMLElement>('.rio-date-picker__months');
+  const viewport = () => root.querySelector<HTMLElement>(`.${DATE_PICKER_CLASS.months}`);
   /** The keys moved the focus, and the element to take it may render only now. */
   let moving = false;
   /** The focus was in the calendar, so it comes back when its element goes away. */
@@ -484,7 +484,7 @@ export function attachDatePickerDialog(
   const target = () =>
     root.dataset.mode === 'input'
       ? root.querySelector<HTMLElement>('input')
-      : root.querySelector<HTMLElement>('.rio-date-picker__calendar [tabindex="0"]');
+      : root.querySelector<HTMLElement>(`.${DATE_PICKER_CLASS.calendar} [tabindex="0"]`);
   const dialog = attachDialog(root, { ...options, initialFocus: target });
 
   const onFocusIn = (event: FocusEvent) => (focused = event.target as Element);

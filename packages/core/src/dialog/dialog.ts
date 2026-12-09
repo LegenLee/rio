@@ -70,6 +70,14 @@ export interface DialogOptions {
   shown?: () => boolean;
 }
 
+/**
+ * The class the dialog's DOM behavior selects on (`interaction.ts`), as its parts write it: one
+ * place for both.
+ */
+export const DIALOG_CLASS = {
+  content: 'rio-dialog__content',
+} as const;
+
 export interface DialogParts {
   /** The `<dialog>`, shown in the top layer */
   root: () => PartAttrs;
@@ -185,7 +193,7 @@ export function createDialog(options: DialogOptions): DialogApi {
       content: () => {
         const overflow = options.overflow?.();
         return {
-          class: 'rio-dialog__content rio-focus-ring',
+          class: `${DIALOG_CLASS.content} rio-focus-ring`,
           id: ids.content,
           // It takes the focus only to scroll, and its edges meet the dialog's.
           tabindex: overflow?.focusable ? '0' : undefined,

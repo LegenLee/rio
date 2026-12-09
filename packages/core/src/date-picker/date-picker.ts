@@ -98,6 +98,16 @@ export interface CalendarOptions {
   onViewChange: (view: CalendarView) => void;
 }
 
+/**
+ * The classes the calendars' DOM behaviors select on (`interaction.ts`), as their parts write them:
+ * one place for both.
+ */
+export const DATE_PICKER_CLASS = {
+  calendar: 'rio-date-picker__calendar',
+  menuButton: 'rio-date-picker__menu-button',
+  months: 'rio-date-picker__months',
+} as const;
+
 export interface CalendarParts {
   root: () => PartAttrs;
   header: () => PartAttrs;
@@ -378,7 +388,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     nextYear: arrowPart('nextYear'),
   };
   const listButton = (list: Exclude<CalendarView, 'days'>, label: string): PartAttrs => ({
-    class: 'rio-date-picker__menu-button',
+    class: DATE_PICKER_CLASS.menuButton,
     type: 'button',
     'aria-label': label,
     'aria-expanded': String(view() === list),
@@ -389,7 +399,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
   return {
     parts: {
       root: () => ({
-        class: 'rio-date-picker__calendar',
+        class: DATE_PICKER_CLASS.calendar,
         'data-view': view(),
         'data-variant': variant(),
       }),

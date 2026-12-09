@@ -28,6 +28,7 @@ import {
 } from '../primitives/anchored-position/anchored-position';
 import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { attachOverlay } from '../primitives/overlay/overlay';
+import { MENU_CLASS } from '../menu/menu';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import { createTypeahead } from '../primitives/typeahead/typeahead';
 import { clamp } from '../utils/number';
@@ -108,7 +109,8 @@ export function attachSelect(
   const items = () => [...listbox.querySelectorAll<HTMLElement>('[role="option"]')];
   const labels = (all: HTMLElement[]) =>
     all.map(
-      (item) => item.querySelector('.rio-menu-item__label')?.textContent ?? item.textContent ?? '',
+      (item) =>
+        item.querySelector(`.${MENU_CLASS.itemLabel}`)?.textContent ?? item.textContent ?? '',
     );
   const selectedIndex = (all: HTMLElement[]) =>
     all.findIndex((item) => item.getAttribute('aria-selected') === 'true');

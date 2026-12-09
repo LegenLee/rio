@@ -17,6 +17,7 @@
 import { attachModal } from '../primitives/modal/modal';
 import { createMotionEnd } from '../primitives/motion-end/motion-end';
 import { focusIsNowhere, isVisible, tabbablesIn } from '../primitives/focus/focus';
+import { SIDE_SHEET_CLASS } from './side-sheet';
 
 export interface SideSheetDomOptions {
   /** Escape or a click on the scrim asks to close a modal sheet. The adapter sets `open`. */
@@ -46,7 +47,7 @@ interface FocusState {
 
 const states = new WeakMap<SideSheetDomHandle, FocusState>();
 
-const CONTENT = '.rio-side-sheet__content';
+const CONTENT = `.${SIDE_SHEET_CLASS.content}`;
 
 /**
  * `root` is the sheet's root, as `createSideSheet` renders it: a `<dialog>` for a modal sheet. It

@@ -25,7 +25,7 @@ import { inFlowUpTo } from '../primitives/bar-placement/bar-placement';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import { createScrollTarget } from '../primitives/scroll-target/scroll-target';
 import { zoomOf } from '../primitives/zoom/zoom';
-import type { AppBarScrollBehavior } from './app-bar';
+import { APP_BAR_CLASS, type AppBarScrollBehavior } from './app-bar';
 
 export interface AppBarDomOptions {
   /**
@@ -181,16 +181,16 @@ export function appBarTrailingRoom(root: HTMLElement): number {
     return parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
   };
   let room = root.clientWidth - inline(root);
-  const leading = root.querySelector(':scope > .rio-app-bar__leading');
+  const leading = root.querySelector(`:scope > .${APP_BAR_CLASS.leading}`);
   // In the bar's px, as the rest is: the box is in the page's
   if (leading) room -= leading.getBoundingClientRect().width / zoomOf(root);
   const text = root.querySelector(
     root.dataset.variant === 'small'
-      ? ':scope > .rio-app-bar__text'
-      : ':scope > .rio-app-bar__collapsed-headline',
+      ? `:scope > .${APP_BAR_CLASS.text}`
+      : `:scope > .${APP_BAR_CLASS.collapsedHeadline}`,
   );
   if (text) room -= inline(text);
-  const search = root.querySelector(':scope > .rio-app-bar__search');
+  const search = root.querySelector(`:scope > .${APP_BAR_CLASS.search}`);
   if (search) {
     room -= inline(search);
     room -= Math.min(SEARCH_FLOOR_CAP, room / 2);

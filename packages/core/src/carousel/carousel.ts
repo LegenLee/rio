@@ -143,6 +143,14 @@ export interface CarouselItemOptions<E extends CancelableEvent = MouseEvent> {
   onClick?: (event: E) => void;
 }
 
+/**
+ * The class the carousel's DOM behavior selects on (`interaction.ts`), as the items' parts write
+ * it: one place for both.
+ */
+export const CAROUSEL_ITEM_CLASS = {
+  root: 'rio-carousel-item',
+} as const;
+
 export interface CarouselItemParts {
   /** The `<li>`, laid out at the large item's width, which `attachCarousel` moves and masks */
   root: () => PartAttrs;
@@ -192,7 +200,7 @@ export function createCarouselItem<E extends CancelableEvent = MouseEvent>(
         const k = kind();
         const off = disabled();
         const base = {
-          class: 'rio-carousel-item',
+          class: CAROUSEL_ITEM_CLASS.root,
           'data-kind': k,
           'data-disabled': off && k !== 'static' ? '' : undefined,
         };

@@ -43,7 +43,7 @@ import { createSpring, readSpringParams } from '../primitives/spring/spring';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { hasModifier } from '../utils/keyboard';
 import { clamp } from '../utils/number';
-import type { TabValue } from './tabs';
+import { TAB_CLASS, type TabValue } from './tabs';
 
 export interface TabsDomOptions {
   /** Whether the row scrolls (`createTabs`'s `scrollable`) */
@@ -97,7 +97,7 @@ export function attachTabs(
   /** Where the moving indicator lands */
   let goal: Span | undefined;
 
-  const indicatorOf = (tab: Element) => tab.querySelector<HTMLElement>('.rio-tab__indicator');
+  const indicatorOf = (tab: Element) => tab.querySelector<HTMLElement>(`.${TAB_CLASS.indicator}`);
   /** Where an indicator sits, from its tab's place, in its own px, as it is drawn */
   const spanOf = (indicator: HTMLElement): Span => {
     const box = indicator.getBoundingClientRect();

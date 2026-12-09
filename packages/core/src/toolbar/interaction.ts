@@ -36,7 +36,7 @@ import { isRadio, tabbablesIn } from '../primitives/focus/focus';
 import { moveFocus } from '../primitives/roving-focus/roving-focus';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
-import type { ToolbarLengths } from './toolbar';
+import { TOOLBAR_CLASS, type ToolbarLengths } from './toolbar';
 
 export interface ToolbarDomOptions {
   /** Where it goes as it hides on scroll (`createToolbar`'s `hidesToward`), or nowhere */
@@ -243,7 +243,7 @@ export function attachToolbar(
     }
     // The focus in the toolbar as it collapses goes to the FAB, rather than out of the page.
     if (now && root.contains(root.ownerDocument.activeElement)) {
-      const place = group.querySelector<HTMLElement>(':scope > .rio-toolbar__fab');
+      const place = group.querySelector<HTMLElement>(`:scope > .${TOOLBAR_CLASS.fab}`);
       if (place) tabbablesIn(place)[0]?.focus();
     }
     // From the length it has, all of it or part way, to nothing or to the length it measures

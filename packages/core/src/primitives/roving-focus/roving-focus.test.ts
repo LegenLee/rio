@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { attachTabStop, moveFocus, type TabStopDomHandle } from './roving-focus';
+import { attachTabStop, moveFocus, type TabStopHandle } from './roving-focus';
 
 let root: HTMLElement;
-let handle: TabStopDomHandle | undefined;
+let handle: TabStopHandle | undefined;
 /** Buttons in a new element in the page, keyed A, B, C... */
 const mount = (count = 3) => {
   root = document.createElement('div');

@@ -123,7 +123,7 @@ const handle = useAttached(
       {
         onOpenChange: (next) => (open.value = next),
         onResultsChange: (next) => (results.value = next),
-        onAnnounceChange: (next) => (announcing.value = next),
+        onAnnouncingChange: (next) => (announcing.value = next),
         onCompactChange: (next) => (compact.value = next),
         onPlaceChange: (next) => (place.value = next),
       },

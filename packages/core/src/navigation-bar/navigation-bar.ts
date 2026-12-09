@@ -63,6 +63,14 @@ export interface NavigationBarOptions {
   onChange: (active: NavigationBarValue) => void;
 }
 
+/**
+ * The class the bar's DOM behavior selects on (`interaction.ts`), as its items write it: one place
+ * for both.
+ */
+export const NAVIGATION_BAR_CLASS = {
+  action: 'rio-navigation-bar__action',
+} as const;
+
 export interface NavigationBarParts {
   /** The bar, a `<nav>`, as wide as the window */
   root: () => PartAttrs;
@@ -184,7 +192,7 @@ export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
   const item = createDestinationItem<E>(
     {
       root: 'rio-navigation-bar__item',
-      action: 'rio-navigation-bar__action',
+      action: NAVIGATION_BAR_CLASS.action,
       content: 'rio-navigation-bar__content',
       indicator: 'rio-navigation-bar__indicator',
       state: 'rio-navigation-bar__state',

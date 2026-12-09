@@ -25,7 +25,7 @@ import type { CancelableEvent } from '../parts';
 import { breakpointQuery } from '../breakpoints/breakpoints';
 import { attachModal } from '../primitives/modal/modal';
 import { tabbablesIn } from '../primitives/focus/focus';
-import type { DialogOverflow } from './dialog';
+import { DIALOG_CLASS, type DialogOverflow } from './dialog';
 
 /**
  * What asks the dialog to close: Escape (or the back gesture), a click on the scrim, or the close
@@ -113,7 +113,7 @@ export function attachDialog(root: HTMLDialogElement, options: DialogDomOptions)
 
   // Overflow
 
-  const content = () => root.querySelector<HTMLElement>(':scope > .rio-dialog__content');
+  const content = () => root.querySelector<HTMLElement>(`:scope > .${DIALOG_CLASS.content}`);
   const NONE: DialogOverflow = { top: false, bottom: false, focusable: false };
   let reported = NONE;
   const report = (next: DialogOverflow) => {
