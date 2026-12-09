@@ -813,7 +813,7 @@ describe('RioListItem, swiped', () => {
     expect(rect(flag!).left - rect(item()).right).toBe(2);
     // Centered across the item
     expect(rect(flag!).top - rect(item()).top).toBe((56 - 40) / 2);
-    // Open, its corners round, as Compose's RevealListTokens have it.
+    // Open, its corners round (Compose's `RevealListTokens`).
     expect(item().dataset.revealed).toBe('end');
     await vi.waitFor(() => expect(style(item()).borderTopLeftRadius).toBe('16px'));
     await userEvent.click(archive!);

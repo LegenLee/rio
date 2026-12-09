@@ -46,7 +46,9 @@ const shiftAt = (time: number, wavelength: number) => travelAt(time, wavelength)
 
 export interface LinearProgressDomOptions {
   wavy: () => boolean;
-  /** The flat indicators: the progress (or, while indeterminate, the leading one), and the other. */
+  /**
+   * The flat indicators: the progress (or, while indeterminate, the leading one), and the other.
+   */
   indicators: () => readonly (Element | null | undefined)[];
   /** Their waves' paths, in the same order, while wavy. */
   waves: () => readonly (Element | null | undefined)[];

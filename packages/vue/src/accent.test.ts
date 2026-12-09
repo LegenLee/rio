@@ -66,7 +66,9 @@ const ROLES: Record<string, Roles> = {
   },
 };
 
-/** Renders a component in the theme, reads its colors from the element around it, and unmounts it */
+/**
+ * Renders a component in the theme, reads its colors from the element around it, and unmounts it
+ */
 const paint = async (
   vnode: () => VNode,
   read: (root: HTMLElement) => string[] | Promise<string[]>,

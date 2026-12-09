@@ -484,8 +484,8 @@ describe('RioTimePickerDialog', () => {
     await vi.waitFor(() => expect(hovered()).toEqual([]));
   });
 
-  // Chromium tells a resting pointer of the content changing under it, which clears the hover on its
-  // own; WebKit needs the picker to see that the dial is a new one.
+  // Chromium tells a resting pointer of the content changing under it, which clears the hover on
+  // its own; WebKit needs the picker to see that the dial is a new one.
   test('opened again under a resting pointer, no number shows hover until the pointer moves', async () => {
     const { open, dial, point, dialog } = await setupDialog({}, '07:30');
     await open();

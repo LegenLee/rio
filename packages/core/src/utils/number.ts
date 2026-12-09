@@ -32,8 +32,8 @@ const decimals = (value: number) => {
 };
 
 /**
- * `start` plus `steps` steps of `step`, rounded to the decimals of `start` and `step`, so that steps
- * such as 0.1 don't add up to 0.30000000000000004.
+ * `start` plus `steps` steps of `step`, rounded to the decimals of `start` and `step`, so that
+ * steps such as 0.1 don't add up to 0.30000000000000004.
  */
 export function addSteps(start: number, step: number, steps: number): number {
   const places = Math.min(100, Math.max(decimals(start), decimals(step)));

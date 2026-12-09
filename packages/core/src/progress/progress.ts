@@ -56,7 +56,9 @@ type ResolvedProgressProps = ProgressCommonProps & {
   thickness: number;
 };
 
-/** The attributes the root of both indicators shares, for assistive technology and the stylesheet. */
+/**
+ * The attributes the root of both indicators shares, for assistive technology and the stylesheet.
+ */
 const rootAttrs = (p: ResolvedProgressProps) => {
   const fraction = fractionOf(p);
   const determinate = fraction !== undefined;

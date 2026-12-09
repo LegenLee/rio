@@ -360,7 +360,8 @@ describe('RioDateRangePickerDialog, full-screen', () => {
     );
     expect([container.borderRadius, container.boxShadow]).toEqual(['0px', 'none']);
 
-    // The bar: the close button in a 48px place at the start, 12px from the top; Save 12px from the end
+    // The bar: the close button in a 48px place at the start, 12px from the top; Save 12px from the
+    // end
     const close = screen.getByRole('button', { name: 'Close' }).element();
     expect(box(close).left + box(close).width / 2).toBe(24);
     expect(box(close).top + box(close).height / 2).toBe(12 + 24);

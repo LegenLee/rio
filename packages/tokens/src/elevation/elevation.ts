@@ -11,8 +11,8 @@ export type ElevationVar = `${typeof TOKEN_PREFIX}-elevation-level${ElevationLev
 type Layer = readonly [y: number, blur: number, spread: number];
 
 /**
- * The `M3/Elevation` effect styles from the M3 Figma Design Kit. Light and dark values are identical.
- * Each level has two layers: a key shadow (30%) and an ambient shadow (15%).
+ * The `M3/Elevation` effect styles from the M3 Figma Design Kit. Light and dark values are
+ * identical. Each level has two layers: a key shadow (30%) and an ambient shadow (15%).
  */
 const SHADOWS: Record<Exclude<ElevationLevel, 0>, readonly [key: Layer, ambient: Layer]> = {
   1: [

@@ -862,7 +862,9 @@ export interface ChipSetOptions {
    * (`onTabStopChange`). The adapter keeps it.
    */
   tabStop: () => string | undefined;
-  /** Called with the requested selection. Adapters wire it to v-model, a callback prop, and so on. */
+  /**
+   * Called with the requested selection. Adapters wire it to v-model, a callback prop, and so on.
+   */
   onChange: (selected: ChipSetSelected) => void;
 }
 

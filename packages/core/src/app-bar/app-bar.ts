@@ -75,7 +75,9 @@ export interface AppBarOptions {
   props: () => AppBarProps;
   /** What the app puts in it. Defaults to nothing. */
   content?: () => AppBarContent;
-  /** Whether the scroll target is scrolled, as `attachAppBar` reports it and the adapter keeps it */
+  /**
+   * Whether the scroll target is scrolled, as `attachAppBar` reports it and the adapter keeps it
+   */
   scrolled?: () => boolean;
   /**
    * Whether any items have gone into the overflow menu, as `attachOverflow` reports them and the

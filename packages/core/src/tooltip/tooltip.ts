@@ -24,7 +24,9 @@ export interface TooltipProps {
    * bar, and `'bottom'` for rich.
    */
   side?: AnchoredSide;
-  /** Which edges line up with the element's. Defaults to `'center'` for plain, `'start'` for rich. */
+  /**
+   * Which edges line up with the element's. Defaults to `'center'` for plain, `'start'` for rich.
+   */
   align?: AnchoredAlign;
   /**
    * Space between the element and the tooltip, in px. Defaults to 4, for an element with a visible

@@ -73,7 +73,9 @@ export type ListSelected = ListValue | ListValue[] | undefined;
 export interface ListProps {
   /** Defaults to `'standard'`. */
   variant?: ListVariant;
-  /** Makes the list a list box whose items, with their `value`, are chosen. Defaults to `'none'`. */
+  /**
+   * Makes the list a list box whose items, with their `value`, are chosen. Defaults to `'none'`.
+   */
   selection?: ListSelection;
   /** With a selection, keeps one item selected: the last one can't be turned off. */
   required?: boolean;
@@ -137,7 +139,9 @@ export interface ListApi {
   parts: ListParts;
   variant: () => ListVariant;
   selection: () => ListSelection;
-  /** The selection control the options draw, one the selection takes: `none` without a selection. */
+  /**
+   * The selection control the options draw, one the selection takes: `none` without a selection.
+   */
   control: () => ListControl;
   controlPosition: () => ListControlPosition;
   isSelected: (value: ListValue) => boolean;

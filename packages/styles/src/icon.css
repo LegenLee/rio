@@ -1,7 +1,7 @@
 /*
  * Icons (`RioIcon`, and the icons Rio's components draw from the app's registered ones). The root
- * carries `rio-icon`, `data-type`, and `data-mirrored`, which core writes: an `<svg>` for SVG paths,
- * or a `<span>` around a glyph in an icon font, its ligature's name in `data-ligature`.
+ * carries `rio-icon`, `data-type`, and `data-mirrored`, which core writes: an `<svg>` for SVG
+ * paths, or a `<span>` around a glyph in an icon font, its ligature's name in `data-ligature`.
  *
  * An icon is 24px, the spec's default size, unless the place it sits in sizes it, as a
  * component's icon slot does. It takes the color of the text around it.

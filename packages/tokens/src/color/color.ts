@@ -107,7 +107,10 @@ export interface KeyColors {
   error?: string;
 }
 
-/** The source color without one of the app's: the M3 baseline scheme's primary color */
+/**
+ * The source color without one of the app's: the M3 baseline scheme's primary color
+ * (`md.ref.palette.primary40` in Material Web's `_md-ref-palette.scss`)
+ */
 export const DEFAULT_SOURCE_COLOR = '#6750a4';
 
 export interface ColorSchemeOptions {

@@ -39,7 +39,11 @@ export interface DragOptions {
   onStart?: () => void;
   onMove: (info: DragInfo) => void;
   onEnd: (info: DragInfo) => void;
-  /** The browser took the pointer, for example to scroll the page. Defaults to `onEnd`. */
+  /**
+   * A drag ended without its up: the browser took the pointer, as to scroll the page; or a new
+   * press began, or a mouse came back without its button, either reported where the drag last
+   * was, with no velocity. Defaults to `onEnd`.
+   */
   onCancel?: (info: DragInfo) => void;
 }
 

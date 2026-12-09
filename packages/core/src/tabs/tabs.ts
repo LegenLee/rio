@@ -260,7 +260,7 @@ export function createTabs(options: TabsOptions): TabsApi {
       const values = all.filter((each) => !options.disabled?.(each));
       const current = selected();
       if (current !== undefined && values.includes(current)) return value === current;
-      // The selected tab is still to come: it takes the stop as it renders, not the first before it.
+      // The selected tab is still to come: it takes the stop as it renders, not one before it.
       if (current !== undefined && !all.includes(current) && options.registering?.()) {
         return value === current;
       }

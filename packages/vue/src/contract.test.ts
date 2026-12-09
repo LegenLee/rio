@@ -330,7 +330,7 @@ describe('RioButton', () => {
     ['with an icon', {}, true],
     ['a selected toggle', { toggle: true, selected: true }, false],
     ['an unselected toggle', { toggle: true, selected: false }, false],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'large, square, tonal, in error, and a submit button',
       { variant: 'tonal', size: 'large', shape: 'square', color: 'error', type: 'submit' },
@@ -396,7 +396,7 @@ describe('RioIconButton', () => {
     ['a selected toggle with a selected icon', { label: 'Go', toggle: true, selected: true }, true],
     ['a selected toggle without one', { label: 'Go', toggle: true, selected: true }, false],
     ['an unselected toggle', { label: 'Go', toggle: true }, true],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'extra large, wide, square, outlined, tertiary, and a reset button',
       {
@@ -473,7 +473,7 @@ describe('RioFab', () => {
     ['a FAB with its icon only', { label: 'Go' }, true],
     ['extended, with an icon', { label: 'Go', extended: true }, true],
     ['without an icon, its label showing', { label: 'Go' }, false],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'large, filled, tertiary, extended, and a reset button',
       {
@@ -501,7 +501,7 @@ describe('RioFab', () => {
 describe('RioFabMenu', () => {
   test.each<[string, FabMenuProps]>([
     ['closed', { label: 'Share' }],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'open, large, filled, and tertiary',
       { label: 'Share', open: true, size: 'large', variant: 'filled', color: 'tertiary' },
@@ -1319,7 +1319,7 @@ describe('RioSplitButton', () => {
     ['an icon and a label', { menuLabel: 'More' }, both],
     ['only an icon, named by label', { menuLabel: 'More', label: 'Go' }, iconOnly],
     ['open', { menuLabel: 'More', open: true }, labelOnly],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'extra large, tonal, in error, opening a dialog, and a submit button',
       {
@@ -1357,7 +1357,7 @@ describe('RioSplitButton', () => {
 describe('RioMenu', () => {
   test.each<[string, Omit<MenuProps, 'open' | 'selected'>]>([
     ['a standard menu', {}],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'vibrant, selecting, named, and placed elsewhere',
       {

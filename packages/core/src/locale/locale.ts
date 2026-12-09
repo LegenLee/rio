@@ -34,7 +34,9 @@ export function resolveLocale(locale?: string): string {
 /** A language tag's language, such as `ko` for `ko-KR` */
 export const languageOf = (locale: string) => locale.split('-')[0]!.toLowerCase();
 
-/** Regions whose week starts on Sunday or Saturday, from CLDR's week data. The rest start on Monday. */
+/**
+ * Regions whose week starts on Sunday or Saturday, from CLDR's week data. The rest start on Monday.
+ */
 const SUNDAY_FIRST = new Set(
   'AG AS BD BR BS BT BW BZ CA CN CO DM DO ET GT GU HK HN ID IL IN JM JP KE KH KR LA MH MM MO MT MX MZ NI NP PA PE PH PK PR PT PY SA SG SV TH TT TW UM US VE VI WS YE ZA ZW'.split(
     ' ',

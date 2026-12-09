@@ -29,7 +29,10 @@ export interface Props<T extends NavigationRailValue> extends Omit<
 > {
   /** The value of the active destination's item, with `v-model`. */
   modelValue?: T;
-  /** A language tag, for the menu button's name and badges' counts. Without it, the one provided, or the page's. */
+  /**
+   * A language tag, for the menu button's name and badges' counts. Without it, the one provided, or
+   * the page's.
+   */
   locale?: string;
   /** Replaces the menu button's name, the modal's, and what a small badge says. */
   messages?: Partial<NavigationRailMessages>;
@@ -47,11 +50,19 @@ const model = useValueModel(() => modelValue);
 const slots = defineSlots<{
   /** The destinations (`RioNavigationRailItem`) and sections (`RioNavigationRailSection`) */
   default?: () => unknown;
-  /** A FAB above the destinations: bind `expanded` to its `extended`, so it extends with the rail. */
+  /**
+   * A FAB above the destinations: bind `expanded` to its `extended`, so it extends with the rail.
+   */
   fab?: (props: { expanded: boolean }) => unknown;
-  /** The menu button's icon while the rail is collapsed, in place of the one the app registered (`expand-rail`) */
+  /**
+   * The menu button's icon while the rail is collapsed, in place of the one the app registered
+   * (`expand-rail`)
+   */
   'expand-icon'?: () => unknown;
-  /** The menu button's icon while the rail is expanded, in place of the one the app registered (`collapse-rail`) */
+  /**
+   * The menu button's icon while the rail is expanded, in place of the one the app registered
+   * (`collapse-rail`)
+   */
   'collapse-icon'?: () => unknown;
 }>();
 

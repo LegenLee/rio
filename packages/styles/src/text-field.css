@@ -16,7 +16,8 @@
  * inputs that always show something, such as dates.
  *
  * Colors: the caret, and the focused label and line, go through the accent variables
- * (`base/accent.css`), which a `color` prop sets, with primary as the fallback. Error keeps its own.
+ * (`base/accent.css`), which a `color` prop sets, with primary as the fallback. Error keeps its
+ * own.
  */
 
 @layer rio.theme, rio.base, rio.components;

@@ -9,8 +9,8 @@
 // - After the adapter shows another month or list, the focus goes to the date it moved to, or, when
 //   the element with it went away, to the date or option that takes the focus there.
 // - A list scrolls to the month or year shown as it appears.
-// - A day that keeps the focus in a month gone out of reach, as the months turn under a swipe, gives
-//   it to the date that takes it.
+// - A day that keeps the focus in a month gone out of reach, as the months turn under a swipe,
+//   gives it to the date that takes it.
 //
 // The modal calendar's months (`attachMonthPages`), side by side, the month shown between the ones
 // before and after it:
@@ -101,7 +101,9 @@ export interface CalendarDomOptions {
 }
 
 export interface CalendarDomHandle {
-  /** Call it after each render: the focus follows the keys, or comes back after a change of view. */
+  /**
+   * Call it after each render: the focus follows the keys, or comes back after a change of view.
+   */
   sync(): void;
   /** Focuses the date that takes the focus, or the option shown in a list. */
   focus(): void;
@@ -533,14 +535,16 @@ export interface DatePickerMenuDomOptions {
 }
 
 export interface DatePickerMenuDomHandle {
-  /** Brings the calendar in line with `open`. Call it once attached, and whenever `open` changes. */
+  /**
+   * Brings the calendar in line with `open`. Call it once attached, and whenever `open` changes.
+   */
   sync(open: boolean): void;
   detach(): void;
 }
 
 /**
- * `root` holds the field and the calendar, `menu`. The calendar is placed against the field's frame,
- * and the field's input gets the focus back.
+ * `root` holds the field and the calendar, `menu`. The calendar is placed against the field's
+ * frame, and the field's input gets the focus back.
  */
 export function attachDatePickerMenu(
   root: HTMLElement,

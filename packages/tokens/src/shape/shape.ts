@@ -16,7 +16,7 @@ export const SHAPE_CORNERS = [
 /** The M3 corner radius scale. The `*-increased` and `extra-extra-large` steps are new in M3E. */
 export type ShapeCorner = (typeof SHAPE_CORNERS)[number];
 
-/** The steps a theme may resize. `none` and `full` are fixed, as in Compose's `Shapes`. */
+/** The steps a theme may resize. `none` and `full` are fixed. */
 export type CustomizableShapeCorner = Exclude<ShapeCorner, 'none' | 'full'>;
 
 /** Radii in px, overriding the defaults: `{ medium: 16 }`. */
@@ -50,7 +50,8 @@ export function shapeVar(corner: ShapeCorner): ShapeVar {
 
 /**
  * Corner radius variables. Asymmetric shapes (the spec's top, start, and end tokens) need no extra
- * variables: set the individual corners with logical properties such as `border-start-start-radius`.
+ * variables: set the individual corners with logical properties such as
+ * `border-start-start-radius`.
  */
 export function createShapeVariables(overrides: ShapeOverrides = {}): Record<ShapeVar, string> {
   const vars = { [shapeVar('none')]: '0px' } as Record<ShapeVar, string>;

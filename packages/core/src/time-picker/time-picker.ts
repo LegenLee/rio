@@ -64,7 +64,8 @@ export interface TimePickerProps {
   // The adapter owns it.
   /** The dialog's `open` */
   open?: boolean;
-  /** The language, already resolved */
+  // The adapter resolves it.
+  /** The language the picker is written in, which also sets the clock */
   locale: string;
   /** Overrides the language's clock: 12 hours with AM and PM, or 24. */
   hourCycle?: HourCycle;
@@ -78,7 +79,10 @@ export interface TimePickerProps {
    * `'dial'`.
    */
   picker?: TimePickerKind;
-  /** What each opening of the dialog starts in: the picker, or the text input. Defaults to `'picker'`. */
+  /**
+   * What each opening of the dialog starts in: the picker, or the text input. Defaults to
+   * `'picker'`.
+   */
   initialMode?: TimePickerMode;
 }
 

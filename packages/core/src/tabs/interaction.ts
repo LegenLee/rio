@@ -15,8 +15,8 @@
 // - While a swipe moves the panels (`attachTabPanels`), the indicator follows them, on the tab that
 //   shows as selected (`follow`, which takes what `onPositionChange` reports): part way from one
 //   tab to the next as the panels are from one panel to the next, its leading end on a sine and its
-//   trailing end on one less a cosine, as MDC Android's elastic indicator follows its pager, so it
-//   stretches on the way. Let go, it goes on from there to the selected tab, as above.
+//   trailing end on one less a cosine, so it stretches on the way. Let go, it goes on from there to
+//   the selected tab, as above.
 // - A scrollable row brings the selected tab to its middle as far as it can scroll, smoothly unless
 //   motion is reduced, and at once as it first shows: as it is attached, or later as it gets its
 //   size, for a row hidden at first, as in a closed dialog.
@@ -25,7 +25,7 @@
 // (`primitives/snap-scroll`), which the browser scrolls with a finger, a pen, or a trackpad:
 // - The selected panel comes into view: at once as it is attached, or as the box changes size, and
 //   smoothly, unless motion is reduced, as the selection changes. One three or more panels away
-//   comes from the one beside it, as Compose's `animateScrollToPage` does.
+//   comes from the one beside it.
 // - As a swipe moves them, the panel most in view is reported (`onInViewChange`), for its tab to
 //   show as selected, and where they are every frame (`onPositionChange`), as the two panels they
 //   are between and how far, for the indicator. Once they rest on another panel, it is selected

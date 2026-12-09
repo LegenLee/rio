@@ -341,7 +341,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     const [first, last] = monthBounds(min, max, [selected, focused, firstOfMonth(month)]);
     return [Number(first.slice(0, 4)), Number(last.slice(0, 4))];
   };
-  /** Whether any day of a month can be reached: its last day isn't before `min`, nor its first after `max` */
+  /** Whether a day of the month can be reached: it ends on or after `min`, and starts by `max` */
   const monthReachable = (month: string) => {
     const { min, max } = props();
     const first = firstOfMonth(month);
@@ -616,7 +616,9 @@ export function readDateInput(text: string, rules: DateInputRules): DateInputRes
   return { value: date };
 }
 
-/** The modal picker's headline: the date chosen so far, such as Fri, Nov 27, or what stands for none */
+/**
+ * The modal picker's headline: the date chosen so far, such as Fri, Nov 27, or what stands for none
+ */
 export const dateHeadline = (
   date: string | undefined,
   locale: string,
@@ -675,7 +677,8 @@ export interface PickerBase {
   min?: string;
   /** The latest date that can be chosen, `YYYY-MM-DD` */
   max?: string;
-  /** The language, already resolved */
+  // The adapter resolves it.
+  /** The language the picker is written in, which also starts the week */
   locale: string;
   /** A Clear button at the start of the buttons, which empties the date or the range */
   clearable?: boolean;
@@ -906,7 +909,9 @@ export interface DatePickerApi extends Record<DatePickerWhen, () => boolean> {
   confirmButton: () => InnerButton<'text'>;
   /** Whether the last opening came from the keyboard, so the focus goes into the calendar */
   focusOnOpen: () => boolean;
-  /** Attach to the field's `click`: a press opens the calendar, with the focus left in the field. */
+  /**
+   * Attach to the field's `click`: a press opens the calendar, with the focus left in the field.
+   */
   handleFieldClick: (event: { detail: number; target: EventTarget | null }) => void;
   /** Attach to the field input's `keydown`: Enter reads the text and closes; Alt+Down opens. */
   handleFieldKeydown: (event: { key: string; altKey: boolean; preventDefault(): void }) => void;

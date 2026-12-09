@@ -16,8 +16,8 @@
 //   goes (`givesRoom` in `primitives/scroll-follow`), through `--rio-app-bar-room`, a negative
 //   bottom margin as large: the content follows its bottom edge, where it would leave a gap. The
 //   content then goes up with the room as well as with the scroll, twice as fast as the scroll
-//   moves it, for the bar's height: a page can't take the scroll for the bar before the content,
-//   as Compose does. Collapsing so, the bar has content under it from the first pixel scrolled.
+//   moves it, for the bar's height: a page can't take the scroll for the bar before the content.
+//   Collapsing so, the bar has content under it from the first pixel scrolled.
 // - `update` follows a new scroll target and scroll behavior, and writes the offset again.
 // - `appBarTrailingRoom` is the room the trailing buttons have, for their overflow menu.
 

@@ -3,8 +3,8 @@
 //
 // - In the page's flow up to what scrolls, a bar's negative margin gives its room to the content
 //   around (`inFlowUpTo`): an app bar's in a row above what scrolls, a bottom bar's in the last row
-//   of a column. Fixed, or in a fixed or absolute element of the app's, as a fixed header or footer,
-//   it would give its room to that element alone, so it moves over the content.
+//   of a column. Fixed, or in a fixed or absolute element of the app's, as a fixed header or
+//   footer, it would give its room to that element alone, so it moves over the content.
 // - Sticky at the bottom of what scrolls (`stickyIn`), a bar keeps its room. A margin doesn't move
 //   it, and a translation would make what scrolls longer by as much, so it moves through the bottom
 //   inset on its style (`createStickyMove`): inline, as the app's own inset outside a layer would

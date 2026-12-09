@@ -49,7 +49,7 @@ packages/
       corner-morph/
         corner-morph.ts     the corner radius, on top of spring-property
       destination-keys/
-        destination-keys.ts  the keys of a navigation's destinations: the arrows, Home, End, and Space on a link, for navigation rail, navigation bar, and tabs
+        destination-keys.ts  the keys of a navigation's destinations: the arrows, Home, End, and Space on a link, for navigation rail, navigation bar, and tabs (not exported)
       direction/
         direction.ts        isRtl: whether an element lays out right to left, for what mirrors
       document-order/
@@ -65,10 +65,10 @@ packages/
       frame-loop/
         frame-loop.ts       drawing on every frame while something runs and the element shows, for progress and loading indicators (not exported)
       modal/
-        modal.ts            a `<dialog>` shown modally: Escape and a click on the scrim, the scroll lock, Tab going round, and the end of its closing, from motion-end, for dialog, sheets, navigation rail, and search
-        scrim.ts            a click on a modal `<dialog>`'s scrim, for modal
-        scroll-lock.ts      the page's scroll, locked while a modal is open, for modal
-        tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal
+        modal.ts            a `<dialog>` shown modally: Escape and a click on the scrim, the scroll lock, Tab going round, and the end of its closing, from motion-end, for dialog, sheets, navigation rail, and search (not exported)
+        scrim.ts            a click on a modal `<dialog>`'s scrim, for modal (not exported)
+        scroll-lock.ts      the page's scroll, locked while a modal is open, for modal (not exported)
+        tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal (not exported)
       motion-end/
         motion-end.ts       when a closing motion ends, the last one only, and not waiting for what never ends, for modal, snackbar, and side sheet (not exported)
         motion-end.test.ts
@@ -77,7 +77,7 @@ packages/
       overlay/
         overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
       press-keys/
-        press-keys.ts       a button's keys on an element with role="button", and a link's Space, for card and carousel items; followLinkOnSpace, a link's Space, for destination-keys and list too
+        press-keys.ts       a button's keys on an element with role="button", and a link's Space, for card and carousel items; followLinkOnSpace, a link's Space, for destination-keys and list too (not exported)
         press-keys.test.ts
       reduced-motion/
         reduced-motion.ts   prefersReducedMotion, for the spatial motion JavaScript drives; REDUCED_MOTION_QUERY, for what follows its changes
@@ -85,12 +85,12 @@ packages/
         ripple.ts
         ripple.test.ts
       roving-focus/
-        roving-focus.ts     moveFocus, the arrows, Home, and End through a group's elements, for chip set, list, toolbar, navigations, and button group; attachTabStop, a group that is one stop in the tab order, for chip set and list
+        roving-focus.ts     moveFocus, the arrows, Home, and End through a group's elements, for chip set, list, toolbar, navigations, and button group; attachTabStop, a group that is one stop in the tab order, for chip set and list (not exported)
         roving-focus.test.ts
       scroll-end/
         scroll-end.ts       when a scroll stops: `scrollend`, or 150ms after the last scroll without it, for scroll-follow and snap-scroll (not exported)
       scroll-follow/
-        scroll-follow.ts    moves an element with the scrolling under it, hiding or collapsing, for app bar, navigation bar, toolbar, and FAB
+        scroll-follow.ts    moves an element with the scrolling under it, hiding or collapsing, for app bar, navigation bar, toolbar, and FAB (not exported)
       scroll-target/
         scroll-target.ts    what a component follows the scrolling of: the app's element, or the document, in the window or in the body, for scroll-follow and app bar (not exported)
         scroll-target.test.ts
@@ -102,7 +102,7 @@ packages/
         goldens.test.ts     the port against the original's output
         __goldens__/        that output, as JSON (see Goldens)
       snap-scroll/
-        snap-scroll.ts      a scroller whose items snap one at a time: the item nearest, who moved it, when it rests, for scroll field, the modal date picker's months, and tab panels
+        snap-scroll.ts      a scroller whose items snap one at a time: the item nearest, who moved it, when it rests, for scroll field, the modal date picker's months, and tab panels (not exported)
       spring/
         spring.ts           spring math and driver, used by other primitives
       spring-property/
@@ -740,7 +740,7 @@ A primitive is a DOM behavior that several components share, such as the press r
 - **A value goes into the unit of what it is written to or compared with.** A box's `getBoundingClientRect()`, a pointer's `clientX` and `clientY`, and the window's size (`innerHeight`, the root's `clientWidth`) are the page's px, with every CSS `zoom` on the way to the element applied. An element's `offsetWidth`, `scrollTop`, and computed style, and the px written to its style, are its own, without them. So a scroll position is the scroller's px (the window's, the page's, whatever `zoom` the root or the body has), and a `transform` or a length written inline is the element's that has it. `zoomOf` (`primitives/zoom`) turns one into the other.
   - An element's size written back to it, as a button group's widths, is read in its own px: its computed size, which an opening animation's `scale` doesn't change either. `offsetWidth` is rounded to whole px, which adds up over a row or down a column.
   - `attachDrag` reports distances and speeds in the element's px, so a component's thresholds for how far and how fast a drag went, as a bottom sheet's 56px and its fling's speed, or a switch's, are the element's too, and scale with the zoom as the distances it moves do. Its threshold for starting, how far the pointer moves before a drag starts, stays the page's: it tells a tap from a drag before anything moves, as the hand does.
-  - `zoomOf` reads `currentCSSZoom`, which reached every engine only in 2026, with Safari 26.4. Without it, it gives 1: Rio measures there as it did before reading it, and a zoom other than 1 can put what it places off by the zoom.
+  - `zoomOf` reads `currentCSSZoom`, which reached every engine only in 2026, with Safari 26.4 (Chrome 128, Firefox 126: [MDN's compatibility data](https://developer.mozilla.org/en-US/docs/Web/API/Element/currentCSSZoom#browser_compatibility)). Without it, it gives 1: Rio measures there as it did before reading it, and a zoom other than 1 can put what it places off by the zoom.
 - Primitives are tested in a real browser (see Testing).
 
 ### Overlays
@@ -813,6 +813,7 @@ Where the spec has no web version and Google's implementation is open source, Ri
   - A `//` comment says why, or what the code next to it does, for whoever reads the code: a reason, a catch, a step of a behavior, the original a port follows.
   - A file's header comment, `//`, says how a behavior goes and why. What its caller has to give and do, as which element an argument is, what the markup and the stylesheet need, and when to call `sync()` or `update()`, goes in the JSDoc of the `create*` or `attach*` and of its options and handle.
   - The JSDoc of a component's props is the app's to read, as the adapters pass the props on: what only an adapter needs to know of a prop, as that the adapter resolves it or keeps it, goes in a `//` above it.
+  - A comment says how Rio's code behaves, not how another library's does, nor who chose it or when: it may name where a value comes from, in parentheses (`(Compose's RevealListTokens)`); what Rio follows and why goes in the docs' In Rio, and ported code names its original (see Ported code).
 - **Version pins**:
   - tsdown, oxfmt, and oxlint are pinned to exact versions because they are pre-1.0 or move fast.
   - Vitest and `@vitest/browser-playwright` are pinned to the same exact version, so the browser provider always matches Vitest.

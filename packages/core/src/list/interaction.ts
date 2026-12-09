@@ -86,7 +86,9 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
   const primaries = () => items().flatMap((item) => primaryOf(item) ?? []);
   /** What the list keeps out of the tab order */
   const quieted = () => items().flatMap((item) => [...secondariesOf(item), ...drawnOf(item)]);
-  /** What the keys move through, in order: each item's option or action, then its secondary actions */
+  /**
+   * What the keys move through, in order: each item's option or action, then its secondary actions
+   */
   const stops = () =>
     items().flatMap((item) => [primaryOf(item) ?? [], secondariesOf(item)].flat());
   const itemKey = (el: Element) =>

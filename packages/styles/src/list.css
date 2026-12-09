@@ -308,7 +308,7 @@
     block-size: 20px;
   }
 
-  /* Swiped, and while its actions are open, its corners round, as Compose's RevealListTokens,
+  /* Swiped, and while its actions are open, its corners round (Compose's `RevealListTokens`),
      hovered or not. */
   .rio-list-item[data-swipe]:not([data-disabled]):is([data-swiping], [data-revealed]) {
     --_radius: var(--rio-shape-corner-large);

@@ -6,9 +6,9 @@
  * fractions of the range: `--rio-slider-value`, or `--rio-slider-start` and `--rio-slider-end` on
  * the range slider (`data-range`). A handle at a fraction f sits `--rio-slider-inset` from the
  * root's start, plus f of the rest: on the stop indicators, which sit that far in from the
- * track's ends. The tracks leave a gap around each handle, and the centered slider's (`data-centered`)
- * one at the middle. Lengths along the slider come from the root's size as a container, so the
- * stop indicators line up across the tracks.
+ * track's ends. The tracks leave a gap around each handle, and the centered slider's
+ * (`data-centered`) one at the middle. Lengths along the slider come from the root's size as a
+ * container, so the stop indicators line up across the tracks.
  *
  * The inputs are transparent over the root and take no presses: the root takes them, and core's
  * `attachSlider` moves the handles. An input carries `data-pressed` while pressed, which the root

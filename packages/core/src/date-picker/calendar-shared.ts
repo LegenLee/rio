@@ -90,8 +90,8 @@ export const dayPart = (
 
 /**
  * The date a key moves the focus to from `from` in a grid of days, or nothing for a key the grid
- * doesn't take. Arrows move by a day or a week (left and right swap in right-to-left text), Home and
- * End to the month's first and last day, Page Up and Page Down by a month, and with Shift, by a
+ * doesn't take. Arrows move by a day or a week (left and right swap in right-to-left text), Home
+ * and End to the month's first and last day, Page Up and Page Down by a month, and with Shift, by a
  * year. The result stays within `min` and `max`.
  */
 export function calendarKeyTarget(

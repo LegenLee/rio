@@ -37,7 +37,9 @@ export interface SplitButtonProps {
   disabled?: boolean;
   /** Disabled but still focusable, on both buttons, as on the button. Deviates from the spec. */
   softDisabled?: boolean;
-  /** The leading button's type. Defaults to `'button'`; the trailing button is always `'button'`. */
+  /**
+   * The leading button's type. Defaults to `'button'`; the trailing button is always `'button'`.
+   */
   type?: 'button' | 'submit' | 'reset';
 }
 
@@ -73,7 +75,9 @@ export interface SplitButtonOptions<E extends CancelableEvent = MouseEvent> {
   onChange: (open: boolean) => void;
 }
 
-/** The split button's markup, part by part. `splitButtonSkeleton` says how the adapter nests them. */
+/**
+ * The split button's markup, part by part. `splitButtonSkeleton` says how the adapter nests them.
+ */
 export interface SplitButtonParts {
   root: () => PartAttrs;
   /** The main action, a button with an icon, label text, or both. */

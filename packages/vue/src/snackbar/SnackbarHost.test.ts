@@ -314,8 +314,8 @@ describe('RioSnackbarHost', () => {
     });
 
     /**
-     * An app shell: a column as high as the window, its content scrolling, a navigation bar its last
-     * row, and a rail beside the content, as Rio's navigation components lay out
+     * An app shell: a column as high as the window, its content scrolling, a navigation bar its
+     * last row, and a rail beside the content, as Rio's navigation components lay out
      */
     const shell = async (
       props: Record<string, unknown>,
@@ -385,7 +385,8 @@ describe('RioSnackbarHost', () => {
     test('beside a navigation rail: in the width it leaves, centered or at its start', async () => {
       const width = document.documentElement.clientWidth;
       const centered = await shell({}, { rail: true });
-      // The width follows the message: rounding in the layout can leave it a fraction of a pixel off.
+      // The width follows the message: rounding in the layout can leave it a fraction of a pixel
+      // off.
       await vi.waitFor(() =>
         expect(rect(centered).left).toBeCloseTo(96 + (width - 96 - rect(centered).width) / 2, 1),
       );

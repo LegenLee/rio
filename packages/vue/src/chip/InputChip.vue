@@ -26,7 +26,9 @@ defineOptions({ inheritAttrs: false });
 
 const { locale, messages, removeOnly, color, density, disabled, softDisabled } = defineProps<
   InputChipProps & {
-    /** A language tag, for the remove button's name. Without it, the one provided, or the page's. */
+    /**
+     * A language tag, for the remove button's name. Without it, the one provided, or the page's.
+     */
     locale?: string;
     /** Replaces the remove button's name. */
     messages?: Partial<ChipMessages>;

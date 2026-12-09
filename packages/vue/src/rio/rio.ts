@@ -37,9 +37,13 @@ export interface RioOptions {
    * the document's, then the browser's, then English.
    */
   locale?: MaybeRefOrGetter<string | undefined>;
-  /** For a language Rio has no table for, the language whose messages fill in. Defaults to `'en'`. */
+  /**
+   * For a language Rio has no table for, the language whose messages fill in. Defaults to `'en'`.
+   */
   fallbackLocale?: MaybeRefOrGetter<string | undefined>;
-  /** Message tables by language tag: languages Rio has no table for, or messages that replace Rio's. */
+  /**
+   * Message tables by language tag: languages Rio has no table for, or messages that replace Rio's.
+   */
   messages?: MaybeRefOrGetter<Record<string, PartialMessages> | undefined>;
   /**
    * The app's icons: the ones the components draw on their own, by what they do (`aliases`),

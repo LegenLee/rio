@@ -57,7 +57,7 @@ The theme is written as `--rio-*` CSS variables on the page's root as the app in
 | `languageHeight` | Line heights for the script's height: `'small' \| 'medium' \| 'large' \| 'extra-large'`                                                                  | By the app's language                               |
 | `typescale`      | `'static'`, for Roboto, or `'variable'`, the spec's variable type scale, for Roboto Flex                                                                 | `'static'`                                          |
 
-The source color is just a seed and **NOT SAME** as the primary color. To keep a color's own hue and chroma(like a brand's color), give it as `keyColors.primary`; its roles still take the scheme's tones, so the primary role is that very color only where its tone happens to match.
+The default source color is the M3 baseline scheme's primary color, Material Web's [`md.ref.palette.primary40`](https://github.com/material-components/material-web/blob/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/latest/sass/_md-ref-palette.scss#L342-L343). The source color is just a seed and **NOT SAME** as the primary color. To keep a color's own hue and chroma(like a brand's color), give it as `keyColors.primary`; its roles still take the scheme's tones, so the primary role is that very color only where its tone happens to match.
 
 A static color writes the four variables an accent color has, named after it: `--rio-color-success`, `--rio-color-on-success`, `--rio-color-success-container`, and `--rio-color-on-success-container`. Its hue turns a little toward the scheme's primary color, to sit well with it, unless it is given as `{ color: '#ff5722', harmonize: false }`, as for a brand color. See [Foundations](../foundations.md#_7-add-colors-to-the-scheme).
 
@@ -124,13 +124,24 @@ Rio's stylesheets are in cascade layers, under `rio`: the theme (`rio.theme`), w
 ```
 
 - **A reset outside any layer wins too**, as one that sets `* { margin: 0; padding: 0 }` or `button { background: none }`, and takes Rio's spacing and colors off. Put it in a layer that comes before Rio's: `@import 'reset.css' layer(reset);`, with the order below.
-- **A layer takes its place where it is first declared**, and Rio's stylesheets declare `rio` as they load, so the app declares the order of its layers and Rio's before any of Rio's stylesheets loads: `@layer reset, rio, app;` at the top of a stylesheet `main.ts` imports before Rio, or in a `<style>` at the start of `index.html`'s `<head>`. Declared after, a layer of the app's comes after Rio's.
+- **A layer takes its place where it is first declared**, and Rio's stylesheets declare `rio` as they load, so the app declares the order of its layers and Rio's before any of Rio's stylesheets loads: `@layer reset, rio, app;` in a `<style>` at the start of `index.html`'s `<head>`. Declared after, a layer of the app's comes after Rio's. At the top of a stylesheet `main.ts` imports before Rio, it holds while the app is served in development, but a build that splits the CSS into chunks, as a vendor chunk (`manualChunks`, `advancedChunks`), can link Rio's stylesheets first, in production alone.
 - **Rules in `@layer rio { … }`** win over all of Rio's, whatever their specificity, and stay beneath the app's layers declared after `rio`, as Tailwind's utilities: a place for the app's own defaults over Rio's that utilities still override.
 - **Change a component's look through its props and Rio's variables**, as `color`, `density`, or `--rio-color-primary` on an element for what is inside, rather than by overriding its properties. Its spring motion reads its targets through `transition`, so a `transition` of the app's on it makes its shape and size jump; and while it is pressed, it writes its corner radius inline, over the app's.
 
 ### With Tailwind CSS
 
-Rio's theme for Tailwind CSS 4 comes with `@rio-m3e/vue`. Import it before Tailwind, in the stylesheet that imports Tailwind, and import that stylesheet in `main.ts` before Rio:
+Rio's theme for Tailwind CSS 4 comes with `@rio-m3e/vue`. First declare the order of the layers, in a `<style>` at the start of `index.html`'s `<head>`, before any stylesheet:
+
+```html
+<head>
+  <style>
+    @layer theme, base, rio, components, utilities;
+  </style>
+  <!-- … -->
+</head>
+```
+
+Then import Rio's theme before Tailwind, in the stylesheet that imports Tailwind:
 
 ```css
 /* style.css */
@@ -138,8 +149,9 @@ Rio's theme for Tailwind CSS 4 comes with `@rio-m3e/vue`. Import it before Tailw
 @import 'tailwindcss';
 ```
 
-- **It declares the order of the layers**, `@layer theme, base, rio, components, utilities;`: Rio's styles win over Tailwind's reset (`base`), and Tailwind's utilities win over Rio's, as `hidden`, `mt-4`, or `w-full` on a component. If Rio's stylesheets load first, `rio` comes first, beneath the reset, which then takes Rio's spacing and colors off; put the same `@layer` line in a `<style>` at the start of `index.html`'s `<head>` where the order of imports can't be kept.
-- **Tailwind's utilities read Rio's theme**: each color role (`bg-primary`, `text-on-surface-variant`, `border-outline-variant`), each corner step but none and full, which Tailwind has (`rounded-medium`, `rounded-extra-large`), the elevation levels above 0 (`shadow-level2`; level 0 is Tailwind's `shadow-none`), the typefaces (`font-brand`, `font-plain`), every type style, baseline and emphasized (`text-body-large`, `text-emphasized-title-medium`), and M3's window sizes (`medium:`, `expanded:`, `large:`, `extra-large:`). They read Rio's variables where they are used, so under a `RioThemeProvider` they take its theme. Tailwind's own colors and sizes stay.
+- **The order puts Rio's layer between Tailwind's reset and its utilities**: Rio's styles win over Tailwind's reset (`base`), and Tailwind's utilities win over Rio's, as `hidden`, `mt-4`, or `w-full` on a component. `tailwind.css` declares the same order, but a layer takes its place where it is first declared, and Rio's stylesheets declare `rio` as they load: a build that splits the CSS into chunks, as a vendor chunk (`manualChunks`, `advancedChunks`), can link them before `style.css`, in production alone. `rio` then comes first, beneath the reset, which takes Rio's spacing and colors off. The `<style>` in `index.html` comes before them all; with server rendering, it goes at the start of the page's `<head>`, before `rio.css` (above).
+- **Tailwind's utilities read Rio's theme**: each color role (`bg-primary`, `text-on-surface-variant`, `border-outline-variant`), each corner step but none and full, which Tailwind has (`rounded-medium`, `rounded-extra-large`), the elevation levels above 0 (`shadow-level2`; level 0 is Tailwind's [`shadow-none`](https://tailwindcss.com/docs/box-shadow)), the typefaces (`font-brand`, `font-plain`), each type style's size, line height, tracking, and weight, baseline and emphasized (`text-body-large`, `text-emphasized-title-medium`), and M3's window sizes (`medium:`, `expanded:`, `large:`, `extra-large:`). They read Rio's variables where they are used, so under a `RioThemeProvider` they take its theme. Tailwind's own colors and sizes stay.
+- **A type style's utility sets no typeface**: Tailwind's `--text-*` theme variables carry a line height, a letter spacing, and a font weight, but no font family ([Tailwind's font size](https://tailwindcss.com/docs/font-size#customizing-your-theme)). Pair one with its typeface, `font-brand` for display, headline, and title large, and `font-plain` for the rest: `font-plain text-body-large`.
 - **A static color's name is the app's**, so add its four roles to Tailwind's theme yourself:
 
   ```css
@@ -151,7 +163,7 @@ Rio's theme for Tailwind CSS 4 comes with `@rio-m3e/vue`. Import it before Tailw
   }
   ```
 
-- **Dark mode**: Tailwind's `dark:` follows the system by default, as Rio's theme does. For a class that switches it, set `color-scheme` with the class, outside any layer, so Rio's colors follow it too:
+- **Dark mode**: Tailwind's `dark:` follows the system by default. Rio's colors do too under a theme of the app's, whose `colorScheme` defaults to `'light dark'`; the default theme leaves `color-scheme` to the page, so without a theme, set `color-scheme: light dark` on `:root` for both to follow the system. For a class that switches it, set `color-scheme` with the class, outside any layer, so Rio's colors follow it too:
 
   ```css
   @custom-variant dark (&:where(.dark, .dark *));

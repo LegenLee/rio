@@ -228,7 +228,9 @@ export interface ScrollFieldOptions {
   onEditingChange: (editing: boolean) => void;
 }
 
-/** The scroll field's markup, part by part. `scrollFieldSkeleton` says how the adapter nests them. */
+/**
+ * The scroll field's markup, part by part. `scrollFieldSkeleton` says how the adapter nests them.
+ */
 export interface ScrollFieldParts {
   /**
    * The field: while it scrolls, a list box for assistive technology, whose active option is the

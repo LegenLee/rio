@@ -95,7 +95,7 @@ describe('indeterminateMoment', () => {
   });
 
   test('runs the spring, overshooting, and turns with it', () => {
-    // Damping 0.6 peaks at pi / (sqrt(200) · 0.8), about 278ms, long before the spring ends at 569ms.
+    // Damping 0.6 peaks at pi / (sqrt(200) · 0.8), about 278ms; the spring ends at 569ms.
     const at = 270;
     const progress = solveSpring({ dampingRatio: 0.6, stiffness: 200 }, 0, 1, 0, at / 1000).value;
     expect(progress).toBeGreaterThan(1);

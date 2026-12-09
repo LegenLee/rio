@@ -90,7 +90,9 @@ export interface DialogParts {
   actions: () => PartAttrs;
   /** A full-screen dialog's header: the close button, the headline, and the confirming button */
   header: () => PartAttrs;
-  /** Holds the close button the adapter renders, which asks to close (`attachDialog`'s `dismiss`) */
+  /**
+   * Holds the close button the adapter renders, which asks to close (`attachDialog`'s `dismiss`)
+   */
   dismiss: () => PartAttrs;
 }
 
