@@ -29,7 +29,7 @@ export default {
   enhanceApp({ app }) {
     app.component('Demo', Demo);
     // The icons the components draw on their own, from Material Design Icons, as the Icons guide
-    // registers them. The theme is RioTheme's, so `createRio` writes none, not even its default.
-    app.use(createRio({ icons, theme: false }));
+    // registers them. The theme is RioTheme's, which wins over the default one `createRio` writes.
+    app.use(createRio({ icons }));
   },
 } satisfies Theme;

@@ -98,9 +98,10 @@ test('of core’s and tokens’ values, only lists of values and the functions a
   for (const name of [
     'attachTheme',
     'attachThemeSheet',
+    'createPageThemeCss',
     'createThemeVariables',
     'nestThemeOptions',
-    'pageThemeOptions',
+    'outerThemeOptions',
   ])
     expect(names, name).not.toContain(name);
 });

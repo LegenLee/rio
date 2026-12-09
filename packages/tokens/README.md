@@ -5,16 +5,16 @@ Design tokens for [Rio](https://github.com/LegenLee/rio), a Material 3 Expressiv
 With [`@rio-m3e/vue`](https://www.npmjs.com/package/@rio-m3e/vue), `createRio({ theme })` does this for you, and the rest an app uses, as `colorVar`, `createThemeCss`, or `sourceColorsFromImage`, comes from `@rio-m3e/vue` too. Without it:
 
 ```ts
-import { attachThemeSheet } from '@rio-m3e/tokens';
+import { attachThemeSheet, createThemeCss } from '@rio-m3e/tokens';
 
 // A stylesheet of its own, in Rio's `rio.theme` cascade layer, so the page's own styles win over it
-const theme = attachThemeSheet(document, { sourceColor: '#6750a4' });
+const theme = attachThemeSheet(document, createThemeCss({ sourceColor: '#6750a4' }));
 
-theme.update({ sourceColor: '#006a6a' }); // writes another theme in its place
+theme.update(createThemeCss({ sourceColor: '#006a6a' })); // writes another theme in its place
 theme.detach(); // takes it off
 ```
 
-- `createThemeCss(theme)` returns the same stylesheet, for server rendering or a static file, and `createThemeVariables(theme)` the variables as an object.
+- `createThemeCss(theme)` returns the stylesheet, for server rendering or a static file too, and `createThemeVariables(theme)` the variables as an object. `createPageThemeCss(theme, language)` returns the page's, as `createRio` writes it: the default theme without one, beneath a theme the page writes itself.
 - `attachTheme(element, theme)` writes a theme inline on an element, for a part of the page.
 - A theme takes `sourceColor`, `variant`, `contrast`, `keyColors`, `staticColors`, `colorScheme`, `motion`, `shapes`, `typefaces`, `languageHeight`, and `typescale` ([the theme's options](https://legenlee.github.io/rio/guide/getting-started#the-theme)).
 - `languageHeightOf(locale)` gives the line heights for the script of a language, taller for Korean, Chinese, Japanese, Arabic, or Thai than for Latin.

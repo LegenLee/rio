@@ -6,8 +6,14 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING** for apps and libraries that build on `@rio-m3e/tokens`: `attachThemeSheet(document, css)` writes the stylesheet it is given, and its handle's `update(css)` another (`ThemeSheetHandle`), where they took a theme's options. `createPageThemeCss(theme, language)` gives the page's stylesheet for an app's `theme` option, the default theme for none and nothing for `false`, with the line heights for the script of the app's language, in place of `pageThemeOptions`. `outerThemeOptions(theme)` gives the theme a theme provider nests over, the app's with the default source color, and `createThemeStyle` takes the language too, so an adapter leaves the line heights to them.
+
 ### Fixed
 
+- The default theme `createRio` writes without a `theme` is beneath a theme the app writes itself in `rio.theme`, as with `createThemeCss`, in a `<style>` or a server-rendered page, where it wrote its own colors over the app's: it is in `rio.theme.default`, a layer inside `rio.theme`, so the app's theme wins wherever its stylesheet is. `theme: false` still writes none.
+- `attachThemeSheet` writes in a frame's document, as an `<iframe>`'s, making the stylesheet in the frame's own window, where the document refused one made in another.
 - A `RioButtonGroup` with a button hidden by `display: none`, as with `v-show`, grows a pressed button and narrows its neighbors as it should, where the press drew the widths from no width and wrote them every frame until the group went away. A hidden button takes no part: the buttons that show beside it are the pressed one's neighbors, and the arrow keys pass it, where they stopped before it. One hidden while it made room shows at its own width again.
 - A `RioDatePicker` takes the app's `autocomplete` for its field, as `autocomplete="bday"`, where it always wrote `off`. Without one, the field still has no autofill.
 - A `RioCard` or a `RioCarouselItem` that is a link, and a link in a `RioList`, a `RioNavigationBar`, or a `RioNavigationRail`, is followed once while Space is held, and an option in a `RioList` is chosen once while Space or Enter is held, where each repeat of the key followed or chose again.

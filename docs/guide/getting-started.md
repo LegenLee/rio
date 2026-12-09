@@ -41,7 +41,7 @@ The language options are in [Languages](./languages.md).
 
 ### The theme
 
-The theme is written as `--rio-*` CSS variables on the page's root as the app installs Rio, in a stylesheet of its own in Rio's theme layer (`rio.theme`, see [Rio's CSS and the app's](#rio-s-css-and-the-app-s)), so the page's own styles win over it, as an app's own `--rio-*` variable or `color-scheme`. Without `theme`, Rio writes the default one, every option at its default but `color-scheme`, which it leaves to the page: its colors take their light values unless the page sets one, as `color-scheme: light dark` to follow the system. `theme: false` writes none, for an app that writes its own, as with `createThemeCss`. Components spring their shapes toward targets that the theme sets, so a theme in place before they mount keeps them from springing at load. Given as a ref or a getter, the theme is written again whenever it changes, and the shapes spring once into the new targets. Unmounting the app takes it off.
+The theme is written as `--rio-*` CSS variables on the page's root as the app installs Rio, in a stylesheet of its own in Rio's theme layer (`rio.theme`, see [Rio's CSS and the app's](#rio-s-css-and-the-app-s)), so the page's own styles win over it, as an app's own `--rio-*` variable or `color-scheme`. Without `theme`, Rio writes the default one, every option at its default but `color-scheme`, which it leaves to the page: its colors take their light values unless the page sets one, as `color-scheme: light dark` to follow the system. It is in a layer inside the theme's, `rio.theme.default`, so a theme the app writes itself in `rio.theme`, as with `createThemeCss`, wins over it, wherever its stylesheet is. `theme: false` writes none, for an app that wants no default beneath its own. Components spring their shapes toward targets that the theme sets, so a theme in place before they mount keeps them from springing at load. Given as a ref or a getter, the theme is written again whenever it changes, and the shapes spring once into the new targets. Unmounting the app takes it off.
 
 | Option           | Type                                                                                                                                                     | Default                                             |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -102,13 +102,15 @@ const rio = createRio({ theme: { sourceColor: '#6750a4' } });
 const head = `<style>${rio.css}</style>`;
 ```
 
+As the app loads, `createRio` writes the same stylesheet again, and a theme changed later over it. That `<style>` keeps the theme the server rendered, though: an app that takes its theme away as it runs, to the default one or to `false`, removes the `<style>` too, which would win over the default one, or stay where there should be none.
+
 `rio.css` starts by declaring Rio's layers, so in a `<head>` before the app's stylesheets, it puts `rio` first, beneath the app's layers. With Tailwind, or other layers of the app's, declare their order before it (see [Rio's CSS and the app's](#rio-s-css-and-the-app-s)):
 
 ```ts
 const head = `<style>@layer theme, base, rio, components, utilities;</style><style>${rio.css}</style>`;
 ```
 
-Without Vue, `@rio-m3e/tokens` does the same: `attachThemeSheet(document, theme)` writes the theme as a stylesheet of its own, and its handle writes another in its place (`update`) or takes it off (`detach`); `createThemeCss(theme)` returns the stylesheet; and `pageThemeOptions(theme)` gives the default theme for none. For a part of the page, `attachTheme(element, theme)` writes the variables and the `color-scheme` on an element, inline.
+Without Vue, `@rio-m3e/tokens` does the same: `createPageThemeCss(theme, language)` returns the page's stylesheet, the default theme for none; `attachThemeSheet(document, css)` writes a stylesheet of its own, and its handle writes another in its place (`update`) or takes it off (`detach`); and `createThemeCss(theme)` returns a theme's stylesheet in `rio.theme`. For a part of the page, `attachTheme(element, theme)` writes the variables and the `color-scheme` on an element, inline.
 
 ## Rio's CSS and the app's
 
