@@ -22,6 +22,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - A `RioDatePicker` takes the app's `autocomplete` for its field, as `autocomplete="bday"`, where it always wrote `off`. Without one, the field still has no autofill.
 - A `RioCard` or a `RioCarouselItem` that is a link, and a link in a `RioList`, a `RioNavigationBar`, or a `RioNavigationRail`, is followed once while Space is held, and an option in a `RioList` is chosen once while Space or Enter is held, where each repeat of the key followed or chose again.
 - A closed `RioDatePickerDialog`, `RioDateRangePickerDialog`, or modal `RioSideSheet` isn't named by its title or headline, which renders only while it is open, as a `RioDialog`'s.
+- `@rio-m3e/vue` exports the types its components name, for an app that installs it alone: `SelectionChange`, the value `v-model` reports from a `RioButtonGroup`, a `RioChipSet`, or a `RioList`; `ModelModifiers`, a `v-model`'s modifiers; and `DestinationValue`, a `RioNavigationBarItem`'s or a `RioNavigationRailItem`'s `value`, which `@rio-m3e/core` exports too. A `RioNavigationBarItem` or a `RioNavigationRailItem` no longer types `item` and `locale` as attributes an app may give it, which it sets on the item inside itself, so what the app gave went unused.
 
 ## [0.10.2] - 2026-12-09
 

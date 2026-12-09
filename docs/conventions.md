@@ -59,6 +59,7 @@ packages/
         swallow-click.ts    swallowing the click that follows a drag, for drag and the list's reorder (not exported)
       focus/
         focus.ts            tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for navigation rail, side sheet, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
+        focus.test.ts       with utils' FOCUSABLE_SELECTOR and TEXT_ENTRY_SELECTOR, which match elements
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
       frame-loop/
@@ -309,6 +310,7 @@ packages/
       focus.test.ts         rovingTabindex; FOCUSABLE_SELECTOR matches elements, so its test is primitives/focus's, in the browser
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options; formatNumber, a number in a language's digits, for date pickers, time picker, and badge
       keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too; TEXT_ENTRY_SELECTOR, the fields whose keys a component leaves alone, and ARROW_KEYS, for list and toolbar
+      keyboard.test.ts      hasModifier and ARROW_KEYS; TEXT_ENTRY_SELECTOR matches elements, so its test is primitives/focus's, in the browser
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
       number.ts             parseFloatStrict, a number as Kotlin reads it, for the shapes' parsers; addSteps, for slider and scroll field; clamp; zeroPad, for dates, times, and scroll fields
       object.ts             resolveProps, which every component with defaults reads its props through
@@ -377,6 +379,7 @@ packages/
     v-model.vue             `v-model` on the app's own refs, of narrower types than the components' values, and each named model on a ref of its own type
     attrs.vue               the attributes and listeners each component passes on, as the components' pages give them
     exports.vue             what an app uses beside the components, of each kind, from @rio-m3e/vue
+    dist-exports.mjs        each type the built declarations name, one an app can import from @rio-m3e/vue, in `pnpm typecheck:dist`
   vue/src/
     app-bar/
       AppBar.vue
@@ -421,7 +424,7 @@ packages/
       DateRangeCalendar.vue  the months one under another, for the range picker and a full-screen date picker (internal)
       PickerDialog.vue      the dialog the two dialogs share: the <dialog> and its behavior, the bar, the header, and the buttons, around their calendar and fields (internal)
       props.ts              DatePickerAppProps: what an app gives every date picker besides core's props
-      month-pages.test.ts   core's attachMonthPages, turning past the months beside, which no arrow of the modal does
+      month-pages.test.ts   core's attachMonthPages, turning past the months beside, which no arrow of the modal does, and under a CSS zoom
     destination/
       DestinationItem.vue   a navigation bar's or rail's item: the <li>, the action, the indicator, the icon with its badge, and the label (internal)
     dialog/
@@ -567,6 +570,7 @@ packages/
       fontsource.d.ts       the types of the fonts' per-weight stylesheets
     contract.test.ts        every component against core's skeletons (see Testing)
     exports.test.ts         what the index passes on from core and tokens, and the docs' examples importing from it alone
+    exports.node.test.ts    the types the index passes on from core and tokens, as TypeScript reads the sources, in Node
     density.test.ts         each component's sizes at every step of the density scale, and where a density stops
     density.vrt.test.ts     the density scale's four steps, a row each
     accent.vrt.test.ts      the components that take a `color`, in tertiary and error beside the spec's
@@ -681,9 +685,9 @@ How an adapter turns `core`'s API into components.
   - One catch: Vue turns an absent boolean prop into `false`. That is harmless while every boolean default in `core` is `false`. A boolean whose default is `true` needs `= undefined` in the destructuring, which stops the cast and lets `core`'s default through.
 - **A Vue component attaches its DOM behaviors with `useAttached`** (`attach/attach.ts`): an `attach*` on an element of its template, attached once the element is in the page, again on another, as one a `v-if` swaps in, detached as it goes, with what each render asks of the handle (`afterRender`, as its `sync()` or `update()`), and a getter of the handle for the rest, as a `watch` of `open` that calls `sync(open)` after the render. A swap that hands the old handle to the new one, as a side sheet's between its standard and modal elements, a behavior that follows more than the component's renders, as the overflow host's items registering, and one on two elements, either of which may be replaced, as `useRipple`'s presses on one that ripple on another (`ripple/ripple.ts`), wire it themselves.
 - **A Vue component binds its state with `v-model`**, by the rules in Vue models, below.
-- **A Vue component types the attributes it passes on**, for an app with `strictTemplates`. Rio builds with vue-tsc's `fallthroughAttributes`, so a component whose single root takes them has that element's in its declarations. One that passes them to an element inside, merging them with its parts' in `mergePartAttrs`, or whose root is one tag or another, adds `ElementAttrs`, `ActionAttrs`, `ControlAttrs`, or `FieldAttrs` (`attrs/attrs.ts`) to its props with `/* @vue-ignore */`, which keeps them out of its runtime props, so they still fall through, as `attrs/attrs.test.ts` checks. Vue's own element types are too large for TypeScript in a props type, so these are written out. `type-tests/attrs.vue` holds every component to it.
+- **A Vue component types the attributes it passes on**, for an app with `strictTemplates`. Rio builds with vue-tsc's `fallthroughAttributes`, so a component whose single root takes them has that element's in its declarations. One that passes them to an element inside, merging them with its parts' in `mergePartAttrs`, or whose root is one tag or another, adds `ElementAttrs`, `ActionAttrs`, `ControlAttrs`, or `FieldAttrs` (`attrs/attrs.ts`) to its props with `/* @vue-ignore */`, which keeps them out of its runtime props, so they still fall through, as `attrs/attrs.test.ts` checks. Vue's own element types are too large for TypeScript in a props type, so these are written out. `type-tests/attrs.vue` holds every component to it. One that passes them on to a component of its own binds them from `useAttrs()`, not `$attrs`: given `$attrs` in the template, vue-tsc types the inner component's props as attributes an app may give the outer one.
 - **Each adapter decides what belongs to its framework**: the framework versions it supports (its `peerDependencies`), how state and its callbacks are named in the framework's idiom (Vue's `v-model` and `v-model:open`; in React, a controlled `selected` with `onSelectedChange`), and its file names (see File naming). Within one adapter, every component follows the same naming.
-- **An adapter passes on what an app uses beside its components**, from `core` and `tokens`, so an app imports from the adapter alone: an app with pnpm can't import a package it didn't install itself. That is the values the components take and report, each prop's list of values and its type (`FAB_VARIANTS`, `FabVariant`), and the types of models, events, and `messages` (`SelectSelected`, `DialogCancelEvent`, `SnackbarRequest`, `DatePickerMessages`); icons; breakpoints; the shape library; and the theme's types, variables, values, and colors (`SchemeVariant`, `colorVar`, `getMotionCurve`, `createThemeCss`, `sourceColorsFromImage`). Not what an adapter is built from: `create*` and `attach*`, but for the shape library's `createMorph` and the theme's `createColorScheme`, `createStaticColors`, and `createThemeCss`; parts, skeletons, `*Props`, `*Api`, `*Defaults`, and handles; and what writes a theme (`attachTheme`, `attachThemeSheet`, `createPageThemeCss`, `outerThemeOptions`, `createThemeVariables`, `createThemeStyle`, `nestThemeOptions`), which the adapter's own `createRio` and theme provider do. Vue's `index.ts` names each. `exports.test.ts` holds it to that: of `core`'s and `tokens`' values it lets through only lists of values, and the few records and the functions it names as an app's, and each of their constants is passed on or named as kept, so a new one is a choice made twice. It holds the docs' examples to importing from `@rio-m3e/vue` alone.
+- **An adapter passes on what an app uses beside its components**, from `core` and `tokens`, so an app imports from the adapter alone: an app with pnpm can't import a package it didn't install itself. That is the values the components take and report, each prop's list of values and its type (`FAB_VARIANTS`, `FabVariant`), and the types of models, events, and `messages` (`SelectSelected`, `DialogCancelEvent`, `SnackbarRequest`, `DatePickerMessages`); icons; breakpoints; the shape library; and the theme's types, variables, values, and colors (`SchemeVariant`, `colorVar`, `getMotionCurve`, `createThemeCss`, `sourceColorsFromImage`). Not what an adapter is built from: `create*` and `attach*`, but for the shape library's `createMorph` and the theme's `createColorScheme`, `createStaticColors`, and `createThemeCss`; parts, skeletons, `*Props`, `*Api`, `*Defaults`, and handles; and what writes a theme (`attachTheme`, `attachThemeSheet`, `createPageThemeCss`, `outerThemeOptions`, `createThemeVariables`, `createThemeStyle`, `nestThemeOptions`), which the adapter's own `createRio` and theme provider do. Vue's `index.ts` names each. `exports.test.ts` holds it to that: of `core`'s and `tokens`' values it lets through only lists of values, and the few records and the functions it names as an app's, and each of their constants is passed on or named as kept, so a new one is a choice made twice. It holds the docs' examples to importing from `@rio-m3e/vue` alone. Of their types, `exports.node.test.ts` holds it to the same choice by name: what is named as an adapter's (`create*`, `attach*`, `*Props`, `*Parts`, `*Api`, `*Options`, `*Handle`, and the like) stays out unless named there as an app's, as the shapes' options are, and each other type is passed on or named as kept. `type-tests/dist-exports.mjs`, in `pnpm typecheck:dist`, holds the built declarations to naming no type of Rio's that an app can't import from `@rio-m3e/vue`; the props and attributes a component spreads into its own count by their members.
 - **Rio's CSS variables fit the framework's `style` types.** Rio's public variables (`--rio-focus-ring-color`, `--rio-spring-targets`) go in `style`, as do a theme's, which a theme provider writes (`createThemeStyle`). Vue's `CSSProperties` takes any `--*` key already. React's leaves custom properties out on purpose and points to module augmentation, so a React adapter adds `--rio-*` keys, and only those, to React's `CSSProperties`; `@rio-m3e/tokens` stays free of any framework's types.
 
 ### Vue models
@@ -862,13 +866,14 @@ Publishing needs a one-time setup on GitHub:
 
 Vitest runs three projects, configured in the root `vitest.config.ts`:
 
-| Project   | Covers                                                          | Runs in                                                        | Command            |
-| --------- | --------------------------------------------------------------- | -------------------------------------------------------------- | ------------------ |
-| `unit`    | `packages/tokens`, `packages/core` (except `primitives`)        | Node                                                           | `pnpm test`        |
-| `browser` | `packages/vue` (`*.test.ts`) and `packages/core/src/primitives` | Headless Chromium through Playwright                           | `pnpm test`        |
-| `vrt`     | `packages/vue` (`*.vrt.test.ts`)                                | Headless Chromium at 1280×720; in CI, the Playwright container | `pnpm test:visual` |
+| Project   | Covers                                                                                                             | Runs in                                                        | Command            |
+| --------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------- | ------------------ |
+| `unit`    | `packages/tokens`, `packages/core` (except `primitives`), `packages/styles`, and `packages/vue`'s `*.node.test.ts` | Node                                                           | `pnpm test`        |
+| `browser` | `packages/vue` (`*.test.ts`, other than `*.node.test.ts`) and `packages/core/src/primitives`                       | Headless Chromium through Playwright                           | `pnpm test`        |
+| `vrt`     | `packages/vue` (`*.vrt.test.ts`)                                                                                   | Headless Chromium at 1280×720; in CI, the Playwright container | `pnpm test:visual` |
 
 - `pnpm test` watches for changes locally and runs once in CI. Pass `--run` to run once locally.
+- A Vue test that reads files, as `exports.node.test.ts` reads the sources with TypeScript, can't run in the browser: it is named `*.node.test.ts`, and runs in `unit`.
 - First-time setup: `pnpm exec playwright install chromium`.
 
 ### Calculations
@@ -935,7 +940,7 @@ Pixels differ across operating systems, fonts, and browser versions, so the comm
 - Before you commit, run:
 
   ```sh
-  pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test --run && pnpm build && pnpm test:browser-build && pnpm docs:build
+  pnpm fmt:check && pnpm lint && pnpm typecheck && pnpm test --run && pnpm build && pnpm typecheck:dist && pnpm test:browser-build && pnpm docs:build
   ```
 
 - CI (`.github/workflows/ci.yml`) runs the same checks on every push to `dev` and every pull request against `dev` or `main`, on Node 24 with a frozen lockfile. Its `visual` job runs the `vrt` project in the Playwright container (see Visual regression).

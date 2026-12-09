@@ -33,7 +33,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "vue-tsc -p . && vue-tsc -p type-tests",
-    "typecheck:dist": "vue-tsc -p type-tests/tsconfig.dist.json"
+    "typecheck:dist": "vue-tsc -p type-tests/tsconfig.dist.json && node type-tests/dist-exports.mjs"
   },
   "dependencies": {
     "@rio-m3e/core": "workspace:^",

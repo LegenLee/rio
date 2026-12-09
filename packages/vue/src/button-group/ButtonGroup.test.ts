@@ -2,7 +2,7 @@ import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, type VNode } from 'vue';
+import { createApp, defineComponent, h, nextTick, type VNode } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
@@ -243,6 +243,42 @@ describe('RioButtonGroup', () => {
       }
       expect(arrow({})).toBe(false);
       expect(document.activeElement).toBe(b);
+    });
+
+    test('an arrow key the app has handled is left to it', async () => {
+      const screen = await render(ButtonGroup, {
+        slots: { default: () => [h(Button, () => 'A'), h(Button, () => 'B')] },
+      });
+      const [a] = screen.getByRole('button').elements() as HTMLElement[];
+      a!.addEventListener('keydown', (event) => event.preventDefault());
+      a!.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(document.activeElement).toBe(a);
+    });
+
+    test('arrow keys work in another document, as an iframe’s', async () => {
+      const frame = document.createElement('iframe');
+      document.body.append(frame);
+      onTestFinished(() => frame.remove());
+      const frameDocument = frame.contentDocument!;
+      const app = createApp(() =>
+        h(ButtonGroup, null, () => [h(Button, () => 'A'), h(Button, () => 'B')]),
+      );
+      app.mount(frameDocument.body);
+      onTestFinished(() => app.unmount());
+      await nextTick();
+      const [a, b] = [...frameDocument.querySelectorAll('button')];
+      a!.focus();
+      // The frame's own window, as its keys come from
+      const view = frame.contentWindow as Window & typeof globalThis;
+      a!.dispatchEvent(
+        new view.KeyboardEvent('keydown', {
+          key: 'ArrowRight',
+          bubbles: true,
+          cancelable: true,
+        }),
+      );
+      expect(frameDocument.activeElement).toBe(b);
     });
 
     test('in right-to-left layouts, the left arrow goes forward', async () => {

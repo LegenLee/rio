@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { FOCUSABLE_SELECTOR } from '../../utils/focus';
+import { TEXT_ENTRY_SELECTOR } from '../../utils/keyboard';
 import { focusIsNowhere, hasBox, isRadio, isVisible, tabbablesIn } from './focus';
 
 let root: HTMLElement;
@@ -95,6 +96,46 @@ describe('isRadio and FOCUSABLE_SELECTOR', () => {
     expect(by('checkbox').matches(FOCUSABLE_SELECTOR)).toBe(true);
     expect(by('focusable').matches(FOCUSABLE_SELECTOR)).toBe(true);
     expect(by('span').matches(FOCUSABLE_SELECTOR)).toBe(false);
+  });
+});
+
+describe('TEXT_ENTRY_SELECTOR', () => {
+  test('the fields whose own keys move a caret or a value, but not a button or a box to check', () => {
+    mount(`
+      <input id="text">
+      <input id="search" type="search">
+      <input id="number" type="number">
+      <input id="range" type="range">
+      <input id="date" type="date">
+      <textarea id="textarea"></textarea>
+      <select id="select"><option>A</option></select>
+      <div id="editable" contenteditable></div>
+      <div id="plaintext" contenteditable="plaintext-only"></div>
+      <div id="noneditable" contenteditable="false"></div>
+      <input id="checkbox" type="checkbox">
+      <input id="radio" type="radio">
+      <input id="button" type="button">
+      <input id="submit" type="submit">
+      <input id="reset" type="reset">
+      <input id="image" type="image">
+      <input id="color" type="color">
+      <input id="file" type="file">
+      <button id="plain">A</button>
+    `);
+    const entries = [...root.querySelectorAll('[id]')]
+      .filter((element) => element.matches(TEXT_ENTRY_SELECTOR))
+      .map((element) => element.id);
+    expect(entries).toEqual([
+      'text',
+      'search',
+      'number',
+      'range',
+      'date',
+      'textarea',
+      'select',
+      'editable',
+      'plaintext',
+    ]);
   });
 });
 

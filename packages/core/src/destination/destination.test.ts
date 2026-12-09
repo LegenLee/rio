@@ -1,5 +1,11 @@
-import { describe, expect, test } from 'vitest';
-import { createDestination, type DestinationProps } from './destination';
+import { describe, expect, test, vi } from 'vitest';
+import {
+  createDestination,
+  createDestinationItem,
+  type DestinationItemProps,
+  type DestinationProps,
+  type DestinationValue,
+} from './destination';
 
 const destination = (props: Partial<DestinationProps> = {}, active = false, activeIcon = false) =>
   createDestination({
@@ -61,5 +67,81 @@ describe('createDestination', () => {
     expect(badge('New')).toEqual([true, 'New']);
     expect(badge(false)).toEqual([false, undefined]);
     expect(badge('')).toEqual([false, undefined]);
+  });
+});
+
+const CLASSES = {
+  root: 'nav__item',
+  action: 'nav__action',
+  content: 'nav__content',
+  indicator: 'nav__indicator',
+  state: 'nav__state',
+  icon: 'nav__icon',
+  label: 'nav__label',
+};
+
+/** An item, in a navigation whose active destination is `active`, or on its own */
+const item = (
+  props: Partial<DestinationItemProps> = {},
+  { active = 'inbox' as DestinationValue | undefined, alone = false, activeIcon = false } = {},
+) => {
+  const calls: string[] = [];
+  const navigation = {
+    isActive: (value: DestinationValue | undefined) => value === active,
+    choose: vi.fn((value: DestinationValue | undefined) => calls.push(`choose ${value}`)),
+  };
+  const api = createDestinationItem(CLASSES, {
+    props: () => ({ label: 'Inbox', value: 'inbox', ...props }),
+    navigation: () => (alone ? undefined : navigation),
+    content: () => ({ activeIcon }),
+    newNotification: () => 'New notification',
+    onClick: () => calls.push('click'),
+  });
+  return { api, navigation, calls };
+};
+
+describe('createDestinationItem', () => {
+  test('its parts, under the classes it is given', () => {
+    const { parts } = item().api;
+    expect(parts.root()).toEqual({ class: 'nav__item', style: undefined });
+    expect(parts.action()).toMatchObject({ class: 'nav__action', type: 'button' });
+    expect(parts.content()).toEqual({ class: 'nav__content' });
+    expect(parts.indicator()).toEqual({ class: 'nav__indicator' });
+    expect(parts.state()).toEqual({
+      class: 'nav__state rio-focus-ring-target',
+      'data-focus-ring': 'inner',
+    });
+    expect(parts.icon()).toEqual({ class: 'nav__icon', 'aria-hidden': 'true' });
+    expect(parts.label()).toEqual({ class: 'nav__label' });
+  });
+
+  test('its color, on the root for what it holds', () => {
+    expect(item({ color: 'tertiary' }).api.parts.root().style).toContain(
+      '--rio-accent: var(--rio-color-tertiary)',
+    );
+  });
+
+  test('active as its navigation says, and never on its own', () => {
+    expect(item().api.active()).toBe(true);
+    expect(item().api.parts.action()['aria-current']).toBe('page');
+    expect(item({}, { active: 'sent' }).api.active()).toBe(false);
+    expect(item({}, { alone: true }).api.active()).toBe(false);
+  });
+
+  test('the icon for the active destination, while active, when the adapter has one', () => {
+    expect(item({}, { activeIcon: true }).api.showsActiveIcon()).toBe(true);
+    expect(item({}, { activeIcon: false }).api.showsActiveIcon()).toBe(false);
+    expect(item({}, { active: 'sent', activeIcon: true }).api.showsActiveIcon()).toBe(false);
+  });
+
+  test('a click chooses it in its navigation, then reaches the app', () => {
+    // What the item passes on to the app as it is
+    const click = {} as MouseEvent;
+    const { api, calls } = item({ value: 'sent' });
+    api.handleClick(click);
+    expect(calls).toEqual(['choose sent', 'click']);
+    const alone = item({}, { alone: true });
+    alone.api.handleClick(click);
+    expect(alone.calls).toEqual(['click']);
   });
 });

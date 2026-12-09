@@ -115,6 +115,24 @@ describe('RioSelect', () => {
     await vi.waitFor(() => expect(getComputedStyle(label).top).toBe('8px'));
   });
 
+  test('under a CSS zoom, the list opens below the field still', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, zoom: 2, padding: '40px' } }, [
+            h(Select, { label: 'Size', style: { justifySelf: 'start' } }, sizes),
+          ]),
+      ),
+    );
+    const root = (screen.container as HTMLElement).querySelector<HTMLElement>('.rio-select')!;
+    const listbox = root.querySelector<HTMLElement>('[role="listbox"]')!;
+    await userEvent.click(root.querySelector<HTMLElement>('[role="combobox"]')!);
+    await vi.waitFor(() => expect(listbox.matches(':popover-open')).toBe(true));
+    const box = rect(root.querySelector('.rio-text-field__container')!);
+    expect(rect(listbox).top).toBeCloseTo(box.bottom, 0);
+    expect(rect(listbox).left).toBeCloseTo(box.left, 0);
+  });
+
   test('choosing an option selects it, closes the list, and gives the focus back', async () => {
     const { screen, state, field, root, opened, isOpen } = await setup();
     await opened();

@@ -21,9 +21,11 @@ import {
   type FabVariant,
   type IconAlias,
   type MessageOptions,
+  type ModelModifiers,
   type RoundedPolygon,
   type SchemeVariant,
   type SelectSelected,
+  type SelectionChange,
   type SnackbarRequest,
   type SourceColorOptions,
   type TypeStyle,
@@ -33,6 +35,8 @@ import {
 const variant: FabVariant = FAB_VARIANTS[0];
 // The values the components take and report
 const selected: SelectSelected = ['a'];
+const cleared: SelectionChange<string, false> = undefined;
+const modifiers: ModelModifiers = { trim: true };
 const onCancel = (event: DialogCancelEvent) => event.preventDefault();
 const request: SnackbarRequest = { message: 'Saved' };
 const alias: IconAlias = 'close';
@@ -58,6 +62,8 @@ const wrong: FabVariant = 'square';
 defineExpose({
   variant,
   selected,
+  cleared,
+  modifiers,
   onCancel,
   request,
   alias,

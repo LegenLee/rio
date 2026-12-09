@@ -5,7 +5,7 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-rail.css';
-import { inject } from 'vue';
+import { inject, useAttrs } from 'vue';
 import DestinationItem from '../destination/DestinationItem.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { navigationRailKey } from './context';
@@ -27,6 +27,9 @@ const slots = defineSlots<{
   'active-icon'?: () => unknown;
 }>();
 
+// Passed on from `useAttrs()`: given `$attrs` in the template, vue-tsc would type the inner
+// item's own props, `item` and `locale`, as attributes an app may give this one.
+const attrs = useAttrs();
 const rail = inject(navigationRailKey, undefined);
 // The rail's language and messages; an item on its own resolves its own.
 const locale = rail?.locale ?? useLocale(() => undefined);
@@ -50,7 +53,7 @@ const item = createNavigationRailItem({
 </script>
 
 <template>
-  <DestinationItem v-bind="$attrs" :item :label :locale>
+  <DestinationItem v-bind="attrs" :item :label :locale>
     <slot />
     <template #active-icon><slot name="active-icon" /></template>
     <template #after>

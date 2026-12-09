@@ -39,6 +39,7 @@ export { default as RioMenuDivider } from './menu/MenuDivider.vue';
 export { default as RioMenuGroup } from './menu/MenuGroup.vue';
 export { default as RioMenuItem } from './menu/MenuItem.vue';
 export { default as RioSubMenu } from './menu/SubMenu.vue';
+export type { ModelModifiers } from './model/model';
 export { default as RioNavigationBar } from './navigation-bar/NavigationBar.vue';
 export { default as RioNavigationBarItem } from './navigation-bar/NavigationBarItem.vue';
 export { default as RioNavigationRail } from './navigation-rail/NavigationRail.vue';
@@ -180,6 +181,7 @@ export type {
   DatePickerMode,
   DatePickerVariant,
   Density,
+  DestinationValue,
   DialogCancelEvent,
   DialogCancelReason,
   DialogMessages,
@@ -236,6 +238,7 @@ export type {
   SearchMessages,
   SelectSelected,
   SelectValue,
+  SelectionChange,
   ShapeBounds,
   ShapePoint,
   SheetMessages,

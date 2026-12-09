@@ -1,5 +1,7 @@
 import { describe, expect, test } from 'vitest';
-import { hasModifier, MODIFIER_KEYS } from './keyboard';
+import { ARROW_KEYS, hasModifier, MODIFIER_KEYS } from './keyboard';
+
+// TEXT_ENTRY_SELECTOR matches elements, so its test runs in the browser, with primitives/focus's.
 
 const keys = { altKey: false, ctrlKey: false, metaKey: false };
 
@@ -18,4 +20,8 @@ describe('hasModifier', () => {
   test('not Shift', () => {
     expect(hasModifier({ ...keys, shiftKey: true } as typeof keys)).toBe(false);
   });
+});
+
+test('the arrow keys are the four, by their `key`', () => {
+  expect([...ARROW_KEYS].sort()).toEqual(['ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowUp']);
 });

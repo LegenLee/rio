@@ -3,7 +3,9 @@
 // adapter writes the same test against the same skeletons.
 import {
   appBarSkeleton,
+  createOverflowItem,
   createOverflowMenu,
+  overflowItemSkeleton,
   overflowMenuSkeleton,
   createAppBar,
   type AppBarContent,
@@ -269,6 +271,7 @@ import NavigationBarItem from './navigation-bar/NavigationBarItem.vue';
 import NavigationRail from './navigation-rail/NavigationRail.vue';
 import NavigationRailItem from './navigation-rail/NavigationRailItem.vue';
 import NavigationRailSection from './navigation-rail/NavigationRailSection.vue';
+import OverflowItem from './overflow/OverflowItem.vue';
 import ScrollField from './scroll-field/ScrollField.vue';
 import MenuDivider from './menu/MenuDivider.vue';
 import MenuGroup from './menu/MenuGroup.vue';
@@ -1128,6 +1131,17 @@ describe('the overflow menu', () => {
       expect(button.getAttribute(name), name).toBe(value);
     }
     expect(button.getAttribute('aria-label')).toBe(api.moreButton().label);
+  });
+});
+
+describe('RioOverflowItem', () => {
+  test('the app’s own item, in a row with an overflow menu', async () => {
+    const screen = await render(ButtonGroup, {
+      props: { overflow: true },
+      slots: { default: () => [h(OverflowItem, null, () => 'Item'), h(Button, null, () => 'A')] },
+    });
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-overflow-item')!;
+    expectSkeleton(root, overflowItemSkeleton, createOverflowItem());
   });
 });
 

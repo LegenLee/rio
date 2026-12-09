@@ -611,7 +611,7 @@ export {
   type OverflowHandle,
   type OverflowOptions,
 } from './primitives/overflow/overflow';
-export type { DestinationItemApi } from './destination/destination';
+export type { DestinationItemApi, DestinationValue } from './destination/destination';
 export {
   createOverflowItem,
   createOverflowMenu,

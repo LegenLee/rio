@@ -93,6 +93,8 @@ test('of core’s and tokens’ values, only lists of values and the functions a
       : !APP_FUNCTIONS.includes(name),
   );
   expect(others).toEqual([]);
+  // And each one named here is passed on.
+  expect([...APP_FUNCTIONS, ...APP_RECORDS].filter((name) => !names.includes(name))).toEqual([]);
   // Each of their constants is passed on or kept, by a choice made here.
   const constants = [...Object.keys(core), ...Object.keys(tokens)].filter(isConstant);
   const undecided = constants.filter(

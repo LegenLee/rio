@@ -188,6 +188,29 @@ describe('RioList, actions', () => {
     await vi.waitFor(() => expect(save.getAttribute('tabindex')).toBe('0'));
   });
 
+  test('as an item whose secondary action has the focus goes, the item in its place takes it', async () => {
+    const labels = ref(['Inbox', 'Sent', 'Drafts']);
+    const { screen } = await setup({}, () =>
+      labels.value.map((label) =>
+        h(
+          ListItem,
+          { key: label, onClick: vi.fn() },
+          {
+            default: () => label,
+            trailing: () =>
+              h(IconButton, { label: `Save ${label}`, variant: 'standard' }, () => 'S'),
+          },
+        ),
+      ),
+    );
+    const save = screen.getByRole('button', { name: 'Save Inbox' }).element() as HTMLElement;
+    save.focus();
+    labels.value = ['Sent', 'Drafts'];
+    // Its main action, as from the main action of the item that went, not the secondary action
+    // now in the one that went's place among the stops
+    await vi.waitFor(() => expect(focusedText()).toBe('Sent'));
+  });
+
   test('a press anywhere on an action item acts, but a secondary action acts on its own', async () => {
     const onInbox = vi.fn();
     const onSave = vi.fn();
