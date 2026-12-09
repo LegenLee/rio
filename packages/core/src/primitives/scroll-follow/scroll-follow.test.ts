@@ -137,6 +137,60 @@ describe('attachScrollFollow', () => {
     await settlesFrom(20, 0);
   });
 
+  describe('under a CSS zoom, it moves as far as the content does', () => {
+    test("of the element: in the element's px", async () => {
+      setup();
+      element.style.zoom = '2';
+      expect(await offsetAt(30)).toBe(15);
+      expect(await offsetAt(500)).toBe(RANGE);
+      expect(await offsetAt(480)).toBe(RANGE - 10);
+    });
+
+    test("of the scroller: in the element's px", async () => {
+      setup();
+      box.style.zoom = '2';
+      expect(await offsetAt(20)).toBe(40);
+    });
+
+    test('of the root or the body, as the window scrolls: in the page’s px', async () => {
+      const tall = document.body.appendChild(document.createElement('div'));
+      tall.style.blockSize = '3000px';
+      const onWindow = (top: number) =>
+        new Promise<number>((resolve) => {
+          window.addEventListener('scroll', () => resolve(handle!.offset), { once: true });
+          window.scrollTo({ top, behavior: 'instant' });
+        });
+      try {
+        setup({ target: () => undefined });
+        for (const zoomed of [document.documentElement, document.body]) {
+          zoomed.style.zoom = '2';
+          expect(await onWindow(40)).toBe(20);
+          expect(await onWindow(0)).toBe(0);
+          zoomed.style.removeProperty('zoom');
+        }
+      } finally {
+        tall.remove();
+        document.documentElement.style.removeProperty('zoom');
+        document.body.style.removeProperty('zoom');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+
+    test('collapse: part way, the content scrolls on by the zoom', async () => {
+      setup({ mode: () => 'collapse' });
+      element.style.zoom = '2';
+      // 80 of the box's px are 40 of the element's, past half the range: it collapses all the way,
+      // 24 more of the element's px, which are 48 of the box's.
+      const { scrolled, stopped } = scrollTo(80);
+      await scrolled;
+      expect(handle!.offset).toBe(40);
+      await stopped;
+      await new Promise((resolve) => box.addEventListener('scrollend', resolve, { once: true }));
+      expect(box.scrollTop).toBe(128);
+      expect(handle!.offset).toBe(RANGE);
+    });
+  });
+
   test('none: it doesn’t follow, and the element is in place, until the mode changes', async () => {
     let mode: ScrollFollowOptions['mode'] = () => 'none';
     setup({ mode: () => mode() });

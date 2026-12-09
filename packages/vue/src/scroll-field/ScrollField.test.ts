@@ -139,6 +139,20 @@ describe('RioScrollField', () => {
     expect(root.getBoundingClientRect().height).toBe(120);
   });
 
+  test('under a CSS zoom, the value starts in the middle, and the keys move from there', async () => {
+    const { root, viewport, settledOn, items } = await setup({
+      props: { min: 0, max: 59 },
+      wrap: (field) => h('div', { style: { zoom: 2 } }, [field]),
+    });
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    // The scroll is in the field's px: half of what the item shows at
+    expect(viewport.scrollTop).toBe((7 * items()[0]!.getBoundingClientRect().height) / 2);
+    await settledOn('07');
+    root.focus();
+    await userEvent.keyboard('{ArrowDown}');
+    await settledOn('08');
+  });
+
   test('the arrow keys move to the value above and below, and stop at the ends', async () => {
     const { root, state, settledOn } = await setup({ props: { min: 0, max: 9 }, value: 1 });
     root.focus();

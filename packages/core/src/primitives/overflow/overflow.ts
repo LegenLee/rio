@@ -22,8 +22,11 @@
 //   a `ResizeObserver` callback would ask for another round in the same frame. While the
 //   container's length is held (`held`), as a toolbar's collapsing into its FAB, it doesn't
 //   measure, and the items stay as they are.
+// - It counts in the container's px, as its size, padding, and gaps are, so a CSS zoom on it or
+//   around it doesn't change what fits (`primitives/zoom`).
 
 import { inDocumentOrder } from '../document-order/document-order';
+import { zoomOf } from '../zoom/zoom';
 import { parsePx } from '../../utils/css';
 
 export interface OverflowOptions {
@@ -39,8 +42,9 @@ export interface OverflowOptions {
   /** Whether the items run down a column rather than along a row. Defaults to a row. */
   axis?: () => 'horizontal' | 'vertical';
   /**
-   * The room the container has along the axis, for one whose layout gives it the size of its
-   * content: what the content needs past it overflows. Defaults to the container's own size.
+   * The room the container has along the axis, in its own px, for one whose layout gives it the
+   * size of its content: what the content needs past it overflows. Defaults to the container's own
+   * size.
    */
   room?: () => number;
   /**
@@ -82,13 +86,16 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
   let detached = false;
 
   const vertical = () => options.axis?.() === 'vertical';
-  /** An element's size along the axis, its margins included */
+  /** An element's size along the axis, its margins included, in the container's px */
   const sizeOf = (element: Element) => {
     const box = element.getBoundingClientRect();
     const style = getComputedStyle(element);
-    return vertical()
-      ? box.height + parseFloat(style.marginBlockStart) + parseFloat(style.marginBlockEnd)
-      : box.width + parseFloat(style.marginInlineStart) + parseFloat(style.marginInlineEnd);
+    const margins = vertical()
+      ? parseFloat(style.marginBlockStart) + parseFloat(style.marginBlockEnd)
+      : parseFloat(style.marginInlineStart) + parseFloat(style.marginInlineEnd);
+    // The box is in the page's px, and the margins in the element's own.
+    const size = (vertical() ? box.height : box.width) + margins * zoomOf(element);
+    return size / zoomOf(container);
   };
 
   /** The boxes the container lays out: its children, through those with no box of their own */

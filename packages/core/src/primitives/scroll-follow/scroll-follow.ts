@@ -34,12 +34,16 @@
 //   only whether the offset has reached an end, as a toolbar collapsing into its FAB.
 // - The scrolling stops at `scrollend`, or 150ms after the last scroll where the browser has no
 //   such event. Under reduced motion, settling is instant.
+// - It counts in the element's px, as the offset and the range are: the scroll, in the scroller's
+//   px, or the page's for the window, goes into them, so a CSS zoom on the element, the scroller,
+//   or the page's root moves the element as far as the content (`primitives/zoom`).
 
 import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 import { createSpring, readSpringParams } from '../spring/spring';
 import { clamp } from '../../utils/number';
 import { createScrollEnd } from '../scroll-end/scroll-end';
 import { createScrollTarget } from '../scroll-target/scroll-target';
+import { zoomOf } from '../zoom/zoom';
 
 export type ScrollFollowMode = 'hide' | 'collapse' | 'none';
 
@@ -115,18 +119,21 @@ export function attachScrollFollow(
   let focused = false;
 
   const scroller = () => source.box() ?? document.documentElement;
-  /** The scroll position, kept within the content: an overscroll's bounce doesn't count. */
-  const position = () => {
-    const element = scroller();
-    return clamp(source.top(), 0, Math.max(0, element.scrollHeight - element.clientHeight));
+  /** The scroller's px to the element's */
+  const scale = () => source.zoom() / zoomOf(element);
+  /** How far the content scrolls, in the element's px */
+  const extent = () => {
+    const box = scroller();
+    return Math.max(0, box.scrollHeight - box.clientHeight) * scale();
   };
+  /**
+   * The scroll position, in the element's px, kept within the content: an overscroll's bounce
+   * doesn't count.
+   */
+  const position = () => clamp(source.top() * scale(), 0, extent());
   const range = () => Math.max(0, options.range());
   /** How far the content would scroll with the element in place, its room taken back */
-  const fullScroll = () => {
-    const element = scroller();
-    const now = element.scrollHeight - element.clientHeight;
-    return options.givesRoom?.() ? now + offset : now;
-  };
+  const fullScroll = () => (options.givesRoom?.() ? extent() + offset : extent());
   // Where the offset `o` gives the content room, the content's range is the full one
   // (`fullScroll`) less `o`.
   // With `endsInPlace`, `o` at most half of what is left keeps `full - o` above `now`: the position
@@ -167,10 +174,9 @@ export function attachScrollFollow(
       const full = Math.min(range(), collapsed(Infinity));
       if (offset <= 0 || offset >= full) return;
       const goal = offset < full / 2 ? 0 : full;
-      const element = scroller();
-      if (goal > element.scrollHeight - element.clientHeight) return;
+      if (goal > extent()) return;
       const behavior = prefersReducedMotion() ? 'instant' : 'smooth';
-      (source.scroller ?? view).scrollBy({ top: goal - offset, behavior });
+      (source.scroller ?? view).scrollBy({ top: (goal - offset) / scale(), behavior });
       return;
     }
     const full = range();

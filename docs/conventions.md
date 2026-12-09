@@ -105,6 +105,9 @@ packages/
         spring-property.ts  springs a value toward a CSS target per state; inlineVar, an inline custom property for its value, for switch and split button
       swipe/
         swipe.ts            swiping an item sideways to reveal the actions behind it or take it away, for card and list item; on top of drag and spring
+      zoom/
+        zoom.ts             zoomOf: an element's CSS zoom, for what measures in the page's px and writes or compares in an element's own (not exported)
+        zoom.test.ts
     accent/
       accent.ts             AccentColor, and accentVars, core's own: a component's `color` as the accent variables (see Core output)
       accent.test.ts
@@ -715,6 +718,10 @@ A primitive is a DOM behavior that several components share, such as the press r
 
   CSS can't add to a `transition` list, so components keep their spring targets in the public `--rio-spring-targets` and end their `transition` with `var(--rio-spring-targets)`. A stylesheet that springs more targets on an element extends the variable, as the split button's trailing button does, and an app that sets its own `transition` on one of these elements includes it. The variable is defined only on elements that spring, so it doesn't belong in a `transition` anywhere else: an undefined `var()` drops the whole declaration.
 
+- **A value goes into the unit of what it is written to or compared with.** A box's `getBoundingClientRect()`, a pointer's `clientX` and `clientY`, and the window's size (`innerHeight`, the root's `clientWidth`) are the page's px, with every CSS `zoom` on the way to the element applied. An element's `offsetWidth`, `scrollTop`, and computed style, and the px written to its style, are its own, without them. So a scroll position is the scroller's px (the window's, the page's, whatever `zoom` the root or the body has), and a `transform` or a length written inline is the element's that has it. `zoomOf` (`primitives/zoom`) turns one into the other.
+  - An element's size written back to it, as a button group's widths, is read in its own px: its computed size, which an opening animation's `scale` doesn't change either. `offsetWidth` is rounded to whole px, which adds up over a row or down a column.
+  - `attachDrag` reports distances and speeds in the element's px, so a component's thresholds for how far and how fast a drag went, as a bottom sheet's 56px and its fling's speed, or a switch's, are the element's too, and scale with the zoom as the distances it moves do. Its threshold for starting, how far the pointer moves before a drag starts, stays the page's: it tells a tap from a drag before anything moves, as the hand does.
+  - `zoomOf` reads `currentCSSZoom`, which reached every engine only in 2026, with Safari 26.4. Without it, it gives 1: Rio measures there as it did before reading it, and a zoom other than 1 can put what it places off by the zoom.
 - Primitives are tested in a real browser (see Testing).
 
 ### Overlays

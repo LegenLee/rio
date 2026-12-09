@@ -70,6 +70,10 @@ export function attachLinearProgress(
       const amplitude = parsePx(style.getPropertyValue('--rio-progress-amplitude'));
       const wavelength = parsePx(style.getPropertyValue('--rio-progress-wavelength'), 40);
       const track = root.getBoundingClientRect();
+      // The boxes are in the page's px, scaled by a CSS zoom or a transform around the root; the
+      // wave is drawn in the root's own px.
+      const width = parseFloat(style.width);
+      const scale = track.width > 0 && width > 0 ? track.width / width : 1;
       const rtl = isRtl(root);
       const shift = shiftAt(time, wavelength);
       const waves = options.waves();
@@ -78,13 +82,14 @@ export function attachLinearProgress(
         if (!indicator || !path) return;
         const box = indicator.getBoundingClientRect();
         // From the track's start; the line's ends sit half the thickness in, where its caps start.
-        const from = rtl ? track.right - box.right : box.left - track.left;
+        const from = (rtl ? track.right - box.right : box.left - track.left) / scale;
+        const length = box.width / scale;
         const d =
           box.width > 0
             ? linearWavePath({
                 from: from + thickness / 2,
-                to: from + box.width - thickness / 2,
-                y: track.height / 2,
+                to: from + length - thickness / 2,
+                y: parseFloat(style.height) / 2,
                 amplitude,
                 wavelength,
                 shift,

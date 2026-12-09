@@ -823,10 +823,11 @@ describe('RioList, reorderable', () => {
       vi.unstubAllGlobals();
     });
   };
-  /** A reorderable list of four links, the app moving them as told */
+  /** A reorderable list of four links, the app moving them as told, under a CSS `zoom` if given */
   const reorderable = async (
     props: Record<string, unknown> = {},
     item: (label: string) => Record<string, unknown> = () => ({}),
+    zoom?: number,
   ) => {
     const labels = reactive(['Inbox', 'Sent', 'Drafts', 'Spam']);
     const onReorder = vi.fn(({ from, to }: { from: number; to: number }) =>
@@ -835,7 +836,7 @@ describe('RioList, reorderable', () => {
     const screen = await render(
       defineComponent(
         () => () =>
-          h('div', { style: { ...theme, inlineSize: '360px' } }, [
+          h('div', { style: { ...theme, inlineSize: '360px', zoom } }, [
             h(List, { reorderable: true, onReorder, ...props }, () =>
               labels.map((label) =>
                 h(
@@ -887,6 +888,24 @@ describe('RioList, reorderable', () => {
     expect([...labels]).toEqual(['Sent', 'Drafts', 'Inbox', 'Spam']);
     expect(items().map((item) => item.textContent)).toEqual(['Sent', 'Drafts', 'Inbox', 'Spam']);
     expect(items().map((item) => item.style.transform)).toEqual(['', '', '', '']);
+  });
+
+  test('under a CSS zoom, the item follows the pointer, and the others make room', async () => {
+    reduceMotion();
+    const { onReorder, items } = await reorderable({}, () => ({}), 2);
+    const [inbox, sent] = items();
+    const top = inbox!.getBoundingClientRect().top;
+    const y = middle(inbox!);
+    press(inbox!, 'pointerdown', y);
+    press(inbox!, 'pointermove', y + 12);
+    press(inbox!, 'pointermove', y + 40);
+    expect(inbox!.getBoundingClientRect().top).toBeCloseTo(top + 40, 0);
+    // Its middle past the second's, the items showing 112px high: the second moves up.
+    press(inbox!, 'pointermove', y + 120);
+    expect(inbox!.getBoundingClientRect().top).toBeCloseTo(top + 120, 0);
+    expect(sent!.getBoundingClientRect().top).toBeCloseTo(top, 0);
+    press(inbox!, 'pointerup', y + 120);
+    expect(onReorder).toHaveBeenCalledWith({ from: 0, to: 1 });
   });
 
   test('picked up, it takes the dragged state: the state layer, level 4, and 16px corners', async () => {

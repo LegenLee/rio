@@ -532,6 +532,26 @@ describe('RioNavigationRail, modal', () => {
     expect(part('Sent', 'icon').getAnimations()).toHaveLength(0);
   });
 
+  test('under a CSS zoom, the destinations move from where they were', async () => {
+    const { rail, part, state } = await setup();
+    rail.parentElement!.style.zoom = '2';
+    const parts = [part('Sent', 'icon'), part('Inbox', 'indicator')];
+    const before = parts.map(box);
+    state.expanded = true;
+    await vi.waitFor(() => expect(part('Sent', 'icon').getAnimations()).not.toHaveLength(0));
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+    parts.forEach((element, i) => {
+      const at = box(element);
+      expect(at.left).toBeCloseTo(before[i]!.left, 0);
+      expect(at.top).toBeCloseTo(before[i]!.top, 0);
+      expect(at.width).toBeCloseTo(before[i]!.width, 0);
+    });
+    for (const animation of document.getAnimations()) animation.play();
+  });
+
   test('the content goes back to the rail only once its own motion has ended, when the modal itself doesn’t move', async () => {
     const { rail, part, state } = await setup({ props: { modal: true, menu: true } });
     // As under reduced motion: the modal opens and closes at once, while the labels still fade.
@@ -568,6 +588,28 @@ describe('RioNavigationRail, modal', () => {
     panel().scrollTop = 200;
     /** The icon's place in the content, wherever it is scrolled to */
     const where = () => box(part('Item 2', 'icon')).top - box(panel()).top + panel().scrollTop;
+    const collapsed = where();
+    state.expanded = true;
+    await vi.waitFor(() => expect(part('Item 2', 'icon').getAnimations()).not.toHaveLength(0));
+    for (const animation of document.getAnimations()) {
+      animation.pause();
+      animation.currentTime = 0;
+    }
+    expect(panel().scrollTop).toBe(0);
+    expect(where()).toBeCloseTo(collapsed, 0);
+  });
+
+  test('under a CSS zoom, a rail scrolled down moves into the modal from where its content was', async () => {
+    const many = () =>
+      Array.from({ length: 12 }, (_, i) =>
+        h(NavigationRailItem, { value: `item-${i}`, label: `Item ${i}` }, () => icon()),
+      );
+    const { rail, part, state } = await setup({ props: { modal: true }, content: many });
+    rail.parentElement!.style.zoom = '2';
+    const panel = () => rail.querySelector<HTMLElement>('.rio-navigation-rail__panel')!;
+    panel().scrollTop = 200;
+    /** The icon's place in the content, in the page's px, wherever it is scrolled to */
+    const where = () => box(part('Item 2', 'icon')).top - box(panel()).top + panel().scrollTop * 2;
     const collapsed = where();
     state.expanded = true;
     await vi.waitFor(() => expect(part('Item 2', 'icon').getAnimations()).not.toHaveLength(0));

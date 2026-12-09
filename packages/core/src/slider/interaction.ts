@@ -25,6 +25,7 @@
 
 import { isRtl } from '../primitives/direction/direction';
 import { attachFormReset } from '../primitives/form-reset/form-reset';
+import { zoomOf } from '../primitives/zoom/zoom';
 import { parsePx } from '../utils/css';
 import { hasModifier } from '../utils/keyboard';
 import { snapSliderValue, type SliderRange } from './slider';
@@ -103,7 +104,9 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
   /** Where the pointer is along the track, from 0 at `min` to 1 at `max` */
   const fractionAt = (event: PointerEvent) => {
     const rect = root.getBoundingClientRect();
-    const inset = parsePx(getComputedStyle(root).getPropertyValue('--rio-slider-inset'));
+    // In the page's px, as the box and the pointer are: the inset is in the slider's own.
+    const inset =
+      parsePx(getComputedStyle(root).getPropertyValue('--rio-slider-inset')) * zoomOf(root);
     const vertical = options.vertical();
     const travel = (vertical ? rect.height : rect.width) - 2 * inset;
     if (travel <= 0) return 0;
@@ -262,7 +265,8 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
     const track = options.activeTrack?.();
     if (!track || !options.onIconInactiveChange) return;
     const rect = track.getBoundingClientRect();
-    const length = options.vertical() ? rect.height : rect.width;
+    // In the track's own px, as the room is
+    const length = (options.vertical() ? rect.height : rect.width) / zoomOf(track);
     const inactive =
       length < parsePx(getComputedStyle(root).getPropertyValue('--rio-slider-icon-room'));
     if (inactive === iconInactive) return;

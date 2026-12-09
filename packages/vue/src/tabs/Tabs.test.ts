@@ -415,6 +415,25 @@ describe('RioTabs', () => {
     expect(middle(dusk)).toBeCloseTo(middle(row), 0);
   });
 
+  test('under a CSS zoom, a scrollable row shows its selected tab in its middle', async () => {
+    const host = document.body.appendChild(document.createElement('div'));
+    Object.assign(host.style, { width: '412px', zoom: '2' });
+    const app = createApp(() => h(Tabs, { scrollable: true, modelValue: 'Dusk' }, hours));
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    app.mount(host);
+    const row = host.querySelector<HTMLElement>('.rio-tabs')!;
+    const dusk = page.getByRole('tab', { selected: true }).element();
+    const middle = (element: Element) => {
+      const box = element.getBoundingClientRect();
+      return box.left + box.width / 2;
+    };
+    expect(row.scrollLeft).toBeGreaterThan(0);
+    expect(middle(dusk)).toBeCloseTo(middle(row), 0);
+  });
+
   test('a scrollable row hidden at first brings the selected tab in as it shows', async () => {
     const shown = ref(false);
     const screen = await render(
@@ -474,6 +493,37 @@ describe('RioTabs', () => {
     // It lands: its own place again
     await vi.waitFor(() => expect(back.style.width).toBe(''), { timeout: 5000 });
     expect(moving.style.width).toBe('');
+  });
+
+  test('under a CSS zoom, the indicator moves from where it was', async () => {
+    const slow = {
+      '--rio-motion-default-spatial-damping': '1',
+      '--rio-motion-default-spatial-stiffness': '60',
+      '--rio-motion-slow-spatial-damping': '1',
+      '--rio-motion-slow-spatial-stiffness': '20',
+    };
+    const { tab, rect, indicator, selected } = await setup({ style: { ...slow, zoom: '2' } });
+    const from = rect(indicator(tab('Flights')));
+    selected.value = 'explore';
+    await nextTick();
+    const moving = indicator(tab('Explore'));
+    await vi.waitFor(() => expect(moving.style.width).not.toBe(''));
+    // Its first frame, where the other was
+    expect(rect(moving).left).toBeCloseTo(from.left, -1);
+    expect(rect(moving).width).toBeCloseTo(from.width, -1);
+    const end = (() => {
+      const { width, translate } = moving.style;
+      moving.style.removeProperty('width');
+      moving.style.removeProperty('translate');
+      const box = rect(moving);
+      Object.assign(moving.style, { width, translate });
+      return box;
+    })();
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    // Part way, between the two
+    expect(rect(moving).left).toBeGreaterThanOrEqual(from.left - 0.5);
+    expect(rect(moving).right).toBeLessThanOrEqual(end.right + 0.5);
+    await vi.waitFor(() => expect(moving.style.width).toBe(''), { timeout: 5000 });
   });
 
   test('under reduced motion, it moves at once', async () => {

@@ -20,13 +20,15 @@ const frames = (count = 2) =>
     requestAnimationFrame(next);
   });
 
-/** A linear indicator 200px wide whose props the app keeps, named by the app */
-const setupLinear = async (props: Record<string, unknown> = {}, dir?: string) => {
+/**
+ * A linear indicator 200px wide whose props the app keeps, named by the app, in a box with `style`
+ */
+const setupLinear = async (props: Record<string, unknown> = {}, dir?: string, style = '') => {
   const state = reactive({ ...props });
   const screen = await render(
     defineComponent(
       () => () =>
-        h('div', { style: 'width: 200px', dir }, [
+        h('div', { style: `width: 200px; ${style}`, dir }, [
           h(LinearProgress, { 'aria-label': 'Loading', ...state }),
         ]),
     ),
@@ -185,6 +187,22 @@ describe('RioLinearProgress', () => {
       const before = wave.getAttribute('d');
       await frames(4);
       expect(wave.getAttribute('d')).not.toBe(before);
+    });
+
+    test('under a CSS zoom or a scale, the wave stays over the same stretch', async () => {
+      for (const style of ['zoom: 2', 'transform: scale(2); transform-origin: 0 0']) {
+        const { screen, root, part } = await setupLinear({ value: 0.5, wavy: true }, 'ltr', style);
+        const wave = part('indicator-wave');
+        await vi.waitFor(() => expect(wave.getAttribute('d')).toBeTruthy());
+        // As at 1, twice over
+        const box = wave.getBoundingClientRect();
+        const rect = root.getBoundingClientRect();
+        expect(box.left - rect.left).toBeCloseTo(4, 0);
+        expect(box.width).toBeCloseTo(192, 0);
+        expect(box.height).toBeCloseTo(12, 0);
+        expect(box.top + box.height / 2).toBeCloseTo(rect.top + rect.height / 2, 0);
+        screen.unmount();
+      }
     });
 
     test('while it isn’t rendered, the wave holds its last path; shown again, it moves on', async () => {

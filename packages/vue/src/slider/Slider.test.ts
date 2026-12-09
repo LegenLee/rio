@@ -287,6 +287,25 @@ describe('RioSlider', () => {
       expect(changes).toEqual(['30']);
     });
 
+    test('under a CSS zoom, a press at the ends of the track gives the ends', async () => {
+      const { root, state } = await setup({
+        wrap: (slider) => h('div', { style: { zoom: 2 } }, [slider]),
+      });
+      const rect = root.getBoundingClientRect();
+      // The 6px inset shows at 12.
+      const y = rect.top + rect.height / 2;
+      for (const [x, value] of [
+        [rect.left + 12, 0],
+        [rect.left + rect.width / 2, 50],
+        [rect.right - 12, 100],
+      ] as const) {
+        pointer(root, 'pointerdown', { x, y });
+        pointer(root, 'pointerup', { x, y });
+        await nextTick();
+        expect(state.value).toBe(value);
+      }
+    });
+
     test('dragging past the ends stops there', async () => {
       const { root, state } = await setup();
       pointer(root, 'pointerdown', at(root, 0.9));
@@ -587,6 +606,18 @@ describe('RioSlider', () => {
       expect(span(root, part('icon'))).toEqual([44, 68]);
       state.value = 50;
       await vi.waitFor(() => expect(root.hasAttribute('data-icon-inactive')).toBe(false));
+    });
+
+    test('under a CSS zoom, moves past the handle by the active track’s own length', async () => {
+      const { root, state } = await setup({
+        props: { size: 'medium' },
+        slots: icon,
+        wrap: (slider) => h('div', { style: { zoom: 2 } }, [slider]),
+      });
+      expect(root.hasAttribute('data-icon-inactive')).toBe(false);
+      // 36 of the track's px, which show at 72: too short for the icon
+      state.value = 12;
+      await vi.waitFor(() => expect(root.hasAttribute('data-icon-inactive')).toBe(true));
     });
 
     test('moves when the slider’s length leaves the active track too short', async () => {

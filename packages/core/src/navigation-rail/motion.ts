@@ -18,6 +18,7 @@
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { readSpringParams, solveSpring, type SpringParams } from '../primitives/spring/spring';
 import { isRtl } from '../primitives/direction/direction';
+import { zoomOf } from '../primitives/zoom/zoom';
 import { NAVIGATION_RAIL_CLASS } from './navigation-rail';
 
 /** How long the label beside the icon waits to show as the rail expands */
@@ -134,10 +135,12 @@ export function playRail(
   // How far the content's box moved, by its inline-start edge: into the modal, as it opens. Moved,
   // it is scrolled back to the top, so places are compared in the content, wherever it was scrolled
   // to; in place, as it was scrolled, which is what shows.
+  // The boxes are in the page's px, and the scroll in the content's own.
   const origin = panel.getBoundingClientRect();
   const moved = panel.parentElement !== before.container;
+  const scrolled = moved ? (before.scrollTop - panel.scrollTop) * zoomOf(panel) : 0;
   const shiftX = rtl ? before.origin.right - origin.right : before.origin.left - origin.left;
-  const shiftY = before.origin.top - origin.top - (moved ? before.scrollTop - panel.scrollTop : 0);
+  const shiftY = before.origin.top - origin.top - scrolled;
 
   const motion: Animation[] = [];
   const play = (element: HTMLElement, keyframes: Keyframe[], timing: Timing, delay = 0): void => {
@@ -148,9 +151,11 @@ export function playRail(
     if (!panel.contains(element)) continue;
     const now = element.getBoundingClientRect();
     const appeared = was.rect.width === 0 && was.rect.height === 0;
+    /** The page's px to the element's own, which it is drawn in */
+    const zoom = zoomOf(element);
     /** From its old place in the content's box, by its inline-start edge */
-    const dx = (rtl ? was.rect.right - now.right : was.rect.left - now.left) - shiftX;
-    const dy = was.rect.top - now.top - shiftY;
+    const dx = ((rtl ? was.rect.right - now.right : was.rect.left - now.left) - shiftX) / zoom;
+    const dy = (was.rect.top - now.top - shiftY) / zoom;
     const opacity = parseFloat(getComputedStyle(element).opacity);
 
     if (has(element, ICON)) {
@@ -166,16 +171,17 @@ export function playRail(
       if (still || appeared || was.rect.width === 0 || now.width === 0) continue;
       if (has(element, STATE) && !shows(element)) continue;
       // It sits at its box's inline-start edge and in the middle of it, as high as it is.
-      const dyMiddle = was.rect.top + was.rect.height / 2 - (now.top + now.height / 2) - shiftY;
+      const dyMiddle =
+        (was.rect.top + was.rect.height / 2 - (now.top + now.height / 2) - shiftY) / zoom;
       play(
         element,
         [
           {
             transform: translate(dx, dyMiddle),
-            width: `${was.rect.width}px`,
-            height: `${was.rect.height}px`,
+            width: `${was.rect.width / zoom}px`,
+            height: `${was.rect.height / zoom}px`,
           },
-          { transform: 'none', width: `${now.width}px`, height: `${now.height}px` },
+          { transform: 'none', width: `${now.width / zoom}px`, height: `${now.height / zoom}px` },
         ],
         springTiming(indicator),
       );

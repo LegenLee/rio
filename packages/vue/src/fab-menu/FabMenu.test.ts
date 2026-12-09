@@ -367,4 +367,16 @@ describe('RioFabMenu', () => {
     list.scrollTop = 0;
     await vi.waitFor(() => expect(rect(items()[2]!).bottom).toBeGreaterThan(rect(fab).top));
   });
+
+  test('under a CSS zoom, the room is in the menu’s px', async () => {
+    const { fab, list, rect } = await setup(
+      { open: true },
+      { place: { position: 'fixed', top: '100px', bottom: 'auto' }, style: { zoom: '2' } },
+    );
+    await vi.waitFor(() =>
+      expect(list.style.getPropertyValue('--rio-fab-menu-room')).toBe('156px'),
+    );
+    expect(rect(list).bottom).toBe(rect(fab).bottom);
+    expect(rect(list).top).toBeGreaterThanOrEqual(0);
+  });
 });

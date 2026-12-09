@@ -34,6 +34,7 @@ import { isRtl } from '../primitives/direction/direction';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import { isRadio, tabbablesIn } from '../primitives/focus/focus';
 import { moveFocus } from '../primitives/roving-focus/roving-focus';
+import { zoomOf } from '../primitives/zoom/zoom';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import type { ToolbarLengths } from './toolbar';
 
@@ -130,8 +131,11 @@ export function attachToolbar(
     if (!floating()) return docked.range();
     const document = root.ownerDocument.documentElement;
     const box = moved.getBoundingClientRect();
-    if (options.hidesToward?.() !== 'end') return document.clientHeight - (box.top - offset);
-    return isRtl(root) ? box.right + offset : document.clientWidth - (box.left - offset);
+    // The box and the window are in the page's px, and the offset in what moves' own.
+    const zoom = zoomOf(moved);
+    const past = (length: number) => length / zoom + offset;
+    if (options.hidesToward?.() !== 'end') return past(document.clientHeight - box.top);
+    return past(isRtl(root) ? box.right : document.clientWidth - box.left);
   };
   const follow = attachScrollFollow(moved, {
     target: () => options.target?.(),
@@ -180,9 +184,10 @@ export function attachToolbar(
   // transitions of logical lengths.
   const vertical = () => root.getAttribute('aria-orientation') === 'vertical';
   const along = () => (vertical() ? 'height' : 'width');
+  /** An element's length, in its own px, as the lengths are written */
   const lengthOf = (element: Element) => {
     const box = element.getBoundingClientRect();
-    return vertical() ? box.height : box.width;
+    return (vertical() ? box.height : box.width) / zoomOf(element);
   };
   /** Whether the toolbar is collapsed into its FAB, as it was last laid out */
   let shown: boolean | undefined;

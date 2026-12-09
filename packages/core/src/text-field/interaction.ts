@@ -33,6 +33,7 @@ import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import type { TextFieldFit, TextFieldGrowth, TextFieldValidation } from './text-field';
 import { clamp } from '../utils/number';
 import { isRtl } from '../primitives/direction/direction';
+import { zoomOf } from '../primitives/zoom/zoom';
 
 export interface TextFieldDomOptions {
   /** For a growing field, the lines it takes, from `createTextField`'s `growth` */
@@ -85,8 +86,10 @@ export function attachTextField(
     const style = getComputedStyle(container);
     if (target === container && style.resize !== 'none') {
       const box = container.getBoundingClientRect();
+      // In the page's px, as the box and the pointer are
+      const corner = RESIZE_CORNER * zoomOf(container);
       const fromEnd = isRtl(container) ? event.clientX - box.left : box.right - event.clientX;
-      if (fromEnd <= RESIZE_CORNER && box.bottom - event.clientY <= RESIZE_CORNER) return;
+      if (fromEnd <= corner && box.bottom - event.clientY <= corner) return;
     }
     // Keeps the focus from leaving the input it is in, or landing nowhere.
     event.preventDefault();
@@ -110,7 +113,8 @@ export function attachTextField(
     const px = parseFloat(getComputedStyle(control).lineHeight);
     if (!Number.isNaN(px)) return px;
     control.style.blockSize = '1lh';
-    return control.getBoundingClientRect().height;
+    // The box is in the page's px.
+    return control.getBoundingClientRect().height / zoomOf(control);
   };
 
   /** What it reported last */

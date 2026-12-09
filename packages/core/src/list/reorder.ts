@@ -26,6 +26,7 @@
 import { swallowNextClick } from '../primitives/drag/swallow-click';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { createSpring, type Spring, type SpringParams } from '../primitives/spring/spring';
+import { zoomOf } from '../primitives/zoom/zoom';
 import { clamp } from '../utils/number';
 import { LIST_ITEM_CLASS } from './list';
 
@@ -82,13 +83,16 @@ export function attachListReorder(
   const rootStart = () => root.getBoundingClientRect().top;
   const toPhysical = (offset: number) => `translateY(${offset}px)`;
 
-  /** Each item's offset from its place, on a spring, written as its `transform` */
+  /**
+   * Each item's offset from its place, on a spring. The places and offsets are in the page's px, as
+   * the boxes and the pointer are; the `transform` is in the item's own px.
+   */
   const springs = new Map<HTMLElement, Spring>();
   const offsets = new Map<HTMLElement, number>();
   const write = (item: HTMLElement, offset: number) => {
     offsets.set(item, offset);
     if (offset === 0) item.style.removeProperty('transform');
-    else item.style.transform = toPhysical(offset);
+    else item.style.transform = toPhysical(offset / zoomOf(item));
   };
   const springOf = (item: HTMLElement) => {
     let spring = springs.get(item);
