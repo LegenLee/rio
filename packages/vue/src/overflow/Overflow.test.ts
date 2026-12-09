@@ -604,6 +604,33 @@ describe('an overflow menu, in a button group and an app bar', () => {
     await vi.waitFor(() => expect(menuItems()).toEqual(['Search', 'Edit', 'Share', 'Delete']));
   });
 
+  test('an app bar under a CSS zoom keeps as many buttons as without it', async () => {
+    for (const width of [220, 260, 300, 340]) {
+      const shown: (string | null | undefined)[][] = [];
+      for (const zoom of [1, 2]) {
+        const screen = await render(
+          defineComponent(
+            () => () =>
+              h('div', { style: { ...theme, inlineSize: `${width}px`, zoom } }, [
+                h(
+                  AppBar,
+                  { headline: 'Trip', overflow: true },
+                  {
+                    leading: () => action('Back', []),
+                    trailing: () => ['Search', 'Edit', 'Share', 'Delete'].map((l) => action(l, [])),
+                  },
+                ),
+              ]),
+          ),
+        );
+        await settle();
+        shown.push(shownIn(document.querySelector('.rio-app-bar')!));
+        screen.unmount();
+      }
+      expect(shown[1], `${width}`).toEqual(shown[0]);
+    }
+  });
+
   test('a centered app bar: the buttons keep their room, the text between them', async () => {
     const box = await inBox(
       () =>

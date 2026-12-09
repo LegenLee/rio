@@ -119,6 +119,15 @@ describe('attachOverflow', () => {
     expect(overflowing()).toBe(false);
   });
 
+  test("under a CSS zoom, counts in the container's px", async () => {
+    setup({ length: FIVE });
+    container.style.zoom = '2';
+    await nextFrame();
+    expect(counts).toEqual([5]);
+    await resize(FIVE - 1, 4);
+    await resize(FIVE, 5);
+  });
+
   test('the trailing items go first, as many as make room for the indicator', async () => {
     setup({ length: 250 });
     await vi.waitFor(() => expect(counts).toEqual([3]));

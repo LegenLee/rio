@@ -1,5 +1,5 @@
 import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, type VNode } from 'vue';
@@ -301,6 +301,77 @@ describe('RioButtonGroup', () => {
       release(two!);
       await vi.waitFor(() => expect([one!, two!, six!].map(width)).toEqual(before));
       expect(two!.style.inlineSize).toBe('');
+    });
+
+    test('under a CSS zoom, a pressed button grows by 15% of the width it shows at', async () => {
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: { width: '600px', zoom: 2 } }, [
+              h(ButtonGroup, {}, () => buttons(['One', 'Two', 'Six'])),
+            ]),
+        ),
+      );
+      const group = screen.getByRole('group').element();
+      const [one, two, six] = screen.getByRole('button').elements();
+      const before = [one!, two!, six!].map(width);
+      const whole = width(group);
+
+      press(two!);
+      await vi.waitFor(() => expect(width(two!)).toBeGreaterThan(before[1]!));
+      expect(width(two!)).toBeCloseTo(before[1]! * 1.15, 0);
+      expect(width(group)).toBeCloseTo(whole, 0);
+      release(two!);
+      await vi.waitFor(() => expect(two!.style.inlineSize).toBe(''));
+    });
+
+    test('in a row too narrow for it, the group keeps its width, and nothing jumps', async () => {
+      // The buttons shrink below their own widths, as an app's `min-width: 0` lets them.
+      const style = document.head.appendChild(document.createElement('style'));
+      style.textContent = '.narrow * { min-width: 0; }';
+      onTestFinished(() => style.remove());
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', { class: 'narrow', style: { width: '200px', display: 'flex', ...theme } }, [
+              h(IconButton, { label: 'Shuffle', variant: 'standard' }, () => 'S'),
+              h(ButtonGroup, {}, () => [
+                h(IconButton, { label: 'Previous', variant: 'tonal' }, () => 'P'),
+                h(IconButton, { label: 'Play', width: 'wide' }, () => 'Y'),
+                h(IconButton, { label: 'Next', variant: 'tonal' }, () => 'N'),
+              ]),
+              h(IconButton, { label: 'Repeat', variant: 'standard' }, () => 'R'),
+            ]),
+        ),
+      );
+      const group = screen.getByRole('group').element();
+      const items = [...group.querySelectorAll<HTMLElement>('.rio-icon-button')];
+      const [, two] = items;
+      const before = items.map(width);
+      const whole = width(group);
+      /** A button's width before the row shrinks it */
+      const unshrunk = (el: HTMLElement) => {
+        el.style.flexShrink = '0';
+        const own = width(el);
+        el.style.flexShrink = '';
+        return own;
+      };
+      expect(before[1]).toBeLessThan(unshrunk(two!) - 5);
+
+      press(two!);
+      const pressing = await widthsOverFrames([group, ...items], 30);
+      release(two!);
+      const releasing = await widthsOverFrames([group, ...items], 60);
+      for (const [at] of [...pressing, ...releasing]) expect(at).toBeCloseTo(whole, 1);
+      // From where it was, a step at a time, and back
+      expect(pressing[0]![2]).toBeCloseTo(before[1]!, 0);
+      expect(pressing.at(-1)![2]).toBeCloseTo(before[1]! * 1.15, 0);
+      for (const frames of [pressing, releasing]) {
+        for (let i = 1; i < frames.length; i++) {
+          expect(Math.abs(frames[i]![2]! - frames[i - 1]![2]!)).toBeLessThan(6);
+        }
+      }
+      expect(releasing.at(-1)!.slice(1)).toEqual(before);
     });
 
     test('has the spec spacing for each size', async () => {

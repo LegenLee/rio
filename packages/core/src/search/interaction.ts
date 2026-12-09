@@ -31,6 +31,7 @@ import { breakpointQuery } from '../breakpoints/breakpoints';
 import { attachModal } from '../primitives/modal/modal';
 import { inDocumentOrder } from '../primitives/document-order/document-order';
 import { focusIsNowhere, tabbablesIn } from '../primitives/focus/focus';
+import { zoomOf } from '../primitives/zoom/zoom';
 import { hasModifier } from '../utils/keyboard';
 import type { SearchPlace } from './search';
 
@@ -137,14 +138,21 @@ export function attachSearch(
   const place = () => {
     const rect = bar.getBoundingClientRect();
     const height = window.innerHeight;
+    // The bar and the window are in the page's px; the place is in the view's own, as it is drawn.
+    const zoom = zoomOf(view);
     const most = Math.max(
       0,
       Math.min(
-        (height * 2) / 3 - rect.height - DOCKED_GAP,
-        height - rect.bottom - DOCKED_GAP - DOCKED_MARGIN,
+        ((height * 2) / 3 - rect.height) / zoom - DOCKED_GAP,
+        (height - rect.bottom) / zoom - DOCKED_GAP - DOCKED_MARGIN,
       ),
     );
-    report({ top: rect.top, left: rect.left, width: rect.width, resultsMax: most });
+    report({
+      top: rect.top / zoom,
+      left: rect.left / zoom,
+      width: rect.width / zoom,
+      resultsMax: most,
+    });
   };
 
   // Suggestions and results, and their announcement

@@ -24,6 +24,8 @@ interface Setup extends Omit<SearchProps, 'open' | 'value'> {
   spacer?: number;
   locale?: string;
   attrs?: Record<string, unknown>;
+  /** A CSS zoom around the search */
+  zoom?: number;
 }
 
 /**
@@ -38,6 +40,7 @@ const setup = async ({
   content,
   spacer = 0,
   attrs = {},
+  zoom,
   ...props
 }: Setup = {}) => {
   const state = reactive({ value, open, searched: [] as string[], chosen: [] as string[] });
@@ -50,7 +53,7 @@ const setup = async ({
   const screen = await render(
     defineComponent(
       () => () =>
-        h('div', { style: { ...theme, padding: `${24 + spacer}px 40px` } }, [
+        h('div', { style: { ...theme, padding: `${24 + spacer}px 40px`, zoom } }, [
           h(
             Search,
             {
@@ -249,6 +252,30 @@ describe('RioSearch', () => {
     // A click on the scrim closes it.
     await userEvent.click(document.body, { position: { x: 5, y: window.innerHeight - 5 } });
     await vi.waitFor(() => expect(state.open).toBe(false));
+  });
+
+  test('docked, under a CSS zoom: the view’s bar over the page’s, the suggestions below it', async () => {
+    const { part, opened } = await setup({ suggestions: FRUITS, zoom: 2 });
+    const bar = rect(part('bar'));
+    await opened();
+    const header = rect(part('header'));
+    expect([header.top, header.left, header.width]).toEqual([bar.top, bar.left, bar.width]);
+    const results = part('results');
+    await vi.waitFor(() => expect(results.getAnimations()).toHaveLength(0));
+    // 2 of the view's px
+    expect(rect(results).top).toBe(header.bottom + 4);
+    expect(rect(results).bottom).toBeLessThanOrEqual(window.innerHeight - 32);
+    expect(rect(results).bottom - header.top).toBeLessThanOrEqual((window.innerHeight * 2) / 3);
+  });
+
+  test('docked, under a CSS zoom, low in the window: the suggestions keep 16px from its bottom', async () => {
+    // The page scrolls too little to give the suggestions 240px below the bar.
+    const { part, opened } = await setup({ suggestions: FRUITS, zoom: 2, spacer: 150 });
+    await opened();
+    const results = part('results');
+    await vi.waitFor(() => expect(results.getAnimations()).toHaveLength(0));
+    expect(results.scrollHeight).toBeGreaterThan(results.clientHeight);
+    expect(rect(results).bottom).toBeCloseTo(window.innerHeight - 32, 0);
   });
 
   test('docked: the view follows the bar as it changes size while open', async () => {

@@ -357,6 +357,16 @@ describe('hiding on scroll', () => {
     await vi.waitFor(() => expect(rect().top).toBe(height()));
   });
 
+  test('floating, under a CSS zoom: just past the bottom edge, no further', async () => {
+    const { box, rect } = await show(
+      { type: 'floating' },
+      'position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%); zoom: 2',
+    );
+    expect(height() - rect().bottom).toBe(32);
+    await scrollAndRead(box, 400, () => undefined);
+    await vi.waitFor(() => expect(rect().top).toBe(height()));
+  });
+
   test('vertical: toward the end edge, the left one right to left', async () => {
     const { box, rect } = await show(
       { type: 'floating', orientation: 'vertical' },
@@ -383,12 +393,17 @@ describe('with a FAB', () => {
   /** A toolbar with a FAB over a box whose content scrolls, `expanded` the app's to change */
   const show = async (
     props: Record<string, unknown> = {},
-    { style = 'position: fixed; right: 16px; bottom: 16px', dir = 'ltr', fabProps = {} } = {},
+    {
+      style = 'position: fixed; right: 16px; bottom: 16px',
+      dir = 'ltr',
+      fabProps = {},
+      zoom = undefined as number | undefined,
+    } = {},
   ) => {
     const expanded = ref(true);
     const screen = await render(
       scrollBox((target) => [
-        h('div', { dir }, [
+        h('div', { dir, style: { zoom } }, [
           h(
             Toolbar,
             {
@@ -533,6 +548,20 @@ describe('with a FAB', () => {
     expect(rect(toolbar()).width).toBe(before.toolbar);
     expect(toolbar().style.width).toBe('');
     expect([rect(fab()).width, rect(fab()).right]).toEqual([56, before.right]);
+  });
+
+  test('under a CSS zoom, it collapses into the FAB and back by the lengths it shows at', async () => {
+    const { group, toolbar, fab, rect, expanded, settled } = await show({}, { zoom: 2 });
+    const before = { group: rect(group()!).width, toolbar: rect(toolbar()).width };
+    expanded.value = false;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
+    await settled();
+    expect(rect(group()!).width).toBe(before.group);
+    expect([rect(fab()).width, rect(fab()).height]).toEqual([160, 160]);
+    expanded.value = true;
+    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(false));
+    await settled();
+    expect(rect(toolbar()).width).toBe(before.toolbar);
   });
 
   // A second-long motion, so a loaded machine still sees the toolbar on its way

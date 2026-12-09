@@ -363,6 +363,20 @@ describe('RioAppBar', () => {
       expect(bar.hasAttribute('data-scrolled')).toBe(false);
     });
 
+    test('collapsing under a CSS zoom: scrolled once it has collapsed, in its own px', async () => {
+      const { bar, scroll } = await page({
+        variant: 'medium-flexible',
+        scrollBehavior: 'collapse',
+        style: 'position: sticky; top: 0; z-index: 1; zoom: 2',
+      });
+      // 60 of the box's px are 30 of the bar's, short of the 48 it collapses by.
+      expect((await scroll(60)).offset).toBe('30px');
+      await nextTick();
+      expect(bar.hasAttribute('data-scrolled')).toBe(false);
+      expect((await scroll(100)).offset).toBe('48px');
+      await vi.waitFor(() => expect(bar.hasAttribute('data-scrolled')).toBe(true));
+    });
+
     test('hiding: part way when the scrolling stops, it goes to the nearer end', async () => {
       const { above, scroll } = await page({ scrollBehavior: 'hide' });
       await scroll(400);

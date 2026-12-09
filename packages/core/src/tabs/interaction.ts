@@ -40,6 +40,7 @@ import { isRtl } from '../primitives/direction/direction';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { createSpring, readSpringParams } from '../primitives/spring/spring';
+import { zoomOf } from '../primitives/zoom/zoom';
 import { hasModifier } from '../utils/keyboard';
 import { clamp } from '../utils/number';
 import type { TabValue } from './tabs';
@@ -97,11 +98,13 @@ export function attachTabs(
   let goal: Span | undefined;
 
   const indicatorOf = (tab: Element) => tab.querySelector<HTMLElement>('.rio-tab__indicator');
-  /** Where an indicator sits, from its tab's place */
+  /** Where an indicator sits, from its tab's place, in its own px, as it is drawn */
   const spanOf = (indicator: HTMLElement): Span => {
     const box = indicator.getBoundingClientRect();
     const start = list.getBoundingClientRect().left;
-    return { left: box.left - start, right: box.right - start };
+    // The boxes are in the page's px.
+    const zoom = zoomOf(indicator);
+    return { left: (box.left - start) / zoom, right: (box.right - start) / zoom };
   };
 
   /** Where an indicator sits on its own, without what a motion draws on it */
@@ -183,7 +186,9 @@ export function attachTabs(
     if (!options.scrollable()) return;
     const row = root.getBoundingClientRect();
     const box = tab.getBoundingClientRect();
-    const left = root.scrollLeft + box.left - row.left - (row.width - box.width) / 2;
+    // The boxes are in the page's px, and the scroll in the row's.
+    const by = (box.left - row.left - (row.width - box.width) / 2) / zoomOf(root);
+    const left = root.scrollLeft + by;
     const behavior = smooth && !prefersReducedMotion() ? 'smooth' : 'instant';
     root.scrollTo({ left, behavior });
   };

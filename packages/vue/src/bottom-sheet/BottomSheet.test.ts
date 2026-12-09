@@ -30,6 +30,8 @@ interface Setup {
   motion?: Record<string, string>;
   /** Turns down the sheet's own asks to close, as an app might */
   keepOpen?: boolean;
+  /** A CSS zoom around the sheet */
+  zoom?: number;
 }
 
 /** A button that opens a sheet, as an app would write it */
@@ -38,12 +40,13 @@ const setup = async ({
   props = {},
   motion = INSTANT,
   keepOpen = false,
+  zoom,
 }: Setup = {}) => {
   const state = reactive({ open: false });
   const screen = await render(
     defineComponent(
       () => () =>
-        h('div', { style: { ...theme, ...motion } }, [
+        h('div', { style: { ...theme, ...motion, zoom } }, [
           h('button', { onClick: () => (state.open = true) }, 'Share'),
           h(
             BottomSheet,
@@ -192,6 +195,48 @@ describe('RioBottomSheet', () => {
     await vi.waitFor(() => expect(sheet.dataset.detent).toBe('partial'));
     await settled();
     await drag(part('header'), 120, { fling: true });
+    await vi.waitFor(() => expect(state.open).toBe(false));
+  });
+
+  test('under a CSS zoom, it shows at half the window, and follows the pointer', async () => {
+    const { sheet, part, opened, settled } = await setup({ content: 1000, zoom: 2 });
+    await opened();
+    expect(rect(sheet).top).toBeCloseTo(height() / 2, 0);
+    const header = part('header');
+    const x = rect(header).left + 10;
+    const y = rect(header).top + 10;
+    const send = (kind: string, at: number) =>
+      header.dispatchEvent(
+        new PointerEvent(kind, {
+          bubbles: true,
+          isPrimary: true,
+          pointerId: 3,
+          pointerType: 'mouse',
+          buttons: kind === 'pointerup' ? 0 : 1,
+          clientX: x,
+          clientY: at,
+        }),
+      );
+    send('pointerdown', y);
+    send('pointermove', y - 20);
+    send('pointermove', y - 60);
+    expect(rect(sheet).top).toBeCloseTo(height() / 2 - 60, 0);
+    // 60 of the page's px are 30 of the sheet's, short of its 56: it goes back.
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    send('pointerup', y - 60);
+    await settled();
+    expect(sheet.dataset.detent).toBe('partial');
+    expect(rect(sheet).top).toBeCloseTo(height() / 2, 0);
+  });
+
+  test('under a CSS zoom, dragged down by its height from expanded, it closes', async () => {
+    const { state, sheet, part, opened, settled } = await setup({ content: 1000, zoom: 2 });
+    await opened();
+    await drag(part('header'), -400);
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    // Nearer closed than its partial height
+    await drag(part('header'), rect(sheet).height);
     await vi.waitFor(() => expect(state.open).toBe(false));
   });
 

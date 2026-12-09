@@ -24,6 +24,7 @@
 import { inFlowUpTo } from '../primitives/bar-placement/bar-placement';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import { createScrollTarget } from '../primitives/scroll-target/scroll-target';
+import { zoomOf } from '../primitives/zoom/zoom';
 import type { AppBarScrollBehavior } from './app-bar';
 
 export interface AppBarDomOptions {
@@ -100,7 +101,8 @@ export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppB
   // then its bottom edge goes up with the content. One that gives its room has the content go under
   // its bottom edge at once.
   const scrolledNow = () => {
-    const position = source.top();
+    // In the bar's px, as the range is
+    const position = (source.top() * source.zoom()) / zoomOf(root);
     return behavior() === 'collapse' && !givesRoom()
       ? position > 0 && position >= range()
       : position > 0;
@@ -170,7 +172,8 @@ export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppB
  * The text beside them is a small bar's, or the headline's copy a collapsing flexible bar shows in
  * the buttons' row; a flexible bar's own text is in a row of its own. A search app bar's search
  * keeps its padding and at least half of what is left, up to 312px, the width past which its own
- * rule stops filling the room: the buttons go into the menu before the search gets narrower.
+ * rule stops filling the room: the buttons go into the menu before the search gets narrower. In
+ * the bar's own px.
  */
 export function appBarTrailingRoom(root: HTMLElement): number {
   const inline = (element: Element) => {
@@ -179,7 +182,8 @@ export function appBarTrailingRoom(root: HTMLElement): number {
   };
   let room = root.clientWidth - inline(root);
   const leading = root.querySelector(':scope > .rio-app-bar__leading');
-  if (leading) room -= leading.getBoundingClientRect().width;
+  // In the bar's px, as the rest is: the box is in the page's
+  if (leading) room -= leading.getBoundingClientRect().width / zoomOf(root);
   const text = root.querySelector(
     root.dataset.variant === 'small'
       ? ':scope > .rio-app-bar__text'

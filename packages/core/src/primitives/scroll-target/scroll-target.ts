@@ -14,6 +14,10 @@
 //   body, never counts, and a modal holding the root (`overflow: hidden`) changes nothing. Before
 //   either has scrolled, it is the body where the body scrolls itself and its content overflows
 //   it, and otherwise the window.
+// - The window's scroll is in the page's px, whatever `zoom` the root or the body has; an
+//   element's is in its own px, which a CSS zoom on it or around it scales (`zoom()`).
+
+import { zoomOf } from '../zoom/zoom';
 
 /** Overflows the person can scroll */
 const SCROLLS = new Set(['auto', 'scroll']);
@@ -33,6 +37,11 @@ export interface ScrollTargetHandle {
   readonly scroller: Window | HTMLElement | undefined;
   /** The scroll position from the top, or 0 while it follows nothing */
   top(): number;
+  /**
+   * How many of the page's px one of the scroll's px takes: 1 for the window, or the CSS zoom of
+   * the element that scrolls (`primitives/zoom`)
+   */
+  zoom(): number;
   /**
    * The element whose `scrollHeight` and `clientHeight` are what scrolls: the document's scrolling
    * element for the window
@@ -95,6 +104,9 @@ export function createScrollTarget(view: Window, options: ScrollTargetOptions): 
     top() {
       if (!scroller) return 0;
       return scroller === view ? view.scrollY : (scroller as HTMLElement).scrollTop;
+    },
+    zoom() {
+      return scroller && scroller !== view ? zoomOf(scroller as HTMLElement) : 1;
     },
     box() {
       if (!scroller) return undefined;

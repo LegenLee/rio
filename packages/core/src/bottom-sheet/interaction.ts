@@ -16,6 +16,7 @@
 //   and back otherwise. A closing the app turns down takes it back to its height.
 
 import { attachDrag, type DragHandle, type DragInfo } from '../primitives/drag/drag';
+import { zoomOf } from '../primitives/zoom/zoom';
 import { attachModal } from '../primitives/modal/modal';
 import type { BottomSheetDetent, BottomSheetLayout } from './bottom-sheet';
 
@@ -85,12 +86,13 @@ export function attachBottomSheet(
     layout = next;
     options.onLayoutChange(next);
   };
+  // The box and the window's height are the page's px; the offsets are the sheet's own.
   const measure = () => {
     if (!root.open) return;
     const height = root.getBoundingClientRect().height;
     const half = view.innerHeight / 2;
     const partial = options.dragHandle() && height > half + 0.5;
-    reportLayout({ partialOffset: partial ? height - half : undefined });
+    reportLayout({ partialOffset: partial ? (height - half) / zoomOf(root) : undefined });
   };
   const resizes = new ResizeObserver(measure);
 
@@ -122,7 +124,7 @@ export function attachBottomSheet(
     base = offsetOf(options.detent());
     // On its way to a height, it is where it shows now.
     const box = root.getBoundingClientRect();
-    from = Math.max(0, box.top - (view.innerHeight - box.height));
+    from = Math.max(0, box.top - (view.innerHeight - box.height)) / zoomOf(root);
   };
   const move = ({ dy }: DragInfo) => {
     if (!dragging) return;
@@ -132,7 +134,7 @@ export function attachBottomSheet(
     if (!dragging) return;
     dragging = false;
     const at = Math.max(0, from + dy);
-    const hidden = root.getBoundingClientRect().height;
+    const hidden = root.getBoundingClientRect().height / zoomOf(root);
     const heights = [0, layout?.partialOffset, hidden].filter(
       (each): each is number => each !== undefined,
     );

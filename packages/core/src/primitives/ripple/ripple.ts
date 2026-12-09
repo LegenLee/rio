@@ -7,6 +7,7 @@
 // it over.
 
 import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
+import { zoomOf } from '../zoom/zoom';
 import { DISABLED_SELECTOR } from '../../utils/disabled';
 
 /** Touch presses wait this long, so a scroll that starts on the element doesn't ripple. */
@@ -58,11 +59,14 @@ export function attachRipple(element: HTMLElement, options: RippleOptions = {}):
   let pressedAt = 0;
 
   const start = (event?: PointerEvent) => {
-    const { width, height, left, top } = surface.getBoundingClientRect();
+    const box = surface.getBoundingClientRect();
+    // The box and the pointer are in the page's px; the ripple is drawn in the surface's own.
+    const zoom = zoomOf(surface);
+    const [width, height] = [box.width / zoom, box.height / zoom];
     const larger = Math.max(width, height);
     const softEdge = Math.max(SOFT_EDGE_RATIO * larger, SOFT_EDGE_MINIMUM);
     const from = event
-      ? { x: event.clientX - left, y: event.clientY - top }
+      ? { x: (event.clientX - box.left) / zoom, y: (event.clientY - box.top) / zoom }
       : { x: width / 2, y: height / 2 };
     const to = { x: width / 2, y: height / 2 };
     const radius = {

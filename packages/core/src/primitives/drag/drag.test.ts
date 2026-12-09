@@ -56,6 +56,38 @@ describe('attachDrag', () => {
     expect('dragging' in el.dataset).toBe(false);
   });
 
+  test("under a CSS zoom, reports in the element's own px, past the page's threshold", () => {
+    const { onStart, onMove, onEnd } = setup();
+    el.style.zoom = '2';
+    pointer('pointerdown', 100);
+    // 10 of the page's px pass the threshold, though they are 5 of the element's.
+    pointer('pointermove', 110);
+    expect(onStart).toHaveBeenCalledOnce();
+    expect(onMove).toHaveBeenLastCalledWith(expect.objectContaining({ dx: 5 }));
+    pointer('pointerup', 140);
+    expect(onEnd).toHaveBeenCalledWith(expect.objectContaining({ dx: 20 }));
+  });
+
+  test("under a CSS zoom, reports the speed in the element's own px", () => {
+    const { onEnd } = setup();
+    el.style.zoom = '2';
+    const at = (type: string, clientX: number, timeStamp: number) => {
+      const event = new PointerEvent(type, { bubbles: true, isPrimary: true, pointerId: 7 });
+      Object.defineProperties(event, {
+        pointerType: { value: 'touch' },
+        buttons: { value: type === 'pointerup' ? 0 : 1 },
+        clientX: { value: clientX },
+        timeStamp: { value: timeStamp },
+      });
+      el.dispatchEvent(event);
+    };
+    at('pointerdown', 100, 1000);
+    at('pointermove', 120, 1025);
+    at('pointerup', 140, 1050);
+    // 40 of the page's px in 50ms: 800 a second, 400 of the element's
+    expect(onEnd.mock.calls[0]![0].velocityX).toBeCloseTo(400);
+  });
+
   test('a mouse drags with its main button only', () => {
     const { onStart } = setup({ pointerTypes: ['mouse'] });
     const press = (button: number) =>
@@ -101,6 +133,15 @@ describe('attachDrag', () => {
     onMove.mockClear();
     pointer('pointermove', 203);
     expect(onMove).not.toHaveBeenCalled();
+  });
+
+  test("a drag ended by a new press, under a CSS zoom, reports in the element's own px", () => {
+    const { onCancel } = setup();
+    el.style.zoom = '2';
+    pointer('pointerdown', 100);
+    pointer('pointermove', 130);
+    pointer('pointerdown', 200);
+    expect(onCancel).toHaveBeenCalledWith({ dx: 15, dy: 0, velocityX: 0, velocityY: 0 });
   });
 
   test('detach takes off the swallowing of the click that follows a drag', () => {

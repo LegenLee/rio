@@ -26,13 +26,14 @@ const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
 /**
  * A host around the app's content, as an app would place it: a button that shows snackbars, and
- * another one elsewhere, then what `around` adds. `snackbar` is what `useSnackbar()` gives the
- * content.
+ * another one elsewhere, then what `around` adds, under a CSS `zoom` if given. `snackbar` is what
+ * `useSnackbar()` gives the content.
  */
 const setup = async (
   props: Record<string, unknown> = {},
   slots: Record<string, unknown> = {},
   around: () => VNode[] = () => [],
+  zoom?: number,
 ) => {
   let snackbar!: SnackbarController;
   const Content = defineComponent(() => {
@@ -42,7 +43,7 @@ const setup = async (
   const screen = await render(
     defineComponent(
       () => () =>
-        h('div', { style: { ...theme, padding: '40px' } }, [
+        h('div', { style: { ...theme, padding: '40px', zoom } }, [
           h(SnackbarHost, props, { default: () => [h(Content), ...around()], ...slots }),
         ]),
     ),
@@ -184,6 +185,36 @@ describe('RioSnackbarHost', () => {
       await vi.waitFor(async () => expect(await lifted(host())).toBe(76));
     });
 
+    test('under a CSS zoom, sits `offset` above the toolbar, in its own px', async () => {
+      const { snackbar, host, isOpen } = await setup({}, {}, () => [toolbar()], 2);
+      void snackbar.show({ message: 'Archived' });
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      // The toolbar shows 128px high, and the 12px offset at 24.
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(152));
+    });
+
+    test('under a CSS zoom, keeps clear of what reaches into an end of its place', async () => {
+      const { snackbar, host, isOpen } = await setup(
+        { anchor: '.marker' },
+        {},
+        () => [
+          h('div', {
+            class: 'marker',
+            style: { position: 'fixed', bottom: '0', inlineSize: '20px', blockSize: '30px' },
+          }),
+        ],
+        2,
+      );
+      void snackbar.show({ message: 'Archived' });
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      // At the start of the line, away from it
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(24));
+      // Into the last 30 of the page's px of its width, outside its middle half
+      const marker = document.querySelector<HTMLElement>('.marker')!;
+      marker.style.left = `${(rect(host()).right - 30) / 2}px`;
+      await vi.waitFor(async () => expect(await lifted(host())).toBe(60 + 24));
+    });
+
     test('follows a toolbar hiding on scroll, down to the bottom of the window', async () => {
       const page = h('div', { style: { blockSize: '3000px' } });
       const hiding = () =>
@@ -289,30 +320,42 @@ describe('RioSnackbarHost', () => {
     const shell = async (
       props: Record<string, unknown>,
       parts: { bar?: boolean; rail?: boolean },
+      zoom?: number,
     ) => {
       let snackbar!: SnackbarController;
       const Content = defineComponent(() => {
         snackbar = useSnackbar();
         return () =>
-          h('div', { style: { display: 'flex', flexDirection: 'column', blockSize: '100vh' } }, [
-            h('div', { style: { display: 'flex', flex: 'auto', minBlockSize: '0' } }, [
-              parts.rail
+          // As high as the window, which a zoom would make twice as high
+          h(
+            'div',
+            {
+              style: {
+                display: 'flex',
+                flexDirection: 'column',
+                blockSize: `${100 / (zoom ?? 1)}vh`,
+              },
+            },
+            [
+              h('div', { style: { display: 'flex', flex: 'auto', minBlockSize: '0' } }, [
+                parts.rail
+                  ? h('nav', {
+                      class: 'rio-navigation-rail',
+                      style: { flex: 'none', inlineSize: '96px' },
+                    })
+                  : null,
+                h('main', { style: { flex: 'auto', overflow: 'auto' } }, [
+                  h('div', { style: { blockSize: '3000px' } }),
+                ]),
+              ]),
+              parts.bar
                 ? h('nav', {
-                    class: 'rio-navigation-rail',
-                    style: { flex: 'none', inlineSize: '96px' },
+                    class: 'rio-navigation-bar',
+                    style: { flex: 'none', blockSize: '80px' },
                   })
                 : null,
-              h('main', { style: { flex: 'auto', overflow: 'auto' } }, [
-                h('div', { style: { blockSize: '3000px' } }),
-              ]),
-            ]),
-            parts.bar
-              ? h('nav', {
-                  class: 'rio-navigation-bar',
-                  style: { flex: 'none', blockSize: '80px' },
-                })
-              : null,
-          ]);
+            ],
+          );
       });
       document.body.style.margin = '0';
       onTestFinished(() => {
@@ -320,7 +363,8 @@ describe('RioSnackbarHost', () => {
       });
       await render(
         defineComponent(
-          () => () => h('div', { style: theme }, [h(SnackbarHost, props, () => h(Content))]),
+          () => () =>
+            h('div', { style: { ...theme, zoom } }, [h(SnackbarHost, props, () => h(Content))]),
         ),
       );
       void snackbar.show({ message: 'Archived', action: 'Undo' });
@@ -348,6 +392,12 @@ describe('RioSnackbarHost', () => {
       document.body.replaceChildren();
       const start = await shell({ align: 'start' }, { rail: true });
       await vi.waitFor(() => expect(rect(start).left).toBe(96 + 12));
+    });
+
+    test('under a CSS zoom, beside a navigation rail, from its start', async () => {
+      const host = await shell({ align: 'start' }, { rail: true }, 2);
+      // The rail and the 12px space show at twice their size.
+      await vi.waitFor(() => expect(rect(host).left).toBe(2 * (96 + 12)));
     });
 
     test('right to left, beside a rail on the right, from its start', async () => {

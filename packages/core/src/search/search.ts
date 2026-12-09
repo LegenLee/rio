@@ -47,7 +47,10 @@ export interface SearchContent {
   trailing: boolean;
 }
 
-/** Where a docked view goes, in px from the window's top left, as `attachSearch` measures it */
+/**
+ * Where a docked view goes, from the window's top left, as `attachSearch` measures it, in the
+ * view's own px
+ */
 export interface SearchPlace {
   /** The top of the page's bar, which the view's lies over */
   top: number;

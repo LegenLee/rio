@@ -286,6 +286,31 @@ describe('RioTextField', () => {
     expect(container.getBoundingClientRect().height).toBeGreaterThan(height + 20);
   });
 
+  test('under a CSS zoom, the corner a press leaves to the resizing is as large as it shows', async () => {
+    const { part } = await setup({
+      label: 'Notes',
+      multiline: true,
+      attrs: { style: { zoom: 2 } },
+    });
+    const container = part('container')!;
+    const box = container.getBoundingClientRect();
+    /** Presses the container `inset` of the page's px from its bottom end corner */
+    const pressAt = (inset: number) => {
+      const event = new PointerEvent('pointerdown', {
+        bubbles: true,
+        cancelable: true,
+        button: 0,
+        clientX: box.right - inset,
+        clientY: box.bottom - inset,
+      });
+      container.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    // The 16px corner shows at 32: a press in it is the resizing's.
+    expect(pressAt(24)).toBe(false);
+    expect(pressAt(40)).toBe(true);
+  });
+
   describe('a growing field', () => {
     const height = (element: Element) => element.getBoundingClientRect().height;
 
@@ -382,6 +407,22 @@ describe('RioTextField', () => {
       state.value = 'a\nb\nc\nd\ne';
       await vi.waitFor(() => expect(height(input)).toBeCloseTo(3 * one, 0));
       expect(getComputedStyle(input).overflowY).toBe('auto');
+    });
+
+    test('under a CSS zoom, with a line height of `normal`, lines still fit', async () => {
+      const { state, input } = await setup({
+        label: 'Message',
+        multiline: true,
+        grow: true,
+        maxRows: 3,
+        attrs: { style: { font: '14px sans-serif', zoom: 2 } },
+      });
+      const one = height(input);
+      state.value = 'a\nb';
+      await vi.waitFor(() => expect(height(input)).toBeCloseTo(2 * one, 0));
+      expect(input.scrollHeight).toBeLessThanOrEqual(input.clientHeight + 1);
+      state.value = 'a\nb\nc\nd\ne';
+      await vi.waitFor(() => expect(height(input)).toBeCloseTo(3 * one, 0));
     });
 
     test('without grow, a text area keeps its height', async () => {

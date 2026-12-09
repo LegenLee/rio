@@ -20,6 +20,7 @@
 import { isRtl } from '../direction/direction';
 import { clamp } from '../../utils/number';
 import { createScrollEnd } from '../scroll-end/scroll-end';
+import { zoomOf } from '../zoom/zoom';
 
 export interface SnapScrollOptions {
   /** The way the items run: down a column (`'y'`) or along a row (`'x'`) */
@@ -44,7 +45,7 @@ export interface SnapScrollHandle {
   readonly heading: number | undefined;
   /** Whether the scroll moves, until it comes to rest */
   readonly moving: boolean;
-  /** An item's length along the axis, or 0 before the items have their size */
+  /** An item's length along the axis, in the scroller's px; 0 before the items have their size */
   itemLength(): number;
   /** How many items there are */
   count(): number;
@@ -73,9 +74,10 @@ export function attachSnapScroll(
   let moving = false;
   let touching = false;
 
+  // In the scroller's px, as its scroll is: the box is in the page's
   const itemLength = () => {
     const box = scroller.firstElementChild?.getBoundingClientRect();
-    return (vertical ? box?.height : box?.width) ?? 0;
+    return ((vertical ? box?.height : box?.width) ?? 0) / zoomOf(scroller);
   };
   const count = () => scroller.childElementCount;
   // Right to left, a row scrolls toward negative positions.

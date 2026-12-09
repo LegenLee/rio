@@ -30,24 +30,43 @@ afterEach(() => {
   for (const element of cleanup.splice(0)) element.remove();
 });
 
-/** An anchor box at a viewport position. */
-const anchorAt = (left: number, top: number, dir: 'ltr' | 'rtl' = 'ltr') => {
+/** An anchor box at a viewport position, in `parent` or the body. */
+const anchorAt = (
+  left: number,
+  top: number,
+  dir: 'ltr' | 'rtl' = 'ltr',
+  parent: Element = document.body,
+) => {
   const anchor = document.createElement('div');
   anchor.className = 'anchor';
   anchor.dir = dir;
   Object.assign(anchor.style, { left: `${left}px`, top: `${top}px` });
-  document.body.append(anchor);
+  parent.append(anchor);
   cleanup.push(anchor);
   return anchor;
 };
 
-/** A shown popover of the given height, placed against the anchor. */
-const place = (anchor: Element | AnchorPoint, placement: AnchoredPlacement = {}, height = 50) => {
+/** An element with a CSS zoom of 2, for what goes in it */
+const zoomed = () => {
+  const wrapper = document.createElement('div');
+  wrapper.style.zoom = '2';
+  document.body.append(wrapper);
+  cleanup.push(wrapper);
+  return wrapper;
+};
+
+/** A shown popover of the given height, placed against the anchor, in `parent` or the body. */
+const place = (
+  anchor: Element | AnchorPoint,
+  placement: AnchoredPlacement = {},
+  height = 50,
+  parent: Element = document.body,
+) => {
   const floating = document.createElement('div');
   floating.className = 'floating';
   floating.popover = 'manual';
   floating.innerHTML = `<div style="height: ${height}px"></div>`;
-  document.body.append(floating);
+  parent.append(floating);
   cleanup.push(floating);
   floating.showPopover();
   handle = attachAnchoredPosition(floating, { anchor: () => anchor, placement: () => placement });
@@ -226,6 +245,52 @@ describe('attachAnchoredPosition', () => {
     floating.scrollTop = 50;
     await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
     expect(calls).not.toHaveBeenCalled();
+  });
+
+  describe('under a CSS zoom', () => {
+    // A box's place and size are in the page's px, scaled by the zoom; the element's own lengths
+    // and the placement's are in its px.
+    test('of the anchor alone, places the element against where the anchor shows', () => {
+      const anchor = anchorAt(100, 50, 'ltr', zoomed());
+      const floating = place(anchor, { offset: 4 });
+      // The anchor shows at 200, 100, 120 x 60.
+      expect(box(floating)).toMatchObject({ left: 200, top: 164, width: 100 });
+      expect(floating.style.getPropertyValue('--rio-anchored-anchor-width')).toBe('120px');
+    });
+
+    test('of both, keeps the gap and the size in their own px', () => {
+      const wrapper = zoomed();
+      const anchor = anchorAt(100, 50, 'ltr', wrapper);
+      const floating = place(anchor, { offset: 4 }, 50, wrapper);
+      expect(box(floating)).toMatchObject({ left: 200, top: 168, width: 200, height: 100 });
+      expect(floating.style.getPropertyValue('--rio-anchored-anchor-width')).toBe('60px');
+      // The room below, from 168 to the window's bottom less the padding, in the element's px
+      const room = (view().height - 168 - 16) / 2;
+      expect(floating.style.getPropertyValue('--rio-anchored-available-height')).toBe(`${room}px`);
+    });
+
+    test('of both, flips by the size it shows at', () => {
+      const wrapper = zoomed();
+      // At 600 to 660 in the page's px: 100 below wouldn't fit.
+      const anchor = anchorAt(100, 300, 'ltr', wrapper);
+      const floating = place(anchor, { offset: 4 }, 50, wrapper);
+      expect(floating.dataset.side).toBe('top');
+      expect(box(floating)).toMatchObject({ left: 200, top: 600 - 8 - 100 });
+    });
+
+    test('places an element opened from another, as a submenu', () => {
+      const wrapper = zoomed();
+      const outer = place(anchorAt(100, 50, 'ltr', wrapper), {}, 50, wrapper);
+      const outerHandle = handle!;
+      try {
+        const item = outer.firstElementChild!;
+        const inner = place(item, { side: 'end', offset: 8, alignOffset: -4 }, 50, outer);
+        const from = box(item);
+        expect(box(inner)).toMatchObject({ left: from.left + from.width + 16, top: from.top - 8 });
+      } finally {
+        outerHandle.detach();
+      }
+    });
   });
 
   test('in right-to-left layouts, an element wider than the window keeps its right edge', () => {

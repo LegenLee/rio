@@ -13,10 +13,15 @@
 // of either element place it again, once per frame. Scrolling inside the element doesn't. The
 // anchor and the placement are read each time it is placed.
 //
+// The anchor and the window are measured in the page's px. The element's own lengths, the
+// placement's included, are in its px, which a CSS zoom on it or around it scales
+// (`primitives/zoom`); they go into the page's px to place it, and back into its own to be written.
+//
 // Not handled: vertical writing modes, and the visual viewport (pinch zoom, or a phone's on-screen
 // keyboard), which can cover part of the window it places against.
 
 import { isRtl } from '../direction/direction';
+import { zoomOf } from '../zoom/zoom';
 import { clamp } from '../../utils/number';
 
 export type AnchoredSide = 'top' | 'bottom' | 'start' | 'end';
@@ -28,7 +33,7 @@ export interface AnchorPoint {
   y: number;
 }
 
-/** Where the element goes against its anchor */
+/** Where the element goes against its anchor. Its lengths are in the element's own px. */
 export interface AnchoredPlacement {
   /** The preferred side of the anchor. Defaults to `'bottom'`. */
   side?: AnchoredSide;
@@ -141,9 +146,11 @@ export function attachAnchoredPosition(
     if (!isPoint(target) && !target.isConnected) return;
     observeAnchor(isPoint(target) ? undefined : target);
     const placement = options.placement?.() ?? {};
-    const offset = placement.offset ?? 0;
-    const alignOffset = placement.alignOffset ?? 0;
-    const padding = placement.padding ?? 8;
+    /** The element's px to the page's */
+    const zoom = zoomOf(floating);
+    const offset = (placement.offset ?? 0) * zoom;
+    const alignOffset = (placement.alignOffset ?? 0) * zoom;
+    const padding = (placement.padding ?? 8) * zoom;
     const preferred = placement.side ?? 'bottom';
     const align = placement.align ?? 'start';
     const candidates = [...new Set([preferred, ...(placement.fallbacks ?? [OPPOSITE[preferred]])])];
@@ -182,8 +189,8 @@ export function attachAnchoredPosition(
     };
     /** The size its content wants, even while a previous max-height makes it scroll */
     const natural = {
-      width: floating.scrollWidth + borders.width,
-      height: floating.scrollHeight + borders.height,
+      width: (floating.scrollWidth + borders.width) * zoom,
+      height: (floating.scrollHeight + borders.height) * zoom,
     };
     /**
      * A side fits when the element fits beside the anchor there, and along it within the window.
@@ -207,10 +214,10 @@ export function attachAnchoredPosition(
       width: vertical ? viewport.width - 2 * padding : room[at],
       height: vertical ? room[at] : viewport.height - 2 * padding,
     };
-    floating.style.setProperty(VARS[0], `${Math.max(0, available.width)}px`);
-    floating.style.setProperty(VARS[1], `${Math.max(0, available.height)}px`);
-    floating.style.setProperty(VARS[2], `${anchor.width}px`);
-    const size = { width: floating.offsetWidth, height: floating.offsetHeight };
+    floating.style.setProperty(VARS[0], `${Math.max(0, available.width) / zoom}px`);
+    floating.style.setProperty(VARS[1], `${Math.max(0, available.height) / zoom}px`);
+    floating.style.setProperty(VARS[2], `${anchor.width / zoom}px`);
+    const size = { width: floating.offsetWidth * zoom, height: floating.offsetHeight * zoom };
 
     let x: number;
     let y: number;
@@ -245,8 +252,8 @@ export function attachAnchoredPosition(
     x = fit(x, size.width, viewport.width, rtl);
     y = fit(y, size.height, viewport.height, false);
 
-    floating.style.left = `${snap(x)}px`;
-    floating.style.top = `${snap(y)}px`;
+    floating.style.left = `${snap(x) / zoom}px`;
+    floating.style.top = `${snap(y) / zoom}px`;
     floating.dataset.side = side;
     floating.dataset.align = align;
     /** The anchor scrolled out of the window: the element stays at the edge, apart from it. */

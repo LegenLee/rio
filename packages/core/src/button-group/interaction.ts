@@ -5,6 +5,10 @@
 // - In a standard group, a pressed button grows by 15% of its width and its neighbors shrink to
 //   make room, so the group keeps its width. The widths move on the `fast-spatial` spring and
 //   return when the press ends. Connected groups skip this, and so does reduced motion.
+// - The widths are the buttons' own, before a row too narrow for them shrinks them, as an app's
+//   `min-width: 0` lets it: written, they add up as before, so the row shrinks them as it did, and
+//   the group keeps its width. The row shrinks them all but their padding, so a shrunk button with
+//   padding, as a label's, grows by less than 15% of the width it shows; an icon button, by 15%.
 // - A change of size (a button's `data-size`, or an icon button's `data-width`) resets the widths
 //   at once, even mid-press. A label that changes while a button is pressed isn't noticed until
 //   the next press: with an inline width on the button, nothing reports its own width changing.
@@ -94,12 +98,17 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
   };
 
   // The inline width comes off and goes back within the same task, so it never shows.
-  /** A button's own width, without the width a spring wrote on it */
+  /**
+   * A button's own width, without the width a spring wrote on it, before a row shrinks it. The
+   * computed width is in the button's px, as the width written is, whatever CSS zoom is around it.
+   */
   const measure = (el: HTMLElement) => {
-    const inline = el.style.inlineSize;
+    const { inlineSize, flexShrink } = el.style;
     el.style.removeProperty('inline-size');
-    const width = el.getBoundingClientRect().width;
-    el.style.setProperty('inline-size', inline);
+    el.style.flexShrink = '0';
+    const width = parseFloat(getComputedStyle(el).inlineSize);
+    el.style.inlineSize = inlineSize;
+    el.style.flexShrink = flexShrink;
     return width;
   };
 

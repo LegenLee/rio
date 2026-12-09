@@ -4,15 +4,22 @@
 // scroll, is never a drag. The click that follows the end of a drag is swallowed, so dragging
 // doesn't also count as a click; a new press's click, however soon, is its own. A mouse drags with
 // its main button only.
+//
+// The threshold is the pointer's own distance, in the page's px. What the drag reports is in the
+// element's px, so a CSS zoom on it or around it doesn't scale the gesture (`primitives/zoom`).
 
 import { swallowNextClick } from './swallow-click';
+import { zoomOf } from '../zoom/zoom';
 import { DISABLED_SELECTOR } from '../../utils/disabled';
 
 export interface DragInfo {
-  /** Distance from where the press started, in px. */
+  /**
+   * Distance from where the press started, in the element's own px: the pointer's distance,
+   * divided by the CSS zoom on the element and around it.
+   */
   dx: number;
   dy: number;
-  /** Over the last moments of the drag, in px per second. */
+  /** Over the last moments of the drag, in the element's own px per second. */
   velocityX: number;
   velocityY: number;
 }
@@ -20,7 +27,7 @@ export interface DragInfo {
 export interface DragOptions {
   /** Pointer types that can drag. Defaults to touch and pen, as M3 specifies for the switch. */
   pointerTypes?: readonly string[];
-  /** Distance a pointer must move before a drag starts. Defaults to 8px. */
+  /** Distance a pointer must move before a drag starts, in the page's px. Defaults to 8px. */
   threshold?: number;
   /**
    * Holds the drag to one axis: it starts once the pointer has moved the threshold along it, and
@@ -49,6 +56,8 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
   const threshold = options.threshold ?? 8;
   let pointerId: number | undefined;
   let start = { x: 0, y: 0 };
+  /** The element's zoom as the press started: the page's px to its own */
+  let zoom = 1;
   let samples: { t: number; x: number; y: number }[] = [];
   let dragging = false;
   /** Takes off the swallowing of the click that follows the last drag */
@@ -59,10 +68,10 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     const last = samples.at(-1);
     const seconds = first && last ? (last.t - first.t) / 1000 : 0;
     return {
-      dx: event.clientX - start.x,
-      dy: event.clientY - start.y,
-      velocityX: seconds > 0 ? (last!.x - first!.x) / seconds : 0,
-      velocityY: seconds > 0 ? (last!.y - first!.y) / seconds : 0,
+      dx: (event.clientX - start.x) / zoom,
+      dy: (event.clientY - start.y) / zoom,
+      velocityX: seconds > 0 ? (last!.x - first!.x) / seconds / zoom : 0,
+      velocityY: seconds > 0 ? (last!.y - first!.y) / seconds / zoom : 0,
     };
   };
 
@@ -87,8 +96,8 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     if (dragging) {
       const last = samples.at(-1) ?? start;
       (options.onCancel ?? options.onEnd)({
-        dx: last.x - start.x,
-        dy: last.y - start.y,
+        dx: (last.x - start.x) / zoom,
+        dy: (last.y - start.y) / zoom,
         velocityX: 0,
         velocityY: 0,
       });
@@ -109,6 +118,7 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     if (pointerId !== undefined) abandon();
     pointerId = event.pointerId;
     start = { x: event.clientX, y: event.clientY };
+    zoom = zoomOf(element);
     samples = [];
     record(event);
   };
@@ -123,7 +133,9 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     }
     record(event);
     if (!dragging) {
-      const { dx, dy } = info(event);
+      // In the page's px, as the threshold is
+      const dx = event.clientX - start.x;
+      const dy = event.clientY - start.y;
       if (options.axis) {
         const along = Math.abs(options.axis === 'x' ? dx : dy);
         const across = Math.abs(options.axis === 'x' ? dy : dx);

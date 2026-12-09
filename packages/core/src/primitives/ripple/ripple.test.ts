@@ -67,6 +67,25 @@ describe('attachRipple', () => {
     expect(to['--rio-ripple-x']).toBe('60px');
   });
 
+  test("under a CSS zoom, ripples in the element's own px", () => {
+    setup();
+    const plain = (() => {
+      pointer('pointerdown', { clientX: element.getBoundingClientRect().left + 10 });
+      pointer('pointerup');
+      return onlyRipple();
+    })();
+    animate.mockClear();
+    element.style.zoom = '2';
+    const box = element.getBoundingClientRect();
+    // 20 of the page's px in: 10 of the element's
+    pointer('pointerdown', { clientX: box.left + 20, clientY: box.top + 20 });
+    const { from, to } = onlyRipple();
+    expect(from['--rio-ripple-x']).toBe('10px');
+    expect(from['--rio-ripple-y']).toBe('10px');
+    expect(to['--rio-ripple-x']).toBe('60px');
+    expect(to['--rio-ripple-radius']).toBe(plain.to['--rio-ripple-radius']);
+  });
+
   test('the wave grows over 450ms; under reduced motion, at once', () => {
     const duration = () => (animate.mock.calls.at(-1)![1] as KeyframeAnimationOptions).duration;
     setup();

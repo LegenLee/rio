@@ -10,6 +10,8 @@
 //   they need more, as on a phone held sideways. They scroll behind the close button, so the
 //   button stays in reach.
 
+import { zoomOf } from '../primitives/zoom/zoom';
+
 export interface FabMenuDomParts {
   /** The menu's root, which holds the FAB and the list */
   root: HTMLElement;
@@ -23,9 +25,9 @@ export interface FabMenuDomOptions {
   /** Asks to close the menu, with `false`: Escape, a press outside, or the focus leaving. */
   onOpenChange: (open: boolean) => void;
   /**
-   * The items' room, in px: how far the close button's bottom is from the window's top, as the
-   * menu opens and as the window changes size; none once detached. The adapter keeps it for
-   * `createFabMenu`'s `room`.
+   * The items' room, in the menu's px: how far the close button's bottom is from the window's
+   * top, as the menu opens and as the window changes size; none once detached. The adapter keeps
+   * it for `createFabMenu`'s `room`.
    */
   onRoomChange?: (room: number | undefined) => void;
 }
@@ -62,7 +64,7 @@ export function attachFabMenu(
     if (focusInList()) button.focus();
   };
 
-  /** How far the close button's bottom is from the window's top: the list's room */
+  /** How far the close button's bottom is from the window's top, in the menu's px: its room */
   let room: number | undefined;
   const report = (next: number | undefined) => {
     if (next === room) return;
@@ -70,7 +72,8 @@ export function attachFabMenu(
     options.onRoomChange?.(next);
   };
   const measure = () => {
-    const bottom = root.getBoundingClientRect().top + CLOSE_BUTTON_SIZE;
+    // The box is in the page's px.
+    const bottom = root.getBoundingClientRect().top / zoomOf(root) + CLOSE_BUTTON_SIZE;
     report(Math.max(0, Math.round(bottom)));
   };
 

@@ -37,6 +37,7 @@ import { isVisible, tabbablesIn } from '../primitives/focus/focus';
 import { MODIFIER_KEYS, type ModifierKeys } from '../utils/keyboard';
 import type { SnackbarEntry, SnackbarQueue } from './queue';
 import { isRtl } from '../primitives/direction/direction';
+import { zoomOf } from '../primitives/zoom/zoom';
 import type { SnackbarClearance, SnackbarPlacement } from './snackbar';
 
 export interface SnackbarHostDomOptions {
@@ -394,19 +395,25 @@ export function attachSnackbarHost(
     watchSizes([...elements, ...rails]);
     const bottom = document.documentElement.clientHeight;
     const width = document.documentElement.clientWidth;
+    // It places in the page's px, as the boxes and the window are, and reports in the snackbar's
+    // own px, as its offset and size are.
+    const zoom = zoomOf(root);
+    const gap = offset * zoom;
+    const height = root.offsetHeight * zoom;
+    const half = (root.offsetWidth * zoom) / 2;
     /**
      * The window's width a rail by its place keeps: one in the left half up to its right edge, one
      * in the right half from its left edge
      */
     let [left, right] = [0, 0];
     for (const rect of rails.map((rail) => rail.getBoundingClientRect())) {
-      if (!rect.width || rect.bottom <= bottom - offset - root.offsetHeight) continue;
+      if (!rect.width || rect.bottom <= bottom - gap - height) continue;
       if (rect.left + rect.width / 2 < width / 2) left = Math.max(left, rect.right);
       else right = Math.max(right, width - rect.left);
     }
     const box = root.getBoundingClientRect();
     const center = box.left + box.width / 2;
-    const [from, to] = [center - root.offsetWidth / 2, center + root.offsetWidth / 2];
+    const [from, to] = [center - half, center + half];
     const rects = elements
       .map((element) => element.getBoundingClientRect())
       .filter((rect) => rect.width && rect.height && rect.left < to && rect.right > from);
@@ -416,7 +423,7 @@ export function attachSnackbarHost(
      */
     let floor = bottom;
     for (;;) {
-      const top = floor - offset - root.offsetHeight;
+      const top = floor - gap - height;
       const reaching = rects.filter((rect) => rect.top < floor && rect.bottom > top);
       const next = Math.min(floor, ...reaching.map((rect) => rect.top));
       if (next >= floor) break;
@@ -424,9 +431,9 @@ export function attachSnackbarHost(
     }
     const rtl = isRtl(root);
     const next: SnackbarClearance = {
-      lift: bottom - floor,
-      start: rtl ? right : left,
-      end: rtl ? left : right,
+      lift: (bottom - floor) / zoom,
+      start: (rtl ? right : left) / zoom,
+      end: (rtl ? left : right) / zoom,
     };
     if (
       next.lift === clearance.lift &&
