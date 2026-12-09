@@ -133,6 +133,10 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
   const content = () => options.content?.() ?? NO_CONTENT;
   const modal = () => props().modal;
   const showsHeadline = () => content().headline;
+  /** A modal sheet's panel renders from opening until the closing motion ends. */
+  const showsPanel = () => !modal() || !!props().open || !!options.shown?.();
+  /** Named by its headline while the headline renders */
+  const labelled = () => showsHeadline() && showsPanel();
   const ids = { headline: `${options.id}-headline` };
 
   return {
@@ -143,8 +147,8 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
           class: 'rio-side-sheet',
           // A `<dialog>` is a dialog already.
           role: modal() ? undefined : 'complementary',
-          'aria-labelledby': showsHeadline() ? ids.headline : undefined,
-          'aria-label': showsHeadline() ? undefined : options.messages().sideSheet,
+          'aria-labelledby': labelled() ? ids.headline : undefined,
+          'aria-label': labelled() ? undefined : options.messages().sideSheet,
           'data-modal': modal() ? '' : undefined,
           // A standard sheet stays in the page, closed: out of reach then.
           'data-open': !modal() && open ? '' : undefined,
@@ -159,7 +163,7 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
       content: () => ({ class: 'rio-side-sheet__content' }),
       actions: () => ({ class: 'rio-side-sheet__actions' }),
     },
-    showsPanel: () => !modal() || !!props().open || !!options.shown?.(),
+    showsPanel,
     showsBack: () => props().backButton,
     showsHeadline,
     showsActions: () => content().actions,

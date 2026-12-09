@@ -43,6 +43,15 @@ describe('attachPressKeys', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  test('a link follows itself once while Space is held, and still scrolls nothing', () => {
+    const onClick = setup('<a href="#place">Place</a>');
+    key('keydown', { key: ' ' });
+    expect(key('keydown', { key: ' ', repeat: true })).toBe(false);
+    expect(key('keydown', { key: ' ', repeat: true })).toBe(false);
+    key('keyup', { key: ' ' });
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   test('a disabled button, a key held with a modifier, or a key from inside, is left alone', () => {
     const onClick = setup('<div role="button" aria-disabled="true"><input /></div>');
     key('keydown', { key: 'Enter' });

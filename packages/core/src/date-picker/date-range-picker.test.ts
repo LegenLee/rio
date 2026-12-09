@@ -408,6 +408,8 @@ describe('createDateRangePickerDialog', () => {
     expect(dialog.parts.headline()).toMatchObject({ id: 'the-headline', 'aria-live': 'polite' });
     expect([dialog.calendarMode(), dialog.inputMode()]).toEqual([true, false]);
     expect(setup({ open: false }).dialog.calendarMode()).toBe(false);
+    // Closed, its title doesn't render.
+    expect(setup({ open: false }).dialog.parts.root()['aria-labelledby']).toBeUndefined();
   });
 
   test('the text input carries the range, and reads it back', () => {

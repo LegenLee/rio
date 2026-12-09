@@ -224,6 +224,20 @@ describe('RioList, actions', () => {
     await userEvent.keyboard(' ');
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  test('a link follows once while Space is held', async () => {
+    const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
+    const { screen } = await setup({}, () => [
+      h(ListItem, { href: '#sent', onClick }, { default: () => 'Sent' }),
+    ]);
+    const link = screen.getByRole('link', { name: 'Sent' }).element();
+    for (const repeat of [false, true, true]) {
+      link.dispatchEvent(
+        new KeyboardEvent('keydown', { key: ' ', repeat, bubbles: true, cancelable: true }),
+      );
+    }
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
 });
 
 describe('RioList, selection', () => {
@@ -274,6 +288,25 @@ describe('RioList, selection', () => {
     expect(state.selected).toEqual(['cheese', 'olive', 'basil']);
     await userEvent.keyboard('{Enter}');
     expect(state.selected).toEqual(['cheese', 'olive']);
+  });
+
+  test('a key held on an option chooses it once', async () => {
+    const { screen, state } = await setup({ selection: 'multiple', modelValue: [] }, toppings);
+    const cheese = screen.getByRole('option', { name: 'Cheese' }).element();
+    // An even number of presses, which a toggle on each would undo, a render apart, as a key's
+    // repeats come
+    const hold = async (key: string) => {
+      for (const repeat of [false, true]) {
+        cheese.dispatchEvent(
+          new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true }),
+        );
+        await nextTick();
+      }
+    };
+    await hold(' ');
+    expect(state.selected).toEqual(['cheese']);
+    await hold('Enter');
+    expect(state.selected).toEqual([]);
   });
 
   test('one at a time: choosing another turns the first off, and required keeps the last', async () => {

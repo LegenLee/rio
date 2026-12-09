@@ -62,6 +62,17 @@ describe('createSideSheet', () => {
     ]);
   });
 
+  test('a closed modal sheet, whose headline doesn’t render, isn’t named by it', () => {
+    const closed = setup({ modal: true }, { headline: true, actions: false });
+    expect(closed.sheet.showsPanel()).toBe(false);
+    expect(closed.sheet.parts.root()).toMatchObject({
+      'aria-labelledby': undefined,
+      'aria-label': 'Side sheet',
+    });
+    const open = setup({ modal: true, open: true }, { headline: true, actions: false });
+    expect(open.sheet.parts.root()['aria-labelledby']).toBe('s-headline');
+  });
+
   test('the close button asks to close an open sheet', () => {
     const open = setup({ open: true });
     open.sheet.handleClose();

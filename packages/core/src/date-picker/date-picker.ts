@@ -1160,7 +1160,8 @@ export function pickerDialog(setup: PickerDialogSetup): PickerDialogShared {
     parts: {
       root: () => ({
         class: setup.rootClass,
-        'aria-labelledby': ids.title,
+        // Named by its title while the title renders
+        'aria-labelledby': showsContent() ? ids.title : undefined,
         'data-mode': mode(),
         'data-full-screen': fullScreen() ? '' : undefined,
         style: partStyle(accentVars(props().color)),

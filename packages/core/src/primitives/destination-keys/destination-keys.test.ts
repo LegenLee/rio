@@ -72,6 +72,16 @@ describe('handleDestinationKeys', () => {
     expect(press(a, ' ').defaultPrevented).toBe(false);
   });
 
+  test('a link follows once while Space is held, and still scrolls nothing', () => {
+    const { b } = setup('vertical');
+    const followed = vi.fn((event: Event) => event.preventDefault());
+    b.addEventListener('click', followed);
+    press(b, ' ');
+    expect(press(b, ' ', { repeat: true }).defaultPrevented).toBe(true);
+    expect(press(b, ' ', { repeat: true }).defaultPrevented).toBe(true);
+    expect(followed).toHaveBeenCalledOnce();
+  });
+
   test('a key with a modifier, or one handled already, is left alone', () => {
     const { a } = setup('vertical');
     a.focus();

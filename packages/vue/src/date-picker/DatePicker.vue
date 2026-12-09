@@ -141,15 +141,10 @@ watch(open, (next) => {
 // After the render, so the calendar is there to take the focus.
 watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 
-/**
- * What the field's input takes besides the text field's props: no autofill, and the picker's commit
- * and keys, after the app's own listeners
- */
-const fieldInput = {
-  autocomplete: 'off',
-  onChange: picker.commitText,
-  onKeydown: picker.handleFieldKeydown,
-};
+/** No autofill on the field's input, unless the app's `autocomplete` asks for it */
+const fieldDefaults = { autocomplete: 'off' };
+/** The picker's commit and keys on the field's input, after the app's own listeners */
+const fieldInput = { onChange: picker.commitText, onKeydown: picker.handleFieldKeydown };
 const rest = useRestAttrs();
 </script>
 
@@ -157,7 +152,7 @@ const rest = useRestAttrs();
   <div ref="root" v-bind="picker.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div v-bind="picker.parts.field()" @click="picker.handleFieldClick">
       <TextField
-        v-bind="mergeProps(rest, { ...picker.field() }, fieldInput)"
+        v-bind="mergeProps(fieldDefaults, rest, { ...picker.field() }, fieldInput)"
         :model-value="state.text"
         :variant="picker.fieldVariant()"
         :label

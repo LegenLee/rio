@@ -1,6 +1,7 @@
 // The keys of a navigation's destinations, as the navigation rail and the navigation bar take them,
 // besides Tab, which goes through every destination:
-// - Space follows a link destination, as Enter does, the way it presses a button one.
+// - Space follows a link destination, as Enter does, the way it presses a button one, once however
+//   long the key is held.
 // - The arrow keys along the navigation move the focus between its destinations, wrapping around at
 //   the ends, and Home and End go to the first and the last. A destination that doesn't show is
 //   skipped. Along a horizontal navigation, the arrows go the way the line goes: right to left, the
@@ -28,7 +29,7 @@ export function handleDestinationKeys(event: KeyboardEvent, options: Destination
   if (!action) return;
   if (event.key === ' ' && action instanceof HTMLAnchorElement && action.hasAttribute('href')) {
     event.preventDefault();
-    action.click();
+    if (!event.repeat) action.click();
     return;
   }
   if (!/^(Arrow(Up|Down|Left|Right)|Home|End)$/.test(event.key)) return;

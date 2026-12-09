@@ -2,8 +2,9 @@
 // carousel item that holds headings, images, and blocks: an element with `role="button"` gets a
 // `<button>`'s keys, which the browser gives it none of, Enter clicking it as the key goes down
 // and Space as it comes up; a link follows itself with Space too, as the key goes down, as Enter
-// does, and as Space does on a navigation's or a list's link. Space going down scrolls nothing. A
-// key a control inside handled, or one held with a modifier, is left alone.
+// does, and as Space does on a navigation's or a list's link, once however long the key is held.
+// Space going down scrolls nothing. A key a control inside handled, or one held with a modifier, is
+// left alone.
 
 import { hasModifier } from '../../utils/keyboard';
 
@@ -30,7 +31,7 @@ export function attachPressKeys(root: HTMLElement): PressKeysHandle {
       root.click();
     } else if (event.key === ' ' && link()) {
       event.preventDefault();
-      root.click();
+      if (!event.repeat) root.click();
     } else if (event.key === ' ' && button()) {
       event.preventDefault();
       spacing = true;

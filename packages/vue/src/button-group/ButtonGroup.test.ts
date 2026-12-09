@@ -206,6 +206,22 @@ describe('RioButtonGroup', () => {
       expect(document.activeElement).toBe(a);
     });
 
+    test('arrow keys pass a hidden button', async () => {
+      const screen = await render(ButtonGroup, {
+        slots: {
+          default: () => [
+            h(Button, () => 'A'),
+            h(Button, { style: { display: 'none' } }, () => 'B'),
+            h(Button, () => 'C'),
+          ],
+        },
+      });
+      const [a, , c] = [...(screen.container as HTMLElement).querySelectorAll('button')];
+      a!.focus();
+      await userEvent.keyboard('{ArrowRight}');
+      expect(document.activeElement).toBe(c);
+    });
+
     test('arrow keys with Alt, Ctrl, Meta, or Shift are left to the app', async () => {
       const screen = await render(ButtonGroup, {
         slots: { default: () => [h(Button, () => 'A'), h(Button, () => 'B')] },
@@ -301,6 +317,45 @@ describe('RioButtonGroup', () => {
       release(two!);
       await vi.waitFor(() => expect([one!, two!, six!].map(width)).toEqual(before));
       expect(two!.style.inlineSize).toBe('');
+    });
+
+    test('a hidden button takes no part: those showing beside it are its neighbors', async () => {
+      const screen = await renderGroup({}, () => [
+        h(Button, () => 'One'),
+        h(Button, { style: { display: 'none' } }, () => 'Two'),
+        h(Button, () => 'Three'),
+        h(Button, () => 'Four'),
+      ]);
+      const [one, two, three, four] = [
+        ...(screen.container as HTMLElement).querySelectorAll('button'),
+      ];
+      const before = [one!, three!, four!].map(width);
+
+      press(three!);
+      await vi.waitFor(() => expect(width(three!)).toBeGreaterThan(before[1]!));
+      const share = (before[1]! * 0.15) / 2;
+      expect(width(three!)).toBeCloseTo(before[1]! * 1.15, 0);
+      expect(width(one!)).toBeCloseTo(before[0]! - share, 0);
+      expect(width(four!)).toBeCloseTo(before[2]! - share, 0);
+      expect(two!.style.inlineSize).toBe('');
+
+      release(three!);
+      await vi.waitFor(() => expect([one!, three!, four!].map(width)).toEqual(before));
+    });
+
+    test('a button hidden while it makes room shows at its own width again', async () => {
+      const screen = await renderGroup({}, () => buttons(['One', 'Two', 'Six']));
+      const [one, two] = screen.getByRole('button').elements() as HTMLElement[];
+      const own = width(one!);
+
+      press(two!);
+      await vi.waitFor(() => expect(width(one!)).toBeLessThan(own));
+      one!.style.display = 'none';
+      release(two!);
+      await vi.waitFor(() => expect(two!.style.inlineSize).toBe(''));
+      one!.style.display = '';
+      expect(one!.style.inlineSize).toBe('');
+      expect(width(one!)).toBe(own);
     });
 
     test('under a CSS zoom, a pressed button grows by 15% of the width it shows at', async () => {

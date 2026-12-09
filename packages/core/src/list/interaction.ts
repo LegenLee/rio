@@ -10,7 +10,8 @@
 //   secondary actions, the app's own elements, are kept out of the tab order here, and so is what
 //   takes the focus in an option's leading and trailing elements, such as a checkbox that shows its
 //   state. Each gets its `tabindex` back when it no longer is one, and on detaching.
-// - Space or Enter on an option chooses it, and Space on a link follows it, as a click does.
+// - Space or Enter on an option chooses it, and Space on a link follows it, as a click does, once
+//   however long the key is held.
 // - Typing moves the focus to the next item whose label starts with what was typed, as in the
 //   WAI-ARIA list box pattern (`createTypeahead`); a space while letters are being typed is part
 //   of the search. Secondary actions are passed over.
@@ -172,7 +173,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
       const link = target.matches(`a.${LIST_ITEM_CLASS.action}`);
       if (option || (link && event.key === ' ')) {
         event.preventDefault();
-        target.click();
+        if (!event.repeat) target.click();
       }
       return;
     }
