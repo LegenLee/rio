@@ -181,6 +181,52 @@ describe('attachScrollFollow', () => {
     expect(box.scrollTop).toBe(end);
   });
 
+  /**
+   * Gives the follower's offset as room to content `length` px high, which then scrolls as much
+   * less, as an app bar in the first row of a column does.
+   */
+  const givingRoom = (length: number): Partial<ScrollFollowOptions> => ({
+    givesRoom: () => true,
+    settles: false,
+    apply: (offset) => {
+      applied.push(offset);
+      spacer.style.blockSize = `${length - offset}px`;
+    },
+  });
+  const frames = () =>
+    new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+
+  test('hide, giving its room: no further than the content can still scroll, never pulled back', async () => {
+    // 30px of scrolling, less than the range
+    setup(givingRoom(330));
+    spacer.style.blockSize = '330px';
+    // 10px are left to scroll: 10px out, where it would be 20
+    expect(await offsetAt(20)).toBe(10);
+    await frames();
+    expect(box.scrollTop).toBe(20);
+    expect(handle!.offset).toBe(10);
+  });
+
+  test('collapse, giving its room: half as far as the content scrolls with it in place', async () => {
+    // 80px of scrolling with it in place: it collapses 40px at most, the room taking the rest.
+    setup({ ...givingRoom(380), mode: () => 'collapse' });
+    spacer.style.blockSize = '380px';
+    expect(await offsetAt(30)).toBe(30);
+    await scrollTo(50).scrolled;
+    expect(handle!.offset).toBe(40);
+    // Its content's end comes at 40px, where it stays.
+    await frames();
+    expect(box.scrollTop).toBe(40);
+    expect(handle!.offset).toBe(40);
+  });
+
+  test('collapse, giving its room, with content enough: all the range', async () => {
+    setup({ ...givingRoom(2000), mode: () => 'collapse' });
+    expect(await offsetAt(500)).toBe(RANGE);
+    await frames();
+    expect(box.scrollTop).toBe(500);
+  });
+
   test('the keyboard’s focus in it, or a key pressed in it, brings it back; a click’s focus doesn’t', async () => {
     setup();
     const inside = element.querySelector('button')!;
@@ -231,6 +277,47 @@ describe('attachScrollFollow', () => {
       await vi.waitFor(() => expect(handle!.offset).toBe(0));
     } finally {
       other.remove();
+    }
+  });
+
+  test('the document’s scroller switching, as the window to the body, isn’t a scroll either way', async () => {
+    // Both scroll: the body itself, as the root's overflow isn't visible, and the window, past the
+    // body's margin.
+    const root = document.documentElement;
+    const body = document.body;
+    const styles = [root.getAttribute('style'), body.getAttribute('style')] as const;
+    root.style.overflow = 'auto';
+    body.style.cssText = 'margin: 0 0 2000px; block-size: 100vh; overflow: auto;';
+    const tall = body.appendChild(document.createElement('div'));
+    tall.style.blockSize = '3000px';
+    /** Scrolls `on`, and resolves with the offset as the follower has seen the scroll */
+    const offsetOn = (on: Window | HTMLElement, top: number) =>
+      new Promise<number>((resolve) => {
+        // Chrome may send a body's scroll events to the document, and so to the window.
+        const done = () => {
+          for (const source of [window, body]) source.removeEventListener('scroll', done);
+          resolve(handle!.offset);
+        };
+        for (const source of [window, body]) source.addEventListener('scroll', done);
+        on.scrollTo({ top, behavior: 'instant' });
+      });
+    try {
+      setup({ target: () => undefined });
+      await offsetOn(window, 500);
+      expect(await offsetOn(window, 600)).toBe(RANGE);
+      // The body 10px down isn't 590px up from the window's 600: it stays hidden.
+      expect(await offsetOn(body, 10)).toBe(RANGE);
+    } finally {
+      tall.remove();
+      window.scrollTo({ top: 0, behavior: 'instant' });
+      body.scrollTo({ top: 0, behavior: 'instant' });
+      for (const [element, style] of [
+        [root, styles[0]],
+        [body, styles[1]],
+      ] as const) {
+        if (style === null) element.removeAttribute('style');
+        else element.setAttribute('style', style);
+      }
     }
   });
 

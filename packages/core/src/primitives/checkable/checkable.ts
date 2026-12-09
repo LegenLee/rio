@@ -34,6 +34,11 @@ export interface CheckableHandle {
   detach(): void;
 }
 
+/**
+ * Keeps `input`, a native checkbox or radio button, in line with the adapter's state: it reports
+ * the person's changes, and sets the input's `checked` and `indeterminate` back from the state at
+ * each `sync()`, which says when to call it.
+ */
 export function attachCheckable(
   input: HTMLInputElement,
   options: CheckableOptions,

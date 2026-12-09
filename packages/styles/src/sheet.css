@@ -8,370 +8,375 @@
  * measurements. The scrim is 32% of the scrim color, as a dialog's.
  */
 
-/*
- * A side sheet's header buttons lay out for icon buttons at their default size: a density set
- * around them stays outside (`base/density.css`). The rule adds no specificity.
- */
-:where(.rio-side-sheet__header) {
-  --rio-density: 0;
-}
+@layer rio.theme, rio.base, rio.components;
 
-/*
- * A modal sheet's scrim fades in as it opens, and out as it closes. Closing, the sheet stays in the
- * top layer until both its motion and the fade are over, which reduced motion keeps.
- */
-.rio-bottom-sheet::backdrop,
-.rio-side-sheet[data-modal]::backdrop {
-  background-color: color-mix(in srgb, var(--rio-color-scrim) 32%, transparent);
-  transition:
-    opacity var(--rio-motion-fast-effects),
-    overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete,
-    display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete;
-}
+@layer rio.components {
+  /*
+   * A side sheet's header buttons lay out for icon buttons at their default size: a density set
+   * around them stays outside (`base/density.css`). The rule adds no specificity.
+   */
+  :where(.rio-side-sheet__header) {
+    --rio-density: 0;
+  }
 
-.rio-bottom-sheet[open]::backdrop,
-.rio-side-sheet[data-modal][open]::backdrop {
-  transition:
-    opacity var(--rio-motion-default-effects),
-    overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete,
-    display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete;
-}
+  /*
+   * A modal sheet's scrim fades in as it opens, and out as it closes. Closing, the sheet stays in
+   * the top layer until both its motion and the fade are over, which reduced motion keeps.
+   */
+  .rio-bottom-sheet::backdrop,
+  .rio-side-sheet[data-modal]::backdrop {
+    background-color: color-mix(in srgb, var(--rio-color-scrim) 32%, transparent);
+    transition:
+      opacity var(--rio-motion-fast-effects),
+      overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete,
+      display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete;
+  }
 
-.rio-bottom-sheet:not([open])::backdrop,
-.rio-side-sheet[data-modal]:not([open])::backdrop {
-  opacity: 0;
-}
-
-@starting-style {
   .rio-bottom-sheet[open]::backdrop,
   .rio-side-sheet[data-modal][open]::backdrop {
+    transition:
+      opacity var(--rio-motion-default-effects),
+      overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete,
+      display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete;
+  }
+
+  .rio-bottom-sheet:not([open])::backdrop,
+  .rio-side-sheet[data-modal]:not([open])::backdrop {
     opacity: 0;
   }
-}
 
-/*
- * The modal bottom sheet: at the bottom of the window, as wide as it up to 640px and centered,
- * as high as its content up to 72px short of the window's top, or 56px in a window wider than
- * 640px, on surface container low with its top corners extra large (28px), at level 1. It rises
- * from below the window as it opens, and goes back down as it closes.
- *
- * `createBottomSheet` sets `data-detent`: partly expanded, it sits `--rio-bottom-sheet-partial`
- * below its full height, which `attachBottomSheet` measures, so half the window's height shows.
- * A drag moves it by `--rio-bottom-sheet-drag` without a transition; let go, it moves on from
- * there.
- */
-.rio-bottom-sheet {
-  --_offset: 0px;
-
-  box-sizing: border-box;
-  flex-direction: column;
-  inset-block: auto 0;
-  inset-inline: 0;
-  inline-size: 100%;
-  max-inline-size: 640px;
-  block-size: fit-content;
-  max-block-size: calc(100% - 72px);
-  margin: 0 auto;
-  padding: 0;
-  border: 0;
-  border-radius: var(--rio-shape-corner-extra-large) var(--rio-shape-corner-extra-large) 0 0;
-  outline: none;
-  overflow: hidden;
-  background-color: var(--rio-color-surface-container-low);
-  /* Its container goes on below the window, so a spring that rises past its place leaves no gap. */
-  box-shadow:
-    0 64px var(--rio-color-surface-container-low),
-    var(--rio-elevation-level1);
-  color: var(--rio-color-on-surface);
-  translate: 0 calc(var(--_offset) + var(--rio-bottom-sheet-drag, 0px));
-  /* Closing, quicker than opening */
-  transition:
-    translate var(--rio-motion-fast-spatial),
-    overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete,
-    display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete;
-}
-
-/* In a window wider than the sheet's 640px, 56px of it is left above. */
-@media (width > 640px) {
-  .rio-bottom-sheet {
-    max-block-size: calc(100% - 56px);
+  @starting-style {
+    .rio-bottom-sheet[open]::backdrop,
+    .rio-side-sheet[data-modal][open]::backdrop {
+      opacity: 0;
+    }
   }
-}
 
-.rio-bottom-sheet[open] {
-  display: flex;
-  transition:
-    translate var(--rio-motion-default-spatial),
-    overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete,
-    display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete;
-}
+  /*
+   * The modal bottom sheet: at the bottom of the window, as wide as it up to 640px and centered,
+   * as high as its content up to 72px short of the window's top, or 56px in a window wider than
+   * 640px, on surface container low with its top corners extra large (28px), at level 1. It rises
+   * from below the window as it opens, and goes back down as it closes.
+   *
+   * `createBottomSheet` sets `data-detent`: partly expanded, it sits `--rio-bottom-sheet-partial`
+   * below its full height, which `attachBottomSheet` measures, so half the window's height shows.
+   * A drag moves it by `--rio-bottom-sheet-drag` without a transition; let go, it moves on from
+   * there.
+   */
+  .rio-bottom-sheet {
+    --_offset: 0px;
 
-.rio-bottom-sheet[data-detent='partial'] {
-  --_offset: var(--rio-bottom-sheet-partial, 0px);
-}
+    box-sizing: border-box;
+    flex-direction: column;
+    inset-block: auto 0;
+    inset-inline: 0;
+    inline-size: 100%;
+    max-inline-size: 640px;
+    block-size: fit-content;
+    max-block-size: calc(100% - 72px);
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rio-shape-corner-extra-large) var(--rio-shape-corner-extra-large) 0 0;
+    outline: none;
+    overflow: hidden;
+    background-color: var(--rio-color-surface-container-low);
+    /* Its container goes on below the window, so a spring that rises past its place leaves no
+       gap. */
+    box-shadow:
+      0 64px var(--rio-color-surface-container-low),
+      var(--rio-elevation-level1);
+    color: var(--rio-color-on-surface);
+    translate: 0 calc(var(--_offset) + var(--rio-bottom-sheet-drag, 0px));
+    /* Closing, quicker than opening */
+    transition:
+      translate var(--rio-motion-fast-spatial),
+      overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete,
+      display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete;
+  }
 
-.rio-bottom-sheet:not([open]) {
-  translate: 0 100%;
-}
+  /* In a window wider than the sheet's 640px, 56px of it is left above. */
+  @media (width > 640px) {
+    .rio-bottom-sheet {
+      max-block-size: calc(100% - 56px);
+    }
+  }
 
-@starting-style {
   .rio-bottom-sheet[open] {
+    display: flex;
+    transition:
+      translate var(--rio-motion-default-spatial),
+      overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete,
+      display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete;
+  }
+
+  .rio-bottom-sheet[data-detent='partial'] {
+    --_offset: var(--rio-bottom-sheet-partial, 0px);
+  }
+
+  .rio-bottom-sheet:not([open]) {
     translate: 0 100%;
   }
-}
 
-/* Following the pointer as it drags, while it is open */
-.rio-bottom-sheet[open]:has(> [data-dragging]) {
-  transition: none;
-}
-
-/* The top 48px drags the sheet, with the drag handle in the middle. */
-.rio-bottom-sheet__header {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  block-size: 48px;
-  cursor: grab;
-  touch-action: none;
-  user-select: none;
-}
-
-.rio-bottom-sheet__header[data-dragging] {
-  cursor: grabbing;
-}
-
-/* The drag handle: 32 by 4px on on-surface variant, taking presses 48px around. */
-.rio-bottom-sheet__handle {
-  position: relative;
-  flex: none;
-  inline-size: 32px;
-  block-size: 4px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--rio-shape-corner-full);
-  background-color: var(--rio-color-on-surface-variant);
-  cursor: pointer;
-}
-
-.rio-bottom-sheet__handle::after {
-  content: '';
-  position: absolute;
-  inset: -22px -8px;
-}
-
-/*
- * The content scrolls when the sheet reaches its most height. A touch that moves the sheet isn't
- * the browser's: partly expanded, any way up or down; expanded, down from the content's top.
- */
-.rio-bottom-sheet__content {
-  flex: 1 1 auto;
-  min-block-size: 0;
-  padding-block-end: env(safe-area-inset-bottom, 0px);
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.rio-bottom-sheet[data-detent='partial'] > .rio-bottom-sheet__content {
-  touch-action: pan-x;
-}
-
-.rio-bottom-sheet[data-detent='expanded'] > .rio-bottom-sheet__content:not([data-scrolled]) {
-  touch-action: pan-x pan-down;
-}
-
-/*
- * The side sheet: a column 256px wide, up to 400px for an app's own width, the headline, the
- * buttons' icons, and the content 24px from its sides, the back button's icon 16px from the start,
- * the headline title large on on-surface variant, and the actions in a 72px row after a divider on
- * outline, 16px above and below the buttons.
- */
-.rio-side-sheet__panel {
-  display: flex;
-  flex-direction: column;
-  box-sizing: border-box;
-  inline-size: 256px;
-  max-inline-size: 400px;
-  block-size: 100%;
-}
-
-.rio-side-sheet__header {
-  /* What the 40px icon buttons hold around their 24px icons, which the measurements reach */
-  --_inset: 8px;
-
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: calc(12px - var(--_inset));
-  padding-block: calc(24px - var(--_inset)) 0;
-  padding-inline: 24px calc(24px - var(--_inset));
-}
-
-.rio-side-sheet__header:has(> .rio-side-sheet__back) {
-  padding-inline-start: calc(16px - var(--_inset));
-}
-
-.rio-side-sheet__back,
-.rio-side-sheet__close {
-  display: flex;
-  flex: none;
-}
-
-.rio-side-sheet__close {
-  margin-inline-start: auto;
-}
-
-.rio-side-sheet__headline {
-  flex: 1;
-  min-inline-size: 0;
-  margin: 0;
-  color: var(--rio-color-on-surface-variant);
-  font: var(--rio-typescale-title-large);
-  letter-spacing: var(--rio-typescale-title-large-tracking);
-  overflow-wrap: break-word;
-}
-
-.rio-side-sheet__content {
-  flex: 1 1 auto;
-  min-block-size: 0;
-  padding: 12px 24px 24px;
-  overflow-y: auto;
-  overscroll-behavior: contain;
-}
-
-.rio-side-sheet__actions {
-  display: flex;
-  flex: none;
-  align-items: center;
-  gap: 8px;
-  box-sizing: border-box;
-  min-block-size: 72px;
-  /* 16px above the buttons, past the divider, within the row's height */
-  padding: 15px 24px 16px;
-  border-block-start: 1px solid var(--rio-color-outline);
-}
-
-/* A list's items show the sheet's container; a selected one keeps its own. */
-.rio-bottom-sheet__content .rio-list-item:not([data-selected]),
-.rio-side-sheet__content .rio-list-item:not([data-selected]) {
-  background-color: transparent;
-}
-
-/*
- * Standard: beside the content, on surface, with a divider on its inner edge, opening from no
- * width to its own as the content makes room, and closing back.
- */
-.rio-side-sheet:not([data-modal]) {
-  display: grid;
-  grid-template-columns: minmax(0, 0fr);
-  justify-content: end;
-  flex: none;
-  align-self: stretch;
-  overflow: hidden;
-  background-color: var(--rio-color-surface);
-  color: var(--rio-color-on-surface);
-  visibility: hidden;
-  transition:
-    grid-template-columns var(--rio-motion-default-spatial),
-    visibility 0s linear var(--rio-motion-default-spatial-duration);
-}
-
-.rio-side-sheet[data-open]:not([data-modal]) {
-  grid-template-columns: minmax(0, 1fr);
-  visibility: visible;
-  transition:
-    grid-template-columns var(--rio-motion-default-spatial),
-    visibility 0s;
-}
-
-.rio-side-sheet:not([data-modal]) > .rio-side-sheet__panel {
-  border-inline-start: 1px solid var(--rio-color-outline);
-}
-
-/*
- * Modal: along the window's end edge, as high as it, on surface container low with its inner
- * corners large (16px), at level 1. It slides in from the edge as it opens, and back out.
- */
-.rio-side-sheet[data-modal] {
-  box-sizing: border-box;
-  inset-block: 0;
-  inset-inline: auto 0;
-  inline-size: fit-content;
-  max-inline-size: 100%;
-  block-size: 100%;
-  max-block-size: none;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-start-start-radius: var(--rio-shape-corner-large);
-  border-end-start-radius: var(--rio-shape-corner-large);
-  outline: none;
-  overflow: hidden;
-  background-color: var(--rio-color-surface-container-low);
-  box-shadow: var(--rio-elevation-level1);
-  color: var(--rio-color-on-surface);
-  translate: 0 0;
-  transition:
-    translate var(--rio-motion-fast-spatial),
-    overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete,
-    display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete;
-}
-
-.rio-side-sheet[data-modal][open] {
-  display: flex;
-  transition:
-    translate var(--rio-motion-default-spatial),
-    overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete,
-    display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
-      allow-discrete;
-}
-
-.rio-side-sheet[data-modal]:not([open]) {
-  translate: calc(100% * var(--rio-dir-sign, 1)) 0;
-}
-
-@starting-style {
-  .rio-side-sheet[data-modal][open] {
-    translate: calc(100% * var(--rio-dir-sign, 1)) 0;
+  @starting-style {
+    .rio-bottom-sheet[open] {
+      translate: 0 100%;
+    }
   }
-}
 
-.rio-side-sheet[data-modal] > .rio-side-sheet__panel {
-  max-inline-size: min(400px, 100vw);
-}
-
-/*
- * Without `overlay`, as in WebKit, a closing modal leaves the top layer at once, while `display`
- * would keep it showing in the page as it closes. So it closes at once there.
- */
-@supports not (overlay: auto) {
-  .rio-bottom-sheet:not([open]),
-  .rio-bottom-sheet:not([open])::backdrop,
-  .rio-side-sheet[data-modal]:not([open]),
-  .rio-side-sheet[data-modal]:not([open])::backdrop {
+  /* Following the pointer as it drags, while it is open */
+  .rio-bottom-sheet[open]:has(> [data-dragging]) {
     transition: none;
   }
-}
 
-@media (forced-colors: active) {
-  .rio-bottom-sheet,
-  .rio-side-sheet[data-modal] {
-    border: 1px solid CanvasText;
+  /* The top 48px drags the sheet, with the drag handle in the middle. */
+  .rio-bottom-sheet__header {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    block-size: 48px;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
   }
 
+  .rio-bottom-sheet__header[data-dragging] {
+    cursor: grabbing;
+  }
+
+  /* The drag handle: 32 by 4px on on-surface variant, taking presses 48px around. */
   .rio-bottom-sheet__handle {
-    background-color: CanvasText;
+    position: relative;
+    flex: none;
+    inline-size: 32px;
+    block-size: 4px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--rio-shape-corner-full);
+    background-color: var(--rio-color-on-surface-variant);
+    cursor: pointer;
+  }
+
+  .rio-bottom-sheet__handle::after {
+    content: '';
+    position: absolute;
+    inset: -22px -8px;
+  }
+
+  /*
+   * The content scrolls when the sheet reaches its most height. A touch that moves the sheet isn't
+   * the browser's: partly expanded, any way up or down; expanded, down from the content's top.
+   */
+  .rio-bottom-sheet__content {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding-block-end: env(safe-area-inset-bottom, 0px);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .rio-bottom-sheet[data-detent='partial'] > .rio-bottom-sheet__content {
+    touch-action: pan-x;
+  }
+
+  .rio-bottom-sheet[data-detent='expanded'] > .rio-bottom-sheet__content:not([data-scrolled]) {
+    touch-action: pan-x pan-down;
+  }
+
+  /*
+   * The side sheet: a column 256px wide, up to 400px for an app's own width, the headline, the
+   * buttons' icons, and the content 24px from its sides, the back button's icon 16px from the
+   * start, the headline title large on on-surface variant, and the actions in a 72px row after a
+   * divider on outline, 16px above and below the buttons.
+   */
+  .rio-side-sheet__panel {
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 256px;
+    max-inline-size: 400px;
+    block-size: 100%;
+  }
+
+  .rio-side-sheet__header {
+    /* What the 40px icon buttons hold around their 24px icons, which the measurements reach */
+    --_inset: 8px;
+
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: calc(12px - var(--_inset));
+    padding-block: calc(24px - var(--_inset)) 0;
+    padding-inline: 24px calc(24px - var(--_inset));
+  }
+
+  .rio-side-sheet__header:has(> .rio-side-sheet__back) {
+    padding-inline-start: calc(16px - var(--_inset));
+  }
+
+  .rio-side-sheet__back,
+  .rio-side-sheet__close {
+    display: flex;
+    flex: none;
+  }
+
+  .rio-side-sheet__close {
+    margin-inline-start: auto;
+  }
+
+  .rio-side-sheet__headline {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    color: var(--rio-color-on-surface-variant);
+    font: var(--rio-typescale-title-large);
+    letter-spacing: var(--rio-typescale-title-large-tracking);
+    overflow-wrap: break-word;
+  }
+
+  .rio-side-sheet__content {
+    flex: 1 1 auto;
+    min-block-size: 0;
+    padding: 12px 24px 24px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .rio-side-sheet__actions {
+    display: flex;
+    flex: none;
+    align-items: center;
+    gap: 8px;
+    box-sizing: border-box;
+    min-block-size: 72px;
+    /* 16px above the buttons, past the divider, within the row's height */
+    padding: 15px 24px 16px;
+    border-block-start: 1px solid var(--rio-color-outline);
+  }
+
+  /* A list's items show the sheet's container; a selected one keeps its own. */
+  .rio-bottom-sheet__content .rio-list-item:not([data-selected]),
+  .rio-side-sheet__content .rio-list-item:not([data-selected]) {
+    background-color: transparent;
+  }
+
+  /*
+   * Standard: beside the content, on surface, with a divider on its inner edge, opening from no
+   * width to its own as the content makes room, and closing back.
+   */
+  .rio-side-sheet:not([data-modal]) {
+    display: grid;
+    grid-template-columns: minmax(0, 0fr);
+    justify-content: end;
+    flex: none;
+    align-self: stretch;
+    overflow: hidden;
+    background-color: var(--rio-color-surface);
+    color: var(--rio-color-on-surface);
+    visibility: hidden;
+    transition:
+      grid-template-columns var(--rio-motion-default-spatial),
+      visibility 0s linear var(--rio-motion-default-spatial-duration);
+  }
+
+  .rio-side-sheet[data-open]:not([data-modal]) {
+    grid-template-columns: minmax(0, 1fr);
+    visibility: visible;
+    transition:
+      grid-template-columns var(--rio-motion-default-spatial),
+      visibility 0s;
+  }
+
+  .rio-side-sheet:not([data-modal]) > .rio-side-sheet__panel {
+    border-inline-start: 1px solid var(--rio-color-outline);
+  }
+
+  /*
+   * Modal: along the window's end edge, as high as it, on surface container low with its inner
+   * corners large (16px), at level 1. It slides in from the edge as it opens, and back out.
+   */
+  .rio-side-sheet[data-modal] {
+    box-sizing: border-box;
+    inset-block: 0;
+    inset-inline: auto 0;
+    inline-size: fit-content;
+    max-inline-size: 100%;
+    block-size: 100%;
+    max-block-size: none;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-start-start-radius: var(--rio-shape-corner-large);
+    border-end-start-radius: var(--rio-shape-corner-large);
+    outline: none;
+    overflow: hidden;
+    background-color: var(--rio-color-surface-container-low);
+    box-shadow: var(--rio-elevation-level1);
+    color: var(--rio-color-on-surface);
+    translate: 0 0;
+    transition:
+      translate var(--rio-motion-fast-spatial),
+      overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete,
+      display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete;
+  }
+
+  .rio-side-sheet[data-modal][open] {
+    display: flex;
+    transition:
+      translate var(--rio-motion-default-spatial),
+      overlay max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete,
+      display max(var(--rio-motion-fast-spatial-duration), var(--rio-motion-fast-effects-duration))
+        allow-discrete;
+  }
+
+  .rio-side-sheet[data-modal]:not([open]) {
+    translate: calc(100% * var(--rio-dir-sign, 1)) 0;
+  }
+
+  @starting-style {
+    .rio-side-sheet[data-modal][open] {
+      translate: calc(100% * var(--rio-dir-sign, 1)) 0;
+    }
+  }
+
+  .rio-side-sheet[data-modal] > .rio-side-sheet__panel {
+    max-inline-size: min(400px, 100vw);
+  }
+
+  /*
+   * Without `overlay`, as in WebKit, a closing modal leaves the top layer at once, while `display`
+   * would keep it showing in the page as it closes. So it closes at once there.
+   */
+  @supports not (overlay: auto) {
+    .rio-bottom-sheet:not([open]),
+    .rio-bottom-sheet:not([open])::backdrop,
+    .rio-side-sheet[data-modal]:not([open]),
+    .rio-side-sheet[data-modal]:not([open])::backdrop {
+      transition: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .rio-bottom-sheet,
+    .rio-side-sheet[data-modal] {
+      border: 1px solid CanvasText;
+    }
+
+    .rio-bottom-sheet__handle {
+      background-color: CanvasText;
+    }
   }
 }

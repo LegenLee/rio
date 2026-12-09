@@ -1,3 +1,5 @@
+import type { IconAlias } from './icon/icon';
+
 /**
  * The attributes of one part of a component's markup, in HTML form: names as HTML spells them
  * (`class`, `aria-pressed`, `data-size`) and string values, with `undefined` leaving an attribute
@@ -13,6 +15,32 @@ export type PartAttrs = Record<string, string | undefined>;
  */
 export interface CancelableEvent {
   preventDefault(): void;
+}
+
+/**
+ * A key event a component's handler (`handleKeydown`) takes: a DOM one, or a framework's own. Core
+ * reads only these fields, so any event that has them does.
+ */
+export interface KeyEvent extends CancelableEvent {
+  key: string;
+  repeat: boolean;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+  shiftKey: boolean;
+  defaultPrevented: boolean;
+}
+
+/**
+ * A button a component holds, which the adapter renders with its own button component: its label
+ * (an icon button's `label`, a text button's text), its variant, an icon button's icon by its alias,
+ * and any attributes besides, as `aria-expanded`.
+ */
+export interface InnerButton<V extends 'standard' | 'text' = 'standard' | 'text'> {
+  label: string;
+  variant: V;
+  icon?: IconAlias;
+  attrs?: PartAttrs;
 }
 
 /**

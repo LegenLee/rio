@@ -5,15 +5,17 @@ Design tokens for [Rio](https://github.com/LegenLee/rio), a Material 3 Expressiv
 With [`@rio-m3e/vue`](https://www.npmjs.com/package/@rio-m3e/vue), `createRio({ theme })` does this for you, and the rest an app uses, as `colorVar`, `createThemeCss`, or `sourceColorsFromImage`, comes from `@rio-m3e/vue` too. Without it:
 
 ```ts
-import { attachTheme } from '@rio-m3e/tokens';
+import { attachThemeSheet } from '@rio-m3e/tokens';
 
-const theme = attachTheme(document.documentElement, { sourceColor: '#6750a4' });
+// A stylesheet of its own, in Rio's `rio.theme` cascade layer, so the page's own styles win over it
+const theme = attachThemeSheet(document, { sourceColor: '#6750a4' });
 
-theme.update({ sourceColor: '#006a6a' }); // writes another theme over it
+theme.update({ sourceColor: '#006a6a' }); // writes another theme in its place
 theme.detach(); // takes it off
 ```
 
-- `createThemeCss(theme)` returns the same variables as a stylesheet, for server rendering or a static file, and `createThemeVariables(theme)` as an object of CSS variables.
+- `createThemeCss(theme)` returns the same stylesheet, for server rendering or a static file, and `createThemeVariables(theme)` the variables as an object.
+- `attachTheme(element, theme)` writes a theme inline on an element, for a part of the page.
 - A theme takes `sourceColor`, `variant`, `contrast`, `keyColors`, `staticColors`, `colorScheme`, `motion`, `shapes`, `typefaces`, `languageHeight`, and `typescale` ([the theme's options](https://legenlee.github.io/rio/guide/getting-started#the-theme)).
 - `languageHeightOf(locale)` gives the line heights for the script of a language, taller for Korean, Chinese, Japanese, Arabic, or Thai than for Latin.
 - `sourceColorsFromImage(image)` reads an image's source colors, best first, for a theme made from what the app shows, as an album cover; `sourceColorsFromPixels(bytes)` reads RGBA bytes, on a server or in a worker too.

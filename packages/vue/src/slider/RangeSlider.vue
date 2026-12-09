@@ -3,7 +3,6 @@ import {
   attachSlider,
   createRangeSlider,
   type RangeSliderProps,
-  type SliderDomHandle,
   type SliderMessages,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -11,13 +10,30 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/slider.css';
-import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
+import { nextTick, useTemplateRef } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
 // The app's attributes, such as `aria-label` or `aria-labelledby`, which name the group, go to the
 // root, as Vue passes them on.
-const props = defineProps<
+const {
+  modelValue,
+  locale,
+  messages,
+  min,
+  max,
+  step,
+  stops,
+  size,
+  vertical,
+  valueIndicator,
+  format,
+  disabled,
+  softDisabled,
+  color,
+  name,
+} = defineProps<
   Omit<RangeSliderProps, 'value'> & {
     /** The start and the end of the range, with `v-model`. */
     modelValue?: [number, number];
@@ -28,54 +44,56 @@ const props = defineProps<
   }
 >();
 defineEmits<{ 'update:modelValue': [value: [number, number]] }>();
-const model = useValueModel(() => props.modelValue);
+const model = useValueModel(() => modelValue);
 
-const locale = useLocale(() => props.locale);
-const messages = useMessages('slider', locale, () => props.messages);
+const resolvedLocale = useLocale(() => locale);
+const text = useMessages('slider', resolvedLocale, () => messages);
 const slider = createRangeSlider({
   // `satisfies` fails the build if a prop added to RangeSliderProps is missing here.
   props: () =>
     ({
       value: model.value,
-      min: props.min,
-      max: props.max,
-      step: props.step,
-      stops: props.stops,
-      size: props.size,
-      vertical: props.vertical,
-      valueIndicator: props.valueIndicator,
-      format: props.format,
-      locale: locale.value,
-      disabled: props.disabled,
-      softDisabled: props.softDisabled,
-      color: props.color,
-      name: props.name,
+      min,
+      max,
+      step,
+      stops,
+      size,
+      vertical,
+      valueIndicator,
+      format,
+      locale: resolvedLocale.value,
+      disabled,
+      softDisabled,
+      color,
+      name,
     }) satisfies Record<keyof RangeSliderProps, unknown>,
-  messages: () => messages.value,
+  messages: () => text.value,
   onChange(next) {
     model.value = next;
     // The inputs show the app's values again, whether or not it followed.
-    void nextTick(() => handle?.sync());
+    void nextTick(() => handle()?.sync());
   },
 });
 
 const root = useTemplateRef<HTMLSpanElement>('root');
 const start = useTemplateRef<HTMLInputElement>('start');
 const end = useTemplateRef<HTMLInputElement>('end');
-let handle: SliderDomHandle | undefined;
 
-onMounted(() => {
-  handle = attachSlider(root.value!, {
-    inputs: [start.value!, end.value!],
-    values: slider.value,
-    range: slider.range,
-    vertical: slider.vertical,
-    blocked: slider.blocked,
-    onMove: slider.moveHandle,
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  root,
+  (element) =>
+    attachSlider(element, {
+      inputs: [start.value!, end.value!],
+      values: slider.value,
+      range: slider.range,
+      vertical: slider.vertical,
+      blocked: slider.blocked,
+      onMove: slider.moveHandle,
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 </script>
 
 <template>

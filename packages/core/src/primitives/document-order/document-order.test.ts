@@ -22,6 +22,14 @@ describe('inDocumentOrder', () => {
     ]);
   });
 
+  test('by the page’s own elements, nested or not', () => {
+    const root = document.body.appendChild(document.createElement('div'));
+    root.innerHTML = '<p id="a"><span id="b"></span></p><p id="c"></p>';
+    const byId = (id: string) => root.querySelector(`#${id}`);
+    expect(inDocumentOrder(['c', 'b', 'a'], byId)).toEqual(['a', 'b', 'c']);
+    root.remove();
+  });
+
   test('as given while one has no element yet', () => {
     const items = [
       { name: 'b', element: at(2) },

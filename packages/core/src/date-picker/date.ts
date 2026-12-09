@@ -2,7 +2,8 @@
 // `YYYY-MM`, in the Gregorian calendar. The arithmetic goes through `Date` in UTC, so no time zone
 // shifts a day. Writing and reading dates the way a language does goes through `Intl`.
 
-import { dateTimeFormat, numberFormat } from '../utils/intl';
+import { dateTimeFormat } from '../utils/intl';
+import { zeroPad } from '../utils/number';
 
 export type DatePart = 'year' | 'month' | 'day';
 
@@ -13,7 +14,6 @@ interface Ymd {
 }
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
-const pad = (value: number, length: number) => String(value).padStart(length, '0');
 
 /** A real date in `YYYY-MM-DD`, or nothing */
 const parse = (iso: string | undefined): Ymd | undefined => {
@@ -24,7 +24,8 @@ const parse = (iso: string | undefined): Ymd | undefined => {
   return { year, month, day };
 };
 
-const write = ({ year, month, day }: Ymd) => `${pad(year, 4)}-${pad(month, 2)}-${pad(day, 2)}`;
+const write = ({ year, month, day }: Ymd) =>
+  `${zeroPad(year, 4)}-${zeroPad(month)}-${zeroPad(day)}`;
 
 const toUtc = ({ year, month, day }: Ymd) => {
   const date = new Date(0);
@@ -97,13 +98,6 @@ export const formatDate = (iso: string, locale: string, options: Intl.DateTimeFo
     toUtc(parse(iso)!),
   );
 
-/**
- * Writes a number, such as a day or a year, in the language's digits, without grouping and without
- * the words a date format adds, such as 일 in Korean.
- */
-export const formatNumber = (value: number, locale: string) =>
-  numberFormat(locale, { useGrouping: false }).format(value);
-
 /** How a language writes a date in numbers, such as 11/27/2026 or 27.11.2026 */
 export interface DateFormat {
   /** The parts in the order written */
@@ -139,7 +133,7 @@ export function dateFormat(locale: string): DateFormat {
 /** Writes a date in a numeric format, such as 11/27/2026. */
 export const writeDate = (iso: string, format: DateFormat) => {
   const date = parse(iso)!;
-  const text = { year: pad(date.year, 4), month: pad(date.month, 2), day: pad(date.day, 2) };
+  const text = { year: zeroPad(date.year, 4), month: zeroPad(date.month), day: zeroPad(date.day) };
   return format.literals
     .map((literal, index) => literal + (format.order[index] ? text[format.order[index]!] : ''))
     .join('');

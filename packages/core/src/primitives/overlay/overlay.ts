@@ -18,11 +18,9 @@
 //   popovers, but not for a popover opened from a dialog.
 // - A `transient` overlay, such as a tooltip, closes when any other overlay opens.
 //
-// The adapter owns `open` and calls `show()` and `hide()` to match it. When an overlay closes, or
-// asks to close, on its own, `onClose` tells the adapter why, and the adapter sets its state to
-// closed. Only Escape is a request the adapter can turn down; the other reasons arrive after the
-// overlay closed. A popover that a click outside closed, for one, is closed already: the browser
-// can't be stopped from doing that.
+// Only Escape is a request the adapter can turn down; the other reasons an overlay closes on its
+// own arrive after it closed. A popover that a click outside closed, for one, is closed already:
+// the browser can't be stopped from doing that.
 //
 // Each document keeps its own record, so overlays in an iframe stack among themselves.
 //
@@ -79,6 +77,7 @@ export interface OverlayHandle {
   hide(): void;
   /** Whether an overlay that opened after this one is still open, other than a transient one. */
   covered(): boolean;
+  /** Stops following the element, and closes it if it is open, without calling `onClose`. */
   detach(): void;
 }
 
@@ -195,6 +194,12 @@ const registryOf = (document: Document) => {
   return registry;
 };
 
+/**
+ * Shows `element` in the top layer, in order with Rio's other overlays: a `<dialog>` for `modal`,
+ * or else an element it makes a popover (`popover`, the mode). The adapter owns `open` and calls
+ * `show()` and `hide()` to match it. When the overlay closes, or asks to close, on its own,
+ * `onClose` tells the adapter why, and the adapter sets its state to closed.
+ */
 export function attachOverlay(element: HTMLElement, options: OverlayOptions): OverlayHandle {
   const modal = options.mode === 'modal';
   if (modal && element.localName !== 'dialog') {

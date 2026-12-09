@@ -1,4 +1,4 @@
-// The modal bottom sheet's behavior in the DOM. `root` is a `<dialog>` shown with `showModal()`
+// The modal bottom sheet's behavior in the DOM. The sheet is a `<dialog>` shown with `showModal()`
 // (`primitives/modal`): it sits in the top layer above a scrim, the rest of the page is inert and
 // doesn't scroll, and Tab goes round its elements. Escape, or a click on the scrim, asks to close.
 //
@@ -14,8 +14,6 @@
 //   it goes to the next height the way it was flung, or down past the last one to ask to close;
 //   let go slowly, it goes to the height nearest where it is, past 56px from where it started,
 //   and back otherwise. A closing the app turns down takes it back to its height.
-// - `onClosed` tells the adapter when the closing motion has ended, so it can stop rendering the
-//   content.
 
 import { attachDrag, type DragHandle, type DragInfo } from '../primitives/drag/drag';
 import { attachModal } from '../primitives/modal/modal';
@@ -35,7 +33,10 @@ export interface BottomSheetDomOptions {
   onLayoutChange: (layout: BottomSheetLayout | undefined) => void;
   /** Whether the content is scrolled from its top, as it changes, for `createBottomSheet` */
   onScrolledChange?: (scrolled: boolean) => void;
-  /** The closing motion ended, and the sheet hasn't opened again since. */
+  /**
+   * The closing motion ended, and the sheet hasn't opened again since. The adapter renders the
+   * content from opening until then.
+   */
   onClosed?: () => void;
   /** The height it is at now (`createBottomSheet`'s `detent`) */
   detent: () => BottomSheetDetent;
@@ -60,6 +61,12 @@ const HEADER = ':scope > .rio-bottom-sheet__header';
 const CONTENT = ':scope > .rio-bottom-sheet__content';
 const DRAG = '--rio-bottom-sheet-drag';
 
+/**
+ * `root` is the sheet's `<dialog>`, which it shows with `showModal()`. It drags the sheet by its
+ * children with the classes `rio-bottom-sheet__header` and `rio-bottom-sheet__content`, as the
+ * parts write them, and writes `--rio-bottom-sheet-drag` on the root's style while a drag moves
+ * it. Call `sync(open)` once attached and as `open` changes, and `update()` after each render.
+ */
 export function attachBottomSheet(
   root: HTMLDialogElement,
   options: BottomSheetDomOptions,

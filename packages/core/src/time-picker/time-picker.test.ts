@@ -8,6 +8,17 @@ import {
 } from './time-picker';
 
 const en = messagesFor('en').timePicker;
+const enter = (init: { defaultPrevented?: boolean } = {}) => ({
+  key: 'Enter',
+  repeat: false,
+  altKey: false,
+  ctrlKey: false,
+  metaKey: false,
+  shiftKey: false,
+  defaultPrevented: false,
+  ...init,
+  preventDefault: vi.fn(),
+});
 
 /** A picker whose adapter takes every change it is asked for */
 const setup = (
@@ -15,7 +26,7 @@ const setup = (
   props: Partial<TimePickerProps> = {},
   initial: Partial<TimePickerState> = {},
 ) => {
-  const current: TimePickerProps = { locale: 'en-US', rendered: true, ...props };
+  const current: TimePickerProps = { locale: 'en-US', open: true, ...props };
   const state: TimePickerState = {
     ...initialTimePickerState(current.value),
     ...(variant === 'inline' ? { mode: 'input' as const } : {}),
@@ -28,7 +39,7 @@ const setup = (
     props: () => current,
     messages: () => en,
     state: () => state,
-    ids: { error: 'the-error' },
+    id: 'the',
     onChange,
     onOpenChange,
     onStateChange: (next) => Object.assign(state, next),
@@ -62,6 +73,20 @@ describe('createTimePicker, inline', () => {
     picker.commitText();
     expect(onChange).toHaveBeenLastCalledWith('20:05');
     expect(state).toMatchObject({ hourText: '08', minuteText: '05', invalid: undefined });
+  });
+
+  test('Enter in a field reads it', () => {
+    const { picker, onChange, onOpenChange } = setup('inline', { value: '19:05' });
+    picker.hourInput('8');
+    const event = enter();
+    picker.handleFieldKeydown(event);
+    expect(onChange).toHaveBeenLastCalledWith('20:05');
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(onOpenChange).not.toHaveBeenCalled();
+    picker.hourInput('9');
+    picker.handleFieldKeydown({ ...enter(), key: 'a' });
+    picker.handleFieldKeydown(enter({ defaultPrevented: true }));
+    expect(onChange).toHaveBeenCalledTimes(1);
   });
 
   test('a minute left empty counts as 00; without a time, AM', () => {
@@ -192,6 +217,7 @@ describe('createTimePicker, inline', () => {
     });
     expect(picker.parts.minuteField()['aria-label']).toBe('Minute');
     expect(picker.fieldNames()).toEqual(['Hour', 'Minute']);
+    expect(picker.separatorText()).toBe(':');
     expect(picker.parts.root()).toMatchObject({
       class: 'rio-time-picker',
       'aria-label': undefined,
@@ -479,6 +505,19 @@ describe('createTimePicker, dialog', () => {
     expect(onOpenChange).toHaveBeenLastCalledWith(false);
   });
 
+  test('Enter in a field confirms, as OK does', () => {
+    const { picker, onChange, onOpenChange } = setup('dialog', {
+      value: '19:05',
+      initialMode: 'input',
+    });
+    picker.minuteInput('15');
+    const event = enter();
+    picker.handleFieldKeydown(event);
+    expect(event.preventDefault).toHaveBeenCalled();
+    expect(onChange).toHaveBeenLastCalledWith('19:15');
+    expect(onOpenChange).toHaveBeenLastCalledWith(false);
+  });
+
   test('OK on empty fields clears the time', () => {
     const { picker, onChange } = setup('dialog', { value: '19:05', initialMode: 'input' });
     picker.hourInput('');
@@ -496,8 +535,8 @@ describe('createTimePicker, dialog', () => {
   });
 
   test('closed, nothing inside renders', () => {
-    const { picker } = setup('dialog', { value: '19:05', rendered: false });
-    expect([picker.rendered(), picker.showsPeriod(), picker.showsDial()]).toEqual([
+    const { picker } = setup('dialog', { value: '19:05', open: false });
+    expect([picker.showsContent(), picker.showsPeriod(), picker.showsDial()]).toEqual([
       false,
       false,
       false,
@@ -513,6 +552,7 @@ describe('createTimePicker, scroll fields', () => {
       min: 1,
       max: 12,
       loop: true,
+      editing: false,
       label: 'Hour',
       locale: 'en-US',
     });
@@ -521,6 +561,7 @@ describe('createTimePicker, scroll fields', () => {
       min: 0,
       max: 59,
       loop: true,
+      editing: false,
       label: 'Minute',
       locale: 'en-US',
     });
@@ -635,4 +676,15 @@ describe('createTimePicker, scroll fields', () => {
     typed.picker.switchMode();
     expect(typed.picker.parts.root()['data-mode']).toBe('scroll');
   });
+});
+
+test('the mode button, and the dialog’s Cancel and OK', () => {
+  const { picker } = setup('dialog');
+  expect(picker.modeButton()).toEqual({
+    label: picker.modeButtonLabel(),
+    variant: 'standard',
+    icon: 'keyboard',
+  });
+  expect(picker.cancelButton()).toEqual({ label: 'Cancel', variant: 'text' });
+  expect(picker.confirmButton()).toEqual({ label: 'OK', variant: 'text' });
 });

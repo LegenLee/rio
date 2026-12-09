@@ -3,12 +3,11 @@
 // `attachAnchoredPosition` (see "Overlays" in docs/conventions.md).
 //
 // - Opening places the menu, then focuses the selected item, or else the first.
-// - An anchor that is a menu button (`aria-haspopup="menu"`) is the menu's trigger: Down on it asks
-//   to open the menu at its first item, and Up at its last, through `onOpen`; a menu with a
-//   selection opens at the selected item either way. A disabled trigger, as a soft-disabled button,
-//   opens nothing. In a column of items, as a vertical toolbar or a list, Up and Down stay the
-//   column's: what holds the trigger takes the key first. It points at the menu (`aria-controls`),
-//   unless the app points it elsewhere.
+// - An anchor that is a menu button is the menu's trigger: Down on it asks to open the menu at its
+//   first item, and Up at its last, through `onOpenChange`; a menu with a selection opens at the
+//   selected item either way. A disabled trigger, as a soft-disabled button, opens nothing. In a
+//   column of items, as a vertical toolbar or a list, Up and Down stay the column's: what holds the
+//   trigger takes the key first.
 // - Up and Down move between the items, wrapping around, and Home and End go to the ends. Typing
 //   letters moves to the next item whose label starts with them.
 // - Disabled items take the focus too.
@@ -42,7 +41,8 @@ import { attachOverlay } from '../primitives/overlay/overlay';
 import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
 import { createTypeahead } from '../utils/typeahead';
-import { menuDefaults, type MenuProps } from './menu';
+import { MENU_CLASS, menuDefaults, type MenuProps } from './menu';
+import { DISABLED_SELECTOR } from '../utils/disabled';
 
 /**
  * A point a menu opens at, such as where a context menu was asked for, in viewport coordinates.
@@ -56,18 +56,14 @@ export interface MenuAnchorPoint extends AnchorPoint {
 export interface MenuDomOptions {
   /** What the menu opens from: an element, such as a button, or a point, for a context menu. */
   anchor: () => HTMLElement | MenuAnchorPoint | null | undefined;
-  /** The placement props, read when the menu opens. */
+  /** The placement props, read each time the menu is placed. */
   props: () => Pick<MenuProps, 'side' | 'align' | 'offset'>;
   /**
-   * The menu closed, or asks to close, on its own: Escape, a click outside, Tab, or another
-   * overlay opening. The adapter sets `open` to false.
+   * Asks to close the menu, which closed on its own (Escape, a click outside, Tab, or another
+   * overlay opening), or to open it, from its trigger, an anchor that is a menu button, with its
+   * arrow keys. The adapter sets `open`.
    */
-  onClose: () => void;
-  /**
-   * The trigger, an anchor that is a menu button, asks to open the menu, with its arrow keys. The
-   * adapter sets `open` to true.
-   */
-  onOpen?: () => void;
+  onOpenChange: (open: boolean) => void;
   /** The menu takes the inactive shape, or the active one again, for `createMenu`'s `inactive`. */
   onInactiveChange?: (inactive: boolean) => void;
 }
@@ -76,9 +72,10 @@ export interface MenuDomHandle {
   /** Brings the menu in line with `open`. Call it once attached, and whenever `open` changes. */
   sync(open: boolean): void;
   /**
-   * Call it when the anchor changes. An anchor other than the one the menu opened at is a new
-   * request, as from another right-click: an open menu opens afresh there, with its opening motion.
-   * One that fills in where there was none, such as a template ref, only places it.
+   * Call it after each render: it follows the anchor and the menu's id, and does nothing while
+   * neither changed. An anchor other than the one the menu opened at is a new request, as from
+   * another right-click: an open menu opens afresh there, with its opening motion. One that fills
+   * in where there was none, such as a template ref, only places it.
    */
   update(): void;
   detach(): void;
@@ -125,6 +122,14 @@ const isElement = (
 /** Points are compared by value: an inline `{ x, y }` is a new object on every render. */
 const samePoint = (a: MenuAnchorPoint, b: MenuAnchorPoint) =>
   a.x === b.x && a.y === b.y && a.element === b.element;
+
+type Anchor = ReturnType<MenuDomOptions['anchor']>;
+/** An element or none as it is, a point as its values then */
+const snapshot = (anchor: Anchor): Anchor =>
+  anchor && !isElement(anchor) ? { ...anchor } : (anchor ?? undefined);
+const sameAnchor = (a: Anchor, b: Anchor) =>
+  (a ?? undefined) === (b ?? undefined) ||
+  (!!a && !!b && !isElement(a) && !isElement(b) && samePoint(a, b));
 
 type Point = { x: number; y: number };
 
@@ -181,7 +186,8 @@ const endGrace = (state: MenuState) => {
 // The open menus of one tree, a menu and its open submenus, share the active shape: the one the
 // pointer or the focus was last in has it, and the others are inactive. With one menu open, it is
 // simply active. Each menu hears of its own as it changes.
-const menuAround = (element: Element) => element.parentElement?.closest<HTMLElement>('.rio-menu');
+const menuAround = (element: Element) =>
+  element.parentElement?.closest<HTMLElement>(`.${MENU_CLASS.root}`);
 const topOf = (menu: HTMLElement) => {
   let top = menu;
   for (let up = menuAround(menu); up; up = menuAround(up)) top = up;
@@ -211,7 +217,7 @@ const shapeTree = (menu: HTMLElement, active?: HTMLElement) => {
   // Closed since: the nearest menu still open around it takes over.
   let current: HTMLElement | null | undefined = activeMenus.get(top) ?? top;
   while (current && !current.matches(':popover-open')) current = menuAround(current);
-  const open = [top, ...top.querySelectorAll<HTMLElement>('.rio-menu')].filter((each) =>
+  const open = [top, ...top.querySelectorAll<HTMLElement>(`.${MENU_CLASS.root}`)].filter((each) =>
     each.matches(':popover-open'),
   );
   for (const each of open) setInactive(each, open.length > 1 && each !== current);
@@ -230,6 +236,13 @@ type MenuDom = MenuDomHandle & {
   focusFirst(): void;
 };
 
+/**
+ * `root` is the menu's root, holding its items, as `createMenu` and `createMenuItem` render them.
+ * It places the menu with inline `left` and `top`. An anchor that is a menu button, with
+ * `aria-haspopup="menu"`, is its trigger, and gets `aria-controls` pointing at the menu, unless the
+ * app points it elsewhere. Call `sync(open)` once attached and as `open` changes, and `update()`
+ * after each render.
+ */
 export function attachMenu(root: HTMLElement, options: MenuDomOptions): MenuDomHandle {
   return setup(root, options);
 }
@@ -248,11 +261,11 @@ function setup(
   const overlay = attachOverlay(root, {
     mode: 'auto',
     onClose: (reason) => {
-      if (!(reanchoring && reason === 'dismiss')) options.onClose();
+      if (!(reanchoring && reason === 'dismiss')) options.onOpenChange(false);
     },
   });
 
-  // The items of this menu, not of one nested inside it
+  /** The items of this menu, not of one nested inside it */
   const items = () =>
     [...root.querySelectorAll<HTMLElement>('[role^="menuitem"]')].filter(
       (item) => item.closest('[role="menu"]') === root,
@@ -264,7 +277,6 @@ function setup(
   };
 
   let anchored: AnchoredPositionHandle | undefined;
-  let placement = '';
   /** What had the focus when the menu opened */
   let opener: HTMLElement | null = null;
 
@@ -293,23 +305,14 @@ function setup(
     return { x: rect.left + pinned!.x, y: rect.top + pinned!.y };
   };
 
-  const place = () => {
+  const placement = () => {
     const p = resolveProps({ ...menuDefaults, alignOffset: 0 }, options.props());
-    const key = `${p.side} ${p.align} ${p.offset} ${p.alignOffset}`;
-    if (anchored && key === placement) return anchored;
-    anchored?.detach();
-    placement = key;
-    // Stays attached while the menu is closed, so a closing animation keeps its place.
-    anchored = attachAnchoredPosition(root, {
-      anchor: anchorNow,
-      side: p.side,
-      align: p.align,
-      offset: p.offset,
-      alignOffset: p.alignOffset,
-      fallbacks: FALLBACKS[p.side],
-    });
-    return anchored;
+    const { side, align, offset, alignOffset } = p;
+    return { side, align, offset, alignOffset, fallbacks: FALLBACKS[side] };
   };
+  // Attached as it first opens. It stays attached while the menu is closed, so a closing animation
+  // keeps its place.
+  const place = () => (anchored ??= attachAnchoredPosition(root, { anchor: anchorNow, placement }));
 
   const returnTarget = () => {
     const anchor = options.anchor();
@@ -321,7 +324,8 @@ function setup(
   const typeahead = (key: string) => {
     const all = items();
     const labels = all.map(
-      (item) => item.querySelector('.rio-menu-item__label')?.textContent ?? item.textContent ?? '',
+      (item) =>
+        item.querySelector(`.${MENU_CLASS.itemLabel}`)?.textContent ?? item.textContent ?? '',
     );
     all[search.find(key, labels, focused())]?.focus();
   };
@@ -335,7 +339,7 @@ function setup(
     if (event.key === 'Tab') {
       if (nested) return;
       // Not prevented: the browser moves on from the element that opened the menu.
-      options.onClose();
+      options.onOpenChange(false);
       returnTarget()?.focus();
       return;
     }
@@ -347,7 +351,7 @@ function setup(
     const handled = () => event.preventDefault();
     if (nested && event.key === (isRtl(root) ? 'ArrowRight' : 'ArrowLeft')) {
       handled();
-      options.onClose();
+      options.onOpenChange(false);
       return;
     }
     switch (event.key) {
@@ -369,7 +373,7 @@ function setup(
         return;
     }
     // A space presses the item, unless letters typed a moment ago are still adding up.
-    if (event.key.length === 1 && !(event.key === ' ' && !search.typing())) {
+    if (search.takes(event.key)) {
       handled();
       typeahead(event.key);
     }
@@ -436,7 +440,7 @@ function setup(
   let openAt: 'first' | 'last' | undefined;
   /** The `aria-controls` it wrote on the trigger, which it takes off or follows; not the app's */
   let controls: string | undefined;
-  const isTrigger = (anchor: ReturnType<MenuDomOptions['anchor']>): anchor is HTMLElement =>
+  const isTrigger = (anchor: Anchor): anchor is HTMLElement =>
     isElement(anchor) && ['menu', 'true'].includes(anchor.getAttribute('aria-haspopup') ?? '');
   // Listening on the document, so what holds the trigger takes the key first: a list, or a vertical
   // toolbar, whose arrows move between its items.
@@ -444,15 +448,15 @@ function setup(
     if (!trigger || event.target !== trigger) return;
     openAt = undefined;
     if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
-    if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.defaultPrevented || hasModifier(event)) return;
     if (event.shiftKey || wanted || root.matches(':popover-open')) return;
     // A trigger that takes the focus but is disabled, as a soft-disabled button, opens nothing.
-    if (trigger?.matches(':disabled, [aria-disabled="true"]')) return;
+    if (trigger?.matches(DISABLED_SELECTOR)) return;
     // In a column of items, as a vertical toolbar, Up and Down move between them.
     if (trigger?.parentElement?.closest('[aria-orientation="vertical"]')) return;
     event.preventDefault();
     openAt = event.key === 'ArrowDown' ? 'first' : 'last';
-    options.onOpen?.();
+    options.onOpenChange(true);
   };
   // A press or a move away from the trigger forgets an arrow key the app didn't open the menu for.
   const forgetOpenAt = () => (openAt = undefined);
@@ -495,6 +499,8 @@ function setup(
 
   /** What the menu last opened at: its anchor element or point, or null for none */
   let shownAt: HTMLElement | MenuAnchorPoint | null = null;
+  /** The anchor as `update` last saw it: one that is the same leaves nothing to do. */
+  let seen = snapshot(options.anchor());
   // An anchor other than that one is a new request, as from another right-click. One that fills
   // in where there was none, such as a template ref after the first render, isn't.
   const isNewAnchor = () => {
@@ -609,6 +615,9 @@ function setup(
     },
     update() {
       syncTrigger();
+      const anchor = options.anchor();
+      if (sameAnchor(anchor, seen)) return;
+      seen = snapshot(anchor);
       pin(false);
       if (!root.matches(':popover-open')) {
         // Closed by the release a moment ago (Windows), with the browser's word of it, the
@@ -691,7 +700,10 @@ export function attachSubMenu(
     {
       anchor: () => item,
       props: () => SUBMENU_PLACEMENT,
-      onClose: () => request(false),
+      // A submenu opens from its item's own keys and clicks, not as a menu button's menu.
+      onOpenChange: (next) => {
+        if (!next) request(false);
+      },
       onInactiveChange: options.onInactiveChange,
     },
     { focusOnShow: () => focusIn },

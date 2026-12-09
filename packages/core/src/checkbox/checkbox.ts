@@ -45,6 +45,11 @@ export const checkboxDefaults = {
 export interface CheckboxOptions {
   /** Returns the current prop values. The adapter owns the state. */
   props: () => CheckboxProps;
+  /**
+   * A change by the person asks for this value: checked, when it was indeterminate, whatever the
+   * input says; otherwise what the input shows. The adapter sets `selected`.
+   */
+  onChange: (selected: boolean) => void;
 }
 
 /** The checkbox's markup, part by part. `checkboxSkeleton` says how the adapter nests them. */
@@ -65,6 +70,7 @@ export interface CheckboxParts {
   icon: () => PartAttrs;
 }
 
+/** How the adapter renders the checkbox's parts: the input, the state layer, and the box */
 export const checkboxSkeleton: PartNode<keyof CheckboxParts> = {
   part: 'root',
   tag: 'span',
@@ -79,13 +85,11 @@ export interface CheckboxApi {
   parts: CheckboxParts;
   /** Whether a press can't change it now: disabled or soft-disabled. For `attachCheckable`. */
   blocked: () => boolean;
-  /**
-   * The value a change by the person asks for, given what the input shows after it: checked,
-   * when it was indeterminate, whatever the input says. Report this to the app.
-   */
-  next: (checked: boolean) => boolean;
+  /** Attach to the input's change, with what it shows after it (`attachCheckable`'s `onChange`). */
+  handleChange: (checked: boolean) => void;
 }
 
+/** A checkbox: its parts, and what its input's change asks for */
 export function createCheckbox(options: CheckboxOptions): CheckboxApi {
   const props = () => resolveProps(checkboxDefaults, options.props());
   const unavailable = () => isBlocked(props());
@@ -96,7 +100,7 @@ export function createCheckbox(options: CheckboxOptions): CheckboxApi {
         const p = props();
         return {
           class: 'rio-checkbox',
-          'data-selected': String(!!p.selected && !p.indeterminate),
+          'data-selected': p.selected && !p.indeterminate ? '' : undefined,
           'data-indeterminate': p.indeterminate ? '' : undefined,
           'data-error': p.error ? '' : undefined,
           'data-disabled': unavailable() ? '' : undefined,
@@ -117,6 +121,6 @@ export function createCheckbox(options: CheckboxOptions): CheckboxApi {
       icon: () => ({ class: 'rio-checkbox__icon' }),
     },
     blocked: unavailable,
-    next: (checked) => (props().indeterminate ? true : checked),
+    handleChange: (checked) => options.onChange(props().indeterminate ? true : checked),
   };
 }

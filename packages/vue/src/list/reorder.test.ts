@@ -1,17 +1,28 @@
+import {
+  attachListReorder,
+  type ListReorderDomHandle,
+  type ListReorderDomOptions,
+} from '@rio-m3e/core';
 import { afterEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { attachReorder, type ReorderHandle, type ReorderOptions } from './reorder';
 
-let handle: ReorderHandle | undefined;
+// core's `attachListReorder` on plain elements, as a list's items stand: the moves, the pointer and
+// the keys, and the scrolling. `List.test.ts` reorders through the component.
+
+let handle: ListReorderDomHandle | undefined;
 let root: HTMLElement;
 let box: HTMLElement | undefined;
 
 /** Four 50px items in a column, each with a button, the second with a handle */
-const setup = (options: Partial<ReorderOptions> = {}, { scroller = false } = {}) => {
+const setup = (
+  options: Partial<ListReorderDomOptions> = {},
+  { scroller = false, disabled = '' } = {},
+) => {
   root = document.createElement('div');
   for (const label of ['A', 'B', 'C', 'D']) {
     const item = document.createElement('div');
-    item.className = 'item';
+    item.className = 'rio-list-item';
     item.style.cssText = 'height: 50px;';
+    if (label === disabled) item.setAttribute('data-disabled', '');
     item.innerHTML = `<button>${label}</button>`;
     if (label === 'B') item.insertAdjacentHTML('beforeend', '<span data-reorder-handle>≡</span>');
     root.append(item);
@@ -23,14 +34,15 @@ const setup = (options: Partial<ReorderOptions> = {}, { scroller = false } = {})
     document.body.append(box);
   } else document.body.append(root);
   const onReorder = vi.fn();
-  handle = attachReorder(root, {
-    axis: 'y',
-    items: () => [...root.querySelectorAll<HTMLElement>(':scope > .item')],
+  handle = attachListReorder(root, {
     onReorder,
     announcement: (position, count) => `Moved to position ${position} of ${count}`,
     ...options,
   });
-  return { onReorder, items: () => [...root.querySelectorAll<HTMLElement>(':scope > .item')] };
+  return {
+    onReorder,
+    items: () => [...root.querySelectorAll<HTMLElement>(':scope > .rio-list-item')],
+  };
 };
 
 /** Springs jump to their targets. */
@@ -45,7 +57,14 @@ const reduceMotion = () => {
   });
 };
 
-const pointer = (target: Element, type: string, clientY: number, pointerType = 'mouse') =>
+/** A pointer's event, its main button held but on its up, as a browser sends it, or with `buttons` */
+const pointer = (
+  target: Element,
+  type: string,
+  clientY: number,
+  pointerType = 'mouse',
+  buttons = type === 'pointerup' || type === 'pointercancel' ? 0 : 1,
+) =>
   target.dispatchEvent(
     new PointerEvent(type, {
       bubbles: true,
@@ -54,6 +73,7 @@ const pointer = (target: Element, type: string, clientY: number, pointerType = '
       pointerId: 5,
       pointerType,
       button: 0,
+      buttons,
       clientX: 20,
       clientY,
     }),
@@ -74,7 +94,7 @@ afterEach(() => {
   box = undefined;
 });
 
-describe('attachReorder', () => {
+describe('attachListReorder', () => {
   test('a mouse picks an item up past 8px; it follows, and the others make room', () => {
     reduceMotion();
     const { items } = setup();
@@ -93,6 +113,38 @@ describe('attachReorder', () => {
     // Its middle past the next one's, that one moves up into its place.
     pointer(a!, 'pointermove', y + 55);
     expect(offset(b!)).toBe('translateY(-50px)');
+  });
+
+  test('a mouse let go outside before it picks up picks nothing up back over it; the next press does', () => {
+    reduceMotion();
+    const { items } = setup();
+    const [a] = items();
+    const y = middleOf(a!);
+    pointer(a!, 'pointerdown', y);
+    pointer(a!, 'pointermove', y + 4);
+    // Let go outside the list, before the pick-up captured the pointer: its up never comes here.
+    pointer(a!, 'pointermove', y + 30, 'mouse', 0);
+    expect('reorderDragged' in a!.dataset).toBe(false);
+    pointer(a!, 'pointerdown', y);
+    pointer(a!, 'pointermove', y + 20);
+    expect(a!.dataset.reorderDragged).toBe('');
+    pointer(a!, 'pointerup', y + 20);
+  });
+
+  test('detach takes off the swallowing of the click that follows a drop', () => {
+    reduceMotion();
+    const { items } = setup();
+    const [a] = items();
+    const onClick = vi.fn();
+    a!.querySelector('button')!.addEventListener('click', onClick);
+    const y = middleOf(a!);
+    pointer(a!, 'pointerdown', y);
+    pointer(a!, 'pointermove', y + 20);
+    pointer(a!, 'pointerup', y + 20);
+    handle!.detach();
+    handle = undefined;
+    a!.querySelector('button')!.click();
+    expect(onClick).toHaveBeenCalledOnce();
   });
 
   test('let go, it glides into its place, the move reported; the offsets come off as it renders', () => {
@@ -181,8 +233,8 @@ describe('attachReorder', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  test('an item that can’t move isn’t picked up, nor moved by the keys', () => {
-    const { onReorder, items } = setup({ movable: (item) => item.textContent !== 'A' });
+  test('a disabled item isn’t picked up, nor moved by the keys', () => {
+    const { onReorder, items } = setup({}, { disabled: 'A' });
     const a = items()[0]!;
     const y = middleOf(a);
     pointer(a, 'pointerdown', y);
@@ -216,6 +268,25 @@ describe('attachReorder', () => {
     expect(onReorder).toHaveBeenCalledTimes(2);
     handle!.detach();
     expect(document.querySelector('[aria-live="polite"]')).toBeNull();
+  });
+
+  test('in a modal dialog, its new place is heard from inside the dialog', () => {
+    const dialog = document.createElement('dialog');
+    document.body.append(dialog);
+    onTestFinished(() => dialog.remove());
+    const { items } = setup();
+    dialog.append(root);
+    dialog.showModal();
+    items()[1]!
+      .querySelector('button')!
+      .dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
+      );
+    const region = dialog.querySelector('[aria-live="polite"]')!;
+    expect(region.textContent).toBe('Moved to position 3 of 4');
+    expect(document.body.querySelector(':scope > [aria-live="polite"]')).toBeNull();
+    handle!.detach();
+    expect(dialog.querySelector('[aria-live="polite"]')).toBeNull();
   });
 
   test('moved by the keys, the items slide from where they were, the focus staying', async () => {

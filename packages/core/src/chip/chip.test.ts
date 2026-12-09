@@ -1,12 +1,14 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, expectTypeOf, test, vi } from 'vitest';
 import { messagesFor } from '../locale/messages';
 import {
+  chipDefaults,
   createAssistChip,
   createChipSet,
   createFilterChip,
   createInputChip,
   createSuggestionChip,
   type AssistChipProps,
+  type ChipSetContext,
   type ChipSetProps,
   type FilterChipContent,
   type FilterChipProps,
@@ -154,7 +156,7 @@ describe('filter chips', () => {
       onChange: vi.fn(),
       onOpenChange: vi.fn(),
       messages: () => ({ remove: 'Remove {label}' }),
-      ids: { label: 'l', removeBefore: 'b', removeAfter: 'a' },
+      id: 'c',
       onRemove,
     });
     expect(chip.removable()).toBe(true);
@@ -163,7 +165,7 @@ describe('filter chips', () => {
       class: 'rio-chip rio-focus-ring-target',
       style: undefined,
       'data-type': 'filter',
-      'data-selected': 'true',
+      'data-selected': '',
       'data-elevated': undefined,
       'data-icon': undefined,
       'data-trailing': undefined,
@@ -175,8 +177,8 @@ describe('filter chips', () => {
       type: 'button',
       'aria-pressed': 'true',
     });
-    expect(chip.parts.label().id).toBe('l');
-    expect(chip.parts.remove()['aria-labelledby']).toBe('b l');
+    expect(chip.parts.label().id).toBe('c-label');
+    expect(chip.parts.remove()['aria-labelledby']).toBe('c-remove-before c-label');
     expect(chip.removeText()).toEqual({ before: 'Remove', after: '' });
     chip.handleRemoveClick(event());
     chip.handleKeydown({
@@ -230,12 +232,12 @@ describe('filter chips', () => {
     expect(setup().chip.parts.root()).toMatchObject({
       'aria-pressed': 'false',
       'data-type': 'filter',
-      'data-selected': 'false',
+      'data-selected': undefined,
       'aria-haspopup': undefined,
     });
     expect(setup({ selected: true }).chip.parts.root()).toMatchObject({
       'aria-pressed': 'true',
-      'data-selected': 'true',
+      'data-selected': '',
     });
   });
 
@@ -266,7 +268,7 @@ describe('filter chips', () => {
       'aria-pressed': undefined,
       'aria-haspopup': 'menu',
       'aria-expanded': 'false',
-      'data-selected': 'true',
+      'data-selected': '',
       'data-trailing': '',
     });
     expect(chip.showsTrailing()).toBe(true);
@@ -286,8 +288,53 @@ describe('filter chips', () => {
   });
 });
 
+describe('a filter chip in a chip set', () => {
+  /** A set with a single selection holding 'b' */
+  const set = (selection: ChipSetContext['selection'] = () => 'single'): ChipSetContext => ({
+    selection,
+    isSelected: (value) => value === 'b',
+    select: vi.fn(),
+    isTabStop: () => undefined,
+  });
+  const inSet = (props: FilterChipProps, context = set()) => {
+    const onChange = vi.fn();
+    const chip = createFilterChip({
+      props: () => props,
+      set: () => context,
+      onClick: () => {},
+      onChange,
+      onOpenChange: () => {},
+    });
+    return { chip, onChange, context };
+  };
+
+  test('a chip with a value is selected as the set says, and asks the set to change it', () => {
+    expect(inSet({ value: 'b', selected: false }).chip.parts.root()['data-selected']).toBe('');
+    const { chip, onChange, context } = inSet({ value: 'a', selected: true });
+    expect(chip.parts.root()['data-selected']).toBeUndefined();
+    chip.handleClick(event() as unknown as MouseEvent);
+    expect(context.select).toHaveBeenCalledWith('a', true);
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
+  test('without a value, as a menu chip, or in a set without a selection, it keeps its own', () => {
+    for (const [props, context] of [
+      [{ selected: true }, set()],
+      [{ value: 'b', selected: false, menu: true }, set()],
+      [{ value: 'b', selected: false }, set(() => 'none')],
+    ] as const) {
+      const { chip, context: used } = inSet(props, context);
+      expect(chip.parts.root()['data-selected']).toBe(props.selected ? '' : undefined);
+      if (!('menu' in props)) {
+        chip.handleClick(event() as unknown as MouseEvent);
+        expect(used.select).not.toHaveBeenCalled();
+      }
+    }
+  });
+});
+
 describe('input chips', () => {
-  const ids = { label: 'l', removeBefore: 'b', removeAfter: 'a' };
+  const id = 'c';
   const setup = (
     props: InputChipProps = {},
     locale = 'en',
@@ -301,7 +348,7 @@ describe('input chips', () => {
         props: () => props,
         content: () => content,
         messages: () => messagesFor(locale).chip,
-        ids,
+        id,
         key: tabStop === undefined ? undefined : () => 'k',
         tabStop: () => tabStop,
         onClick,
@@ -323,29 +370,33 @@ describe('input chips', () => {
       tabindex: undefined,
       'data-chip-focus': undefined,
     });
-    expect(chip.parts.label()).toEqual({ class: 'rio-chip__label', id: 'l' });
+    expect(chip.parts.label()).toEqual({ class: 'rio-chip__label', id: 'c-label' });
     expect(chip.parts.remove()).toMatchObject({
       class: 'rio-chip__remove rio-focus-ring',
       type: 'button',
-      'aria-labelledby': 'b l',
+      'aria-labelledby': 'c-remove-before c-label',
       tabindex: undefined,
     });
     expect(chip.removeText()).toEqual({ before: 'Remove', after: '' });
     expect([chip.showsRemoveBefore(), chip.showsRemoveAfter()]).toEqual([true, false]);
-    expect(chip.parts.removeBefore()).toEqual({ id: 'b', hidden: '' });
+    expect(chip.parts.removeBefore()).toEqual({
+      class: 'rio-chip__remove-before',
+      id: 'c-remove-before',
+      hidden: '',
+    });
   });
 
   test('Korean names the label first', () => {
     const { chip } = setup({}, 'ko');
     expect(chip.removeText()).toEqual({ before: '', after: '삭제' });
-    expect(chip.parts.remove()['aria-labelledby']).toBe('l a');
+    expect(chip.parts.remove()['aria-labelledby']).toBe('c-label c-remove-after');
   });
 
   test('a message without the label keeps its words before it', () => {
     const chip = createInputChip({
       props: () => ({}),
       messages: () => ({ remove: 'Delete' }),
-      ids,
+      id,
       onClick: vi.fn(),
       onRemove: vi.fn(),
     });
@@ -492,7 +543,7 @@ describe('props an adapter passes as undefined take the defaults', () => {
       'aria-pressed': 'false',
       'aria-haspopup': undefined,
       'aria-expanded': undefined,
-      'data-selected': 'false',
+      'data-selected': undefined,
       'data-elevated': undefined,
     });
   });
@@ -514,10 +565,16 @@ describe('props an adapter passes as undefined take the defaults', () => {
     const chip = createInputChip({
       props: () => ({ removeOnly: undefined, disabled: undefined }),
       messages: () => messagesFor('en').chip,
-      ids: { label: 'l', removeBefore: 'b', removeAfter: 'a' },
+      id: 'c',
       onClick: vi.fn(),
       onRemove: vi.fn(),
     });
     expect(chip.isAction()).toBe(true);
   });
+});
+
+test('the defaults are of the chips’ props’ own types, and only theirs', () => {
+  expectTypeOf(chipDefaults).toMatchTypeOf<
+    Partial<AssistChipProps & FilterChipProps & InputChipProps>
+  >();
 });

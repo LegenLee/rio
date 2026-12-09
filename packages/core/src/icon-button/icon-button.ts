@@ -1,15 +1,15 @@
 import type { AccentColor } from '../accent/accent';
-import type { ButtonGroupValue } from '../button-group/button-group';
+import type { ButtonGroupContext, ButtonGroupValue } from '../button-group/button-group';
 import {
   createButton,
+  inButtonGroup,
   type ButtonShape,
   type ButtonSize,
   type ButtonVariant,
 } from '../button/button';
-import { densityVars, type Density } from '../density/density';
+import type { Density } from '../density/density';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
 
 export const ICON_BUTTON_VARIANTS = ['filled', 'tonal', 'outlined', 'standard'] as const;
 export type IconButtonVariant = (typeof ICON_BUTTON_VARIANTS)[number];
@@ -80,8 +80,13 @@ export interface IconButtonOptions<E extends CancelableEvent = MouseEvent> {
   content?: () => IconButtonContent;
   /** Called for a click that isn't blocked, with the event `handleClick` got. */
   onClick: (event: E) => void;
-  /** Called after an unblocked click on a toggle button, with the requested value. */
+  /**
+   * Called after an unblocked click on a toggle button, with the requested value. In a group that
+   * keeps the state (`group`), the group gets it instead.
+   */
   onChange: (selected: boolean) => void;
+  /** The button group around it, as the adapter finds it, or none (`inButtonGroup`) */
+  group?: () => ButtonGroupContext | undefined;
 }
 
 /**
@@ -119,20 +124,32 @@ export interface IconButtonApi<E extends CancelableEvent = MouseEvent> {
   showsSelectedIcon: () => boolean;
   /** Whether the root is an `<a>` (`iconButtonLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
+  /** `iconButtonSkeleton`, or `iconButtonLinkSkeleton` while `isLink()` */
+  skeleton: () => PartNode<keyof IconButtonParts>;
+  /** Whether it is selected, if it toggles now: `undefined` for one that doesn't, as a link. */
+  toggleState: () => boolean | undefined;
+  /** Whether it can't be used now: disabled or soft-disabled. */
+  blocked: () => boolean;
   /** Attach to the root element's `click`. */
   handleClick: (event: E) => void;
 }
 
+/** An icon button: its parts, its toggle's state and selected icon, and its click */
 export function createIconButton<E extends CancelableEvent = MouseEvent>(
   options: IconButtonOptions<E>,
 ): IconButtonApi<E> {
-  const props = () => resolveProps(iconButtonDefaults, options.props());
+  // The group's size and shape go under the defaults' (`inButtonGroup`).
+  const props = () =>
+    resolveProps(iconButtonDefaults, inButtonGroup(options.props(), options.group?.()));
   // An icon button behaves exactly like a button. The button only reads `variant` to write
   // `data-variant` and to keep text buttons from toggling, and no icon button variant is `text`.
+  // It hands a toggle's state to the group that keeps it.
   const button = createButton<E>({
     props: () => ({ ...props(), variant: props().variant as ButtonVariant }),
     onClick: options.onClick,
     onChange: options.onChange,
+    group: options.group,
+    density: () => props().density,
   });
 
   return {
@@ -140,12 +157,9 @@ export function createIconButton<E extends CancelableEvent = MouseEvent>(
       root() {
         const p = props();
         const root = button.parts.root();
-        const density = partStyle(densityVars(p.density));
         return {
           ...root,
           class: `${root.class} rio-icon-button`,
-          // The button's own style, then the density
-          style: root.style && density ? `${root.style}; ${density}` : (root.style ?? density),
           'aria-label': p.label,
           'data-width': p.width,
           'data-variant': p.variant,
@@ -160,6 +174,9 @@ export function createIconButton<E extends CancelableEvent = MouseEvent>(
       return !!(p.toggle && p.selected && !button.isLink() && options.content?.().selectedIcon);
     },
     isLink: button.isLink,
+    skeleton: () => (button.isLink() ? iconButtonLinkSkeleton : iconButtonSkeleton),
+    toggleState: button.toggleState,
+    blocked: button.blocked,
     handleClick: button.handleClick,
   };
 }

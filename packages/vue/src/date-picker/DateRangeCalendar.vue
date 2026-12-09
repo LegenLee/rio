@@ -2,16 +2,12 @@
 // The calendar `RioDateRangePickerDialog` renders, and the full-screen `RioDatePickerDialog` for
 // one date: the months one under another. Not exported: the dialog owns its state and passes it
 // in.
-import {
-  attachRangeCalendar,
-  createRangeCalendar,
-  type CalendarDomHandle,
-  type RangeCalendarProps,
-} from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, onUpdated, shallowRef, useTemplateRef } from 'vue';
+import { attachRangeCalendar, createRangeCalendar, type RangeCalendarProps } from '@rio-m3e/core';
+import { shallowRef, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
+import { useAttached } from '../attach/attach';
 
-const props = defineProps<{
+const { start, end, selection, min, max, locale, firstDayOfWeek, isDateDisabled } = defineProps<{
   start?: string;
   end?: string;
   selection?: 'range' | 'single';
@@ -39,21 +35,21 @@ const calendar = createRangeCalendar({
   // `satisfies` fails the build if a prop added to RangeCalendarProps is missing here.
   props: () =>
     ({
-      start: props.start,
-      end: props.end,
-      selection: props.selection,
+      start,
+      end,
+      selection,
       focused: focused.value,
       firstMonth: firstMonth.value,
       lastMonth: lastMonth.value,
       inView: inView.value,
-      min: props.min,
-      max: props.max,
-      locale: props.locale,
-      firstDayOfWeek: props.firstDayOfWeek,
+      min,
+      max,
+      locale,
+      firstDayOfWeek,
     }) satisfies Record<keyof RangeCalendarProps, unknown>,
-  isDateDisabled: (date) => !!props.isDateDisabled?.(date),
+  isDateDisabled: (date) => !!isDateDisabled?.(date),
   onSelect: (date, confirm) => emit('select', date, confirm),
-  onFocusChange: (next) => (focused.value = next),
+  onFocusedChange: (next) => (focused.value = next),
   onMonthsChange: (first, last) => {
     firstMonth.value = first;
     lastMonth.value = last;
@@ -61,18 +57,20 @@ const calendar = createRangeCalendar({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: CalendarDomHandle | undefined;
-onMounted(() => {
-  handle = attachRangeCalendar(root.value!, {
-    calendar: () => calendar,
-    focused: () => focused.value,
-    onConfirm: (date) => emit('select', date, true),
-    onEdge: calendar.extend,
-    onInViewChange: (next) => (inView.value = next),
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  root,
+  (element) =>
+    attachRangeCalendar(element, {
+      calendar: () => calendar,
+      focused: () => focused.value,
+      onConfirm: (date) => emit('select', date, true),
+      onEdge: calendar.extend,
+      onInViewChange: (next) => (inView.value = next),
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 </script>
 
 <template>

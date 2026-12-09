@@ -26,6 +26,25 @@ const setup = (
 };
 
 describe('createBottomSheet', () => {
+  test('its content and header show while open, and closed, while the adapter says it still shows', () => {
+    let shown = false;
+    const sheet = createBottomSheet({
+      props: () => ({ open: false }),
+      messages: () => en.sheet,
+      shown: () => shown,
+      onDetentChange: () => {},
+      onOpenChange: () => {},
+    });
+    expect([sheet.showsContent(), sheet.showsHeader(), sheet.showsHandle()]).toEqual([
+      false,
+      false,
+      true,
+    ]);
+    shown = true;
+    expect([sheet.showsContent(), sheet.showsHeader()]).toEqual([true, true]);
+    expect(setup({ open: true, dragHandle: false }).sheet.showsHeader()).toBe(false);
+  });
+
   test('a dialog named by its label, or else "Bottom sheet", expanded, with a drag handle', () => {
     const { sheet } = setup();
     expect(sheet.parts.root()).toEqual({

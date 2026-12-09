@@ -82,7 +82,7 @@ describe('RioRadioGroup and RioRadio', () => {
     expect(state.changes).toEqual(['Luna']);
     expect(checked()).toEqual(['Luna']);
     const root = input('Luna').closest('.rio-radio') as HTMLElement;
-    expect(root.dataset.selected).toBe('true');
+    expect(root.hasAttribute('data-selected')).toBe(true);
   });
 
   test('a press on the input ripples on the state part', async () => {
@@ -249,6 +249,39 @@ describe('RioRadioGroup and RioRadio', () => {
     expect(icon.getBoundingClientRect().width).toBe(20);
   });
 
+  test('a radio button of the app’s under another name, inside the group, is left alone', async () => {
+    const state = reactive({ selected: 'Luna' as RadioValue | undefined });
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(
+            RadioGroup,
+            {
+              label: 'Ringtone',
+              modelValue: state.selected,
+              'onUpdate:modelValue': (next: RadioValue | undefined) => (state.selected = next),
+            },
+            () => [
+              h('label', [h(Radio, { value: 'Callisto' }), 'Callisto']),
+              h('label', [h(Radio, { value: 'Luna' }), 'Luna']),
+              h('label', [h('input', { type: 'radio', name: 'volume', checked: true }), 'Loud']),
+            ],
+          ),
+      ),
+    );
+    const container = screen.container as HTMLElement;
+    const other = container.querySelector<HTMLInputElement>('input[name="volume"]')!;
+    const [callisto, luna] = [...container.querySelectorAll<HTMLInputElement>('.rio-radio input')];
+    await userEvent.click(callisto!);
+    await expect.poll(() => luna!.checked).toBe(false);
+    expect(callisto!.checked).toBe(true);
+    expect(other.checked).toBe(true);
+    // At the group's end, the arrows go round its own radio buttons, not on to the app's.
+    luna!.focus();
+    luna!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+    await expect.poll(() => document.activeElement).toBe(callisto);
+  });
+
   test('in a group, a radio button without a value is an error', async () => {
     const errors: unknown[] = [];
     const host = document.body.appendChild(document.createElement('div'));
@@ -270,6 +303,17 @@ describe('RioRadioGroup and RioRadio', () => {
     expect(input.checked).toBe(false);
     await userEvent.click(input);
     await vi.waitFor(() => expect(input.checked).toBe(false));
+  });
+
+  test('outside a group, a radio button keeps the app’s name, and has none without one', async () => {
+    const named = await render(Radio, { props: { selected: true }, attrs: { name: 'plan' } });
+    expect((named.container as HTMLElement).querySelector('input')!.getAttribute('name')).toBe(
+      'plan',
+    );
+    const unnamed = await render(Radio, { props: { selected: true } });
+    expect((unnamed.container as HTMLElement).querySelector('input')!.hasAttribute('name')).toBe(
+      false,
+    );
   });
 });
 

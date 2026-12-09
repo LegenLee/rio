@@ -15,9 +15,9 @@
 
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { isBlocked } from '../utils/disabled';
-import { linkAttrs } from '../utils/link';
+import { actionAttrs, actionClick, actionKind } from '../utils/actionable';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 /**
  * How a carousel lays its items out: large, medium, and small ones at once (`multi-browse`); one
@@ -68,6 +68,7 @@ export interface CarouselParts {
   list: () => PartAttrs;
 }
 
+/** The carousel's markup: a `<div>` around the `<ul>` of the items (`carouselItemSkeleton`) */
 export const carouselSkeleton: PartNode<keyof CarouselParts> = {
   part: 'root',
   tag: 'div',
@@ -85,6 +86,7 @@ export interface CarouselApi {
   snapOf: (index: number) => number | undefined;
 }
 
+/** A carousel: its parts, its layout, and where each item snaps, as `attachCarousel` measures it */
 export function createCarousel(options: CarouselOptions): CarouselApi {
   const props = () => resolveProps(carouselDefaults, options.props());
   const preferredItemWidth = () => {
@@ -101,7 +103,7 @@ export function createCarousel(options: CarouselOptions): CarouselApi {
           class: 'rio-carousel',
           'data-layout': props().layout,
           style: partStyle({
-            '--rio-carousel-item-size': size === undefined ? undefined : `${size}px`,
+            '--rio-carousel-item-size': px(size),
           }),
         };
       },
@@ -150,6 +152,7 @@ export interface CarouselItemParts {
   surface: () => PartAttrs;
 }
 
+/** An item's markup: the `<li>`, its action, an `<a>` or a `<div>`, and the surface in it */
 export const carouselItemSkeleton = (tag: 'a' | 'div'): PartNode<keyof CarouselItemParts> => ({
   part: 'root',
   tag: 'li',
@@ -168,23 +171,21 @@ export interface CarouselItemApi<E extends CancelableEvent = MouseEvent> {
   handleClick: (event: E) => void;
 }
 
+/** A carousel item: its parts, what it is (a link, a button, or static), and its click */
 export function createCarouselItem<E extends CancelableEvent = MouseEvent>(
   options: CarouselItemOptions<E>,
 ): CarouselItemApi<E> {
-  const props = () => options.props();
-  const kind = (): CarouselItemKind => {
-    if (props().href !== undefined) return 'link';
-    return options.listeners?.().action ? 'button' : 'static';
-  };
+  const kind = (): CarouselItemKind =>
+    actionKind(options.props().href, options.listeners?.().action) ?? 'static';
   const tag = () => (kind() === 'link' ? 'a' : 'div');
-  const disabled = () => isBlocked({ disabled: props().disabled });
+  const disabled = () => isBlocked({ disabled: options.props().disabled });
   return {
     parts: {
       root() {
         const snap = options.carousel()?.snapOf(options.index());
         return {
           class: 'rio-carousel__item',
-          style: partStyle({ '--rio-carousel-snap': snap === undefined ? undefined : `${snap}px` }),
+          style: partStyle({ '--rio-carousel-snap': px(snap) }),
         };
       },
       action() {
@@ -195,16 +196,7 @@ export function createCarouselItem<E extends CancelableEvent = MouseEvent>(
           'data-kind': k,
           'data-disabled': off && k !== 'static' ? '' : undefined,
         };
-        if (k === 'link') return { ...base, ...linkAttrs({ href: props().href, disabled: off }) };
-        if (k === 'button') {
-          return {
-            ...base,
-            role: 'button',
-            // Out of the tab order while disabled, as a disabled button is
-            tabindex: off ? undefined : '0',
-            'aria-disabled': off ? 'true' : undefined,
-          };
-        }
+        if (k !== 'static') return { ...base, ...actionAttrs(k, options.props().href, off) };
         // Static, but the keys move through the items, which bring it into view.
         return { ...base, role: 'group', tabindex: '0' };
       },
@@ -214,13 +206,11 @@ export function createCarouselItem<E extends CancelableEvent = MouseEvent>(
     acts: () => kind() !== 'static',
     tag,
     skeleton: () => carouselItemSkeleton(tag()),
-    handleClick(event) {
-      if (kind() === 'static') return;
-      if (disabled()) {
-        event.preventDefault();
-        return;
-      }
-      options.onClick?.(event);
-    },
+    handleClick: (event) =>
+      actionClick(event, {
+        acts: kind() !== 'static',
+        disabled: disabled(),
+        onClick: options.onClick,
+      }),
   };
 }

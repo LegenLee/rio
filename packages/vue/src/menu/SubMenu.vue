@@ -4,7 +4,6 @@ import {
   createSubMenu,
   mergePartAttrs,
   type MenuSelected,
-  type SubMenuDomHandle,
   type SubMenuProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/anchored-position.css';
@@ -13,22 +12,14 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/menu.css';
-import {
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  provide,
-  ref,
-  useId,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { inject, provide, ref, useId, useTemplateRef, watch } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { vRipple } from '../ripple/ripple';
-import { menuContextOf, menuKey } from './context';
+import { menuKey } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
-import type { ElementAttrs } from '../attrs/attrs';
+import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
 export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selected'> {
@@ -68,7 +59,7 @@ const parent = inject(menuKey, undefined);
 const open = ref(false);
 const inactive = ref(false);
 const id = useId();
-// The app's registered arrow to the submenu, where its slot gives none
+/** The app's registered arrow to the submenu, where its slot gives none */
 const submenuIcon = useIconOfAlias('submenu');
 const sub = createSubMenu({
   // `satisfies` fails the build if a prop added to SubMenuProps is missing here.
@@ -88,32 +79,32 @@ const sub = createSubMenu({
   // Made of the items' values, which are the app's: a value, or a list with a multiple selection.
   onChange: (selected) => (model.value = selected as T),
   onOpenChange: (next) => (open.value = next),
-  ids: { menu: `${id}-menu` },
+  id,
   inactive: () => inactive.value,
 });
 const { item } = sub;
-provide(menuKey, menuContextOf(sub.menu));
+provide(menuKey, sub.menu);
 
 const itemElement = useTemplateRef<HTMLElement>('itemElement');
 const root = useTemplateRef<HTMLElement>('root');
-let handle: SubMenuDomHandle | undefined;
-onMounted(() => {
-  handle = attachSubMenu(itemElement.value!, root.value!, {
+const handle = useAttached(itemElement, (element) => {
+  const dom = attachSubMenu(element, root.value!, {
     onOpenChange: (next) => (open.value = next),
     onInactiveChange: (next) => (inactive.value = next),
   });
-  handle.sync(open.value);
+  dom.sync(open.value);
+  return dom;
 });
 // After the render, so items that came with the change can take the focus.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
+const rest = useRestAttrs();
 </script>
 
 <template>
   <button
     ref="itemElement"
     v-ripple
-    v-bind="mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, item.parts.root())"
+    v-bind="mergePartAttrs(rest, item.parts.root())"
     :class="$attrs.class"
     :style="$attrs.style"
     @click="item.handleClick"

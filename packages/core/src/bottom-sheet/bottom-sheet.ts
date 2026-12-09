@@ -14,7 +14,7 @@
 import type { SheetMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 export interface BottomSheetProps {
   /** Whether the sheet is shown. */
@@ -56,6 +56,11 @@ export interface BottomSheetOptions {
   onDetentChange: (detent: BottomSheetDetent) => void;
   /** The drag handle asks to close the sheet. The adapter sets `open`. */
   onOpenChange: (open: boolean) => void;
+  /**
+   * Whether the content still shows, closed, until the closing motion ends (`attachBottomSheet`'s
+   * `onClosed`), as the adapter keeps it. Without it, the content shows while `open`.
+   */
+  shown?: () => boolean;
 }
 
 /**
@@ -73,7 +78,7 @@ export interface BottomSheetParts {
 }
 
 type BottomSheetPart = keyof BottomSheetParts;
-type BottomSheetWhen = 'showsHandle';
+type BottomSheetWhen = 'showsContent' | 'showsHeader';
 
 /**
  * The markup of an open bottom sheet. The parts inside render from opening until
@@ -86,24 +91,29 @@ export const bottomSheetSkeleton: PartNode<BottomSheetPart, BottomSheetWhen> = {
     {
       part: 'header',
       tag: 'div',
-      when: 'showsHandle',
+      when: 'showsHeader',
       children: [{ part: 'handle', tag: 'button' }],
     },
-    { part: 'content', tag: 'div', content: true },
+    { part: 'content', tag: 'div', when: 'showsContent', content: true },
   ],
 };
 
 export interface BottomSheetApi extends Record<BottomSheetWhen, () => boolean> {
   parts: BottomSheetParts;
+  /** Whether it has a drag handle, for `attachBottomSheet`; the header shows it (`showsHeader`). */
+  showsHandle: () => boolean;
   /** The height it is at: expanded, unless it is partly expanded and has that height */
   detent: () => BottomSheetDetent;
   /** Attach to the drag handle's `click`: expands a partly expanded sheet, or closes it. */
   handleHandleClick: () => void;
 }
 
+/** A modal bottom sheet: its parts, the height it is at, and its drag handle's press */
 export function createBottomSheet(options: BottomSheetOptions): BottomSheetApi {
   const props = () => resolveProps(bottomSheetDefaults, options.props());
   const showsHandle = () => props().dragHandle;
+  /** From opening until the closing motion ends */
+  const showsContent = () => !!props().open || !!options.shown?.();
   const partialOffset = () => (showsHandle() ? options.layout?.()?.partialOffset : undefined);
   const detent = (): BottomSheetDetent =>
     options.detent?.() === 'partial' && partialOffset() !== undefined ? 'partial' : 'expanded';
@@ -117,7 +127,7 @@ export function createBottomSheet(options: BottomSheetOptions): BottomSheetApi {
           'aria-label': props().label ?? options.messages().bottomSheet,
           'data-detent': detent(),
           style: partStyle({
-            '--rio-bottom-sheet-partial': offset === undefined ? undefined : `${offset}px`,
+            '--rio-bottom-sheet-partial': px(offset),
           }),
         };
       },
@@ -136,6 +146,8 @@ export function createBottomSheet(options: BottomSheetOptions): BottomSheetApi {
       }),
     },
     showsHandle,
+    showsContent,
+    showsHeader: () => showsContent() && showsHandle(),
     detent,
     handleHandleClick() {
       if (detent() === 'partial') options.onDetentChange('expanded');

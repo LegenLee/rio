@@ -3,7 +3,6 @@ import {
   attachScrollField,
   createScrollField,
   scrollFieldDefaults,
-  type ScrollFieldDomHandle,
   type ScrollFieldProps,
   type ScrollFieldValue,
 } from '@rio-m3e/core';
@@ -11,27 +10,46 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/scroll-field.css';
-import { computed, onBeforeUnmount, onMounted, onUpdated, ref, useId, useTemplateRef } from 'vue';
+import { computed, ref, useId, useTemplateRef } from 'vue';
 import { useLocale } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useAttached } from '../attach/attach';
 
-const props = defineProps<
-  Omit<ScrollFieldProps, 'value' | 'options' | 'format' | 'editing' | 'invalid'> & {
-    /** The value in the middle, with `v-model`. */
-    modelValue?: T;
-    /** The values it takes, in order, in place of `min`, `max`, and `step`. */
-    options?: readonly T[];
-    /**
-     * Writes a value. By default, a number is written in the language's digits, with at least two
-     * of them, and text as it is.
-     */
-    format?: (value: T) => string;
-    /** The modifiers given to `v-model`, as `.trim` */
-    modelModifiers?: ModelModifiers;
-  }
->();
+export interface Props<T extends ScrollFieldValue> extends Omit<
+  ScrollFieldProps,
+  'value' | 'options' | 'format' | 'editing' | 'invalid'
+> {
+  /** The value in the middle, with `v-model`. */
+  modelValue?: T;
+  /** The values it takes, in order, in place of `min`, `max`, and `step`. */
+  options?: readonly T[];
+  /**
+   * Writes a value. By default, a number is written in the language's digits, with at least two
+   * of them, and text as it is.
+   */
+  format?: (value: T) => string;
+  /** The modifiers given to `v-model`, as `.trim` */
+  modelModifiers?: ModelModifiers;
+}
+
+const {
+  modelValue,
+  locale,
+  min,
+  max,
+  step,
+  options,
+  format,
+  label,
+  loop,
+  size,
+  name,
+  color,
+  disabled,
+  softDisabled,
+} = defineProps<Props<T>>();
 defineEmits<{ 'update:modelValue': [value: T] }>();
-const model = useValueModel(() => props.modelValue);
+const model = useValueModel(() => modelValue);
 /**
  * Whether it takes typed text in place of scrolling, with `v-model:editing`. The field keeps it
  * when it isn't bound.
@@ -43,7 +61,7 @@ const editing = defineModel<boolean>('editing', { default: scrollFieldDefaults.e
  */
 const invalid = defineModel<boolean>('invalid', { default: scrollFieldDefaults.invalid });
 
-const locale = useLocale(() => props.locale);
+const resolvedLocale = useLocale(() => locale);
 // What attachScrollField reports: the item in the middle, and whether a scroll at once put it there
 const center = ref<number>();
 const centerAtOnce = ref(false);
@@ -53,60 +71,56 @@ const field = createScrollField({
   props: () =>
     ({
       value: model.value,
-      min: props.min,
-      max: props.max,
-      step: props.step,
-      options: props.options,
+      min,
+      max,
+      step,
+      options,
       // The field passes it only the values it takes, of the type the app binds.
-      format: props.format as ((value: ScrollFieldValue) => string) | undefined,
-      label: props.label,
-      loop: props.loop,
-      size: props.size,
+      format: format as ((value: ScrollFieldValue) => string) | undefined,
+      label,
+      loop,
+      size,
       editing: editing.value,
       invalid: invalid.value,
-      locale: locale.value,
-      name: props.name,
-      color: props.color,
-      disabled: props.disabled,
-      softDisabled: props.softDisabled,
+      locale: resolvedLocale.value,
+      name,
+      color,
+      disabled,
+      softDisabled,
     }) satisfies Record<keyof ScrollFieldProps, unknown>,
-  ids: { options: `${id}-option` },
+  id,
   center: () => center.value,
   centerAtOnce: () => centerAtOnce.value,
   // One of the values it takes, which are the app's, of the type it binds
   onChange: (next) => (model.value = next as T),
   onEditingChange: (next) => (editing.value = next),
 });
-// What each item is made from, once for a render
+/** What each item is made from, once for a render */
 const depsOf = computed(() => field.itemDeps());
 
 const root = useTemplateRef<HTMLDivElement>('root');
 const viewport = useTemplateRef<HTMLDivElement>('viewport');
 const input = useTemplateRef<HTMLInputElement>('input');
-let handle: ScrollFieldDomHandle | undefined;
 
-onMounted(() => {
-  handle = attachScrollField(root.value!, {
-    viewport: () => viewport.value,
-    input: () => input.value,
-    targetIndex: field.targetIndex,
-    readText: field.readText,
-    completeText: field.completeText,
-    onCenterChange(index, byPerson, atOnce) {
-      center.value = index;
-      centerAtOnce.value = atOnce;
-      if (byPerson) field.selectItem(index);
-    },
-    onChange: (next) => (model.value = next as T),
-    value: field.value,
-    valueText: field.valueText,
-    onEditingChange: (next) => (editing.value = next),
-    onInvalidChange: (next) => (invalid.value = next),
-    onStep: field.step,
-  });
-});
-onUpdated(() => handle?.sync());
-onBeforeUnmount(() => handle?.detach());
+const handle = useAttached(
+  root,
+  (element) =>
+    attachScrollField(element, {
+      field,
+      viewport: () => viewport.value,
+      input: () => input.value,
+      onCenterChange(index, atOnce) {
+        center.value = index;
+        centerAtOnce.value = atOnce;
+      },
+      onChange: (next) => (model.value = next as T),
+      onEditingChange: (next) => (editing.value = next),
+      onInvalidChange: (next) => (invalid.value = next),
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
 </script>
 
 <template>

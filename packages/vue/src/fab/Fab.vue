@@ -5,20 +5,27 @@ import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/fab.css';
-import { inject, onBeforeUnmount, onUpdated, ref, useTemplateRef, watch } from 'vue';
+import { inject, ref, useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
 import { toolbarFabKey } from '../toolbar/context';
 import type { ActionAttrs } from '../attrs/attrs';
+import { useAttached } from '../attach/attach';
 
 interface Props extends FabProps {
-  /** The element whose scrolling shrinks the FAB, with `shrinkOnScroll`. Defaults to the window. */
+  /**
+   * The element whose scrolling shrinks the FAB, with `shrinkOnScroll`. Defaults to the document's,
+   * in the window, or in the body where the body scrolls itself.
+   */
   scrollTarget?: HTMLElement | null;
 }
 
 // No defaults here: core fills them in.
 const { label, size, variant, color, extended, shrinkOnScroll, type, href, scrollTarget } =
   defineProps<Props & /* @vue-ignore */ ActionAttrs>();
-const emit = defineEmits<{ click: [event: MouseEvent] }>();
+const emit = defineEmits<{
+  /** A click on the FAB, by the pointer, the keyboard, or assistive technology */
+  click: [event: MouseEvent];
+}>();
 const slots = defineSlots<{
   /** The icon. Hidden from assistive technology; `label` names the FAB. */
   default?: () => unknown;
@@ -49,25 +56,18 @@ const fab = createFab({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: FabDomHandle | undefined;
 // The root is a new element when it turns into a link or back.
-watch(
+useAttached(
   root,
-  (element) => {
-    handle?.detach();
-    handle = element
-      ? attachFab(element, {
-          shrinksOnScroll: fab.shrinksOnScroll,
-          target: () => scrollTarget ?? undefined,
-          onShrunkChange: (next) => (shrunk.value = next),
-        })
-      : undefined;
-  },
-  { flush: 'post' },
+  (element) =>
+    attachFab(element, {
+      shrinksOnScroll: fab.shrinksOnScroll,
+      target: () => scrollTarget ?? undefined,
+      onShrunkChange: (next) => (shrunk.value = next),
+    }),
+  // `shrinkOnScroll` or the scroll target may have changed.
+  { afterRender: (dom) => dom.update() },
 );
-// `shrinkOnScroll` or the scroll target may have changed.
-onUpdated(() => handle?.update());
-onBeforeUnmount(() => handle?.detach());
 </script>
 
 <template>

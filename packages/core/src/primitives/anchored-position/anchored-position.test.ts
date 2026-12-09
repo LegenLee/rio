@@ -1,8 +1,8 @@
 import { afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import {
   attachAnchoredPosition,
+  type AnchoredPlacement,
   type AnchoredPositionHandle,
-  type AnchoredPositionOptions,
   type AnchorPoint,
 } from './anchored-position';
 
@@ -42,11 +42,7 @@ const anchorAt = (left: number, top: number, dir: 'ltr' | 'rtl' = 'ltr') => {
 };
 
 /** A shown popover of the given height, placed against the anchor. */
-const place = (
-  anchor: Element | AnchorPoint,
-  options: Omit<AnchoredPositionOptions, 'anchor'> = {},
-  height = 50,
-) => {
+const place = (anchor: Element | AnchorPoint, placement: AnchoredPlacement = {}, height = 50) => {
   const floating = document.createElement('div');
   floating.className = 'floating';
   floating.popover = 'manual';
@@ -54,7 +50,7 @@ const place = (
   document.body.append(floating);
   cleanup.push(floating);
   floating.showPopover();
-  handle = attachAnchoredPosition(floating, { anchor: () => anchor, ...options });
+  handle = attachAnchoredPosition(floating, { anchor: () => anchor, placement: () => placement });
   handle.update();
   return floating;
 };

@@ -27,7 +27,7 @@ export interface OverflowEntry {
   element: () => HTMLElement | null;
   /** The menu item's label, as text or the button's own label slot */
   label?: () => unknown;
-  /** The menu item's leading icon */
+  /** The menu item's leading icon, read as the menu renders: nothing (`undefined`) for none */
   icon?: () => unknown;
   /** A disabled button's item can't be chosen. */
   disabled?: () => boolean;
@@ -104,7 +104,9 @@ export function useOverflowHost(options: OverflowHostOptions): OverflowHost {
     },
   });
 
-  // Every registered element; the primitive keeps the ones the container lays out, in its order.
+  /**
+   * Every registered element; the primitive keeps the ones the container lays out, in its order.
+   */
   const items = () =>
     records.value
       .map((record) => record.element())
@@ -124,7 +126,6 @@ export function useOverflowHost(options: OverflowHostOptions): OverflowHost {
     handle?.detach();
     handle = undefined;
     attached = null;
-    gone.value = [];
   };
   const sync = () => {
     const container = options.container.value;

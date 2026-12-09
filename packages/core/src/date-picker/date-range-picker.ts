@@ -12,38 +12,37 @@
 //   render their name and an empty place as tall as their weeks, so a long scroll leaves no days
 //   behind and the months keep where they are.
 
-import { accentVars, type AccentColor } from '../accent/accent';
 import type { DialogVariant } from '../dialog/dialog';
-import { showsFullScreen } from '../dialog/variant';
+import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 import { firstDayOfWeek } from '../locale/locale';
 import { formatMessage, type DatePickerMessages } from '../locale/messages';
 import type { PartAttrs, PartNode } from '../parts';
 import {
   calendarKeyTarget,
-  dayName,
+  dayPart,
+  isUnavailable,
   monthBounds,
   monthsAround,
   monthYearName,
-  outOfRange,
   shiftMonth,
   weekdayName,
   weekdaysFrom,
 } from './calendar-shared';
+import { formatDate, isIsoDate, monthGrid, monthOf, today as personsToday } from './date';
+import { formatNumber } from '../utils/intl';
 import {
-  formatDate,
-  formatNumber,
-  isIsoDate,
-  monthGrid,
-  monthOf,
-  today as personsToday,
-} from './date';
-import {
-  dateInputPattern,
+  dateField,
+  datePickerDialogSkeleton,
   initialFocus,
-  readDateInput,
+  pickerDialog,
+  readPickerDate,
   writeDateInput,
   type DateFieldProps,
+  type DatePickerDialogParts,
+  type DatePickerMode,
+  type PickerDialogApi,
+  type PickerDialogBase,
 } from './date-picker';
 
 /** How many months the calendar adds at once */
@@ -52,6 +51,10 @@ const MONTHS_ADDED = 12;
 const MONTHS_NEAR = 2;
 
 // The calendar: the months one under another
+
+/** What a range calendar chooses, for the full-screen date picker: a range, or one date */
+export const RANGE_CALENDAR_SELECTIONS = ['range', 'single'] as const;
+export type RangeCalendarSelection = (typeof RANGE_CALENDAR_SELECTIONS)[number];
 
 export interface RangeCalendarProps {
   /** The range's start, `YYYY-MM-DD`, or with `selection: 'single'`, the date chosen */
@@ -62,7 +65,7 @@ export interface RangeCalendarProps {
    * `'range'`, a start and an end; or `'single'`, one date, `start`, for the full-screen date
    * picker. Defaults to `'range'`.
    */
-  selection?: 'range' | 'single';
+  selection?: RangeCalendarSelection;
   /** The date the keys move from, which takes the focus, `YYYY-MM-DD` */
   focused: string;
   /** The first month rendered, `YYYY-MM` */
@@ -88,12 +91,13 @@ export interface RangeCalendarOptions {
   props: () => RangeCalendarProps;
   /** Makes dates unavailable, besides those outside `min` and `max`. */
   isDateDisabled?: (date: string) => boolean;
-  /** Today, where the person is. A function, so tests can fix it. */
+  // A function, so tests can fix it.
+  /** Today, where the person is */
   today?: () => string;
   /** A date was chosen. With `confirm`, by Enter, which also confirms a range it completes. */
   onSelect: (date: string, confirm: boolean) => void;
   /** Asks to move the focus to another date. */
-  onFocusChange: (date: string) => void;
+  onFocusedChange: (date: string) => void;
   /** Asks to render other months: the first and the last, `YYYY-MM`. */
   onMonthsChange: (first: string, last: string) => void;
 }
@@ -173,19 +177,18 @@ export interface RangeCalendarApi {
   extend: (edge: 'start' | 'end') => void;
 }
 
+/** A calendar of months one under another, for a range or for the full-screen date picker */
 export function createRangeCalendar(options: RangeCalendarOptions): RangeCalendarApi {
-  const props = () => options.props();
-  const locale = () => props().locale;
+  const locale = () => options.props().locale;
   const today = () => options.today?.() ?? personsToday();
-  const firstDay = () => props().firstDayOfWeek ?? firstDayOfWeek(locale());
-  const isDisabled = (date: string) =>
-    outOfRange(date, props().min, props().max) || !!options.isDateDisabled?.(date);
+  const firstDay = () => options.props().firstDayOfWeek ?? firstDayOfWeek(locale());
+  const isDisabled = (date: string) => isUnavailable(date, options.props(), options.isDateDisabled);
   /** The range's ends, when it has two different ones */
   const span = (): [string, string] | undefined => {
-    const { start, end } = props();
+    const { start, end } = options.props();
     return start && end && end > start ? [start, end] : undefined;
   };
-  const isEnd = (date: string) => date === props().start || date === props().end;
+  const isEnd = (date: string) => date === options.props().start || date === options.props().end;
   const weeksOf = (month: string) =>
     monthGrid(month, firstDay()).filter((week) => week.some((date) => monthOf(date) === month));
 
@@ -201,7 +204,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
         class: 'rio-date-picker__grid',
         role: 'grid',
         'aria-label': monthYearName(month, locale()),
-        'aria-multiselectable': props().selection === 'single' ? undefined : 'true',
+        'aria-multiselectable': options.props().selection === 'single' ? undefined : 'true',
       }),
       cell: (date, month) => {
         if (monthOf(date) !== month) return { class: 'rio-date-picker__cell' };
@@ -215,17 +218,15 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
           'data-in-range': inside ? '' : undefined,
         };
       },
-      day: (date) => ({
-        class: 'rio-date-picker__day rio-state-layer rio-focus-ring',
-        type: 'button',
-        // One date at a time takes the focus; the arrow keys move it.
-        tabindex: date === props().focused ? '0' : '-1',
-        'aria-label': dayName(date, locale()),
-        'aria-current': date === today() ? 'date' : undefined,
-        'aria-disabled': isDisabled(date) ? 'true' : undefined,
-        'data-date': date,
-        'data-selected': isEnd(date) ? '' : undefined,
-      }),
+      day: (date) =>
+        dayPart(date, {
+          locale: locale(),
+          today: today(),
+          // The focused date; the arrow keys move it.
+          focusable: date === options.props().focused,
+          disabled: isDisabled(date),
+          selected: isEnd(date),
+        }),
       placeholder: (month) => ({
         class: 'rio-date-picker__placeholder',
         style: partStyle({ '--rio-date-picker-weeks': weeksOf(month).length }),
@@ -234,7 +235,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
     weekdays: () => weekdaysFrom(firstDay()),
     weekdayText: (day) => weekdayName(day, 'narrow', locale()),
     months: () => {
-      const { firstMonth, lastMonth } = props();
+      const { firstMonth, lastMonth } = options.props();
       const months: string[] = [];
       for (let month = firstMonth; month <= lastMonth; month = shiftMonth(month, 1)) {
         months.push(month);
@@ -243,7 +244,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
     },
     weeks: weeksOf,
     rendersDays(month) {
-      const { focused, inView } = props();
+      const { focused, inView } = options.props();
       const focusedMonth = monthOf(focused);
       if (month === focusedMonth) return true;
       const first = shiftMonth(inView?.first ?? focusedMonth, -MONTHS_NEAR);
@@ -256,24 +257,24 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
     isDisabled,
     handleDayClick(date) {
       if (isDisabled(date)) return;
-      options.onFocusChange(date);
+      options.onFocusedChange(date);
       options.onSelect(date, false);
     },
     keyTarget: (key, shift, from, rtl) =>
-      calendarKeyTarget(key, shift, from, rtl, props().min, props().max),
+      calendarKeyTarget(key, shift, from, rtl, options.props().min, options.props().max),
     focusDate(date) {
       const month = monthOf(date);
-      const { firstMonth, lastMonth } = props();
+      const { firstMonth, lastMonth } = options.props();
       if (month < firstMonth || month > lastMonth) {
         options.onMonthsChange(
           month < firstMonth ? month : firstMonth,
           month > lastMonth ? month : lastMonth,
         );
       }
-      options.onFocusChange(date);
+      options.onFocusedChange(date);
     },
     extend(edge) {
-      const { firstMonth, lastMonth, min, max, start, end, focused } = props();
+      const { firstMonth, lastMonth, min, max, start, end, focused } = options.props();
       const [lowest, highest] = monthBounds(min, max, [start, end, focused]);
       if (edge === 'start') {
         const first = shiftMonth(firstMonth, -MONTHS_ADDED);
@@ -300,7 +301,7 @@ export interface DateRangePickerState {
   /** The months the calendar renders, `YYYY-MM` */
   firstMonth: string;
   lastMonth: string;
-  mode: 'calendar' | 'input';
+  mode: DatePickerMode;
   /** The text in the start and end fields */
   startText: string;
   endText: string;
@@ -330,45 +331,36 @@ export const initialDateRangePickerState = (
   };
 };
 
-export interface DateRangePickerDialogProps {
-  /** The range's start, `YYYY-MM-DD`. The adapter owns it. */
+export interface DateRangePickerDialogProps extends PickerDialogBase {
+  // The adapter owns it.
+  /** The range's start, `YYYY-MM-DD` */
   start?: string;
-  /** The range's end, `YYYY-MM-DD`. The adapter owns it. */
+  // The adapter owns it.
+  /** The range's end, `YYYY-MM-DD` */
   end?: string;
-  /** Whether the dialog is shown. The adapter owns it. */
-  open?: boolean;
-  min?: string;
-  max?: string;
-  /** The language, already resolved */
-  locale: string;
-  /** A Clear button at the start of the buttons, which empties the range */
-  clearable?: boolean;
-  /**
-   * The theme color it takes in place of primary and secondary container: `'secondary'`,
-   * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's. Its buttons take it too.
-   */
-  color?: AccentColor;
-  /** What each opening starts in. Defaults to `'calendar'`. */
-  initialMode?: 'calendar' | 'input';
   /**
    * `'full-screen'`, covering the window under a bar with a close button and Save; `'basic'`, a
-   * basic dialog; or `'adaptive'`, full-screen in a compact window, narrower than 600px, and basic
-   * in a wider one. Defaults to `'adaptive'`.
+   * basic dialog; or `'adaptive'`, full-screen in a compact window, narrower than 600px, and
+   * basic in a wider one. Defaults to `'adaptive'`.
    */
   variant?: DialogVariant;
-  /** Whether the content renders: from opening until the closing motion ends. The adapter keeps it. */
-  rendered: boolean;
 }
 
 export interface DateRangePickerDialogOptions {
   props: () => DateRangePickerDialogProps;
+  /**
+   * Whether the content still shows, closed, until the closing motion ends (`onClosed`), as the
+   * adapter keeps it. Without it, the content shows while `open`.
+   */
+  shown?: () => boolean;
   /** Whether the window is compact, as `attachDialog` reports it, for an adaptive picker */
   compact?: () => boolean;
   /** Makes dates unavailable, besides those outside `min` and `max`. */
   isDateDisabled?: (date: string) => boolean;
   messages: () => DatePickerMessages;
   state: () => DateRangePickerState;
-  ids: { title: string; headline: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** Called with the requested range. */
   onChange: (start: string | undefined, end: string | undefined) => void;
   /** Called with the requested `open`. */
@@ -376,100 +368,39 @@ export interface DateRangePickerDialogOptions {
   onStateChange: (state: Partial<DateRangePickerState>) => void;
 }
 
-export interface DateRangePickerDialogParts {
-  /**
-   * A `<dialog>`, with a dialog's container and motion (`rio-dialog`): a basic dialog's, or while
-   * `fullScreen`, a full-screen one's
-   */
-  root: () => PartAttrs;
-  /** Full-screen: holds the close icon button (`cancel`) and the Save text button (`confirm`) */
-  bar: () => PartAttrs;
-  /** The title, the headline, and the icon button that switches modes (`iconButtonSkeleton`) */
-  header: () => PartAttrs;
-  /** Holds the title message, which names the dialog */
-  title: () => PartAttrs;
-  /** Holds `headline()`, announced as it changes */
-  headline: () => PartAttrs;
-  divider: () => PartAttrs;
-  /** Holds the calendar (`rangeCalendarSkeleton`), in the calendar mode */
-  calendar: () => PartAttrs;
-  /** Holds the start and end text fields, in the text input mode */
-  input: () => PartAttrs;
-  /** Clear, when `showsClear`, then Cancel and OK */
-  actions: () => PartAttrs;
-}
+/** As a date picker's dialog's */
+export type DateRangePickerDialogParts = DatePickerDialogParts;
 
-type DateRangePickerDialogWhen = 'rendered' | 'calendarMode' | 'inputMode' | 'showsBar';
+/** As a date picker's dialog's: its content renders from opening until the closing motion ends. */
+export const dateRangePickerDialogSkeleton = datePickerDialogSkeleton;
 
-/** The dialog's content renders from opening until the closing motion ends. */
-export const dateRangePickerDialogSkeleton: PartNode<
-  'root' | 'bar' | 'header' | 'divider' | 'calendar' | 'input' | 'actions',
-  DateRangePickerDialogWhen
-> = {
-  part: 'root',
-  tag: 'dialog',
-  children: [
-    // The close icon button and Save (`iconButtonSkeleton`, `buttonSkeleton`)
-    { part: 'bar', tag: 'div', when: 'showsBar', content: true },
-    { part: 'header', tag: 'div', when: 'rendered', content: true },
-    { part: 'divider', tag: 'div', when: 'rendered' },
-    { part: 'calendar', tag: 'div', when: 'calendarMode', content: true },
-    // The text fields (`textFieldSkeleton`)
-    { part: 'input', tag: 'div', when: 'inputMode', content: true },
-    // The buttons
-    { part: 'actions', tag: 'div', when: 'rendered', content: true },
-  ],
-};
-
-export interface DateRangePickerDialogApi extends Record<DateRangePickerDialogWhen, () => boolean> {
-  parts: DateRangePickerDialogParts;
-  /** Whether it shows full-screen: a full-screen picker, or an adaptive one in a compact window */
-  fullScreen: () => boolean;
-  showsClear: () => boolean;
-  /** The range chosen so far, such as Aug 17 – Aug 23, with words for an end not chosen yet */
-  headline: () => string;
-  /** The label of the button that switches modes */
-  modeButtonLabel: () => string;
+export interface DateRangePickerDialogApi extends PickerDialogApi {
   /** The start and end text fields' props, in the text input mode */
   startField: () => DateFieldProps;
   endField: () => DateFieldProps;
-  /** Switches between the calendar and the text input, carrying the range across. */
-  switchMode: () => void;
-  /** Attach to the text fields' inputs' `keydown`: Enter confirms. */
-  handleFieldKeydown: (event: { key: string; preventDefault(): void }) => void;
   startInput: (text: string) => void;
   endInput: (text: string) => void;
-  /** The dialog opened: it starts from the value, in `initialMode`. */
-  opened: () => void;
-  /** A date chosen in the calendar. With `confirm`, a date that ends the range also confirms it. */
-  select: (date: string, confirm: boolean) => void;
-  /** OK: in the text input, reads the text first, and stays open on an error. */
-  confirm: () => void;
-  cancel: () => void;
-  clear: () => void;
 }
 
+export const dateRangePickerDialogDefaults = {
+  open: false,
+  variant: 'adaptive',
+  initialMode: 'calendar',
+} satisfies Pick<Required<DateRangePickerDialogProps>, 'open' | 'variant' | 'initialMode'>;
+
+/** A date range picker: a dialog with a calendar, or two text fields, for a range's two ends */
 export function createDateRangePickerDialog(
   options: DateRangePickerDialogOptions,
 ): DateRangePickerDialogApi {
-  const props = () => options.props();
+  const props = () => resolveProps(dateRangePickerDialogDefaults, options.props());
   const state = () => options.state();
   const messages = () => options.messages();
-  const rendered = () => props().rendered;
-  const fullScreen = () => showsFullScreen(props().variant ?? 'adaptive', options.compact?.());
   const close = () => options.onOpenChange(false);
   const commit = (start: string | undefined, end: string | undefined) => {
     if (start !== props().start || end !== props().end) options.onChange(start, end);
     close();
   };
-  const read = (text: string) =>
-    readDateInput(text, {
-      locale: props().locale,
-      messages: messages(),
-      min: props().min,
-      max: props().max,
-      isDateDisabled: options.isDateDisabled,
-    });
+  const read = (text: string) => readPickerDate(text, props(), messages(), options.isDateDisabled);
   /** Reads the text fields into a range, or the errors to show under them */
   const readRange = () => {
     const start = read(state().startText);
@@ -481,15 +412,6 @@ export function createDateRangePickerDialog(
       else if (end.value < start.value) endError = messages().invalidRange;
     }
     return { start: start.value, end: end.value, startError, endError };
-  };
-  const field = (error: string | undefined): DateFieldProps => {
-    const pattern = dateInputPattern(props().locale, messages());
-    return {
-      placeholder: pattern,
-      supportingText: pattern,
-      error: error !== undefined,
-      errorText: error,
-    };
   };
   const dateText = (date: string | undefined, none: string) =>
     date && isIsoDate(date)
@@ -510,42 +432,24 @@ export function createDateRangePickerDialog(
   };
 
   return {
-    rendered,
-    calendarMode: () => rendered() && state().mode === 'calendar',
-    inputMode: () => rendered() && state().mode === 'input',
-    showsBar: () => rendered() && fullScreen(),
-    showsClear: () => !!props().clearable,
-    fullScreen,
-    parts: {
-      root: () => ({
-        class: 'rio-dialog rio-date-picker-dialog rio-date-range-picker',
-        'aria-labelledby': options.ids.title,
-        'data-mode': state().mode,
-        'data-full-screen': fullScreen() ? '' : undefined,
-        style: partStyle(accentVars(props().color)),
-      }),
-      bar: () => ({ class: 'rio-date-picker-dialog__bar' }),
-      header: () => ({ class: 'rio-date-picker-dialog__header' }),
-      title: () => ({ class: 'rio-date-picker-dialog__title', id: options.ids.title }),
-      headline: () => ({
-        class: 'rio-date-picker-dialog__headline',
-        id: options.ids.headline,
-        'aria-live': 'polite',
-      }),
-      divider: () => ({ class: 'rio-date-picker-dialog__divider', 'aria-hidden': 'true' }),
-      calendar: () => ({ class: 'rio-date-picker__calendar' }),
-      input: () => ({ class: 'rio-date-picker-dialog__input' }),
-      actions: () => ({ class: 'rio-date-picker__actions' }),
-    },
+    ...pickerDialog({
+      props,
+      mode: () => state().mode,
+      messages,
+      id: options.id,
+      shown: options.shown,
+      compact: options.compact,
+      rootClass: 'rio-dialog rio-date-picker-dialog rio-date-range-picker',
+      confirm,
+      onOpenChange: options.onOpenChange,
+    }),
     headline: () =>
       formatMessage(messages().rangeHeadline, {
         start: dateText(state().start, messages().startDate),
         end: dateText(state().end, messages().endDate),
       }),
-    modeButtonLabel: () =>
-      state().mode === 'calendar' ? messages().switchToInput : messages().switchToCalendar,
-    startField: () => field(state().startError),
-    endField: () => field(state().endError),
+    startField: () => dateField(props().locale, messages(), state().startError),
+    endField: () => dateField(props().locale, messages(), state().endError),
     switchMode() {
       if (state().mode === 'calendar') {
         options.onStateChange({
@@ -567,17 +471,12 @@ export function createDateRangePickerDialog(
         ...(focused ? { focused, ...monthsAround(focused, props().min, props().max) } : {}),
       });
     },
-    handleFieldKeydown(event) {
-      if (event.key !== 'Enter') return;
-      event.preventDefault();
-      confirm();
-    },
     startInput: (startText) => options.onStateChange({ startText }),
     endInput: (endText) => options.onStateChange({ endText }),
     opened: () =>
       options.onStateChange({
         ...initialDateRangePickerState(props().start, props().end, props().locale, props()),
-        mode: props().initialMode ?? 'calendar',
+        mode: props().initialMode,
       }),
     select(date, andConfirm) {
       const { start, end } = state();
@@ -586,8 +485,6 @@ export function createDateRangePickerDialog(
       options.onStateChange(next);
       if (andConfirm && next.end) commit(next.start, next.end);
     },
-    confirm,
-    cancel: close,
     clear() {
       if (props().start !== undefined || props().end !== undefined) {
         options.onChange(undefined, undefined);

@@ -6,7 +6,10 @@ import { resolveProps } from '../utils/object';
 import { progressBarAttrs, progressFraction } from '../utils/progress';
 import { partStyle, type PartStyleVars } from '../utils/style';
 
-/** What the linear and the circular indicator share. */
+/**
+ * What the linear and the circular indicator share. Name either with `aria-label` or
+ * `aria-labelledby` on its root, as any progress bar.
+ */
 export interface ProgressCommonProps {
   /**
    * The progress, from 0 to `max`. Without it, the indicator shows progress it can't measure
@@ -102,6 +105,7 @@ export interface LinearProgressParts {
   indicatorLowerWave: () => PartAttrs;
 }
 
+/** The track's stretches and the indicators, side by side, and their waves while wavy */
 export const linearProgressSkeleton: PartNode<keyof LinearProgressParts, 'showsWave'> = {
   part: 'root',
   tag: 'div',
@@ -131,6 +135,7 @@ export interface LinearProgressApi {
   indeterminate: () => boolean;
 }
 
+/** A linear progress indicator: its parts and its decisions */
 export function createLinearProgress(
   options: ProgressOptions<LinearProgressProps>,
 ): LinearProgressApi {
@@ -180,6 +185,7 @@ export interface CircularProgressParts {
   indicatorWave: () => PartAttrs;
 }
 
+/** An `<svg>` with the track's and the indicator's circles, and the wave while wavy */
 export const circularProgressSkeleton: PartNode<keyof CircularProgressParts, 'showsWave'> = {
   part: 'root',
   tag: 'div',
@@ -206,6 +212,7 @@ export interface CircularProgressApi {
   radius: () => number;
 }
 
+/** A circular progress indicator: its parts, its decisions, and its size */
 export function createCircularProgress(
   options: ProgressOptions<CircularProgressProps>,
 ): CircularProgressApi {

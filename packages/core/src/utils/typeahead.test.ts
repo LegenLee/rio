@@ -45,6 +45,15 @@ describe('createTypeahead', () => {
     expect(search.find('p', LABELS, 0)).toBe(2);
   });
 
+  test('it takes a character, and a space only while letters still add up', () => {
+    const search = createTypeahead();
+    expect(search.takes('c')).toBe(true);
+    expect(search.takes(' ')).toBe(false);
+    expect(search.takes('ArrowDown')).toBe(false);
+    search.find('c', LABELS, -1);
+    expect(search.takes(' ')).toBe(true);
+  });
+
   test('reset forgets the search', () => {
     const search = createTypeahead();
     search.find('c', LABELS, -1);

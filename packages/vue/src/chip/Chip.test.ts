@@ -274,7 +274,7 @@ describe('RioFilterChip', () => {
     expect(button.getAttribute('aria-expanded')).toBe('true');
     expect(getComputedStyle(button.querySelector('.rio-chip__trailing')!).rotate).toBe('180deg');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Large' }));
-    await vi.waitFor(() => expect(button.getAttribute('data-selected')).toBe('true'));
+    await vi.waitFor(() => expect(button.getAttribute('data-selected')).toBe(''));
     expect(button.textContent).toContain('Large');
   });
 });
@@ -443,7 +443,7 @@ describe('RioFilterChip, removable', () => {
 
   test('selected, it keeps the selected look, its icon, and a press on the toggle ripples', async () => {
     const { root } = await setup({ modelValue: true }, { 'selected-icon': svg });
-    expect(root.getAttribute('data-selected')).toBe('true');
+    expect(root.getAttribute('data-selected')).toBe('');
     expect(root.querySelector('.rio-chip__action .rio-chip__icon')).not.toBeNull();
     expect(root.querySelector('.rio-chip__state')!.hasAttribute('data-ripple')).toBe(true);
   });

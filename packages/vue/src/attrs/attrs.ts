@@ -4,7 +4,7 @@
 // merges them with its parts' attributes, or whose root is one tag or another, names them in its
 // props with `/* @vue-ignore */`, which keeps them out of its runtime props. They are written out
 // here, not taken from Vue's element types, which are too large for TypeScript in a props type.
-import type { AriaAttributes } from 'vue';
+import { computed, useAttrs, type AriaAttributes } from 'vue';
 
 /** What any element takes: its global attributes, ARIA, and the listeners apps reach for */
 export interface ElementAttrs extends AriaAttributes {
@@ -98,4 +98,16 @@ export interface FieldAttrs extends ElementAttrs {
   onPaste?: (event: ClipboardEvent) => void;
   onCopy?: (event: ClipboardEvent) => void;
   onCut?: (event: ClipboardEvent) => void;
+}
+
+/**
+ * The app's attributes and listeners but `class` and `style`, for the element inside a component
+ * that takes them, while `class` and `style` dress its root
+ */
+export function useRestAttrs() {
+  const attrs = useAttrs();
+  return computed(() => {
+    const { class: _class, style: _style, ...rest } = attrs;
+    return rest;
+  });
 }

@@ -1,14 +1,4 @@
 <script setup lang="ts">
-import {
-  type AccentColor,
-  attachTimePicker,
-  createTimePicker,
-  initialTimePickerState,
-  type HourCycle,
-  type TimePickerDomHandle,
-  type TimePickerMessages,
-  type TimePickerState,
-} from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
@@ -16,25 +6,14 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/time-picker.css';
-import { onBeforeUnmount, onMounted, reactive, useId, useTemplateRef, watch } from 'vue';
+import { useTemplateRef } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
-import { useLocale, useMessages } from '../locale/locale';
-import TimePickerBody from './TimePickerBody.vue';
 import RioIcon from '../icon/Icon.vue';
+import TimePickerBody from './TimePickerBody.vue';
+import { useTimePicker, type TimePickerVueProps } from './time-picker';
 
-const props = defineProps<{
-  /** A language tag. Without it, the one provided, or the document's, or the browser's. */
-  locale?: string;
-  /** Overrides the language's clock: 12 hours with AM and PM, or 24. */
-  hourCycle?: HourCycle;
-  /** Replaces any of the text the picker shows. */
-  messages?: Partial<TimePickerMessages>;
-  /**
-   * The theme color it takes in place of the spec's accents: `'secondary'`, `'tertiary'`,
-   * `'error'`, or a static color of the theme. Its buttons take it too.
-   */
-  color?: AccentColor;
-}>();
+const props =
+  defineProps<Pick<TimePickerVueProps, 'locale' | 'hourCycle' | 'messages' | 'color'>>();
 /** The time, `HH:MM` on a 24-hour clock, with `v-model`. */
 const model = defineModel<string | undefined>();
 defineSlots<{
@@ -50,41 +29,11 @@ defineSlots<{
   'swipe-icon'?: () => unknown;
 }>();
 
-const locale = useLocale(() => props.locale);
-const messages = useMessages('timePicker', locale, () => props.messages);
-const state = reactive<TimePickerState>(initialTimePickerState(model.value));
-const id = useId();
-const picker = createTimePicker({
-  variant: 'scroll',
-  props: () => ({
-    value: model.value,
-    locale: locale.value,
-    hourCycle: props.hourCycle,
-    color: props.color,
-  }),
-  messages: () => messages.value,
-  state: () => state,
-  ids: { error: `${id}-error` },
-  onChange: (next) => (model.value = next),
-  onStateChange: (next) => Object.assign(state, next),
+const { picker } = useTimePicker('scroll', {
+  props: () => props,
+  model,
+  root: useTemplateRef<HTMLElement>('root'),
 });
-picker.valueChanged();
-watch([model, locale, () => props.hourCycle], () => picker.valueChanged());
-
-const root = useTemplateRef<HTMLElement>('root');
-let handle: TimePickerDomHandle | undefined;
-onMounted(() => {
-  handle = attachTimePicker(root.value!, {
-    selection: () => state.selection,
-    hourCycle: picker.hourCycle,
-    onPick: picker.dialPick,
-    onPeriod: picker.selectPeriod,
-    onHover: picker.hover,
-  });
-});
-// The fields render in TimePickerBody, so this follows the state, not this component's updates.
-watch(state, () => handle?.sync(), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
 </script>
 
 <template>
@@ -92,14 +41,14 @@ onBeforeUnmount(() => handle?.detach());
     <TimePickerBody :picker>
       <template #toggle>
         <IconButton
-          variant="standard"
-          :label="picker.modeButtonLabel()"
+          :label="picker.modeButton().label"
+          :variant="picker.modeButton().variant"
           @click="picker.switchMode()"
         >
           <slot v-if="picker.modeButtonIcon() === 'keyboard'" name="keyboard-icon"
-            ><RioIcon alias="keyboard"
+            ><RioIcon :alias="picker.modeButton().icon"
           /></slot>
-          <slot v-else name="swipe-icon"><RioIcon alias="swipe" /></slot>
+          <slot v-else name="swipe-icon"><RioIcon :alias="picker.modeButton().icon" /></slot>
         </IconButton>
       </template>
     </TimePickerBody>

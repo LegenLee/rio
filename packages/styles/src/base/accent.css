@@ -8,11 +8,16 @@
  * Menus, dialogs, and tooltips opened inside a colored component start from the theme's colors.
  * The rule adds no specificity, so a `color` on the overlay itself still wins.
  */
-:where([popover], dialog) {
-  --rio-accent: initial;
-  --rio-on-accent: initial;
-  --rio-accent-container: initial;
-  --rio-on-accent-container: initial;
-  --rio-button-accent: initial;
-  --rio-button-on-accent: initial;
+
+@layer rio.theme, rio.base, rio.components;
+
+@layer rio.base {
+  :where([popover], dialog) {
+    --rio-accent: initial;
+    --rio-on-accent: initial;
+    --rio-accent-container: initial;
+    --rio-on-accent-container: initial;
+    --rio-button-accent: initial;
+    --rio-button-on-accent: initial;
+  }
 }

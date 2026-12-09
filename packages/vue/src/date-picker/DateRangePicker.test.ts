@@ -118,6 +118,24 @@ describe('RioDateRangePickerDialog', () => {
     await vi.waitFor(() => expect(last()).toBe('2027-08'));
   });
 
+  test('a key that stays on its date, as Home on the 1st, leaves the focus where it goes next', async () => {
+    const { screen, open, months } = await setup({}, '2025-08-01');
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2025-08-01'));
+    await userEvent.keyboard('{Home}');
+    expect(focusedDate()).toBe('2025-08-01');
+    // To the OK button, then months rendering below as the list scrolls: the focus stays there.
+    const ok = screen.getByRole('button', { name: 'OK' }).element() as HTMLElement;
+    ok.focus();
+    const last = () =>
+      [...months().querySelectorAll<HTMLElement>('[data-month]')].at(-1)!.dataset.month;
+    const before = last();
+    months().scrollTop = months().scrollHeight;
+    await vi.waitFor(() => expect(last()).not.toBe(before));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).toBe(ok);
+  });
+
   test('months added above leave the months in view where they were', async () => {
     const { open, months, dialog } = await setup({}, '2025-08-17');
     await open();

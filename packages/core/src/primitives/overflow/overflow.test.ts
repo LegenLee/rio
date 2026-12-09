@@ -198,17 +198,27 @@ describe('attachOverflow', () => {
     }
   });
 
-  test('detach takes its marks away, and stops measuring', async () => {
+  test('detach takes its marks away, reports that none has gone, and stops measuring', async () => {
     setup({ length: 250 });
     await vi.waitFor(() => expect(counts).toEqual([3]));
     handle!.detach();
     handle = undefined;
     expect(shown()).toBe(5);
+    expect(counts).toEqual([3, 5]);
+    expect(overflowing()).toBe(false);
     container.style.inlineSize = '200px';
     await nextFrame();
     await nextFrame();
-    expect(counts).toEqual([3]);
+    expect(counts).toEqual([3, 5]);
     expect(shown()).toBe(5);
+  });
+
+  test('detach with every item in the row reports nothing more', async () => {
+    setup({ length: 400 });
+    await vi.waitFor(() => expect(counts).toEqual([5]));
+    handle!.detach();
+    handle = undefined;
+    expect(counts).toEqual([5]);
   });
 
   test('a button inside another box in the row, or in an overlay open in it, stays there', async () => {

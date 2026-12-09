@@ -146,6 +146,23 @@ To have the browser check that a file is the one published, give its `<link>` or
 </script>
 ```
 
+## The page's own CSS
+
+`rio-vue.css` puts Rio's styles in cascade layers, under `rio`, so the page's own styles outside any layer win over them. A reset outside any layer wins too, as one that sets `* { margin: 0; padding: 0 }`, and takes Rio's spacing and colors off. Put it in a layer that comes before Rio's, declaring the order before `rio-vue.css` loads:
+
+```html
+<style>
+  @layer reset, rio;
+  @import url('reset.css') layer(reset);
+</style>
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@x.y.z/dist/browser/rio-vue.css"
+/>
+```
+
+See [Rio's CSS and the app's](./getting-started.md#rio-s-css-and-the-app-s) for more.
+
 ## What it costs
 
 The browser build loads every component, where a bundler keeps only the ones an app uses. Gzipped, the script is about 95 kB and the stylesheet about 38 kB, with Vue's own on top.

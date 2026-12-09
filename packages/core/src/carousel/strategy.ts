@@ -126,9 +126,11 @@ function strategyOf(properties: StrategyProperties): Strategy {
   const isValid =
     defaultKeylines.keylines.length > 0 && availableSpace !== 0 && itemMainAxisSize() !== 0;
 
-  // The last start step and the last end step, for when the carousel skips interpolating through
-  // the default keylines. Kept so that getKeylineListForScrollOffset doesn't make a new list each
-  // time.
+  // Kept so that getKeylineListForScrollOffset doesn't make a new list each time.
+  /**
+   * The last start step and the last end step, for when the carousel skips interpolating through
+   * the default keylines
+   */
   let lastStartAndEndKeylineListSteps: KeylineList[] | undefined;
 
   let cachedScrollOffset = -1;
@@ -580,7 +582,7 @@ function moveKeylineAndCreateShiftedKeylineList(
   carouselMainAxisSize: number,
   itemSpacing: number,
 ): KeylineList {
-  // -1 if the pivot shifts left (or up), 1 if right (or down)
+  /** -1 if the pivot shifts left (or up), 1 if right (or down) */
   const pivotDir = srcIndex > dstIndex ? 1 : -1;
   const src = from.keylines[srcIndex]!;
   const pivotDelta = (src.size - src.cutoff + itemSpacing) * pivotDir;

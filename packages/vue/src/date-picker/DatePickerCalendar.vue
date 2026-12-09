@@ -5,27 +5,28 @@ import {
   attachCalendar,
   attachMonthPages,
   createCalendar,
-  type CalendarDomHandle,
   type CalendarView,
   type DatePickerMessages,
   type DatePickerVariant,
-  type MonthPagesDomHandle,
+  type CalendarProps,
 } from '@rio-m3e/core';
-import { onBeforeUnmount, onMounted, onUpdated, ref, useTemplateRef, watch } from 'vue';
+import { ref, useTemplateRef } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { vRipple } from '../ripple/ripple';
 import RioIcon from '../icon/Icon.vue';
+import { useAttached } from '../attach/attach';
 
-const props = defineProps<{
-  variant: DatePickerVariant;
-  selected?: string;
-  min?: string;
-  max?: string;
-  locale: string;
-  firstDayOfWeek?: number;
-  isDateDisabled?: (date: string) => boolean;
-  messages: DatePickerMessages;
-}>();
+const { selected, min, max, locale, firstDayOfWeek, variant, messages, isDateDisabled } =
+  defineProps<{
+    variant: DatePickerVariant;
+    selected?: string;
+    min?: string;
+    max?: string;
+    locale: string;
+    firstDayOfWeek?: number;
+    isDateDisabled?: (date: string) => boolean;
+    messages: DatePickerMessages;
+  }>();
 const month = defineModel<string>('month', { required: true });
 const focused = defineModel<string>('focused', { required: true });
 const view = defineModel<CalendarView>('view', { required: true });
@@ -45,89 +46,70 @@ defineSlots<{
 /** The month most in view while the modal's months move, as `attachMonthPages` reports it */
 const inView = ref<string>();
 const calendar = createCalendar({
-  props: () => ({
-    inView: inView.value,
-    selected: props.selected,
-    month: month.value,
-    focused: focused.value,
-    view: view.value,
-    min: props.min,
-    max: props.max,
-    locale: props.locale,
-    firstDayOfWeek: props.firstDayOfWeek,
-    variant: props.variant,
-  }),
-  messages: () => props.messages,
-  isDateDisabled: (date) => !!props.isDateDisabled?.(date),
+  // `satisfies` fails the build if a prop added to CalendarProps is missing here.
+  props: () =>
+    ({
+      inView: inView.value,
+      selected,
+      month: month.value,
+      focused: focused.value,
+      view: view.value,
+      min,
+      max,
+      locale,
+      firstDayOfWeek,
+      variant,
+    }) satisfies Record<keyof CalendarProps, unknown>,
+  messages: () => messages,
+  isDateDisabled: (date) => !!isDateDisabled?.(date),
   onSelect: (date, confirm) => emit('select', date, confirm),
   onMonthChange: (next) => (month.value = next),
-  onFocusChange: (next) => (focused.value = next),
+  onFocusedChange: (next) => (focused.value = next),
   onViewChange: (next) => (view.value = next),
 });
 
-/** An arrow button's label and whether it can be used, from its part */
-const nav = (part: Record<string, string | undefined>) => ({
-  label: part['aria-label']!,
-  disabled: part.disabled !== undefined,
-  class: part.class,
-});
-
 const root = useTemplateRef<HTMLElement>('root');
-let handle: CalendarDomHandle | undefined;
-onMounted(() => {
-  handle = attachCalendar(root.value!, {
-    calendar: () => calendar,
-    focused: () => focused.value,
-    onConfirm: (date) => emit('select', date, true),
-  });
-});
+// The focus first, before the months measure themselves, after each render: a day that kept it in
+// a month gone out of reach still has it.
+useAttached(
+  root,
+  (element) =>
+    attachCalendar(element, {
+      calendar: () => calendar,
+      focused: () => focused.value,
+      onConfirm: (date) => emit('select', date, true),
+    }),
+  { afterRender: (dom) => dom.sync() },
+);
 
-// The modal's months, side by side, while it shows the days
+/** The modal's months, side by side, while it shows the days */
 const pages = useTemplateRef<HTMLElement>('pages');
-let pagesHandle: MonthPagesDomHandle | undefined;
-watch(
+const pagesHandle = useAttached(
   pages,
-  (element) => {
-    pagesHandle?.detach();
-    inView.value = undefined;
-    pagesHandle = element
-      ? attachMonthPages(element, {
-          onInViewChange: (offset) => (inView.value = calendar.inViewAt(offset)),
-          onTurn: (months) => {
-            inView.value = undefined;
-            calendar.goMonths(months);
-          },
-        })
-      : undefined;
-  },
-  { flush: 'post' },
+  (element) =>
+    attachMonthPages(element, {
+      onInViewChange: (offset) => (inView.value = calendar.inViewAt(offset)),
+      onTurn: (months) => {
+        inView.value = undefined;
+        calendar.goMonths(months);
+      },
+    }),
+  { afterRender: (dom) => dom.sync(), onDetach: () => (inView.value = undefined) },
 );
 /** An arrow: the months slide over, where they lie side by side. */
-const turn = (months: -1 | 1) =>
-  pagesHandle ? pagesHandle.turn(months) : calendar.goMonths(months);
-
-// The focus first, before the months measure themselves: a day that kept it in a month gone out
-// of reach still has it.
-onUpdated(() => {
-  handle?.sync();
-  pagesHandle?.sync();
-});
-onBeforeUnmount(() => {
-  pagesHandle?.detach();
-  handle?.detach();
-});
+const turn = (months: -1 | 1) => {
+  const pagesDom = pagesHandle();
+  if (pagesDom) pagesDom.turn(months);
+  else calendar.goMonths(months);
+};
 </script>
 
 <template>
   <div ref="root" v-bind="calendar.parts.root()">
     <div v-bind="calendar.parts.header()">
-      <template v-if="variant === 'docked'">
-        <span class="rio-date-picker__menu-group">
-          <IconButton
-            v-bind="nav(calendar.parts.previousMonth())"
-            variant="standard"
-            @click="calendar.goMonths(-1)"
-          >
+      <template v-if="calendar.showsDockedHeader()">
+        <span v-bind="calendar.parts.menuGroup()">
+          <IconButton v-bind="calendar.arrow('previousMonth')" @click="calendar.goMonths(-1)">
             <slot name="previous-icon"><RioIcon alias="previous" /></slot>
           </IconButton>
           <button
@@ -140,20 +122,12 @@ onBeforeUnmount(() => {
               ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
             ></span>
           </button>
-          <IconButton
-            v-bind="nav(calendar.parts.nextMonth())"
-            variant="standard"
-            @click="calendar.goMonths(1)"
-          >
+          <IconButton v-bind="calendar.arrow('nextMonth')" @click="calendar.goMonths(1)">
             <slot name="next-icon"><RioIcon alias="next" /></slot>
           </IconButton>
         </span>
-        <span class="rio-date-picker__menu-group">
-          <IconButton
-            v-bind="nav(calendar.parts.previousYear())"
-            variant="standard"
-            @click="calendar.goMonths(-12)"
-          >
+        <span v-bind="calendar.parts.menuGroup()">
+          <IconButton v-bind="calendar.arrow('previousYear')" @click="calendar.goMonths(-12)">
             <slot name="previous-icon"><RioIcon alias="previous" /></slot>
           </IconButton>
           <button
@@ -166,11 +140,7 @@ onBeforeUnmount(() => {
               ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
             ></span>
           </button>
-          <IconButton
-            v-bind="nav(calendar.parts.nextYear())"
-            variant="standard"
-            @click="calendar.goMonths(12)"
-          >
+          <IconButton v-bind="calendar.arrow('nextYear')" @click="calendar.goMonths(12)">
             <slot name="next-icon"><RioIcon alias="next" /></slot>
           </IconButton>
         </span>
@@ -182,15 +152,11 @@ onBeforeUnmount(() => {
             ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
           ></span>
         </button>
-        <span class="rio-date-picker__menu-group">
-          <IconButton
-            v-bind="nav(calendar.parts.previousMonth())"
-            variant="standard"
-            @click="turn(-1)"
-          >
+        <span v-bind="calendar.parts.menuGroup()">
+          <IconButton v-bind="calendar.arrow('previousMonth')" @click="turn(-1)">
             <slot name="previous-icon"><RioIcon alias="previous" /></slot>
           </IconButton>
-          <IconButton v-bind="nav(calendar.parts.nextMonth())" variant="standard" @click="turn(1)">
+          <IconButton v-bind="calendar.arrow('nextMonth')" @click="turn(1)">
             <slot name="next-icon"><RioIcon alias="next" /></slot>
           </IconButton>
         </span>

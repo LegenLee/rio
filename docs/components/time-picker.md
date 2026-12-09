@@ -1,6 +1,6 @@
 # Time picker
 
-`RioTimeInput`, `RioTimeScroll`, and `RioTimePickerDialog` from `@rio-m3e/vue`, built on `createTimePicker` and `attachTimePicker` from `@rio-m3e/core`, and `@rio-m3e/styles/time-picker.css`, with the scroll field, the icon button, the button, and the dialog's stylesheet. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
+`RioTimeInput`, `RioTimeScroll`, and `RioTimePickerDialog` from `@rio-m3e/vue`, built on `createTimePicker`, `attachTimePicker`, and `attachTimePickerDialog` from `@rio-m3e/core`, and `@rio-m3e/styles/time-picker.css`, with the scroll field, the icon button, the button, and the dialog's stylesheet. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
 > Last verified: 2026-11-22.
 

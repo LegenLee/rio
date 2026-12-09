@@ -1,15 +1,8 @@
-import type { TabGroupApi, TabsContext, TabsMessages, TabValue } from '@rio-m3e/core';
+import type { TabGroupApi, TabsBetween, TabsContext, TabsMessages, TabValue } from '@rio-m3e/core';
 import type { ComputedRef, InjectionKey, Ref } from 'vue';
 
 /** What `RioTabGroup` provides to the tab list and the panels inside it */
 export const tabGroupKey: InjectionKey<TabGroupApi> = Symbol('RioTabGroup');
-
-/** Where a swipe has the panels: `fraction` of the way from one value's panel to another's */
-export interface TabsSwipeBetween {
-  from: TabValue;
-  to: TabValue;
-  fraction: number;
-}
 
 /**
  * What `RioTabGroup` provides for a swipe across the panels: the panels' box reports where they
@@ -17,7 +10,7 @@ export interface TabsSwipeBetween {
  */
 export interface TabGroupSwipe {
   /** The tab list's: draws the indicator where the panels are, or lets go with none. */
-  follow?: (between: TabsSwipeBetween | undefined) => void;
+  follow?: (between: TabsBetween | undefined) => void;
   /** The panel most in view while a swipe moves them, whose tab shows as selected */
   setInView: (value: TabValue | undefined) => void;
 }

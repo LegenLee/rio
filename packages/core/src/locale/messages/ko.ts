@@ -1,5 +1,8 @@
 import type { RioMessages } from '../messages';
 
+/** What a small badge says, after the name of what it marks: one text for every component */
+const newNotification = '새 알림';
+
 export const ko: RioMessages = {
   chip: {
     remove: '{label} 삭제',
@@ -45,12 +48,12 @@ export const ko: RioMessages = {
     moved: '{count}개 중 {position}번째로 옮김',
   },
   navigationBar: {
-    newNotification: '새 알림',
+    newNotification,
   },
   navigationRail: {
     menu: '내비게이션 메뉴',
     navigation: '내비게이션',
-    newNotification: '새 알림',
+    newNotification,
   },
   overflow: {
     more: '옵션 더보기',
@@ -78,7 +81,7 @@ export const ko: RioMessages = {
     dismiss: '닫기',
   },
   tabs: {
-    newNotification: '새 알림',
+    newNotification,
   },
   textField: {
     counter: '글자 수: {max}자 중 {count}자',

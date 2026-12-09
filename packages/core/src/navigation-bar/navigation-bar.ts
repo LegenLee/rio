@@ -10,8 +10,14 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { NavigationBarMessages } from '../locale/messages';
-import type { PartAttrs, PartNode } from '../parts';
-import { createDestination } from '../utils/destination';
+import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
+import {
+  createDestinationItem,
+  type DestinationItemApi,
+  type DestinationItemContent,
+  type DestinationItemParts,
+  type DestinationItemProps,
+} from '../utils/destination';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
@@ -38,9 +44,10 @@ export interface NavigationBarProps {
    * comes before it.
    */
   color?: AccentColor;
+  // `attachNavigationBar` does it.
   /**
-   * Hides the bar as the content scrolls down, and brings it back as the content scrolls up
-   * (`attachNavigationBar`). Defaults to false.
+   * Hides the bar as the content scrolls down, and brings it back as the content scrolls up.
+   * Defaults to false.
    */
   hideOnScroll?: boolean;
 }
@@ -80,6 +87,7 @@ export interface NavigationBarApi {
   hidesOnScroll: () => boolean;
 }
 
+/** A navigation bar: its parts, and which destination is active */
 export function createNavigationBar(options: NavigationBarOptions): NavigationBarApi {
   const props = () => resolveProps(navigationBarDefaults, options.props());
   const isActive = (value: NavigationBarValue | undefined) =>
@@ -108,61 +116,27 @@ export function createNavigationBar(options: NavigationBarOptions): NavigationBa
 
 // The items
 
-export interface NavigationBarItemProps {
-  /** Identifies the destination: the active one's is the bar's `active`. */
-  value?: NavigationBarValue;
-  /** The destination's name, under the icon or beside it */
-  label: string;
-  /** Makes the item a link to this address. */
-  href?: string;
-  /**
-   * A badge on the icon: `true` for a small one, a dot, or a count or a short label for a large
-   * one. Its text is read after the destination's name.
-   */
-  badge?: boolean | number | string;
-  /** The language a badge's count is written in. The adapter resolves it. */
-  locale?: string;
-  /**
-   * The theme color it takes while active, in place of secondary and secondary container:
-   * `'primary'`, `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's,
-   * or the bar's color.
-   */
-  color?: AccentColor;
-}
+/** An item: its destination's value, its name, a link, a badge, and its color */
+export type NavigationBarItemProps = DestinationItemProps;
 
 /** What an item needs from its bar */
 export type NavigationBarContext = Pick<NavigationBarApi, 'isActive' | 'choose'>;
 
 /** What the adapter has to put in the item */
-export interface NavigationBarItemContent {
-  /** An icon for the active destination, as a filled one, in place of the default one */
-  activeIcon: boolean;
-}
+export type NavigationBarItemContent = DestinationItemContent;
 
-export interface NavigationBarItemOptions {
+export interface NavigationBarItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => NavigationBarItemProps;
-  bar: () => NavigationBarContext;
+  /** The bar around the item, or none: on its own, it is never active, and chooses nothing. */
+  bar?: () => NavigationBarContext | undefined;
   /** Without it, the item has only its icon. */
   content?: () => NavigationBarItemContent;
   messages: () => NavigationBarMessages;
+  /** The app's own click on the destination, once the bar has chosen it */
+  onClick?: (event: E) => void;
 }
 
-export interface NavigationBarItemParts {
-  /** An `<li>` in the bar's list */
-  root: () => PartAttrs;
-  /** The `<a>` or the `<button>`: what a press lands on */
-  action: () => PartAttrs;
-  /** The icon and the label, which the active indicator sits behind */
-  content: () => PartAttrs;
-  /** The active indicator, a pill */
-  indicator: () => PartAttrs;
-  /** Over it, the state layer, the press ripple, and the focus ring, in the indicator's shape */
-  state: () => PartAttrs;
-  /** Holds the icon, with the badge on it */
-  icon: () => PartAttrs;
-  /** The destination's name */
-  label: () => PartAttrs;
-}
+export type NavigationBarItemParts = DestinationItemParts;
 
 type NavigationBarItemPart = keyof NavigationBarItemParts;
 
@@ -192,57 +166,41 @@ export const navigationBarItemSkeleton = (
   ],
 });
 
-export interface NavigationBarItemApi {
-  parts: NavigationBarItemParts;
-  /** Whether it is the active destination */
-  active: () => boolean;
-  /** Whether the action is a link, an `<a>` (`navigationBarItemSkeleton('a')`) */
-  isLink: () => boolean;
-  /** Whether the icon is the one for the active destination */
-  showsActiveIcon: () => boolean;
-  /** Whether the icon has a badge, which the adapter draws with `badgeValue()` */
-  showsBadge: () => boolean;
-  /** What a large badge shows, or `undefined` for a small one */
-  badgeValue: () => number | string | undefined;
-  /** Attach to the action's `click`. Returns whether the app's own click should run. */
-  handleClick: (event: { preventDefault(): void }) => boolean;
+/** Each item's skeleton, made once, so `skeleton()` gives the same one each time */
+const itemLinkSkeleton = navigationBarItemSkeleton('a');
+const itemButtonSkeleton = navigationBarItemSkeleton('button');
+
+export interface NavigationBarItemApi<
+  E extends CancelableEvent = MouseEvent,
+> extends DestinationItemApi<E> {
+  /** `navigationBarItemSkeleton`'s, with an `<a>` or a `<button>` as `isLink()` says */
+  skeleton: () => PartNode<NavigationBarItemPart>;
 }
 
-const NO_ITEM_CONTENT: NavigationBarItemContent = { activeIcon: false };
-
-export function createNavigationBarItem(options: NavigationBarItemOptions): NavigationBarItemApi {
-  const props = () => options.props();
-  const destination = createDestination({
-    props,
-    isActive: (value) => options.bar().isActive(value),
-    newNotification: () => options.messages().newNotification,
-    activeIcon: () => (options.content?.() ?? NO_ITEM_CONTENT).activeIcon,
-  });
-
+/** A navigation bar's item: its parts, its decisions, and its click */
+export function createNavigationBarItem<E extends CancelableEvent = MouseEvent>(
+  options: NavigationBarItemOptions<E>,
+): NavigationBarItemApi<E> {
+  const item = createDestinationItem<E>(
+    {
+      root: 'rio-navigation-bar__item',
+      action: 'rio-navigation-bar__action',
+      content: 'rio-navigation-bar__content',
+      indicator: 'rio-navigation-bar__indicator',
+      state: 'rio-navigation-bar__state',
+      icon: 'rio-navigation-bar__icon',
+      label: 'rio-navigation-bar__label',
+    },
+    {
+      props: options.props,
+      navigation: () => options.bar?.(),
+      content: options.content,
+      newNotification: () => options.messages().newNotification,
+      onClick: options.onClick,
+    },
+  );
   return {
-    parts: {
-      root: () => ({
-        class: 'rio-navigation-bar__item',
-        style: partStyle(accentVars(props().color)),
-      }),
-      action: () => destination.action('rio-navigation-bar__action'),
-      content: () => ({ class: 'rio-navigation-bar__content' }),
-      indicator: () => ({ class: 'rio-navigation-bar__indicator' }),
-      state: () => ({
-        class: 'rio-navigation-bar__state rio-focus-ring-target',
-        'data-focus-ring': 'inner',
-      }),
-      icon: () => ({ class: 'rio-navigation-bar__icon', 'aria-hidden': 'true' }),
-      label: () => ({ class: 'rio-navigation-bar__label' }),
-    },
-    active: destination.active,
-    isLink: destination.isLink,
-    showsActiveIcon: destination.showsActiveIcon,
-    showsBadge: destination.showsBadge,
-    badgeValue: destination.badgeValue,
-    handleClick() {
-      options.bar().choose(props().value);
-      return true;
-    },
+    ...item,
+    skeleton: () => (item.isLink() ? itemLinkSkeleton : itemButtonSkeleton),
   };
 }

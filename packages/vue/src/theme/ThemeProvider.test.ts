@@ -71,6 +71,16 @@ describe('RioThemeProvider', () => {
     );
   });
 
+  test('it nests over the app’s theme without a source color, as #6750a4’s', async () => {
+    const at = await mount(
+      () => h(ThemeProvider, { theme: { contrast: 1 } }, () => h('span', { 'data-at': 'inside' })),
+      { variant: 'vibrant' },
+    );
+    expect(variable(at('inside'), '--rio-color-primary')).toBe(
+      primaryOf({ sourceColor: '#6750a4', variant: 'vibrant', contrast: 1 }),
+    );
+  });
+
   test('it follows the page’s light or dark, unless its own colorScheme sets the part’s', async () => {
     const at = await mount(() =>
       h('div', { style: { colorScheme: 'light' } }, [

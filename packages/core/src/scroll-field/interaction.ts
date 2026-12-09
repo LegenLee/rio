@@ -1,10 +1,10 @@
 // The scroll field's behavior in the DOM.
 //
 // - The viewport scrolls the column itself, with the platform's momentum, and snaps an item to the
-//   middle. As the item in the middle changes, it is reported (`onCenterChange`), with whether the
-//   person scrolled it there, with a trackpad, a touch, or a pen, and whether a scroll at once put
-//   it there, as a looping field's move to the middle copy.
-// - A notch of a mouse wheel moves one value, as an arrow key does (`onStep`): a wheel event in
+//   middle. As the item in the middle changes, it is reported (`onCenterChange`), with whether a
+//   scroll at once put it there, as a looping field's move to the middle copy. One the person
+//   scrolled there, with a trackpad, a touch, or a pen, is selected (`selectItem`).
+// - A notch of a mouse wheel moves one value, as an arrow key does (`step`): a wheel event in
 //   lines or pages, or in pixels as far as an item or more. Smaller ones, as a trackpad's, scroll.
 //   Over a field that doesn't take it, the page scrolls instead.
 // - `sync` scrolls the value's item into the middle when it isn't there. It waits while the person
@@ -24,34 +24,30 @@
 
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { attachSnapScroll, type SnapScrollHandle } from '../primitives/snap-scroll/snap-scroll';
-import type { ScrollFieldValue } from './scroll-field';
+import type { ScrollFieldApi, ScrollFieldValue } from './scroll-field';
 
 export interface ScrollFieldDomOptions {
+  /**
+   * The field's API (`createScrollField`): where the value's item is, the value and its text,
+   * reading typed text, and the person's scroll and wheel
+   */
+  field: Pick<
+    ScrollFieldApi,
+    'targetIndex' | 'value' | 'valueText' | 'readText' | 'completeText' | 'selectItem' | 'step'
+  >;
   viewport: () => HTMLElement | null | undefined;
   /** The text input, while editing */
   input: () => HTMLInputElement | null | undefined;
-  /** The value's item nearest the given one (`targetIndex` from `createScrollField`). */
-  targetIndex: (near?: number) => number;
-  /** The value text stands for (`readText` from `createScrollField`). */
-  readText: (text: string) => ScrollFieldValue | undefined;
-  /** What text completes to (`completeText` from `createScrollField`). */
-  completeText: (text: string) => string | undefined;
   /**
-   * The item in the middle changed: `byPerson` when the person scrolled it there, `atOnce` when a
-   * scroll at once put it there.
+   * The item in the middle changed, `atOnce` when a scroll at once put it there: for
+   * `createScrollField`'s `center` and `centerAtOnce`
    */
-  onCenterChange: (index: number, byPerson: boolean, atOnce: boolean) => void;
+  onCenterChange: (index: number, atOnce: boolean) => void;
   /** The value the person typed, or the one from before editing as they cancel it */
   onChange: (value: ScrollFieldValue) => void;
-  /** The value now, for Escape to put back */
-  value: () => ScrollFieldValue;
-  /** The value, written, for the input as editing starts (`valueText` from `createScrollField`) */
-  valueText: () => string;
   onEditingChange: (editing: boolean) => void;
   /** Whether the text the person took last isn't a value, and no more once they type again */
   onInvalidChange: (invalid: boolean) => void;
-  /** A notch of a mouse wheel, toward the end (1) or the start (-1); whether the field took it */
-  onStep: (by: number) => boolean;
 }
 
 export interface ScrollFieldDomHandle {
@@ -60,10 +56,16 @@ export interface ScrollFieldDomHandle {
   detach(): void;
 }
 
+/**
+ * `root` is the field's root, and `viewport` the element in it that scrolls the items, as
+ * `createScrollField` renders them. It scrolls the viewport, and fills the text input with the
+ * value's text as editing starts. Call `sync()` after each render.
+ */
 export function attachScrollField(
   root: HTMLElement,
   options: ScrollFieldDomOptions,
 ): ScrollFieldDomHandle {
+  const { field } = options;
   let viewport: HTMLElement | undefined;
   let snap: SnapScrollHandle | undefined;
   let placed = false;
@@ -77,8 +79,8 @@ export function attachScrollField(
   /** At rest on the value, in a looping field: the same value in the middle copy, at once */
   const recenter = () => {
     const center = snap?.index;
-    if (center === undefined || options.targetIndex(center) !== center) return;
-    const middle = options.targetIndex();
+    if (center === undefined || field.targetIndex(center) !== center) return;
+    const middle = field.targetIndex();
     if (middle !== center) snap!.scrollTo(middle, false);
   };
 
@@ -87,15 +89,15 @@ export function attachScrollField(
     if (snap.moving && snap.driver === 'person') return;
     if (!placed) {
       placed = true;
-      snap.scrollTo(options.targetIndex(snap.index), false);
+      snap.scrollTo(field.targetIndex(snap.index), false);
       return;
     }
     // While Rio scrolls, from where it is headed, so steps faster than the scroll keep their way
     const from = snap.driver === 'rio' ? snap.heading : snap.index;
-    let target = options.targetIndex(from);
+    let target = field.targetIndex(from);
     // Whole copies from the middle one, in a looping field. Far out, the scroll moves back by them
     // at once, which snaps it to an item, so only then.
-    const away = target - options.targetIndex();
+    const away = target - field.targetIndex();
     if (snap.driver === 'rio' && Math.abs(away) > snap.count() / 4 && from !== undefined) {
       snap.jump(-away);
       target -= away;
@@ -115,7 +117,7 @@ export function attachScrollField(
       snap.personScrolls();
       return;
     }
-    if (options.onStep(Math.sign(event.deltaY))) event.preventDefault();
+    if (field.step(Math.sign(event.deltaY))) event.preventDefault();
   };
 
   const follow = (next: HTMLElement | undefined) => {
@@ -125,8 +127,10 @@ export function attachScrollField(
     snap = next
       ? attachSnapScroll(next, {
           axis: 'y',
-          onIndexChange: (index, byPerson, atOnce) =>
-            options.onCenterChange(index, byPerson, atOnce),
+          onIndexChange: (index, byPerson, atOnce) => {
+            options.onCenterChange(index, atOnce);
+            if (byPerson) field.selectItem(index);
+          },
           onSettle: () => {
             recenter();
             place();
@@ -149,10 +153,10 @@ export function attachScrollField(
   };
   /** Takes the text when it is a value; whether it was */
   const take = (input: HTMLInputElement) => {
-    const value = options.readText(input.value);
+    const value = field.readText(input.value);
     if (value === undefined) return false;
     invalid(false);
-    if (value !== options.value()) options.onChange(value);
+    if (value !== field.value()) options.onChange(value);
     return true;
   };
 
@@ -170,7 +174,7 @@ export function attachScrollField(
     } else if (event.key === 'Escape') {
       event.preventDefault();
       invalid(false);
-      if (before !== undefined && before !== options.value()) options.onChange(before);
+      if (before !== undefined && before !== field.value()) options.onChange(before);
       refocus = true;
       options.onEditingChange(false);
     }
@@ -180,7 +184,7 @@ export function attachScrollField(
     if (!input || event.target !== input) return;
     const typed = input.value;
     const completed = (event as InputEvent).inputType?.startsWith('insert')
-      ? options.completeText(typed)
+      ? field.completeText(typed)
       : undefined;
     if (completed && completed.length > typed.length && input.selectionStart === typed.length) {
       input.value = completed;
@@ -191,7 +195,7 @@ export function attachScrollField(
   const onFocusOut = (event: FocusEvent) => {
     const input = options.input();
     if (!input || event.target !== input) return;
-    if (options.readText(input.value) === undefined) invalid(true);
+    if (field.readText(input.value) === undefined) invalid(true);
   };
 
   root.addEventListener('keydown', onKeydown);
@@ -207,8 +211,8 @@ export function attachScrollField(
     const input = options.input();
     if (input && !editing) {
       editing = true;
-      before = options.value();
-      input.value = options.valueText();
+      before = field.value();
+      input.value = field.valueText();
       input.focus();
       input.select();
     } else if (!input && editing) {

@@ -16,6 +16,8 @@
  * which a `color` prop sets, with primary's roles as the fallbacks. Off, it keeps its neutral ones.
  */
 
+@layer rio.theme, rio.base, rio.components;
+
 @property --rio-switch-handle-x-target {
   syntax: '<length>';
   inherits: false;
@@ -40,216 +42,218 @@
   initial-value: 0px;
 }
 
-.rio-switch {
-  --_track-width: 52px;
-  --_track-height: 32px;
-  --_outline-width: 2px;
-  /* Density (`base/density.css`): a 4px smaller state circle per step, down to 32px, so it still
-     shows round the pressed handle; the track stays */
-  --_density: clamp(-2, var(--rio-density, 0), 0);
-  --_state-size: calc(40px + 4px * var(--_density));
+@layer rio.components {
+  .rio-switch {
+    --_track-width: 52px;
+    --_track-height: 32px;
+    --_outline-width: 2px;
+    /* Density (`base/density.css`): a 4px smaller state circle per step, down to 32px, so it still
+       shows round the pressed handle; the track stays */
+    --_density: clamp(-2, var(--rio-density, 0), 0);
+    --_state-size: calc(40px + 4px * var(--_density));
 
-  /* The handle's center, measured from the track's starting edge */
-  --rio-switch-handle-x-off: calc(var(--_track-height) / 2);
-  --rio-switch-handle-x-on: calc(var(--_track-width) - var(--_track-height) / 2);
-  --rio-switch-handle-x-target: var(--rio-switch-handle-x-off);
-  --rio-switch-handle-size-target: 16px;
-  --_handle-x: var(--rio-switch-handle-x-target);
-  --_handle-size: var(--rio-switch-handle-size-target);
+    /* The handle's center, measured from the track's starting edge */
+    --rio-switch-handle-x-off: calc(var(--_track-height) / 2);
+    --rio-switch-handle-x-on: calc(var(--_track-width) - var(--_track-height) / 2);
+    --rio-switch-handle-x-target: var(--rio-switch-handle-x-off);
+    --rio-switch-handle-size-target: 16px;
+    --_handle-x: var(--rio-switch-handle-x-target);
+    --_handle-size: var(--rio-switch-handle-size-target);
 
-  /* Colors: unselected */
-  --_track: var(--rio-color-surface-container-highest);
-  --_outline: var(--rio-color-outline);
-  --_handle: var(--rio-color-outline);
-  --_handle-active: var(--rio-color-on-surface-variant);
-  --_icon: var(--rio-color-surface-container-highest);
-  --_state-layer: var(--rio-color-on-surface);
+    /* Colors: unselected */
+    --_track: var(--rio-color-surface-container-highest);
+    --_outline: var(--rio-color-outline);
+    --_handle: var(--rio-color-outline);
+    --_handle-active: var(--rio-color-on-surface-variant);
+    --_icon: var(--rio-color-surface-container-highest);
+    --_state-layer: var(--rio-color-on-surface);
 
-  position: relative;
-  /* Keeps the input's z-index inside, rather than over what the page stacks above the switch, such
-     as a sticky app bar, where the input would take the presses. */
-  isolation: isolate;
-  display: inline-flex;
-  flex: none;
-  box-sizing: border-box;
-  inline-size: var(--_track-width);
-  block-size: var(--_track-height);
-  border: var(--_outline-width) solid var(--_outline);
-  border-radius: var(--rio-shape-corner-full);
-  background-color: var(--_track);
-  vertical-align: middle;
-  /* Horizontal drags belong to the handle; vertical ones still scroll the page. */
-  touch-action: pan-y;
-  /* The handle's spring targets get an instant transition, which is how the springs see them
-     change (core's spring-property). Public, as on the button (button.css). */
-  --rio-spring-targets:
-    --rio-switch-handle-x-target 1ms step-end, --rio-switch-handle-size-target 1ms step-end;
-  transition:
-    background-color var(--rio-motion-fast-effects),
-    border-color var(--rio-motion-fast-effects),
-    var(--rio-spring-targets);
-}
+    position: relative;
+    /* Keeps the input's z-index inside, rather than over what the page stacks above the switch,
+       such as a sticky app bar, where the input would take the presses. */
+    isolation: isolate;
+    display: inline-flex;
+    flex: none;
+    box-sizing: border-box;
+    inline-size: var(--_track-width);
+    block-size: var(--_track-height);
+    border: var(--_outline-width) solid var(--_outline);
+    border-radius: var(--rio-shape-corner-full);
+    background-color: var(--_track);
+    vertical-align: middle;
+    /* Horizontal drags belong to the handle; vertical ones still scroll the page. */
+    touch-action: pan-y;
+    /* The handle's spring targets get an instant transition, which is how the springs see them
+       change (core's spring-property). Public, as on the button (button.css). */
+    --rio-spring-targets:
+      --rio-switch-handle-x-target 1ms step-end, --rio-switch-handle-size-target 1ms step-end;
+    transition:
+      background-color var(--rio-motion-fast-effects),
+      border-color var(--rio-motion-fast-effects),
+      var(--rio-spring-targets);
+  }
 
-/* States */
+  /* States */
 
-.rio-switch:where([data-selected='true']) {
-  --rio-switch-handle-x-target: var(--rio-switch-handle-x-on);
-  --rio-switch-handle-size-target: 24px;
-  --_track: var(--rio-accent, var(--rio-color-primary));
-  --_outline: var(--rio-accent, var(--rio-color-primary));
-  --_handle: var(--rio-on-accent, var(--rio-color-on-primary));
-  --_handle-active: var(--rio-accent-container, var(--rio-color-primary-container));
-  --_icon: var(--rio-accent, var(--rio-color-primary));
-  --_state-layer: var(--rio-accent, var(--rio-color-primary));
-}
+  .rio-switch:where([data-selected]) {
+    --rio-switch-handle-x-target: var(--rio-switch-handle-x-on);
+    --rio-switch-handle-size-target: 24px;
+    --_track: var(--rio-accent, var(--rio-color-primary));
+    --_outline: var(--rio-accent, var(--rio-color-primary));
+    --_handle: var(--rio-on-accent, var(--rio-color-on-primary));
+    --_handle-active: var(--rio-accent-container, var(--rio-color-primary-container));
+    --_icon: var(--rio-accent, var(--rio-color-primary));
+    --_state-layer: var(--rio-accent, var(--rio-color-primary));
+  }
 
-.rio-switch:where([data-icon]) {
-  --rio-switch-handle-size-target: 24px;
-}
+  .rio-switch:where([data-icon]) {
+    --rio-switch-handle-size-target: 24px;
+  }
 
-/* Pressing or dragging grows the handle */
-.rio-switch:has(> .rio-switch__input:is([data-pressed], [data-dragging])) {
-  --rio-switch-handle-size-target: 28px;
-}
+  /* Pressing or dragging grows the handle */
+  .rio-switch:has(> .rio-switch__input:is([data-pressed], [data-dragging])) {
+    --rio-switch-handle-size-target: 28px;
+  }
 
-/* Hovering, focusing, or pressing changes the handle's color */
+  /* Hovering, focusing, or pressing changes the handle's color */
 
-@media (hover: hover) {
-  .rio-switch:hover .rio-switch__handle {
+  @media (hover: hover) {
+    .rio-switch:hover .rio-switch__handle {
+      background-color: var(--_handle-active);
+    }
+
+    .rio-switch:hover .rio-switch__state::before {
+      opacity: var(--rio-state-hover-state-layer-opacity);
+    }
+  }
+
+  .rio-switch:has(> .rio-switch__input:is(:focus-visible, [data-pressed], [data-dragging]))
+    .rio-switch__handle {
     background-color: var(--_handle-active);
   }
 
-  .rio-switch:hover .rio-switch__state::before {
-    opacity: var(--rio-state-hover-state-layer-opacity);
+  .rio-switch:has(> .rio-switch__input:focus-visible) .rio-switch__state::before {
+    opacity: var(--rio-state-focus-state-layer-opacity);
   }
-}
 
-.rio-switch:has(> .rio-switch__input:is(:focus-visible, [data-pressed], [data-dragging]))
-  .rio-switch__handle {
-  background-color: var(--_handle-active);
-}
+  /* The focus ring goes round the track (`base/focus-ring.css`). */
+  .rio-switch:has(> .rio-switch__input:focus-visible) {
+    outline-style: solid;
+  }
 
-.rio-switch:has(> .rio-switch__input:focus-visible) .rio-switch__state::before {
-  opacity: var(--rio-state-focus-state-layer-opacity);
-}
+  /* Disabled, native or soft: the track at 12%, the unselected handle and the icons at 38% */
 
-/* The focus ring goes round the track (`base/focus-ring.css`). */
-.rio-switch:has(> .rio-switch__input:focus-visible) {
-  outline-style: solid;
-}
+  .rio-switch[data-disabled] {
+    --_track: color-mix(in srgb, var(--rio-color-surface-container-highest) 12%, transparent);
+    --_outline: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
+    --_handle: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+    --_handle-active: var(--_handle);
+    --_icon: color-mix(
+      in srgb,
+      var(--rio-color-surface-container-highest)
+        calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+  }
 
-/* Disabled, native or soft: the track at 12%, the unselected handle and the icons at 38% */
+  .rio-switch[data-disabled]:where([data-selected]) {
+    --_track: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
+    --_outline: transparent;
+    --_handle: var(--rio-color-surface);
+    --_handle-active: var(--rio-color-surface);
+    --_icon: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+  }
 
-.rio-switch[data-disabled] {
-  --_track: color-mix(in srgb, var(--rio-color-surface-container-highest) 12%, transparent);
-  --_outline: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
-  --_handle: color-mix(
-    in srgb,
-    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
-    transparent
-  );
-  --_handle-active: var(--_handle);
-  --_icon: color-mix(
-    in srgb,
-    var(--rio-color-surface-container-highest)
-      calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
-    transparent
-  );
-}
+  .rio-switch[data-disabled] .rio-switch__state::before {
+    opacity: 0;
+  }
 
-.rio-switch[data-disabled]:where([data-selected='true']) {
-  --_track: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
-  --_outline: transparent;
-  --_handle: var(--rio-color-surface);
-  --_handle-active: var(--rio-color-surface);
-  --_icon: color-mix(
-    in srgb,
-    var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
-    transparent
-  );
-}
+  /* Parts */
 
-.rio-switch[data-disabled] .rio-switch__state::before {
-  opacity: 0;
-}
+  /*
+   * The input, transparent, over the whole track and out to the spec's 48px target: the track is
+   * 32px tall. Physical, like `translate`: a logical start would flip in right-to-left layouts and
+   * push the target off the switch.
+   */
+  .rio-switch__input {
+    position: absolute;
+    z-index: 1;
+    top: 50%;
+    left: 50%;
+    inline-size: max(var(--_track-width), 48px);
+    block-size: max(var(--_track-height), 48px);
+    margin: 0;
+    translate: -50% -50%;
+    opacity: 0;
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+  }
 
-/* Parts */
+  .rio-switch[data-disabled] .rio-switch__input {
+    cursor: default;
+  }
 
-/*
- * The input, transparent, over the whole track and out to the spec's 48px target: the track is
- * 32px tall. Physical, like `translate`: a logical start would flip in right-to-left layouts and
- * push the target off the switch.
- */
-.rio-switch__input {
-  position: absolute;
-  z-index: 1;
-  top: 50%;
-  left: 50%;
-  inline-size: max(var(--_track-width), 48px);
-  block-size: max(var(--_track-height), 48px);
-  margin: 0;
-  translate: -50% -50%;
-  opacity: 0;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
+  /* The 40px circle around the handle, less with density: the state layer on ::before, the ripple
+     on ::after */
+  .rio-switch .rio-switch__state {
+    position: absolute;
+    inset-inline-start: calc(var(--_handle-x) - var(--_state-size) / 2 - var(--_outline-width));
+    inset-block-start: calc(50% - var(--_state-size) / 2);
+    inline-size: var(--_state-size);
+    block-size: var(--_state-size);
+    border-radius: var(--rio-shape-corner-full);
+    color: var(--_state-layer);
+    pointer-events: none;
+  }
 
-.rio-switch[data-disabled] .rio-switch__input {
-  cursor: default;
-}
-
-/* The 40px circle around the handle, less with density: the state layer on ::before, the ripple on
-   ::after */
-.rio-switch .rio-switch__state {
-  position: absolute;
-  inset-inline-start: calc(var(--_handle-x) - var(--_state-size) / 2 - var(--_outline-width));
-  inset-block-start: calc(50% - var(--_state-size) / 2);
-  inline-size: var(--_state-size);
-  block-size: var(--_state-size);
-  border-radius: var(--rio-shape-corner-full);
-  color: var(--_state-layer);
-  pointer-events: none;
-}
-
-.rio-switch__state::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background-color: currentColor;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity var(--rio-motion-fast-effects);
-}
-
-.rio-switch__handle {
-  position: absolute;
-  display: grid;
-  place-items: center;
-  inset-inline-start: calc(var(--_handle-x) - var(--_handle-size) / 2 - var(--_outline-width));
-  inset-block-start: calc(50% - var(--_handle-size) / 2);
-  inline-size: var(--_handle-size);
-  block-size: var(--_handle-size);
-  border-radius: var(--rio-shape-corner-full);
-  background-color: var(--_handle);
-  color: var(--_icon);
-  pointer-events: none;
-  transition: background-color var(--rio-motion-fast-effects);
-}
-
-.rio-switch__icon {
-  display: inline-flex;
-  inline-size: 16px;
-  block-size: 16px;
-}
-
-.rio-switch__icon > :is(svg, img, :where(.rio-icon)) {
-  inline-size: 100%;
-  block-size: 100%;
-}
-
-@media (forced-colors: active) {
   .rio-switch__state::before {
-    display: none;
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: currentColor;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--rio-motion-fast-effects);
+  }
+
+  .rio-switch__handle {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    inset-inline-start: calc(var(--_handle-x) - var(--_handle-size) / 2 - var(--_outline-width));
+    inset-block-start: calc(50% - var(--_handle-size) / 2);
+    inline-size: var(--_handle-size);
+    block-size: var(--_handle-size);
+    border-radius: var(--rio-shape-corner-full);
+    background-color: var(--_handle);
+    color: var(--_icon);
+    pointer-events: none;
+    transition: background-color var(--rio-motion-fast-effects);
+  }
+
+  .rio-switch__icon {
+    display: inline-flex;
+    inline-size: 16px;
+    block-size: 16px;
+  }
+
+  .rio-switch__icon > :is(svg, img, :where(.rio-icon)) {
+    inline-size: 100%;
+    block-size: 100%;
+  }
+
+  @media (forced-colors: active) {
+    .rio-switch__state::before {
+      display: none;
+    }
   }
 }

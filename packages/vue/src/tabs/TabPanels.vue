@@ -2,25 +2,16 @@
 import {
   attachTabPanels,
   createTabPanels,
-  inDocumentOrder,
-  type TabPanelsDomHandle,
   type TabPanelsProps,
   type TabValue,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/tabs.css';
-import {
-  inject,
-  onBeforeUnmount,
-  onMounted,
-  provide,
-  ref,
-  shallowRef,
-  useTemplateRef,
-  watch,
-} from 'vue';
+import { inject, provide, ref, useTemplateRef, watch } from 'vue';
 import { tabGroupKey, tabGroupSwipeKey, tabPanelsKey } from './context';
+import { useRegistry } from '../registry/registry';
+import { useAttached } from '../attach/attach';
 
 // Absent, Vue would make it false; core's default is true.
 const { swipeable = undefined } = defineProps<TabPanelsProps>();
@@ -37,16 +28,11 @@ interface Registered {
   element: () => HTMLElement | null;
 }
 /** The panels, as they register */
-const registered = shallowRef<Registered[]>([]);
+const registered = useRegistry<Registered>((panel) => panel.element());
 /** The panels' values, in the page's order */
-const values = () =>
-  inDocumentOrder(registered.value, (panel) => panel.element()).map((panel) => panel.value());
+const values = () => registered.ordered().map((panel) => panel.value());
 provide(tabPanelsKey, {
-  register(value, element) {
-    const panel = { value, element };
-    registered.value = [...registered.value, panel];
-    return () => (registered.value = registered.value.filter((other) => other !== panel));
-  },
+  register: (value, element) => registered.register({ value, element }),
 });
 
 /** The selected panel's height, as `attachTabPanels` measures it */
@@ -58,33 +44,18 @@ const panels = createTabPanels({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: TabPanelsDomHandle | undefined;
-onMounted(() => {
-  handle = attachTabPanels(root.value!, {
-    selected: () => {
-      const selected = group?.selected();
-      return selected === undefined ? -1 : values().indexOf(selected);
-    },
-    onSelect: (index) => {
-      const value = values()[index];
-      if (value !== undefined) group?.choose(value);
-    },
-    onInViewChange: (index) => swipe?.setInView(index === undefined ? undefined : values()[index]),
-    onPositionChange: (position) => {
-      const from = position && values()[position.from];
-      const to = position && values()[position.to];
-      swipe?.follow?.(
-        position && from !== undefined && to !== undefined
-          ? { from, to, fraction: position.fraction }
-          : undefined,
-      );
-    },
+const handle = useAttached(root, (element) =>
+  attachTabPanels(element, {
+    values,
+    selected: () => group?.selected(),
+    onSelect: (value) => group?.choose(value),
+    onInViewChange: (value) => swipe?.setInView(value),
+    onPositionChange: (between) => swipe?.follow?.(between),
     onHeightChange: (next) => (height.value = next),
-  });
-});
+  }),
+);
 // After the panels have rendered the selection, or as they come and go
-watch([() => group?.selected(), registered], () => handle?.sync(), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
+watch([() => group?.selected(), registered.entries], () => handle()?.sync(), { flush: 'post' });
 </script>
 
 <template>

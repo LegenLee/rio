@@ -1,20 +1,15 @@
 <script setup lang="ts">
-import {
-  attachFabMenu,
-  createFabMenu,
-  fabMenuDefaults,
-  type FabMenuDomHandle,
-  type FabMenuProps,
-} from '@rio-m3e/core';
+import { attachFabMenu, createFabMenu, fabMenuDefaults, type FabMenuProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/fab-menu.css';
-import { onBeforeUnmount, onMounted, provide, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { provide, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import RioIcon from '../icon/Icon.vue';
 import { vRipple } from '../ripple/ripple';
 import { fabMenuKey } from './context';
+import { useAttached } from '../attach/attach';
 
 type Props = Omit<FabMenuProps, 'open'>;
 
@@ -41,7 +36,7 @@ const menu = createFabMenu({
       unknown
     >,
   onOpenChange: (next) => (open.value = next),
-  id: `${useId()}-items`,
+  id: useId(),
   room: () => room.value,
 });
 
@@ -50,17 +45,16 @@ provide(fabMenuKey, { close: menu.close });
 const root = useTemplateRef<HTMLElement>('root');
 const button = useTemplateRef<HTMLElement>('button');
 const list = useTemplateRef<HTMLElement>('list');
-let handle: FabMenuDomHandle | undefined;
-onMounted(() => {
-  handle = attachFabMenu(
-    { root: root.value!, button: button.value!, list: list.value! },
-    { onClose: () => (open.value = false), onRoomChange: (next) => (room.value = next) },
+const handle = useAttached(root, (element) => {
+  const dom = attachFabMenu(
+    { root: element, button: button.value!, list: list.value! },
+    { onOpenChange: (next) => (open.value = next), onRoomChange: (next) => (room.value = next) },
   );
-  handle.sync(open.value);
+  dom.sync(open.value);
+  return dom;
 });
 // After the render, so the items are out of reach before the focus leaves them.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 </script>
 
 <template>

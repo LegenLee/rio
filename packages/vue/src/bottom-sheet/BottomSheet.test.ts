@@ -97,6 +97,8 @@ const drag = async (
         isPrimary: true,
         pointerId: 3,
         pointerType: type,
+        // Held, as a browser reports a press, until its up
+        buttons: kind === 'pointerup' || kind === 'pointercancel' ? 0 : 1,
         clientX: x,
         clientY: at,
       }),

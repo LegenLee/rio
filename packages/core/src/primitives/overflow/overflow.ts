@@ -15,10 +15,6 @@
 //   takes items away from the end, the indicator taking their place, until what is left fits.
 //   `maxItems`, a whole number from 1, caps how many show: past it, `maxItems - 1` show, and the
 //   indicator takes the last place.
-// - The items that go get `data-overflowed`, the primitive's own mark, which the stylesheet takes
-//   out of the layout. `onOverflowedChange` reports them, as it first measures and as they change,
-//   for the adapter to put them in the menu, and to render the container's `data-overflowing` while
-//   any have gone, which shows the indicator.
 // - An item that goes with the focus gives it to the indicator; the indicator, going with the focus
 //   as every item fits again, gives it to the last item.
 // - It measures again as the container, its parent, the items, or the window change size, and
@@ -27,34 +23,8 @@
 //   container's length is held (`held`), as a toolbar's collapsing into its FAB, it doesn't
 //   measure, and the items stay as they are.
 
-import { inDocumentOrder } from '../../utils/document-order';
-
-/** A component's props for its overflow menu: an app bar's actions, a toolbar, a button group */
-export interface OverflowProps {
-  /**
-   * Moves the trailing buttons that don't fit into a menu, which a "More options" button opens at
-   * the end. Other content stays. Defaults to false.
-   */
-  overflow?: boolean;
-  /**
-   * With `overflow`, the most buttons that show, as for a smaller window: past it, one fewer
-   * shows, and the "More options" button takes the last place. None by default.
-   */
-  maxItems?: number;
-}
-
-/** How a component's overflow menu goes: whether it is on, the most items, and its button's look */
-export interface OverflowSettings {
-  enabled: boolean;
-  maxItems: number | undefined;
-  /** The "More options" icon button's variant */
-  indicatorVariant: 'standard' | 'filled';
-  /**
-   * Whether the container's length is held for now, as a toolbar's while it collapses into its
-   * FAB or expands: the items stay as they are until it is let go. Defaults to false.
-   */
-  held?: boolean;
-}
+import { inDocumentOrder } from '../document-order/document-order';
+import { parsePx } from '../../utils/css';
 
 export interface OverflowOptions {
   /**
@@ -79,7 +49,7 @@ export interface OverflowOptions {
    * to false.
    */
   held?: () => boolean;
-  /** The items in the menu, in their order in the row, whenever they change */
+  /** The items in the menu, in their order in the row, whenever they change; none once detached */
   onOverflowedChange: (overflowed: readonly HTMLElement[]) => void;
 }
 
@@ -94,6 +64,14 @@ export interface OverflowHandle {
 const OVERFLOWED = 'data-overflowed';
 const OVERFLOWING = 'data-overflowing';
 
+/**
+ * Moves the trailing items of `container`, the element that lays them out, into an overflow menu
+ * when they don't fit. The items that go get `data-overflowed`, the primitive's own mark, which
+ * `base/overflow.css` takes out of the layout. `onOverflowedChange` reports them, as it first
+ * measures and as they change, for the adapter to put them in the menu, and to render the
+ * container's `data-overflowing` while any have gone, which shows the indicator. Call `update()`
+ * after each render.
+ */
 export function attachOverflow(container: HTMLElement, options: OverflowOptions): OverflowHandle {
   const view = container.ownerDocument.defaultView!;
   const document = container.ownerDocument;
@@ -156,7 +134,7 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
     const items = itemsIn();
     container.setAttribute(OVERFLOWING, '');
     const style = getComputedStyle(container);
-    const gap = parseFloat(vertical() ? style.rowGap : style.columnGap) || 0;
+    const gap = parsePx(vertical() ? style.rowGap : style.columnGap);
     const indicatorSize = indicator ? sizeOf(indicator) + gap : 0;
     // and then without it: what the content needs past the container's size
     container.removeAttribute(OVERFLOWING);
@@ -233,6 +211,11 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
       resizes.disconnect();
       view.removeEventListener('resize', measureSoon);
       for (const item of options.items()) item.removeAttribute(OVERFLOWED);
+      // Every item is back in the row, so none is in the menu.
+      if (overflowed.length > 0) {
+        overflowed = [];
+        options.onOverflowedChange(overflowed);
+      }
     },
   };
 }

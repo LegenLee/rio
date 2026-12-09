@@ -13,7 +13,7 @@ describe('createAppBar', () => {
       'data-scrolled': undefined,
       'data-scroll-behavior': undefined,
     });
-    expect(bar.headingTag()).toBe('h1');
+    expect(bar.headlineTag()).toBe('h1');
     expect(bar.scrollBehavior()).toBe('pinned');
   });
 
@@ -57,7 +57,7 @@ describe('createAppBar', () => {
 
   test('the headline is a heading at its level', () => {
     const bar = createAppBar({ props: () => ({ headingLevel: 2, variant: 'large-flexible' }) });
-    expect(bar.headingTag()).toBe('h2');
+    expect(bar.headlineTag()).toBe('h2');
     expect(bar.parts.root()['data-variant']).toBe('large-flexible');
     const text = appBarSkeleton(2).children!.find((node) => node.part === 'text')!;
     const headline = text.children![0]!;

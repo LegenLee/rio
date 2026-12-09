@@ -1,21 +1,16 @@
 <script setup lang="ts">
-import {
-  attachCheckable,
-  createCheckbox,
-  mergePartAttrs,
-  type CheckableHandle,
-  type CheckboxProps,
-} from '@rio-m3e/core';
+import { attachCheckable, createCheckbox, mergePartAttrs, type CheckboxProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
 import '@rio-m3e/styles/checkbox.css';
-import { nextTick, onBeforeUnmount, onMounted, onUpdated, useTemplateRef } from 'vue';
-import type { ControlAttrs } from '../attrs/attrs';
+import { nextTick, useTemplateRef } from 'vue';
+import { useRestAttrs, type ControlAttrs } from '../attrs/attrs';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { useRipple } from '../ripple/ripple';
+import { useAttached } from '../attach/attach';
 
 // `class` and `style` dress the whole checkbox; every other attribute, such as `id`, `name`,
 // `value`, or `aria-label`, and every listener belongs to the input.
@@ -49,38 +44,37 @@ const checkbox = createCheckbox({
       disabled,
       softDisabled,
     }) satisfies Record<keyof CheckboxProps, unknown>,
+  onChange(next) {
+    // Reported even when it is the value bound already, as checking an indeterminate one is
+    if (next === selected()) emit('update:modelValue', next);
+    else model.value = next;
+    // The input shows the checkbox's state again: an app that binds it may not have followed.
+    void nextTick(() => checkable()?.sync());
+  },
 });
 
 const input = useTemplateRef<HTMLInputElement>('input');
 const state = useTemplateRef<HTMLSpanElement>('state');
 useRipple(input, state);
-let checkable: CheckableHandle | undefined;
-onMounted(() => {
-  checkable = attachCheckable(input.value!, {
-    checked: selected,
-    indeterminate: () => !!indeterminate,
-    blocked: checkbox.blocked,
-    onChange(checked) {
-      const next = checkbox.next(checked);
-      if (next === selected()) emit('update:modelValue', next);
-      else model.value = next;
-      // The input shows the checkbox's state again: an app that binds it may not have followed.
-      void nextTick(() => checkable?.sync());
-    },
-  });
-});
-onUpdated(() => checkable?.sync());
-onBeforeUnmount(() => checkable?.detach());
+const checkable = useAttached(
+  input,
+  (element) =>
+    attachCheckable(element, {
+      checked: selected,
+      indeterminate: () => !!indeterminate,
+      blocked: checkbox.blocked,
+      onChange: checkbox.handleChange,
+    }),
+  {
+    afterRender: (dom) => dom.sync(),
+  },
+);
+const rest = useRestAttrs();
 </script>
 
 <template>
   <span v-bind="checkbox.parts.root()" :class="$attrs.class" :style="$attrs.style">
-    <input
-      ref="input"
-      v-bind="
-        mergePartAttrs({ ...$attrs, class: undefined, style: undefined }, checkbox.parts.input())
-      "
-    />
+    <input ref="input" v-bind="mergePartAttrs(rest, checkbox.parts.input())" />
     <span ref="state" v-bind="checkbox.parts.state()" />
     <span v-bind="checkbox.parts.container()">
       <span v-bind="checkbox.parts.icon()" />

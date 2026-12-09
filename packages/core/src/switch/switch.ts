@@ -1,7 +1,7 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
-import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
+import type { KeyEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
@@ -100,19 +100,10 @@ export interface SwitchApi {
    * the form; held down, it toggles once. Enter with Alt, Ctrl, or Meta, or one already handled,
    * is left alone.
    */
-  handleKeydown: (event: SwitchKeyEvent) => void;
+  handleKeydown: (event: KeyEvent) => void;
 }
 
-/** What `handleKeydown` reads from a key event: a DOM one, or a framework's own */
-export interface SwitchKeyEvent extends CancelableEvent {
-  key: string;
-  repeat: boolean;
-  altKey: boolean;
-  ctrlKey: boolean;
-  metaKey: boolean;
-  defaultPrevented: boolean;
-}
-
+/** A switch: its parts, its decisions, and its keys */
 export function createSwitch(options: SwitchOptions): SwitchApi {
   const props = () => resolveProps(switchDefaults, options.props());
   const showsIcon = () => {
@@ -127,7 +118,7 @@ export function createSwitch(options: SwitchOptions): SwitchApi {
         const p = props();
         return {
           class: 'rio-switch rio-focus-ring-target',
-          'data-selected': String(p.selected),
+          'data-selected': p.selected ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
           'data-disabled': blocked() ? '' : undefined,
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),

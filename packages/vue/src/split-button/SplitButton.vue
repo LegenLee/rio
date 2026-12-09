@@ -3,7 +3,6 @@ import {
   attachSplitButtonMenuIcon,
   createSplitButton,
   splitButtonDefaults,
-  type SplitButtonMenuIconHandle,
   type SplitButtonProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -14,10 +13,11 @@ import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/button.css';
 import '@rio-m3e/styles/split-button.css';
-import { onBeforeUnmount, onMounted, useTemplateRef } from 'vue';
+import { useTemplateRef } from 'vue';
 import { vRipple } from '../ripple/ripple';
 import { vCornerMorph } from '../corner-morph/corner-morph';
 import RioIcon from '../icon/Icon.vue';
+import { useAttached } from '../attach/attach';
 
 // No defaults here: core fills them in.
 const { menuLabel, label, variant, size, color, popup, disabled, softDisabled, type } =
@@ -66,14 +66,17 @@ const sb = createSplitButton({
 
 const leading = useTemplateRef<HTMLButtonElement>('leading');
 const trailing = useTemplateRef<HTMLButtonElement>('trailing');
-// For the app: the menu goes next to `trailing`, and focus goes back to it when the menu closes.
-defineExpose({ leading, trailing });
-
-let handle: SplitButtonMenuIconHandle | undefined;
-onMounted(() => {
-  handle = attachSplitButtonMenuIcon(trailing.value!);
+defineExpose({
+  /** The leading button's element */
+  leading,
+  /**
+   * The trailing button's element, which opens the menu: the menu's `anchor`, which the focus goes
+   * back to as the menu closes
+   */
+  trailing,
 });
-onBeforeUnmount(() => handle?.detach());
+
+useAttached(trailing, attachSplitButtonMenuIcon);
 </script>
 
 <template>

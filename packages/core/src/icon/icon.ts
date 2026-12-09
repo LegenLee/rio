@@ -162,6 +162,7 @@ export interface IconOptions {
   alias?: () => IconAlias | undefined;
 }
 
+/** An icon: its parts, as an SVG or an icon font draws it */
 export function createIcon(options: IconOptions): IconApi {
   const source = () => options.source();
   const mirrored = () => {

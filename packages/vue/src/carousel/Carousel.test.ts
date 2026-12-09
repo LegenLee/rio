@@ -2,7 +2,7 @@ import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { cdp, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h } from 'vue';
+import { createTextVNode, defineComponent, h, ref } from 'vue';
 import Carousel from './Carousel.vue';
 import CarouselItem from './CarouselItem.vue';
 
@@ -193,6 +193,40 @@ describe('RioCarousel', () => {
       expect(items()[0]!.getBoundingClientRect().width).toBeLessThanOrEqual(380);
     },
   );
+
+  test('items put in another order snap where their new places do', async () => {
+    const order = ref([0, 1, 2, 3, 4, 5]);
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, inlineSize: '412px' } }, [
+            h(Carousel, { label: 'Places', style: { blockSize: '200px' } }, () =>
+              order.value.map((i) =>
+                // Stable slots, as a template compiles them: the items render again only if their
+                // props change.
+                h(
+                  CarouselItem,
+                  { key: i, 'data-at': String(i) },
+                  { default: () => [createTextVNode(`Place ${i}`)], _: 1 as never },
+                ),
+              ),
+            ),
+          ]),
+      ),
+    );
+    const snaps = () =>
+      [...screen.container.querySelectorAll<HTMLElement>('.rio-carousel__item')].map((item) =>
+        item.style.getPropertyValue('--rio-carousel-snap'),
+      );
+    await vi.waitFor(() => expect(snaps().every((snap) => snap !== '')).toBe(true));
+    const before = snaps();
+    // The snaps differ along the row, so a stale one shows.
+    expect(new Set(before).size).toBeGreaterThan(1);
+    // The first to the end: each item now has the place, and so the snap, of the one after it.
+    order.value = [1, 2, 3, 4, 5, 0];
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(snaps()).toEqual(before);
+  });
 
   test('uncontained: items of one width, from 16px in, cut off at the end', async () => {
     const { items, shown } = await setup({ layout: 'uncontained', itemWidth: 150 });

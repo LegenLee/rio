@@ -4,7 +4,7 @@
 // focused for reading, it goes round where no element Tab reaches comes after it, or before it for
 // Shift+Tab. With nothing to move to, it stays.
 
-import { tabbablesIn } from '../../utils/focus';
+import { tabbablesIn } from '../focus/focus';
 import { hasModifier } from '../../utils/keyboard';
 
 const PRECEDING = 2;

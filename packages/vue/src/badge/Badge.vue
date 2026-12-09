@@ -18,11 +18,12 @@ const badge = createBadge({
       keyof BadgeProps,
       unknown
     >,
+  content: () => ({ anchor: !!slots.default }),
 });
 </script>
 
 <template>
-  <span v-if="slots.default" v-bind="badge.parts.anchor()">
+  <span v-if="badge.showsAnchor()" v-bind="badge.parts.anchor()">
     <slot />
     <span v-bind="badge.parts.root()">{{ badge.label() }}</span>
   </span>

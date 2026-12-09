@@ -9,152 +9,156 @@
  * change in standard groups is JavaScript (`attachButtonGroup` from `@rio-m3e/core`).
  */
 
-/*
- * A group's buttons, which density doesn't make shorter, and its icon buttons, lay out for icon
- * buttons at their default size: a density set around them stays outside (`base/density.css`). The
- * rule adds no specificity.
- */
-:where(.rio-button-group) {
-  --rio-density: 0;
-}
+@layer rio.theme, rio.base, rio.components;
 
-.rio-button-group {
-  /* Standard, small */
-  --_between: 12px;
+@layer rio.components {
+  /*
+   * A group's buttons, which density doesn't make shorter, and its icon buttons, lay out for icon
+   * buttons at their default size: a density set around them stays outside (`base/density.css`).
+   * The rule adds no specificity.
+   */
+  :where(.rio-button-group) {
+    --rio-density: 0;
+  }
 
-  display: inline-flex;
-  align-items: center;
-  gap: var(--_between);
-  vertical-align: middle;
-}
+  .rio-button-group {
+    /* Standard, small */
+    --_between: 12px;
 
-/* Standard: the space keeps every button's 48px target clear of its neighbors' */
+    display: inline-flex;
+    align-items: center;
+    gap: var(--_between);
+    vertical-align: middle;
+  }
 
-.rio-button-group:where([data-size='xsmall']) {
-  --_between: 18px;
-}
+  /* Standard: the space keeps every button's 48px target clear of its neighbors' */
 
-.rio-button-group:where([data-size='medium'], [data-size='large'], [data-size='xlarge']) {
-  --_between: 8px;
-}
+  .rio-button-group:where([data-size='xsmall']) {
+    --_between: 18px;
+  }
 
-/*
- * Connected: 2px apart, and as wide as the space it's given, shared equally by its buttons. The
- * ends of the row keep the group's shape; the facing corners are smaller, tighten when pressed,
- * and open up fully when the button is selected. Each button springs its two sides separately
- * (see base/corner-morph.css).
- *
- * A button may sit in a tooltip's wrapper (`tooltip.css`), which has no box, so each rule also
- * reaches a button one level down in one.
- */
+  .rio-button-group:where([data-size='medium'], [data-size='large'], [data-size='xlarge']) {
+    --_between: 8px;
+  }
 
-.rio-button-group:where([data-variant='connected']) {
-  --_between: 2px;
+  /*
+   * Connected: 2px apart, and as wide as the space it's given, shared equally by its buttons. The
+   * ends of the row keep the group's shape; the facing corners are smaller, tighten when pressed,
+   * and open up fully when the button is selected. Each button springs its two sides separately
+   * (see base/corner-morph.css).
+   *
+   * A button may sit in a tooltip's wrapper (`tooltip.css`), which has no box, so each rule also
+   * reaches a button one level down in one.
+   */
 
-  display: flex;
-}
+  .rio-button-group:where([data-variant='connected']) {
+    --_between: 2px;
 
-.rio-button-group[data-variant='connected'] > .rio-button,
-.rio-button-group[data-variant='connected'] > .rio-tooltip-trigger > .rio-button {
-  /* Small, medium, and extra small */
-  --_inner: var(--rio-shape-corner-small);
-  --_inner-pressed: var(--rio-shape-corner-extra-small);
-  /* Corners that face another button, and corners at the ends of the row */
-  --_inner-now: var(--_inner);
-  --_outer: var(--_round);
-  --_start: var(--_inner-now);
-  --_end: var(--_inner-now);
+    display: flex;
+  }
 
-  flex: 1 1 0;
-  /* The corners show these targets (button.css). */
-  --rio-corner-morph-start-target: var(--_start);
-  --rio-corner-morph-end-target: var(--_end);
-}
+  .rio-button-group[data-variant='connected'] > .rio-button,
+  .rio-button-group[data-variant='connected'] > .rio-tooltip-trigger > .rio-button {
+    /* Small, medium, and extra small */
+    --_inner: var(--rio-shape-corner-small);
+    --_inner-pressed: var(--rio-shape-corner-extra-small);
+    /* Corners that face another button, and corners at the ends of the row */
+    --_inner-now: var(--_inner);
+    --_outer: var(--_round);
+    --_start: var(--_inner-now);
+    --_end: var(--_inner-now);
 
-.rio-button-group[data-variant='connected'] > .rio-button:where([data-size='large']),
-.rio-button-group[data-variant='connected']
-  > .rio-tooltip-trigger
-  > .rio-button:where([data-size='large']) {
-  --_inner: var(--rio-shape-corner-large);
-  --_inner-pressed: var(--rio-shape-corner-medium);
-}
+    flex: 1 1 0;
+    /* The corners show these targets (button.css). */
+    --rio-corner-morph-start-target: var(--_start);
+    --rio-corner-morph-end-target: var(--_end);
+  }
 
-.rio-button-group[data-variant='connected'] > .rio-button:where([data-size='xlarge']),
-.rio-button-group[data-variant='connected']
-  > .rio-tooltip-trigger
-  > .rio-button:where([data-size='xlarge']) {
-  --_inner: var(--rio-shape-corner-large-increased);
-  --_inner-pressed: var(--rio-shape-corner-large);
-}
+  .rio-button-group[data-variant='connected'] > .rio-button:where([data-size='large']),
+  .rio-button-group[data-variant='connected']
+    > .rio-tooltip-trigger
+    > .rio-button:where([data-size='large']) {
+    --_inner: var(--rio-shape-corner-large);
+    --_inner-pressed: var(--rio-shape-corner-medium);
+  }
 
-/* A square group's ends use the same radius as its facing corners. */
-.rio-button-group[data-variant='connected'] > .rio-button[data-shape='square'],
-.rio-button-group[data-variant='connected']
-  > .rio-tooltip-trigger
-  > .rio-button[data-shape='square'] {
-  --_outer: var(--_inner);
-}
+  .rio-button-group[data-variant='connected'] > .rio-button:where([data-size='xlarge']),
+  .rio-button-group[data-variant='connected']
+    > .rio-tooltip-trigger
+    > .rio-button:where([data-size='xlarge']) {
+    --_inner: var(--rio-shape-corner-large-increased);
+    --_inner-pressed: var(--rio-shape-corner-large);
+  }
 
-.rio-button-group[data-variant='connected'] > .rio-button:first-child,
-.rio-button-group[data-variant='connected'] > .rio-tooltip-trigger:first-child > .rio-button {
-  --_start: var(--_outer);
-}
+  /* A square group's ends use the same radius as its facing corners. */
+  .rio-button-group[data-variant='connected'] > .rio-button[data-shape='square'],
+  .rio-button-group[data-variant='connected']
+    > .rio-tooltip-trigger
+    > .rio-button[data-shape='square'] {
+    --_outer: var(--_inner);
+  }
 
-.rio-button-group[data-variant='connected'] > .rio-button:last-child,
-.rio-button-group[data-variant='connected'] > .rio-tooltip-trigger:last-child > .rio-button {
-  --_end: var(--_outer);
-}
+  .rio-button-group[data-variant='connected'] > .rio-button:first-child,
+  .rio-button-group[data-variant='connected'] > .rio-tooltip-trigger:first-child > .rio-button {
+    --_start: var(--_outer);
+  }
 
-.rio-button-group[data-variant='connected'] > .rio-button[data-selected='true'],
-.rio-button-group[data-variant='connected']
-  > .rio-tooltip-trigger
-  > .rio-button[data-selected='true'] {
-  --_inner-now: var(--_round);
-  --_outer: var(--_round);
-}
+  .rio-button-group[data-variant='connected'] > .rio-button:last-child,
+  .rio-button-group[data-variant='connected'] > .rio-tooltip-trigger:last-child > .rio-button {
+    --_end: var(--_outer);
+  }
 
-/* After selected, so a pressed selected button still tightens its facing corners */
-.rio-button-group[data-variant='connected'] > .rio-button[data-pressed],
-.rio-button-group[data-variant='connected'] > .rio-tooltip-trigger > .rio-button[data-pressed] {
-  --_inner-now: var(--_inner-pressed);
-}
+  .rio-button-group[data-variant='connected'] > .rio-button[data-selected='true'],
+  .rio-button-group[data-variant='connected']
+    > .rio-tooltip-trigger
+    > .rio-button[data-selected='true'] {
+    --_inner-now: var(--_round);
+    --_outer: var(--_round);
+  }
 
-/* Extra small and small icon buttons keep a 48px minimum width, matching their target. */
-.rio-button-group[data-variant='connected']
-  > .rio-icon-button:where([data-size='xsmall'], [data-size='small']),
-.rio-button-group[data-variant='connected']
-  > .rio-tooltip-trigger
-  > .rio-icon-button:where([data-size='xsmall'], [data-size='small']) {
-  min-inline-size: 48px;
-}
+  /* After selected, so a pressed selected button still tightens its facing corners */
+  .rio-button-group[data-variant='connected'] > .rio-button[data-pressed],
+  .rio-button-group[data-variant='connected'] > .rio-tooltip-trigger > .rio-button[data-pressed] {
+    --_inner-now: var(--_inner-pressed);
+  }
 
-/*
- * With an overflow menu (`data-overflow`, `base/overflow.css`): the group is at most as wide as
- * what holds it, and its buttons keep their size, so what doesn't fit overflows it. In a connected
- * group, the last button that shows ends the row, in a tooltip or not: the menu's `.rio-overflow`
- * is the last child, and the buttons in the menu come after all the ones that show, so it is the
- * one before either.
- */
-.rio-button-group[data-overflow] {
-  max-inline-size: 100%;
-}
+  /* Extra small and small icon buttons keep a 48px minimum width, matching their target. */
+  .rio-button-group[data-variant='connected']
+    > .rio-icon-button:where([data-size='xsmall'], [data-size='small']),
+  .rio-button-group[data-variant='connected']
+    > .rio-tooltip-trigger
+    > .rio-icon-button:where([data-size='xsmall'], [data-size='small']) {
+    min-inline-size: 48px;
+  }
 
-.rio-button-group:where([data-variant='standard'])[data-overflow] > * {
-  flex-shrink: 0;
-}
+  /*
+   * With an overflow menu (`data-overflow`, `base/overflow.css`): the group is at most as wide as
+   * what holds it, and its buttons keep their size, so what doesn't fit overflows it. In a
+   * connected group, the last button that shows ends the row, in a tooltip or not: the menu's
+   * `.rio-overflow` is the last child, and the buttons in the menu come after all the ones that
+   * show, so it is the one before either.
+   */
+  .rio-button-group[data-overflow] {
+    max-inline-size: 100%;
+  }
 
-.rio-button-group[data-variant='connected'][data-overflow]
-  > .rio-button:is(
-    :has(+ .rio-overflow),
-    :has(+ [data-overflowed]),
-    :has(+ .rio-tooltip-trigger > [data-overflowed])
-  ),
-.rio-button-group[data-variant='connected'][data-overflow]
-  > .rio-tooltip-trigger:is(
-    :has(+ .rio-overflow),
-    :has(+ [data-overflowed]),
-    :has(+ .rio-tooltip-trigger > [data-overflowed])
-  )
-  > .rio-button {
-  --_end: var(--_outer);
+  .rio-button-group:where([data-variant='standard'])[data-overflow] > * {
+    flex-shrink: 0;
+  }
+
+  .rio-button-group[data-variant='connected'][data-overflow]
+    > .rio-button:is(
+      :has(+ .rio-overflow),
+      :has(+ [data-overflowed]),
+      :has(+ .rio-tooltip-trigger > [data-overflowed])
+    ),
+  .rio-button-group[data-variant='connected'][data-overflow]
+    > .rio-tooltip-trigger:is(
+      :has(+ .rio-overflow),
+      :has(+ [data-overflowed]),
+      :has(+ .rio-tooltip-trigger > [data-overflowed])
+    )
+    > .rio-button {
+    --_end: var(--_outer);
+  }
 }

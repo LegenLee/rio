@@ -1,9 +1,12 @@
 // A navigation destination, as the navigation rail's and the navigation bar's items have it: the
-// active one or not, a link or a button, and a badge whose text is read after its name.
+// active one or not, a link or a button, and a badge whose text is read after its name; and the
+// item that holds it, its parts under the bar's or the rail's classes.
 
-import type { PartAttrs } from '../parts';
+import { accentVars, type AccentColor } from '../accent/accent';
+import type { CancelableEvent, PartAttrs } from '../parts';
 import { createBadgedName } from './badged-name';
 import { linkAttrs } from './link';
+import { partStyle } from './style';
 
 /** Identifies a destination: the active one's is its navigation's `active`. */
 export type DestinationValue = string | number;
@@ -43,12 +46,12 @@ export interface Destination {
   action: (className: string) => PartAttrs;
 }
 
+/** A navigation destination: whether it is the active one, and its action, a link or a button */
 export function createDestination(options: DestinationOptions): Destination {
-  const props = () => options.props();
-  const active = () => options.isActive(props().value);
-  const isLink = () => props().href !== undefined;
+  const active = () => options.isActive(options.props().value);
+  const isLink = () => options.props().href !== undefined;
   // The destination's name, with the badge's text after it
-  const { showsBadge, badgeValue, name } = createBadgedName(props, options.newNotification);
+  const { showsBadge, badgeValue, name } = createBadgedName(options.props, options.newNotification);
 
   return {
     active,
@@ -58,10 +61,126 @@ export function createDestination(options: DestinationOptions): Destination {
     badgeValue,
     action: (className) => ({
       class: className,
-      ...(isLink() ? linkAttrs({ href: props().href }) : { type: 'button' }),
+      ...(isLink() ? linkAttrs({ href: options.props().href }) : { type: 'button' }),
       'aria-label': name(),
       'aria-current': active() ? 'page' : undefined,
       'data-active': active() ? '' : undefined,
     }),
+  };
+}
+
+// A navigation bar's or rail's item: its destination, its parts, and its click
+
+/** A navigation bar's or rail's item */
+export interface DestinationItemProps {
+  /** Identifies the destination: its bar's or rail's selection names the active one by it. */
+  value?: DestinationValue;
+  /** The destination's name, under the icon or beside it */
+  label: string;
+  /** Makes the item a link to this address. */
+  href?: string;
+  /**
+   * A badge on the icon: `true` for a small one, a dot, or a count or a short label for a large
+   * one. Its text is read after the destination's name.
+   */
+  badge?: boolean | number | string;
+  // The adapter resolves it.
+  /** The language a badge's count is written in */
+  locale?: string;
+  /**
+   * The theme color it takes while active, in place of secondary and secondary container:
+   * `'primary'`, `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's,
+   * or its bar's or rail's color.
+   */
+  color?: AccentColor;
+}
+
+/** What the adapter has to put in the item */
+export interface DestinationItemContent {
+  /** An icon for the active destination, as a filled one, in place of the default one */
+  activeIcon: boolean;
+}
+
+export interface DestinationItemParts {
+  /** An `<li>` in the bar's or the rail's list */
+  root: () => PartAttrs;
+  /** The `<a>` or the `<button>`: what a press lands on */
+  action: () => PartAttrs;
+  /** The icon and the label, which the active indicator sits behind */
+  content: () => PartAttrs;
+  /** The active indicator, a pill */
+  indicator: () => PartAttrs;
+  /** Over it, the state layer, the press ripple, and the focus ring, in the indicator's shape */
+  state: () => PartAttrs;
+  /** Holds the icon, with the badge on it */
+  icon: () => PartAttrs;
+  /** The destination's name */
+  label: () => PartAttrs;
+}
+
+export interface DestinationItemApi<E extends CancelableEvent = MouseEvent> {
+  parts: DestinationItemParts;
+  /** Whether it is the active destination */
+  active: () => boolean;
+  /** Whether the action is a link, an `<a>` */
+  isLink: () => boolean;
+  /** Whether the icon is the one for the active destination */
+  showsActiveIcon: () => boolean;
+  /** Whether the icon has a badge, which the adapter draws with `badgeValue()` */
+  showsBadge: () => boolean;
+  /** What a large badge shows, or `undefined` for a small one */
+  badgeValue: () => number | string | undefined;
+  /** Attach to the action's `click`: it chooses the destination and reports it (`onClick`). */
+  handleClick: (event: E) => void;
+}
+
+const NO_ITEM_CONTENT: DestinationItemContent = { activeIcon: false };
+
+/** A navigation bar's or rail's item, whose parts take the classes given */
+export function createDestinationItem<E extends CancelableEvent = MouseEvent>(
+  classes: Record<keyof DestinationItemParts, string>,
+  options: {
+    props: () => DestinationItemProps;
+    /** The bar or the rail around the item, or none: on its own, it is never active. */
+    navigation: () =>
+      | {
+          isActive: (value: DestinationValue | undefined) => boolean;
+          choose: (value: DestinationValue | undefined) => void;
+        }
+      | undefined;
+    content?: () => DestinationItemContent;
+    /** What a small badge says, read after the destination's name */
+    newNotification: () => string;
+    onClick?: (event: E) => void;
+  },
+): DestinationItemApi<E> {
+  const destination = createDestination({
+    props: options.props,
+    isActive: (value) => options.navigation()?.isActive(value) ?? false,
+    newNotification: options.newNotification,
+    activeIcon: () => (options.content?.() ?? NO_ITEM_CONTENT).activeIcon,
+  });
+  return {
+    parts: {
+      root: () => ({ class: classes.root, style: partStyle(accentVars(options.props().color)) }),
+      action: () => destination.action(classes.action),
+      content: () => ({ class: classes.content }),
+      indicator: () => ({ class: classes.indicator }),
+      state: () => ({
+        class: `${classes.state} rio-focus-ring-target`,
+        'data-focus-ring': 'inner',
+      }),
+      icon: () => ({ class: classes.icon, 'aria-hidden': 'true' }),
+      label: () => ({ class: classes.label }),
+    },
+    active: destination.active,
+    isLink: destination.isLink,
+    showsActiveIcon: destination.showsActiveIcon,
+    showsBadge: destination.showsBadge,
+    badgeValue: destination.badgeValue,
+    handleClick(event) {
+      options.navigation()?.choose(options.props().value);
+      options.onClick?.(event);
+    },
   };
 }

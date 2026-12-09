@@ -58,6 +58,12 @@ describe('createIconButton', () => {
     expect(setup({ toggle: true, selected: true }).button.showsSelectedIcon()).toBe(false);
   });
 
+  test('its toggle state and blocked, as the button’s: a link doesn’t toggle', () => {
+    expect(setup({ toggle: true, selected: true }).button.toggleState()).toBe(true);
+    expect(setup({ toggle: true, href: '#a' }).button.toggleState()).toBeUndefined();
+    expect(setup({ softDisabled: true }).button.blocked()).toBe(true);
+  });
+
   test('blocks clicks when soft-disabled, like the button', () => {
     const { button, onClick } = setup({ softDisabled: true });
     const event = click();
@@ -98,4 +104,28 @@ test('props an adapter passes as undefined take the defaults', () => {
     'data-size': 'small',
     type: 'button',
   });
+});
+
+test('in a button group, the group’s size goes under the icon button’s own, ahead of its default', () => {
+  const select = vi.fn();
+  const button = createIconButton({
+    props: () => ({ label: 'Bold', value: 'bold' }),
+    group: () => ({
+      size: () => 'large',
+      shape: () => 'square',
+      selection: () => 'multiple',
+      disabled: () => false,
+      isSelected: () => true,
+      select,
+    }),
+    onClick: () => {},
+    onChange: () => {},
+  });
+  expect(button.parts.root()).toMatchObject({
+    'data-size': 'large',
+    'data-shape': 'square',
+    'aria-pressed': 'true',
+  });
+  button.handleClick(click());
+  expect(select).toHaveBeenCalledWith('bold', false);
 });

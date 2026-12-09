@@ -22,18 +22,13 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import { formatMessage, type ListMessages } from '../locale/messages';
-import {
-  swipeRest,
-  type SwipeMode,
-  type SwipeSide,
-  type SwipeWidths,
-} from '../primitives/swipe/swipe';
+import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../utils/swipe';
 import { numberFormat } from '../utils/intl';
-import { partStyle } from '../utils/style';
-import type { PartAttrs, PartNode } from '../parts';
+import { partStyle, px } from '../utils/style';
+import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
-import { nextSelection, selectedValues } from '../utils/selection';
+import { isSelected as isInSelection, nextSelection } from '../utils/selection';
 import { swipeActionsAttrs } from '../utils/swipe';
 
 /** M3 Expressive list styles: standard, or segmented, its items apart with rounded ends. */
@@ -103,7 +98,8 @@ export interface ListProps {
    * anywhere on it after a long press, or by Alt and an arrow. Defaults to false.
    */
   reorderable?: boolean;
-  /** The language a move's announcement writes its numbers in. The adapter resolves it. */
+  // The adapter resolves it.
+  /** The language a move's announcement writes its numbers in */
   locale?: string;
 }
 
@@ -156,12 +152,10 @@ export interface ListApi {
   movedText: (position: number, count: number) => string | undefined;
 }
 
+/** A list: its parts, its selection, and its tab stop, which it gives its items */
 export function createList(options: ListOptions): ListApi {
   const props = () => resolveProps(listDefaults, options.props());
-  const isSelected = (value: ListValue) => {
-    const p = props();
-    return p.selection !== 'none' && selectedValues(p.selected).includes(value);
-  };
+  const isSelected = (value: ListValue) => isInSelection(props(), value);
   return {
     parts: {
       root() {
@@ -225,7 +219,8 @@ export interface ListItemProps {
   value?: ListValue;
   /** Makes the item a link to this address, its primary action. */
   href?: string;
-  /** Makes the item a button, its primary action. The adapter sets it when the app listens for clicks. */
+  // The adapter sets it when the app listens for clicks.
+  /** Makes the item a button, its primary action */
   action?: boolean;
   /** Disabled items stay focusable among the list's items, and nothing they do happens. */
   disabled?: boolean;
@@ -251,9 +246,8 @@ export interface ListItemProps {
   /** The side whose actions are open: `'start'` or `'end'`. */
   revealed?: SwipeSide;
   /**
-   * In a `reorderable` list, a handle at the item's end that picks it up at once: the adapter's
-   * content for it, or the app's registered icon. Without it, a long press or a mouse's drag
-   * picks it up.
+   * In a `reorderable` list, a handle at the item's end that picks it up at once: the content given
+   * for it, or the app's registered icon. Without it, a long press or a mouse's drag picks it up.
    */
   handle?: boolean;
 }
@@ -272,19 +266,33 @@ export interface ListItemContent {
   handle: boolean;
 }
 
-export interface ListItemOptions {
+/** What a list gives the items in it, as the adapter finds the list around an item */
+export type ListContext = Pick<
+  ListApi,
+  | 'selection'
+  | 'control'
+  | 'controlPosition'
+  | 'isSelected'
+  | 'toggle'
+  | 'isTabStop'
+  | 'reorderable'
+>;
+
+/** An item outside a list acts on its own: no selection, and its own tab stop. */
+const LONE: ListContext = {
+  selection: () => 'none',
+  control: () => 'none',
+  controlPosition: () => 'trailing',
+  isSelected: () => false,
+  toggle: () => {},
+  isTabStop: () => true,
+  reorderable: () => false,
+};
+
+export interface ListItemOptions<E extends CancelableEvent = MouseEvent> {
   props: () => ListItemProps;
-  /** The list around the item */
-  list: () => Pick<
-    ListApi,
-    | 'selection'
-    | 'control'
-    | 'controlPosition'
-    | 'isSelected'
-    | 'toggle'
-    | 'isTabStop'
-    | 'reorderable'
-  >;
+  /** The list around the item, or none: on its own, it has no selection, and its own tab stop. */
+  list?: () => ListContext | undefined;
   /** The item's key among the list's items, unique in the list */
   key: string;
   content: () => ListItemContent;
@@ -300,7 +308,23 @@ export interface ListItemOptions {
    * rests with them open
    */
   swipeWidths?: () => SwipeWidths | undefined;
+  /** The app's own click on an action item, a link or a button, that isn't disabled */
+  onClick?: (event: E) => void;
 }
+
+/**
+ * The classes the item's DOM behaviors select on (`interaction.ts`, `reorder.ts`), as its parts
+ * write them: one place for both.
+ */
+export const LIST_ITEM_CLASS = {
+  root: 'rio-list-item',
+  action: 'rio-list-item__action',
+  leading: 'rio-list-item__leading',
+  text: 'rio-list-item__text',
+  label: 'rio-list-item__label',
+  supporting: 'rio-list-item__supporting',
+  trailing: 'rio-list-item__trailing',
+} as const;
 
 export interface ListItemParts {
   /** An `<li>`: with a selection, the option itself */
@@ -412,9 +436,20 @@ export const listItemActionSkeleton = (
   ],
 });
 
-export interface ListItemApi extends Record<ListItemWhen, () => boolean> {
+/** Each action item's skeleton, made once, so `skeleton()` gives the same one each time */
+const listItemActionSkeletons = {
+  link: listItemActionSkeleton('a'),
+  button: listItemActionSkeleton('button'),
+};
+
+export interface ListItemApi<E extends CancelableEvent = MouseEvent> extends Record<
+  ListItemWhen,
+  () => boolean
+> {
   parts: ListItemParts;
   kind: () => ListItemKind;
+  /** `listItemSkeleton`, or an action item's: `listItemActionSkeleton`'s, `<a>` or `<button>` */
+  skeleton: () => PartNode<ListItemPart, ListItemWhen>;
   selected: () => boolean;
   /** The divider under the item, `true` read as `'inset'`, or none */
   divider: () => ListItemDivider | undefined;
@@ -435,14 +470,21 @@ export interface ListItemApi extends Record<ListItemWhen, () => boolean> {
   lines: () => 1 | 2 | 3;
   /**
    * Attach to the item's `click` (the option's, or the action's). It chooses an option; on a
-   * disabled item it cancels the click. Returns whether the app's own click should run.
+   * disabled item it cancels the click; on an action item, it reports the click (`onClick`).
    */
-  handleClick: (event: { preventDefault(): void }) => boolean;
+  handleClick: (event: E) => void;
 }
 
-export function createListItem(options: ListItemOptions): ListItemApi {
-  const props = () => options.props();
-  const list = () => options.list();
+export const listItemDefaults = {
+  swipe: 'reveal',
+} satisfies Pick<Required<ListItemProps>, 'swipe'>;
+
+/** A list item: its parts, what it is (static, a link, a button, or an option), and its click */
+export function createListItem<E extends CancelableEvent = MouseEvent>(
+  options: ListItemOptions<E>,
+): ListItemApi<E> {
+  const props = () => resolveProps(listItemDefaults, options.props());
+  const list = () => options.list?.() ?? LONE;
   const kind = (): ListItemKind => {
     if (list().selection() !== 'none') return 'option';
     if (props().href !== undefined) return 'link';
@@ -464,14 +506,13 @@ export function createListItem(options: ListItemOptions): ListItemApi {
   const content = () => options.content();
   /** With actions behind it, and not an option */
   const swipes = () => kind() !== 'option' && (content().swipeStart || content().swipeEnd);
-  const swipe = () => props().swipe ?? 'reveal';
+  const swipe = () => props().swipe;
   const swipeActions = (side: SwipeSide) =>
     swipeActionsAttrs('rio-list-item__swipe', side, swipe(), props().revealed);
   const measuresTextStart = () => divider() === 'text-inset' || (divider() === 'text' && swipes());
   /** Where the text starts, for a `'text-inset'` divider's end, once measured */
   const textStart = () => {
-    const start = measuresTextStart() ? options.textStart?.() : undefined;
-    return start === undefined ? undefined : `${start}px`;
+    return px(measuresTextStart() ? options.textStart?.() : undefined);
   };
   const lines = (): 1 | 2 | 3 => {
     const { overline, supporting } = options.content();
@@ -490,6 +531,10 @@ export function createListItem(options: ListItemOptions): ListItemApi {
   return {
     divider,
     measuresTextStart,
+    skeleton() {
+      const k = kind();
+      return k === 'link' || k === 'button' ? listItemActionSkeletons[k] : listItemSkeleton;
+    },
     acts: () => kind() === 'link' || kind() === 'button',
     showsLeading: () => options.content().leading || !!controlIn('leading'),
     showsOverline: () => options.content().overline,
@@ -509,7 +554,7 @@ export function createListItem(options: ListItemOptions): ListItemApi {
         const k = kind();
         const disabled = !!props().disabled;
         return {
-          class: 'rio-list-item rio-focus-ring-target',
+          class: `${LIST_ITEM_CLASS.root} rio-focus-ring-target`,
           'data-focus-ring': 'inner',
           ...(k === 'option'
             ? {
@@ -543,19 +588,19 @@ export function createListItem(options: ListItemOptions): ListItemApi {
         // `disabled`, which would take it out of the keys' reach.
         const disabled = !!p.disabled;
         return {
-          class: 'rio-list-item__action',
+          class: LIST_ITEM_CLASS.action,
           ...(kind() === 'link'
             ? linkAttrs({ href: p.href, disabled: false, softDisabled: disabled })
             : { type: 'button', 'aria-disabled': disabled ? 'true' : undefined }),
           ...focusable(),
         };
       },
-      leading: () => ({ class: 'rio-list-item__leading' }),
-      text: () => ({ class: 'rio-list-item__text' }),
+      leading: () => ({ class: LIST_ITEM_CLASS.leading }),
+      text: () => ({ class: LIST_ITEM_CLASS.text }),
       overline: () => ({ class: 'rio-list-item__overline' }),
-      label: () => ({ class: 'rio-list-item__label' }),
-      supporting: () => ({ class: 'rio-list-item__supporting' }),
-      trailing: () => ({ class: 'rio-list-item__trailing' }),
+      label: () => ({ class: LIST_ITEM_CLASS.label }),
+      supporting: () => ({ class: LIST_ITEM_CLASS.supporting }),
+      trailing: () => ({ class: LIST_ITEM_CLASS.trailing }),
       handle: () => ({
         class: 'rio-list-item__handle',
         'data-reorder-handle': '',
@@ -568,14 +613,14 @@ export function createListItem(options: ListItemOptions): ListItemApi {
     handleClick(event) {
       if (props().disabled) {
         event.preventDefault();
-        return false;
+        return;
       }
       const { value } = props();
       if (kind() === 'option') {
         if (value !== undefined) list().toggle(value);
-        return false;
+        return;
       }
-      return true;
+      options.onClick?.(event);
     },
   };
 }

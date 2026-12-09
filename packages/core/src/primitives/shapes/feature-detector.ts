@@ -31,7 +31,8 @@ export function detectFeatures(cubics: readonly Cubic[]): PolygonFeature[] {
   // From the original: try other heuristics for grouping corners (b/372651969).
   const features: PolygonFeature[] = [];
   let current = cubics[0]!;
-  // What the last cubic meets: the first with a length
+  // What the last cubic meets: the first with a length. Differs from the original, which takes the
+  // first cubic, empty or not, so a path that starts with an empty one loses its first corner.
   const first = cubics.find((c) => !zeroLength(c)) ?? cubics[0]!;
 
   // One round in which (current == last, next == first) is the last iteration. Like a snowball,
@@ -48,6 +49,9 @@ export function detectFeatures(cubics: readonly Cubic[]): PolygonFeature[] {
     features.push(asFeature(current, next));
 
     if (!smoothesIntoIsh(current, next)) {
+      // Differs from the original, which takes the empty cubic's own convexity (`convexTo`): from
+      // its start and end, one point, to `next`'s end, which never turns, so the corner comes out
+      // concave on a clockwise path. Here it comes from how the path turns there.
       features.push(corner([emptyCubic(current[6], current[7])], turnsClockwise(current, next)));
     }
 
@@ -56,7 +60,12 @@ export function detectFeatures(cubics: readonly Cubic[]): PolygonFeature[] {
   return features;
 }
 
-/** The nearest point that isn't on `anchor`, which gives the tangent there; the anchor if none. */
+/**
+ * The nearest point that isn't on `anchor`, which gives the tangent there; the anchor if none.
+ * Differs from the original, which takes the control point next to the anchor as it is: one that
+ * sits on its anchor, as when a tool draws a straight line as a curve, gives no tangent, and
+ * cubics merged across sharp corners.
+ */
 const away = (anchor: Point, points: Point[]) =>
   points.find((p) => p.minus(anchor).getDistance() > 0) ?? anchor;
 

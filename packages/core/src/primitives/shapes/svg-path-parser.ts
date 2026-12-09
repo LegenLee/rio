@@ -7,7 +7,8 @@
 // logging is left out. The arc conversion, which the original copied from graphics/PathParser, is
 // ported with it. Differs from the original: quadratic curves (Q, T) become cubics exactly, as SVG
 // defines them, with the controls 2/3 of the way to the quadratic's control. The original uses the
-// quadratic's control for both, which bulges the curve.
+// quadratic's control for both, which bulges the curve. A path of more than one shape keeps the
+// first one's last side, and a T or S after Z reflects from the current point, as SVG says.
 
 import { parseFloatStrict } from '../../utils/number';
 import { straightCubic, type Cubic } from './cubic';
@@ -187,6 +188,8 @@ class SvgPathParser {
   /** A quadratic curve from the current point, as the cubic that draws it exactly */
   private addQuadratic(control: Point, end: Point): void {
     const start = this.position;
+    // Differs from the original, which takes `control` as both of the cubic's controls, a curve
+    // that bulges past the quadratic's. SVG's cubic for it has them 2/3 of the way to `control`.
     this.cubics.push(
       curveToCubic(
         start,

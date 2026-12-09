@@ -6,40 +6,44 @@
  * inset, as one that lines up with text after an icon.
  */
 
-.rio-divider {
-  flex: none;
-  box-sizing: border-box;
-  block-size: 1px;
-  margin: 0;
-  border: 0;
-  background-color: var(--rio-color-outline-variant);
-}
+@layer rio.theme, rio.base, rio.components;
 
-.rio-divider[data-inset='start'] {
-  margin-inline-start: var(--rio-divider-inset, 16px);
-}
-
-.rio-divider[data-inset='middle'] {
-  margin-inline: var(--rio-divider-inset, 16px);
-}
-
-.rio-divider[data-orientation='vertical'] {
-  align-self: stretch;
-  inline-size: 1px;
-  block-size: auto;
-  margin-inline: 0;
-}
-
-.rio-divider[data-orientation='vertical'][data-inset='start'] {
-  margin-block-start: var(--rio-divider-inset, 16px);
-}
-
-.rio-divider[data-orientation='vertical'][data-inset='middle'] {
-  margin-block: var(--rio-divider-inset, 16px);
-}
-
-@media (forced-colors: active) {
+@layer rio.components {
   .rio-divider {
-    background-color: CanvasText;
+    flex: none;
+    box-sizing: border-box;
+    block-size: 1px;
+    margin: 0;
+    border: 0;
+    background-color: var(--rio-color-outline-variant);
+  }
+
+  .rio-divider[data-inset='start'] {
+    margin-inline-start: var(--rio-divider-inset, 16px);
+  }
+
+  .rio-divider[data-inset='middle'] {
+    margin-inline: var(--rio-divider-inset, 16px);
+  }
+
+  .rio-divider[data-orientation='vertical'] {
+    align-self: stretch;
+    inline-size: 1px;
+    block-size: auto;
+    margin-inline: 0;
+  }
+
+  .rio-divider[data-orientation='vertical'][data-inset='start'] {
+    margin-block-start: var(--rio-divider-inset, 16px);
+  }
+
+  .rio-divider[data-orientation='vertical'][data-inset='middle'] {
+    margin-block: var(--rio-divider-inset, 16px);
+  }
+
+  @media (forced-colors: active) {
+    .rio-divider {
+      background-color: CanvasText;
+    }
   }
 }

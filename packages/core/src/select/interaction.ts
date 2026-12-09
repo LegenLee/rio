@@ -18,12 +18,19 @@
 //   browser's autofill does, is reported. When the browser focuses it, as a failed `required`
 //   check does, the focus goes on to the field. A form's reset puts it back in line with the
 //   adapter's selection; resetting the selection is the app's.
+// - The options' labels are read as they render and change, for the field to show an option
+//   without a `label` of its own (`onLabelsChange`).
+// - Disabled while open, the list closes.
 
-import { attachAnchoredPosition } from '../primitives/anchored-position/anchored-position';
+import {
+  attachAnchoredPosition,
+  type AnchoredPlacement,
+} from '../primitives/anchored-position/anchored-position';
 import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import { createTypeahead } from '../utils/typeahead';
+import { clamp } from '../utils/number';
 
 export interface SelectDomElements {
   /** The field's box, which a press opens the list from, and which the list is placed against */
@@ -47,15 +54,27 @@ export interface SelectDomOptions {
   onOpenChange: (open: boolean) => void;
   /** The native `<select>` changed on its own, as autofill changes it: the values it holds now */
   onNativeChange: (values: string[]) => void;
+  /**
+   * The options' labels as rendered, by the options' elements: once attached, and whenever they
+   * change; none once detached. The adapter gives them as the `label` of the options without one of
+   * their own.
+   */
+  onLabelsChange: (labels: ReadonlyMap<HTMLElement, string>) => void;
 }
 
 export interface SelectDomHandle {
   /** Brings the list in line with `open`. Call it once attached, and whenever `open` changes. */
   sync(open: boolean): void;
-  /** Puts the native `<select>` in line with the selection. Call it after each render. */
+  /**
+   * Puts the native `<select>` in line with the selection, and closes the list of a select that is
+   * now disabled. Call it after each render.
+   */
   update(): void;
   detach(): void;
 }
+
+/** The list's place: below the field, or above it without room there */
+const BELOW_OR_ABOVE: AnchoredPlacement = { side: 'bottom', align: 'start', fallbacks: ['top'] };
 
 /** How many options Page Up and Page Down move */
 const PAGE = 10;
@@ -63,6 +82,12 @@ const PAGE = 10;
 /** Which option takes the focus as the list opens */
 type Target = 'selected' | 'first' | 'last' | number;
 
+/**
+ * `elements` are the select's own, as `createSelect` renders them, with the options in the list
+ * (`role="option"`). It places the list with inline `left` and `top`, and keeps the native
+ * `<select>`'s options selected as the select's are. Call `sync(open)` once attached and as `open`
+ * changes, and `update()` after each render.
+ */
 export function attachSelect(
   elements: SelectDomElements,
   options: SelectDomOptions,
@@ -76,9 +101,7 @@ export function attachSelect(
   // Stays attached while the list is closed, so a closing animation keeps its place.
   const anchored = attachAnchoredPosition(listbox, {
     anchor: () => container,
-    side: 'bottom',
-    align: 'start',
-    fallbacks: ['top'],
+    placement: () => BELOW_OR_ABOVE,
   });
 
   const isOpen = () => listbox.matches(':popover-open');
@@ -91,7 +114,7 @@ export function attachSelect(
     all.findIndex((item) => item.getAttribute('aria-selected') === 'true');
   const focusAt = (index: number) => {
     const all = items();
-    all[Math.max(0, Math.min(index, all.length - 1))]?.focus();
+    all[clamp(index, 0, all.length - 1)]?.focus();
   };
 
   let target: Target = 'selected';
@@ -133,7 +156,7 @@ export function attachSelect(
       }
       return;
     }
-    if (event.key.length === 1 && !(event.key === ' ' && !search.typing())) {
+    if (search.takes(event.key)) {
       handled();
       const index = typeahead(event.key, selectedIndex(items()));
       if (index >= 0) open(index);
@@ -204,13 +227,13 @@ export function attachSelect(
         return;
     }
     // A space chooses the option, unless letters typed a moment ago are still adding up.
-    if (event.key.length === 1 && !(event.key === ' ' && !search.typing())) {
+    if (search.takes(event.key)) {
       handled();
       items()[typeahead(event.key, at)]?.focus();
     }
   };
 
-  // A press on the container, outside anything in it that takes the focus itself
+  /** A press on the container, outside anything in it that takes the focus itself */
   const ownPress = (event: Event) => {
     const other = (event.target as Element).closest(FOCUSABLE_SELECTOR);
     return !other || other === field || !container.contains(other);
@@ -230,10 +253,26 @@ export function attachSelect(
     else open();
   };
 
+  // The options' labels, reported when an option or its text changes
+  let reported: { items: HTMLElement[]; labels: string[] } = { items: [], labels: [] };
+  const reportLabels = () => {
+    const all = items();
+    const next = labels(all).map((label) => label.trim());
+    const same =
+      all.length === reported.items.length &&
+      all.every((item, i) => item === reported.items[i] && next[i] === reported.labels[i]);
+    if (same) return;
+    reported = { items: all, labels: next };
+    options.onLabelsChange(new Map(all.map((item, i) => [item, next[i]!])));
+  };
+  const mutations = new MutationObserver(reportLabels);
+  mutations.observe(listbox, { childList: true, subtree: true, characterData: true });
+
   // The hidden native `<select>`
   const update = () => {
     const values = options.selected();
     for (const option of native.options) option.selected = values.includes(option.value);
+    if (options.disabled() && isOpen()) options.onOpenChange(false);
   };
   const onNativeChange = () =>
     options.onNativeChange([...native.selectedOptions].map((option) => option.value));
@@ -246,6 +285,7 @@ export function attachSelect(
   native.addEventListener('focus', onNativeFocus);
   const reset = attachFormReset([native], update);
   update();
+  reportLabels();
 
   return {
     sync(next) {
@@ -264,6 +304,11 @@ export function attachSelect(
     },
     update,
     detach() {
+      mutations.disconnect();
+      if (reported.items.length) {
+        reported = { items: [], labels: [] };
+        options.onLabelsChange(new Map());
+      }
       reset.detach();
       field.removeEventListener('keydown', onFieldKeydown);
       listbox.removeEventListener('keydown', onListKeydown);

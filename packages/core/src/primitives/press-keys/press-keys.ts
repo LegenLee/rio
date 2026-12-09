@@ -1,8 +1,9 @@
 // A button's and a link's keys, for an element that acts as one but can't be one, as a card or a
 // carousel item that holds headings, images, and blocks: an element with `role="button"` gets a
 // `<button>`'s keys, which the browser gives it none of, Enter clicking it as the key goes down
-// and Space as it comes up; a link follows itself with Space too, as with Enter. Space going down
-// scrolls nothing. A key a control inside handled, or one held with a modifier, is left alone.
+// and Space as it comes up; a link follows itself with Space too, as the key goes down, as Enter
+// does, and as Space does on a navigation's or a list's link. Space going down scrolls nothing. A
+// key a control inside handled, or one held with a modifier, is left alone.
 
 import { hasModifier } from '../../utils/keyboard';
 
@@ -10,6 +11,10 @@ export interface PressKeysHandle {
   detach(): void;
 }
 
+/**
+ * Gives `root` a `<button>`'s keys while it has `role="button"` and isn't `aria-disabled`, or a
+ * link's while it is an `<a>` with `href`.
+ */
 export function attachPressKeys(root: HTMLElement): PressKeysHandle {
   const button = () =>
     root.getAttribute('role') === 'button' && root.getAttribute('aria-disabled') !== 'true';
@@ -23,7 +28,10 @@ export function attachPressKeys(root: HTMLElement): PressKeysHandle {
     if (event.key === 'Enter' && button()) {
       event.preventDefault();
       root.click();
-    } else if (event.key === ' ' && (button() || link())) {
+    } else if (event.key === ' ' && link()) {
+      event.preventDefault();
+      root.click();
+    } else if (event.key === ' ' && button()) {
       event.preventDefault();
       spacing = true;
     }

@@ -19,7 +19,7 @@ describe('density', () => {
 
   test('a root part writes it after the accent variables', () => {
     const checkbox = (props: CheckboxProps) =>
-      createCheckbox({ props: () => props }).parts.root().style;
+      createCheckbox({ props: () => props, onChange: () => {} }).parts.root().style;
     expect(checkbox({ density: -1 })).toBe('--rio-density: -1');
     expect(checkbox({ color: 'error', density: -3 })).toMatch(
       /^--rio-accent: var\(--rio-color-error\);.*; --rio-density: -3$/,
@@ -30,7 +30,7 @@ describe('density', () => {
   test('a text field writes it on its root', () => {
     const field = createTextField({
       props: () => ({ density: -2 }),
-      ids: { input: 'i', prefix: 'p', suffix: 's', supportingText: 't', counter: 'c' },
+      id: 'f',
       messages: () => messagesFor('en').textField,
     });
     expect(field.parts.root().style).toBe('--rio-density: -2');
@@ -40,7 +40,7 @@ describe('density', () => {
     const select = createSelect({
       props: () => ({ density: -3 }),
       options: () => [],
-      ids: { field: 'f', label: 'l', listbox: 'lb', supportingText: 'st' },
+      id: 's',
       onChange: () => {},
       onOpenChange: () => {},
     });

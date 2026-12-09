@@ -4,6 +4,9 @@
  */
 export type PartStyleVars = Readonly<Record<`--rio-${string}`, string | number | undefined>>;
 
+/** A length in px, for a part's style, or nothing */
+export const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
+
 /**
  * A part's `style`: its custom properties as `name: value` declarations separated by `; `, in the
  * order given, leaving out those without a value. Nothing when none has one.

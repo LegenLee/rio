@@ -52,8 +52,8 @@ export interface TooltipOptions {
   props: () => TooltipProps;
   /** Without it, the tooltip has only its text. */
   content?: () => TooltipContent;
-  /** Ids for the parts that others refer to, unique in the document. The adapter makes them. */
-  ids: { root: string; subhead: string; supportingText: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** Whether its element is in an app bar, where a plain tooltip shows below it by default */
   inAppBar?: () => boolean;
   /**
@@ -120,21 +120,25 @@ export interface TooltipApi extends Record<TooltipWhen, () => boolean> {
 
 const NO_CONTENT: TooltipContent = { subhead: false, actions: false };
 
+/** A tooltip: its parts, its decisions, and where it shows */
 export function createTooltip(options: TooltipOptions): TooltipApi {
   const props = () => resolveProps(tooltipDefaults, options.props());
   const rich = () => props().variant === 'rich';
   const content = () => options.content?.() ?? NO_CONTENT;
   const showsSubhead = () => rich() && content().subhead;
   const showsActions = () => rich() && content().actions;
-  const interactive = showsActions;
-  const { ids } = options;
+  const ids = {
+    root: `${options.id}-tooltip`,
+    subhead: `${options.id}-subhead`,
+    supportingText: `${options.id}-text`,
+  };
 
   return {
     parts: {
       trigger: () => ({ class: 'rio-tooltip-trigger' }),
       root() {
         const p = props();
-        const dialog = interactive();
+        const dialog = showsActions();
         return {
           class: 'rio-tooltip',
           id: ids.root,
@@ -156,7 +160,7 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
     },
     showsSubhead,
     showsActions,
-    interactive,
+    interactive: showsActions,
     persistent: () => rich() && props().persistent,
     placement() {
       const p = props();

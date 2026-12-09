@@ -19,6 +19,13 @@ describe('createColorScheme', () => {
     for (const value of Object.values(scheme)) expect(value).toMatch(/^#[0-9a-f]{6}$/);
   });
 
+  test('without a source color, #6750a4’s, the M3 baseline’s primary color', () => {
+    expect(createColorScheme({})).toEqual(createColorScheme({ sourceColor: BASELINE }));
+    expect(createColorScheme({ dark: true })).toEqual(
+      createColorScheme({ sourceColor: BASELINE, dark: true }),
+    );
+  });
+
   test('light and dark schemes differ', () => {
     const light = createColorScheme({ sourceColor: BASELINE });
     const dark = createColorScheme({ sourceColor: BASELINE, dark: true });

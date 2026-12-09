@@ -791,7 +791,7 @@ describe('RioDialog, full-screen', () => {
     const { dialog, open, state } = await setup({ variant: 'full-screen', actions: save });
     await open();
     await userEvent.click(page.getByRole('button', { name: 'Close' }));
-    expect(state.cancels).toEqual(['dismiss']);
+    expect(state.cancels).toEqual(['button']);
     expect(state.open).toBe(false);
     await expect.poll(() => dialog().open).toBe(false);
   });
@@ -804,7 +804,7 @@ describe('RioDialog, full-screen', () => {
     });
     await open();
     await userEvent.click(page.getByRole('button', { name: 'Close' }));
-    expect(state.cancels).toEqual(['dismiss']);
+    expect(state.cancels).toEqual(['button']);
     expect([state.open, dialog().open]).toEqual([true, true]);
   });
 
@@ -891,7 +891,7 @@ describe('RioDialog, full-screen', () => {
     expect(box(root).width).toBeLessThan(800);
     expect(root.matches(':modal')).toBe(true);
     await userEvent.click(button('Cancel'));
-    expect(state.cancels).toEqual(['dismiss']);
+    expect(state.cancels).toEqual(['button']);
     await expect.poll(() => root.open).toBe(false);
 
     // And back

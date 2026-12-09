@@ -15,7 +15,9 @@
 //   the fast spatial spring; a floating one all the way past the window's edge, down or, vertical,
 //   toward the end, through a translation, on the default effects spring. `--rio-toolbar-offset`
 //   carries it, written each frame on the style of what moves: the toolbar, or the group with a
-//   FAB. It comes back as the content reaches its end, as a navigation bar does (`endsInPlace`).
+//   FAB. A docked one sticky at the bottom of what scrolls moves through the bottom inset on its
+//   style instead, as a navigation bar does (`primitives/bar-placement`). It comes back as the
+//   content reaches its end, as a navigation bar does (`endsInPlace`).
 // - A floating toolbar with a FAB (`group`) hides with it, as one. Collapsed into the FAB
 //   (`collapsed`), its length along its row, or its column, goes to nothing from what it measured,
 //   and comes back to what it measures, on the fast spatial transition (`toolbar.css`), while the
@@ -27,16 +29,21 @@
 //   (`primitives/scroll-follow`). Collapsing with the focus in the toolbar, it gives the focus to
 //   the FAB.
 
+import { createBottomBarHide } from '../primitives/bar-placement/bar-placement';
 import { isRtl } from '../primitives/direction/direction';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
-import { isRadio, tabbablesIn } from '../utils/focus';
-import { hasModifier } from '../utils/keyboard';
+import { isRadio, tabbablesIn } from '../primitives/focus/focus';
+import { moveFocus } from '../primitives/roving-focus/roving-focus';
+import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
 import type { ToolbarLengths } from './toolbar';
 
 export interface ToolbarDomOptions {
   /** Where it goes as it hides on scroll (`createToolbar`'s `hidesToward`), or nowhere */
   hidesToward?: () => 'bottom' | 'end' | undefined;
-  /** The element whose scrolling hides it, or `undefined` for the window */
+  /**
+   * The element whose scrolling hides it, or `undefined` for the document's: the window's, or the
+   * body's where the body scrolls itself
+   */
   target?: () => HTMLElement | undefined;
   /** A floating toolbar with a FAB: the group of the two (`createToolbar`'s `group` part) */
   group?: HTMLElement | null;
@@ -56,22 +63,13 @@ export interface ToolbarDomOptions {
   onLengthsChange?: (lengths: ToolbarLengths | undefined) => void;
 }
 
-export interface ToolbarHandle {
+export interface ToolbarDomHandle {
   /**
    * Follows the scroll target and `hidesToward` the options give now. Call it after each render.
    */
   update(): void;
   detach(): void;
 }
-
-/** Fields whose own keys, arrows included, move a caret or a value */
-const TEXT_ENTRY =
-  'textarea, select, [contenteditable]:not([contenteditable="false"]), input:not([type="button"], [type="checkbox"], [type="radio"], [type="reset"], [type="submit"], [type="image"], [type="color"], [type="file"])';
-
-const ARROWS = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'];
-
-/** Positions whose margin gives no room to the content around */
-const OUT_OF_FLOW = new Set(['fixed', 'absolute']);
 
 /** How far, in px, the content scrolls one way before a toolbar collapses into its FAB, or out */
 const COLLAPSE_DISTANCE = 40;
@@ -80,7 +78,17 @@ const COLLAPSE_DISTANCE = 40;
 const sameGroup = (a: Element, b: Element) =>
   isRadio(a) && isRadio(b) && !!a.name && a.name === b.name && a.form === b.form;
 
-export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}): ToolbarHandle {
+/**
+ * `root` is the toolbar's root, and `group`, with a FAB, the group of the two, as `createToolbar`
+ * renders them; it reads the root's `aria-orientation` and `data-type`. Hiding on scroll writes
+ * `--rio-toolbar-offset` on the style of what moves, or, docked and sticky, the root's bottom
+ * inset, and collapsing into the FAB writes the length it moves from on the root's. Call
+ * `update()` after each render.
+ */
+export function attachToolbar(
+  root: HTMLElement,
+  options: ToolbarDomOptions = {},
+): ToolbarDomHandle {
   /** What Tab reaches, but not inside a menu, dialog, or other overlay open within the toolbar */
   const items = () =>
     tabbablesIn(root).filter((el) => {
@@ -91,30 +99,19 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
   const onKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || hasModifier(event) || event.shiftKey) return;
     const target = event.target as HTMLElement;
-    if (target.matches?.(TEXT_ENTRY)) return;
+    if (target.matches?.(TEXT_ENTRY_SELECTOR)) return;
     // A radio button's arrows move through its group, checking each.
-    if (isRadio(target) && ARROWS.includes(event.key)) return;
-    // The orientation core's root part writes
-    const vertical = root.getAttribute('aria-orientation') === 'vertical';
-    const back = vertical ? 'ArrowUp' : 'ArrowLeft';
-    const forth = vertical ? 'ArrowDown' : 'ArrowRight';
-    if (![back, forth, 'Home', 'End'].includes(event.key)) return;
+    if (isRadio(target) && ARROW_KEYS.includes(event.key)) return;
+    if (!ARROW_KEYS.includes(event.key) && event.key !== 'Home' && event.key !== 'End') return;
     const list = items();
     // A radio button stands for its group, whichever one has the focus.
     const index = list.findIndex(
       (el) => el === target || el.contains(target) || sameGroup(el, target),
     );
     if (index < 0) return;
-    let next: number;
-    if (event.key === 'Home') next = 0;
-    else if (event.key === 'End') next = list.length - 1;
-    else {
-      // In right-to-left layouts the next item of a horizontal toolbar is on the left.
-      const forward = (event.key === forth) !== (!vertical && isRtl(root));
-      next = (index + (forward ? 1 : -1) + list.length) % list.length;
-    }
-    event.preventDefault();
-    list[next]!.focus();
+    // The orientation core's root part writes
+    const vertical = root.getAttribute('aria-orientation') === 'vertical';
+    moveFocus(event, list, index, { axis: vertical ? 'vertical' : 'horizontal', rtl: isRtl(root) });
   };
 
   // Hiding. A floating toolbar goes all the way past the window's edge: as far as from where it
@@ -124,8 +121,13 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
   const floating = () => root.getAttribute('data-type') === 'floating';
   /** The offset applied now */
   let offset = 0;
+  /** A docked one's way, a navigation bar's */
+  const docked = createBottomBarHide(root, {
+    target: () => options.target?.(),
+    property: '--rio-toolbar-offset',
+  });
   const range = () => {
-    if (!floating()) return root.offsetHeight;
+    if (!floating()) return docked.range();
     const document = root.ownerDocument.documentElement;
     const box = moved.getBoundingClientRect();
     if (options.hidesToward?.() !== 'end') return document.clientHeight - (box.top - offset);
@@ -137,14 +139,18 @@ export function attachToolbar(root: HTMLElement, options: ToolbarDomOptions = {}
     range,
     apply(next) {
       offset = next;
+      // A floating one's goes on what moves, and a docked one's way is put back.
+      docked.apply(floating() ? 0 : next);
+      if (!floating()) return;
       if (next) moved.style.setProperty('--rio-toolbar-offset', `${next}px`);
       else moved.style.removeProperty('--rio-toolbar-offset');
     },
     token: () => (floating() ? 'default-effects' : 'fast-spatial'),
     // In place at the end of the content too. A docked one in the page's flow gives its room to
-    // the content; fixed, or floating, it moves over it.
+    // the content; fixed, or in a fixed element of the app's, or floating, it moves over it, and
+    // sticky, it keeps its room.
     endsInPlace: true,
-    givesRoom: () => !floating() && !OUT_OF_FLOW.has(getComputedStyle(root).position),
+    givesRoom: () => !floating() && docked.givesRoom(),
   });
 
   // Collapsing into the FAB as the content scrolls: past the distance one way it collapses, and

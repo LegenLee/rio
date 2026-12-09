@@ -1,7 +1,8 @@
 import type { SearchMessages } from '../locale/messages';
-import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
+import type { CancelableEvent, InnerButton, KeyEvent, PartAttrs, PartNode } from '../parts';
+import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 /**
  * Where the search view opens: below the bar in medium windows and wider, and over the whole window
@@ -11,9 +12,11 @@ export const SEARCH_LAYOUTS = ['adaptive', 'docked', 'full-screen'] as const;
 export type SearchLayout = (typeof SEARCH_LAYOUTS)[number];
 
 export interface SearchProps {
-  /** Whether the search view is open. The adapter owns it. */
+  // The adapter owns it.
+  /** Whether the search view is open */
   open?: boolean;
-  /** The query. The adapter owns it. */
+  // The adapter owns it.
+  /** The query */
   value?: string;
   /**
    * The hinted search text, which also names the search, as "Search mail". Defaults to the
@@ -31,7 +34,7 @@ export const searchDefaults = {
   value: '',
   layout: 'adaptive',
   disabled: false,
-} satisfies Partial<Record<keyof SearchProps, unknown>>;
+} satisfies Omit<Required<SearchProps>, 'placeholder'>;
 
 /** What the adapter has to put in the search, which only the adapter can see. */
 export interface SearchContent {
@@ -60,8 +63,8 @@ export interface SearchOptions {
   props: () => SearchProps;
   content?: () => SearchContent;
   messages: () => SearchMessages;
-  /** Ids for the parts other parts point at */
-  ids: { view: string; text: string };
+  /** An id unique in the document, from which the ids of its parts are made */
+  id: string;
   /** Whether the window is compact, as `attachSearch` reports it, for an adaptive layout */
   compact?: () => boolean;
   /** Whether the view holds suggestions or results, as `attachSearch` reports it */
@@ -154,12 +157,19 @@ export interface SearchApi extends Record<SearchWhen, () => boolean> {
   statusText: () => string;
   /** Opens the view, for a click on the bar's field. */
   handleFieldClick: () => void;
-  /** Opens the view on Down, for the field's `keydown`. */
-  handleFieldKeydown: (event: KeyboardEvent) => void;
+  /**
+   * Opens the view on Down, for the field's `keydown`. Down with Shift, Alt, Ctrl, or Meta, or one
+   * already handled, is left alone.
+   */
+  handleFieldKeydown: (event: KeyEvent) => void;
   /** Submits the query, for the search form's `submit`. */
   handleSubmit: (event: CancelableEvent) => void;
   /** Closes the view, for the back button. */
   close: () => void;
+  /** The view's back button, which closes it (`close`) */
+  backButton: () => InnerButton<'standard'>;
+  /** The view's clear button, which empties the query (`clear`) */
+  clearButton: () => InnerButton<'standard'>;
   /** Empties the query, for the clear button. */
   clear: () => void;
 }
@@ -167,15 +177,16 @@ export interface SearchApi extends Record<SearchWhen, () => boolean> {
 /** A docked view's place, for its part's style */
 const placeStyle = (place: SearchPlace | undefined) =>
   partStyle({
-    '--rio-search-top': place && `${place.top}px`,
-    '--rio-search-left': place && `${place.left}px`,
-    '--rio-search-width': place && `${place.width}px`,
-    '--rio-search-results-max': place && `${place.resultsMax}px`,
+    '--rio-search-top': px(place?.top),
+    '--rio-search-left': px(place?.left),
+    '--rio-search-width': px(place?.width),
+    '--rio-search-results-max': px(place?.resultsMax),
   });
 
+/** A search: its bar's and its view's parts, its decisions, its buttons, and its handlers */
 export function createSearch(options: SearchOptions): SearchApi {
   const props = () => resolveProps(searchDefaults, options.props());
-  const { ids } = options;
+  const ids = { view: `${options.id}-view`, text: `${options.id}-text` };
 
   const fullScreen = () => {
     const { layout } = props();
@@ -262,8 +273,8 @@ export function createSearch(options: SearchOptions): SearchApi {
       if (!props().disabled && !props().open) options.onOpenChange(true);
     },
     handleFieldKeydown(event) {
-      if (event.key !== 'ArrowDown' || event.defaultPrevented || event.shiftKey) return;
-      if (event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== 'ArrowDown' || event.defaultPrevented) return;
+      if (event.shiftKey || hasModifier(event)) return;
       if (props().disabled || props().open) return;
       event.preventDefault();
       options.onOpenChange(true);
@@ -274,5 +285,7 @@ export function createSearch(options: SearchOptions): SearchApi {
     },
     close: () => options.onOpenChange(false),
     clear: () => options.onChange(''),
+    backButton: () => ({ label: options.messages().back, variant: 'standard', icon: 'back' }),
+    clearButton: () => ({ label: options.messages().clear, variant: 'standard', icon: 'close' }),
   };
 }

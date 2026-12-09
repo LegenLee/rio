@@ -1,9 +1,9 @@
 import type { AccentColor } from '../accent/accent';
 import type { FabSize, FabVariant } from '../fab/fab';
 import type { PartAttrs, PartNode } from '../parts';
-import type { OverflowProps, OverflowSettings } from '../primitives/overflow/overflow';
+import type { OverflowProps, OverflowSettings } from '../overflow/overflow';
 import { resolveProps } from '../utils/object';
-import { partStyle } from '../utils/style';
+import { partStyle, px } from '../utils/style';
 
 /**
  * M3E toolbar types. A docked toolbar spans the width of the window, at its bottom; a floating
@@ -32,10 +32,11 @@ export interface ToolbarProps extends OverflowProps {
   orientation?: ToolbarOrientation;
   /** Takes a floating toolbar's shadow off, as on a background distinct from it. */
   flat?: boolean;
+  // `attachToolbar` does it, as it does `collapseOnScroll`.
   /**
-   * Moves the toolbar off the window as the content scrolls down, and back as it scrolls up
-   * (`attachToolbar`): a docked or a horizontal floating toolbar down, a vertical floating toolbar
-   * toward the end edge. Defaults to false.
+   * Moves the toolbar off the window as the content scrolls down, and back as it scrolls up: a
+   * docked or a horizontal floating toolbar down, a vertical floating toolbar toward the end edge.
+   * Defaults to false.
    */
   hideOnScroll?: boolean;
   /**
@@ -45,8 +46,8 @@ export interface ToolbarProps extends OverflowProps {
   expanded?: boolean;
   /**
    * A floating toolbar with a FAB collapses into it as the content scrolls down, and expands as it
-   * scrolls up (`attachToolbar`). It takes the place of `hideOnScroll`: the toolbar doesn't also
-   * move off the window. Defaults to false.
+   * scrolls up. It takes the place of `hideOnScroll`: the toolbar doesn't also move off the window.
+   * Defaults to false.
    */
   collapseOnScroll?: boolean;
 }
@@ -161,9 +162,7 @@ export interface ToolbarApi {
 
 const NO_CONTENT: ToolbarContent = { fab: false };
 
-/** A length in px, for a part's style, or nothing */
-const px = (value: number | undefined) => (value === undefined ? undefined : `${value}px`);
-
+/** A toolbar: its parts, its decisions, and what its FAB takes from it */
 export function createToolbar(options: ToolbarOptions): ToolbarApi {
   const props = () => resolveProps(toolbarDefaults, options.props());
   const orientation = (): ToolbarOrientation => {
