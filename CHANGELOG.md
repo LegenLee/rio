@@ -6,6 +6,10 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- The packages name the docs site as their homepage, with keywords, for npm's search, and the docs site has a sitemap.
+
 ### Changed
 
 - **BREAKING** for apps and libraries that build on `@rio-m3e/tokens`: `attachThemeSheet(document, css)` writes the stylesheet it is given, and its handle's `update(css)` another (`ThemeSheetHandle`), where they took a theme's options. `createPageThemeCss(theme, language)` gives the page's stylesheet for an app's `theme` option, the default theme for none and nothing for `false`, with the line heights for the script of the app's language, in place of `pageThemeOptions`. `outerThemeOptions(theme)` gives the theme a theme provider nests over, the app's with the default source color, and `createThemeStyle` takes the language too, so an adapter leaves the line heights to them.

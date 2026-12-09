@@ -2,7 +2,8 @@
 
 Rio is a Vue implementation of Material 3 Expressive.  
 It's the UI library that will replace Vuetify in the [Nozomi](https://github.com/LegenLee/nozomi) project.  
-You can see the document page in [here](https://legenlee.github.io/rio/).
+You can see the document page in [here](https://legenlee.github.io/rio/).  
+The npm package is [@rio-m3e/vue](https://www.npmjs.com/package/@rio-m3e/vue).
 
 ## Disclaimer
 

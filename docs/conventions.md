@@ -211,7 +211,7 @@ packages/
       reorder.ts            moving a reorderable list's items down the column, by a drag or the keys (DOM, tested in vue/src/list/reorder.test.ts)
       list.test.ts
     loading-indicator/
-      loading-indicator.ts  props, parts, the loop's and a value's moments, and the shape drawn at each
+      loading-indicator.ts  props, parts, the loop's and a value's moments, and the shape drawn at each (see Ported code)
       interaction.ts        drawing the shape every frame while it loops (DOM, tested through the Vue component)
       loading-indicator.test.ts
     locale/
@@ -794,7 +794,7 @@ A helper moves up only when a second caller actually needs it.
 
 ## Ported code
 
-Where the spec has no web version and Google's implementation is open source, Rio may port it rather than write its own. The shape library is one: `core/src/primitives/shapes/` is androidx graphics-shapes and Compose Material3's `MaterialShapes`, in TypeScript. The carousel's keylines are another: `core/src/carousel/` holds Compose Material3's carousel math, beside Rio's own carousel.
+Where the spec has no web version and Google's implementation is open source, Rio may port it rather than write its own. The shape library is one: `core/src/primitives/shapes/` is androidx graphics-shapes and Compose Material3's `MaterialShapes`, in TypeScript. The carousel's keylines are another: `core/src/carousel/` holds Compose Material3's carousel math, beside Rio's own carousel. The loading indicator is a third, in part: `core/src/loading-indicator/loading-indicator.ts` follows Compose Material3's `LoadingIndicator.kt` for its shapes, their scale, and the motion, and `SpringEstimation.kt` for the spring's duration. It is one file beside Rio's own part and props, the motion a function of the time since it started rather than the original's structure. Its shapes' scale and its morphs are tested against the original's output (see Goldens); the rest, as its loop of shapes, its timing, and its spring's end, against the original's constants.
 
 - **One commit.** Port from one androidx commit (`079e2e3` today). Each file's header names the original's file and the commit, and the docs link the files at it (`foundations.md`'s Sources, `components/carousel.md`): a link to a file there runs past the comments' 100 columns. Moving to a newer one moves every ported file and the goldens together.
 - **The original's structure inside, Rio's API outside.** Each of the original's files becomes one file (all but `Format.kt`, which only formats debug output), internals and classes included, so a change upstream can be followed line by line. What is exported turns into plain data and functions (`createMorph` for `Morph`, `roundedPolygon` for `RoundedPolygon`'s constructors). Since the files hold internals too, `index.ts` exports from them by name, never with `export *`.
@@ -887,7 +887,7 @@ Vitest runs three projects, configured in the root `vitest.config.ts`:
 
 Ported code is tested against what the original returns. For each port, a Kotlin program in `scripts/` runs the original on the JVM on fixed inputs and writes its output next to the port, to `__goldens__/*.json`. `goldens.test.ts` builds the same inputs with the port and compares.
 
-- `scripts/shapes-goldens/` runs graphics-shapes 1.1.0 (its code matches the commit Rio ports) and Compose's `MaterialShapes`, for `primitives/shapes/`.
+- `scripts/shapes-goldens/` runs graphics-shapes 1.1.0 (its code matches the commit Rio ports) and Compose's `MaterialShapes`, for `primitives/shapes/`, and the loading indicator's morphs (`morphs.json`) and its shapes' scale (`loading-indicator.json`, which `loading-indicator.test.ts` reads), for `loading-indicator/`.
 - `scripts/carousel-goldens/` runs copies of Compose Material3's carousel files at the commit Rio ports, for `carousel/`. The files are internal to Compose and need it, so `ComposeCompat.kt` stands in for the Compose types they use.
 - The goldens are committed and only read: neither CI nor `pnpm test` needs a JVM. Regenerate them, with JDK 21, when the port moves to another commit or for new cases (the generator's `README.md`).
 - Compare within 1e-4, since Kotlin computes in 32-bit Floats, or within a millionth of the case's largest number where that is more: Float's own step passes 1e-4 above 1024, and a carousel's pixels reach thousands.
