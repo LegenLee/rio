@@ -1,22 +1,36 @@
 // The app bar's behavior in the DOM: whether content is scrolled under it, and its scroll behavior.
 //
-// - It watches its scroll target, the window unless the adapter gives an element, and reports
-//   whether it is scrolled from the top (`onScrolledChange`). A collapsing bar is scrolled once it
-//   has collapsed, when content first goes under it.
+// - It watches its scroll target, the document unless the adapter gives an element
+//   (`primitives/scroll-target`), and reports whether it is scrolled from the top
+//   (`onScrolledChange`). A collapsing bar is scrolled once it has collapsed, when content first
+//   goes under it.
 // - A hiding bar moves up with the content as it scrolls down, and back as it scrolls up, through
 //   `--rio-app-bar-offset` (`primitives/scroll-follow`). A collapsing flexible bar collapses as the
 //   content scrolls from its top: `--rio-app-bar-offset` is how far, and `--rio-app-bar-collapsed`
 //   the share of the way, 0 to 1, and `--rio-app-bar-collapsed-title` the small headline's opacity
 //   for it, on a curve that keeps it clear until near the end. They change every frame, so they are
 //   written on the root's style directly.
+// - Sticky at the top of what scrolls, the bar keeps its room in the layout, and the content
+//   scrolls into the room it leaves, as fast as the scroll moves it. In the page's flow outside
+//   what scrolls, as in a row above it in the app's layout, it gives its room to the content as it
+//   goes (`givesRoom` in `primitives/scroll-follow`), through `--rio-app-bar-room`, a negative
+//   bottom margin as large: the content follows its bottom edge, where it would leave a gap. The
+//   content then goes up with the room as well as with the scroll, twice as fast as the scroll
+//   moves it, for the bar's height: a page can't take the scroll for the bar before the content,
+//   as Compose does. Collapsing so, the bar has content under it from the first pixel scrolled.
 // - `update` follows a new scroll target and scroll behavior, and writes the offset again.
 // - `appBarTrailingRoom` is the room the trailing buttons have, for their overflow menu.
 
+import { inFlowUpTo } from '../primitives/bar-placement/bar-placement';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
+import { createScrollTarget } from '../primitives/scroll-target/scroll-target';
 import type { AppBarScrollBehavior } from './app-bar';
 
 export interface AppBarDomOptions {
-  /** The element whose scrolling the bar follows, or `undefined` for the window */
+  /**
+   * The element whose scrolling the bar follows, or `undefined` for the document's: the window's,
+   * or the body's where the body scrolls itself
+   */
   target: () => HTMLElement | undefined;
   /**
    * It started or stopped being scrolled from the top. The adapter keeps it for `createAppBar`'s
@@ -63,18 +77,33 @@ const titleOpacity = (fraction: number) => {
 /**
  * `root` is the app bar's root. It writes `--rio-app-bar-offset`, and on a collapsing bar
  * `--rio-app-bar-collapsed` and `--rio-app-bar-collapsed-title`, on the root's style, for the
- * stylesheet. Call `update()` after each render.
+ * stylesheet, and `--rio-app-bar-room` on a bar in the page's flow outside its scroll target, which
+ * gives its room to the content. Call `update()` after each render.
  */
 export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppBarDomHandle {
   const view = root.ownerDocument.defaultView!;
-  let target: HTMLElement | Window | undefined;
+  const source = createScrollTarget(view, { onScroll: () => onScroll() });
   let reported: boolean | undefined;
 
-  // A collapsing bar has content under it only once it has collapsed: until then its bottom edge
-  // goes up with the content.
+  /**
+   * Whether the bar is in the page's flow outside what scrolls, as in a row above it: neither the
+   * bar nor an element around it, short of the one that holds what scrolls too, is out of the flow.
+   */
+  const givesRoom = () => {
+    const element = options.target();
+    if (!element || element.contains(root)) return false;
+    // In a fixed header of the app's, the room would go to the header alone.
+    return inFlowUpTo(root, element);
+  };
+
+  // A collapsing bar sticky in what scrolls has content under it only once it has collapsed: until
+  // then its bottom edge goes up with the content. One that gives its room has the content go under
+  // its bottom edge at once.
   const scrolledNow = () => {
-    const position = target === view ? view.scrollY : (target as HTMLElement).scrollTop;
-    return behavior() === 'collapse' ? position > 0 && position >= range() : position > 0;
+    const position = source.top();
+    return behavior() === 'collapse' && !givesRoom()
+      ? position > 0 && position >= range()
+      : position > 0;
   };
 
   const onScroll = () => {
@@ -95,10 +124,13 @@ export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppB
     const style = root.style;
     if (!offset) {
       style.removeProperty('--rio-app-bar-offset');
+      style.removeProperty('--rio-app-bar-room');
       style.removeProperty('--rio-app-bar-collapsed');
       style.removeProperty('--rio-app-bar-collapsed-title');
       return;
     }
+    if (givesRoom()) style.setProperty('--rio-app-bar-room', `${offset}px`);
+    else style.removeProperty('--rio-app-bar-room');
     style.setProperty('--rio-app-bar-offset', `${offset}px`);
     if (behavior() !== 'collapse') return;
     const full = range();
@@ -112,15 +144,11 @@ export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppB
       behavior() === 'pinned' ? 'none' : behavior() === 'collapse' ? 'collapse' : 'hide',
     range,
     apply,
+    givesRoom,
   });
 
   const update = () => {
-    const next = options.target() ?? view;
-    if (next !== target) {
-      target?.removeEventListener('scroll', onScroll);
-      target = next;
-      target.addEventListener('scroll', onScroll, { passive: true });
-    }
+    source.follow(options.target());
     onScroll();
     follow.update();
   };
@@ -129,7 +157,7 @@ export function attachAppBar(root: HTMLElement, options: AppBarDomOptions): AppB
   return {
     update,
     detach() {
-      target?.removeEventListener('scroll', onScroll);
+      source.stop();
       follow.detach();
     },
   };

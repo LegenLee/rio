@@ -10,6 +10,7 @@
 import Flexible from './demos/app-bar/Flexible.vue';
 import Overflow from './demos/app-bar/Overflow.vue';
 import ScrollBehavior from './demos/app-bar/ScrollBehavior.vue';
+import ScrollBehaviorColumn from './demos/app-bar/ScrollBehaviorColumn.vue';
 import Scrolling from './demos/app-bar/Scrolling.vue';
 import Search from './demos/app-bar/Search.vue';
 import Small from './demos/app-bar/Small.vue';
@@ -51,12 +52,22 @@ A search in place of the headline. Its bar opens the search view, under it in a 
 
 ### Collapsing or hiding on scroll
 
-Collapsing, the medium flexible bar turns small as the content scrolls down, and back at the top. Hiding, it goes up with the content and comes back as the content scrolls up.
+Collapsing, the medium flexible bar turns small as the content scrolls down, and back at the top. Hiding, it goes up with the content and comes back as the content scrolls up. Here the bar is sticky at the top of what scrolls.
 
 <Demo column><ScrollBehavior /></Demo>
 
 ::: details Code
 <<< ./demos/app-bar/ScrollBehavior.vue
+:::
+
+### Collapsing or hiding above what scrolls
+
+The bar in a row of the app's layout, above the element that scrolls: it gives its room to the content as it goes.
+
+<Demo column><ScrollBehaviorColumn /></Demo>
+
+::: details Code
+<<< ./demos/app-bar/ScrollBehaviorColumn.vue
 :::
 
 ### Trailing buttons in an overflow menu
@@ -160,7 +171,7 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 | `headingLevel`   | `1` to `6`                                                                     | `1`                                |
 | `scrolled`       | `boolean`                                                                      | the scroll target's                |
 | `scrollBehavior` | `'pinned' \| 'hide' \| 'collapse'`: what it does as the content scrolls, below | `'pinned'`                         |
-| `scrollTarget`   | `HTMLElement`                                                                  | the window                         |
+| `scrollTarget`   | `HTMLElement`                                                                  | the document                       |
 | `overflow`       | `boolean`: the trailing buttons that don't fit go into a menu, below           | `false`                            |
 | `maxItems`       | `number`: with `overflow`, the most trailing buttons that show                 | —                                  |
 
@@ -170,19 +181,40 @@ A container, a leading button, a headline, a subtitle, and trailing elements. It
 
 ### Scrolling
 
-- **The container fills with surface container while content is scrolled under it**: `attachAppBar` watches the scroll target, the window unless `scrollTarget` gives an element, and the bar turns at the first pixel scrolled from the top and back. The color changes on the default effects curve (Rio's choice). `scrolled` sets it instead, as for an app that knows better, or for a bar that isn't at the top of the page, as in the first two examples here, which take `scrolled: false`.
+- **The container fills with surface container while content is scrolled under it**: `attachAppBar` watches the scroll target, the document unless `scrollTarget` gives an element, and the bar turns at the first pixel scrolled from the top and back. The color changes on the default effects curve (Rio's choice). `scrolled` sets it instead, as for an app that knows better, or for a bar that isn't at the top of the page, as in the first two examples here, which take `scrolled: false`.
 - **The color fill, without a shadow**, as the overview says, though the token gives level 2. Compose's public `TopAppBarDefaults.topAppBarColors()` likewise only changes the container's color on scroll (`scrolledContainerColor`).
-- **Where it sits is the app's** (Rio's choice): to keep it at the top as the content scrolls, give it `position: sticky; top: 0`, and a `z-index` such as 1, as in the example. Without one, content the page positions itself, such as a card with `position: relative`, scrolls over the bar rather than under it. Rio's components keep their own layers to themselves, so they stay under a bar with a `z-index` of 1 or more.
+- **Without `scrollTarget`, the bar follows the document, which scrolls in the window, or in the body where the body scrolls itself**: the root's overflow isn't visible and the body is a scroll container as high as the window, as with `html { overflow: hidden }` and `body { height: 100vh; overflow: auto }`. The bar listens to both, and follows whichever is scrolled from its top (Rio's choice). The root or the body, given as `scrollTarget`, stands for the document too: the window's scroll events come to neither element, and with the root's overflow visible, the body's own goes to the window, which scrolls. A [navigation bar](navigation-bar.md), a [toolbar](toolbar.md), and a [FAB](fab.md) follow the document the same way.
+- **Where it sits is the app's** (Rio's choice): a row of the app's layout above the element that scrolls, as an app whose router shows its pages in that element has it; sticky at the top of what scrolls, with `position: sticky; top: 0` and a `z-index` such as 1, as in the examples; or fixed at the top of the window over the document. Sticky without a `z-index`, content the page positions itself, such as a card with `position: relative`, scrolls over the bar rather than under it. Rio's components keep their own layers to themselves, so they stay under a bar with a `z-index` of 1 or more.
 
 ### Hiding and collapsing
 
+- **Both follow the scroll target**, from any of the places the bar sits in:
+  - **Above what scrolls**, in the page's flow, as a row of the app's layout, **the bar gives its room to the content as it goes**, as a [navigation bar](navigation-bar.md) does at the bottom of a column: a negative bottom margin as large as how far it went, so the element that scrolls grows into it, its content following the bar's bottom edge. That element takes the room as a row that fills the rest of a column does (`flex: 1`, or a grid's `1fr`): one of a height of its own, as `calc(100% - 112px)`, goes up with the bar and leaves the room at its end, and one placed apart from it (`position: absolute`) takes none, leaving a gap under the bar. While the bar goes, the content goes up with the room as well as with the scroll, twice as fast as the scroll moves it (Rio's choice: Compose's bar takes the scroll before the content does, through nested scrolling, which a browser doesn't offer a page). Where the content can't scroll that far, the bar goes only as far as leaves it room to scroll: a collapsing bar, half as far as the content scrolls with the bar in place. A hiding bar goes up past the top of its column, which clips it (`overflow: clip`) where it isn't at the top of the window.
+  - **Sticky at the top of what scrolls**, the bar keeps its room, and the content scrolling under it shows in what it leaves, as fast as the scroll moves it. Collapsing, it goes first in what scrolls, as the collapse goes by how far the content is scrolled from its top.
+  - **Fixed at the top of the window**, over the document (`position: fixed`), the bar keeps its room as when sticky, and the content scrolls under it. The app keeps the content clear of the bar, as with a top padding as high as the bar is: 112dp for a medium flexible bar with a line of headline, and more with a subtitle or more lines. So does a bar in an element of the app's out of the page's flow, as a fixed header, to which the room would go alone.
+
+  ```vue
+  <!-- A column as high as the window: display: flex; flex-direction: column; height: 100dvh -->
+  <div class="app">
+    <RioAppBar
+      variant="medium-flexible"
+      headline="Notes"
+      scroll-behavior="collapse"
+      :scroll-target="main"
+    />
+    <!-- What scrolls, the rest of the column: flex: 1; overflow: auto -->
+    <main ref="main">
+      <RouterView />
+    </main>
+  </div>
+  ```
+
 - **`scrollBehavior="hide"` takes the bar up with the content as it scrolls down, and brings it back as it scrolls up**, anywhere on the page: it follows the scroll pixel by pixel, and when the scrolling stops with the bar part way, it springs to the nearer end on `default-effects` (Rio's choice: the spec gives neither; Compose's `enterAlwaysScrollBehavior` does both, on that spring). At the top of the content it is always in place. It moves with the `translate` property: place the bar with `transform` or `inset`, not `translate`.
 - **`scrollBehavior="collapse"` turns a flexible bar small as the content scrolls down from its top, and keeps it small until the content is back at the top**, as the spec says ("They should remain small until the page is scrolled back to the top") and as Compose's `exitUntilCollapsedScrollBehavior` does. The text row goes up with the content, under the buttons' row, and fades out; the bar's bottom edge goes up with the content to the buttons' row; and a copy of the headline fades in beside the buttons, in title-large, as a small bar's, near the end (Rio's choice, after Compose's private `TwoRowsTopAppBar`, on the curve of its internal `TopTitleAlphaEasing`, `cubic-bezier(.8, 0, .8, .15)`). When the scrolling stops part way, the content scrolls on to the nearer end, with the browser's smooth scroll, unless the content can't scroll that far: the same end as Compose's bar reaches with its spring (Rio's choice). A small bar has nothing to collapse, and stays (`'pinned'`).
-- **A collapsing bar fills with surface container once it has collapsed** (Rio's choice): until then its bottom edge goes up with the content, and nothing is under it. Compose fills it as it collapses, on an accelerating curve.
+- **A collapsing bar sticky in what scrolls fills with surface container once it has collapsed** (Rio's choice): until then its bottom edge goes up with the content, and nothing is under it. Above what scrolls, the content goes under its bottom edge from the first pixel scrolled, and it fills then. Compose fills it as it collapses, on an accelerating curve.
 - **The copy of the headline is hidden from assistive technology** (`aria-hidden`, `inert`): a screen reader reads the headline itself, the page's heading, whether it shows or not. The headline itself stays in reach as it fades out, so a link in the `headline` slot would take the focus while it can't be seen: keep the slot to text, an image, or a logo.
-- **Both follow the scroll target**, the window unless `scrollTarget` gives an element, and need the bar sticky at its top, as above: for collapsing, first in what scrolls, as the collapse goes by how far the content is scrolled from its top.
 - **The keyboard's focus in a hidden bar brings it back**, and so does a key pressed in it, so a keyboard reaching its buttons sees them; the focus a click leaves doesn't keep it in view. Under reduced motion, it settles at once.
-- `attachAppBar` drives them through `--rio-app-bar-offset`, how far the bar has gone, and for collapsing `--rio-app-bar-collapsed`, the share of the way, and `--rio-app-bar-collapsed-title`, the copy's opacity, written on the root's style as the content scrolls (`primitives/scroll-follow` in `@rio-m3e/core`).
+- `attachAppBar` drives them through `--rio-app-bar-offset`, how far the bar has gone, and for collapsing `--rio-app-bar-collapsed`, the share of the way, and `--rio-app-bar-collapsed-title`, the copy's opacity, written on the root's style as the content scrolls (`primitives/scroll-follow` in `@rio-m3e/core`). Above what scrolls, `--rio-app-bar-room` is the room it has given, its negative bottom margin: an app's own bottom margin on the bar takes its place.
 
 ### Layout
 

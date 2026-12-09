@@ -16,6 +16,9 @@
  * - Collapsing (`data-scroll-behavior='collapse'`), a flexible bar's text row moves up under the
  *   buttons' row and fades out, its bottom edge going up with the content, until the buttons' row
  *   is left, and the headline's copy fades in beside the buttons, as small bar's headline.
+ * Sticky at the top of what scrolls, the bar keeps its room, and the content scrolls into what it
+ * leaves. In the page's flow outside what scrolls, as a row above it, it gives that room to the
+ * content: `attachAppBar` sets `--rio-app-bar-room`, a negative bottom margin as large.
  */
 
 @layer rio.theme, rio.base, rio.components;
@@ -167,6 +170,11 @@
 
   .rio-app-bar:where([data-variant='large-flexible']):has(.rio-app-bar__subtitle) {
     min-block-size: 152px;
+  }
+
+  /* Outside what scrolls, its room going to the content as it hides or collapses */
+  .rio-app-bar {
+    margin-block-end: calc(-1 * var(--rio-app-bar-room, 0px));
   }
 
   /* Hiding: up by the offset */

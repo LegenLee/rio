@@ -6,6 +6,16 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Changed
+
+- A `RioNavigationBar` or a docked `RioToolbar` sticky at the bottom of what scrolls (`position: sticky; bottom: 0`), last in an element that scrolls or in the document, hides on scroll, where it stayed in view: a margin doesn't move a sticky element, so it goes down through its bottom inset instead, written on its style from the inset it has. It keeps its room, and comes back at the end of the content at the scroll's pace, as a fixed one does. For adapters: `attachNavigationBar` and `attachToolbar` write that inset on such a bar in place of `--rio-navigation-bar-offset` and `--rio-toolbar-offset`.
+
+### Fixed
+
+- A `RioAppBar` that hides or collapses (`scrollBehavior`) in a row of the app's layout, above the element that scrolls, as with a router's pages in that element, gives its room to the content as it goes, so the content follows its bottom edge where it left a gap as high: a negative bottom margin as large as how far it went. While it goes, the content moves up twice as fast as the scroll. Collapsing so, it fills with surface container from the first pixel scrolled. A bar sticky at the top of what scrolls keeps its room, as before, and so does one fixed, or in a fixed header of the app's. For adapters: `attachAppBar` writes `--rio-app-bar-room` on such a bar, which `app-bar.css` takes for its bottom margin.
+- What follows the scrolling, a `RioAppBar`, a `RioNavigationBar`, a `RioToolbar`, and a `RioFab`, follows the document without a `scrollTarget` wherever it scrolls: in the window, or in the body where the body scrolls itself, as with `html { overflow: hidden }` and `body { height: 100vh; overflow: auto }`, where it followed the window alone. The root or the body given as `scrollTarget` stands for the document too, where they were followed as elements, which the window's scrolling never moves.
+- A `RioNavigationBar` or a docked `RioToolbar` that hides on scroll inside a fixed element of the app's, as a fixed footer, comes back at the end of the content at the scroll's pace, as a fixed one does, where it came back at half of it, as if its room went to the content.
+
 ## [0.10.0] - 2026-12-09
 
 ### Added

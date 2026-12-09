@@ -12,7 +12,10 @@ interface Props extends AppBarProps {
   headline?: string;
   /** The subtitle's text. The `subtitle` slot takes its place. */
   subtitle?: string;
-  /** The element whose scrolling fills the bar, and moves it. Defaults to the window. */
+  /**
+   * The element whose scrolling fills the bar, and moves it. Defaults to the document's, in the
+   * window, or in the body where the body scrolls itself.
+   */
   scrollTarget?: HTMLElement | null;
 }
 

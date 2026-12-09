@@ -27,7 +27,8 @@ defineOptions({ inheritAttrs: false });
 interface Props extends ToolbarProps {
   /**
    * The element whose scrolling hides the toolbar, with `hideOnScroll`, or collapses it, with
-   * `collapseOnScroll`. Defaults to the window.
+   * `collapseOnScroll`. Defaults to the document's, in the window, or in the body where the body
+   * scrolls itself.
    */
   scrollTarget?: HTMLElement | null;
 }

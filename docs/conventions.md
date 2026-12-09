@@ -41,6 +41,9 @@ packages/
     primitives/             DOM behaviors shared across components
       anchored-position/
         anchored-position.ts  places a floating element next to an anchor (see Overlays)
+      bar-placement/
+        bar-placement.ts    where a bar that moves with the scrolling sits, in the page's flow or sticky at the bottom, and how a bottom bar hides from there, through its margin or its inline `bottom`, for app bar, navigation bar, and toolbar (not exported)
+        bar-placement.test.ts
       checkable/
         checkable.ts        keeps a native checkbox or radio button in line with the adapter's state
       corner-morph/
@@ -84,6 +87,9 @@ packages/
         scroll-end.ts       when a scroll stops: `scrollend`, or 150ms after the last scroll without it, for scroll-follow and snap-scroll (not exported)
       scroll-follow/
         scroll-follow.ts    moves an element with the scrolling under it, hiding or collapsing, for app bar, navigation bar, toolbar, and FAB
+      scroll-target/
+        scroll-target.ts    what a component follows the scrolling of: the app's element, or the document, in the window or in the body, for scroll-follow and app bar (not exported)
+        scroll-target.test.ts
       shapes/               the Material shape library and morphs, ported from androidx (see Ported code)
         morph.ts            Morph.kt, and so on: one file for each of the original's
         material-shapes.ts  Compose Material3's MaterialShapes, by name
@@ -534,7 +540,8 @@ packages/
     test/
       setup.ts              fails a test during which Vue warns
       vrt.ts                shared setup for the screenshot tests
-      scroll.ts             a box whose content scrolls, for the components that move with it
+      scroll.ts             a box whose content scrolls, for the components that move with it; the root's and the body's styles of an app's layout, and the document's scroll
+      bottom-bar-layouts.ts a navigation bar's or a docked toolbar's tests in an app's layouts, for both
       accent.ts             a theme with a static color, for the tests of a component's `color`
       events.ts             the events that leave an overlay, for the components that stop them
       focus-ring.ts         a focus ring drawn on another element than the focused one
@@ -602,6 +609,7 @@ Rio's CSS is in cascade layers, so an app's own styles outside them win over it 
 - **A layer takes its place where it is first declared**, so a page puts `rio` among its own layers by declaring their order before any of Rio's stylesheets loads; with Tailwind, `@layer theme, base, rio, components, utilities;`, which `tailwind.css` declares. Declared first, `rio` would sit beneath a reset in a later layer, as Tailwind's `base`, which would win over it. The docs site declares `@layer __vitepress_base, rio;` first, for VitePress's reset (`docs/.vitepress/theme/layers.css`).
 - **An `!important` in a layer** wins over one outside any layer, and over inline styles without `!important`. Rio's two mean to: the overflow menu's hidden items (`base/overflow.css`) and reduced motion's spatial durations (`base/reduced-motion.css`).
 - **A theme for a part of the page stays inline** (`createThemeStyle`, `attachTheme`), over the page's own styles, as it is the app's.
+- **A bar sticky at the bottom of what scrolls moves through its inline `bottom`** (`createStickyMove` in `primitives/bar-placement`), as the app's own inset outside a layer would win over a rule of Rio's. It moves from the app's inset, one the app writes as it moves included, and puts the app's back.
 - **`styles/src/tailwind.css`** maps Rio's variables to Tailwind CSS 4's theme in `@theme inline`, so Tailwind's utilities read Rio's variables where they are used, under a theme provider too. It isn't one of Rio's stylesheets: no component imports it, and `rio-vue.css` leaves it out. Its names come from Rio's variables, without `rio-` and with Tailwind's namespace in place of Rio's (`--rio-color-on-primary` → `--color-on-primary`); `styles.test.ts` checks it against the tokens' lists. Each adapter passes it on for an app that installs the adapter alone, as `@rio-m3e/vue/tailwind.css` does.
 
 ## Core output

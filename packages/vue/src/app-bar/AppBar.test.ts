@@ -12,6 +12,7 @@ import Search from '../search/Search.vue';
 import Switch from '../switch/Switch.vue';
 import TextField from '../text-field/TextField.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
+import { scrollOn } from '../test/scroll';
 import { keyboardFocus } from '../test/vrt';
 import AppBar from './AppBar.vue';
 
@@ -252,12 +253,114 @@ describe('RioAppBar', () => {
         });
       return { box, bar, above, scroll, behavior };
     };
+    /**
+     * A bar in the first row of a 300px column, above a box whose content scrolls, as an app's
+     * layout with its pages in the box
+     */
+    const column = async (props: Record<string, unknown>, header?: Record<string, string>) => {
+      const target = ref<HTMLElement | null>(null);
+      const appBar = () =>
+        h(
+          AppBar,
+          { headline: 'Inbox', scrollTarget: target.value, ...props },
+          { leading: back, trailing: actions },
+        );
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h(
+              'div',
+              {
+                'data-testid': 'column',
+                style: { ...theme, display: 'flex', flexDirection: 'column', blockSize: '300px' },
+              },
+              [
+                header ? h('header', { style: header }, [appBar()]) : appBar(),
+                h(
+                  'div',
+                  { ref: target, style: { flex: '1', minBlockSize: '0', overflow: 'auto' } },
+                  [h('div', { style: { blockSize: '2000px' } })],
+                ),
+              ],
+            ),
+        ),
+      );
+      const column = screen.getByTestId('column').element() as HTMLElement;
+      const bar = column.querySelector<HTMLElement>('.rio-app-bar')!;
+      const box = column.lastElementChild as HTMLElement;
+      const top = column.getBoundingClientRect().top;
+      /** Where the box starts, and where the bar shows to, from the column's top */
+      const edges = () => ({
+        box: box.getBoundingClientRect().top - top,
+        bar: bar.getBoundingClientRect().bottom - top,
+      });
+      /** Scrolls the box, and resolves as the bar has followed the scroll. */
+      const scroll = (to: number) => scrollOn(box, to);
+      return { bar, box, edges, scroll };
+    };
+
     test('hiding: up with the content as it scrolls down, back as it scrolls up', async () => {
       const { bar, scroll } = await page({ scrollBehavior: 'hide' });
       expect(bar.getAttribute('data-scroll-behavior')).toBe('hide');
       expect((await scroll(20)).above).toBe(20);
       expect((await scroll(400)).above).toBe(64);
       expect((await scroll(380)).above).toBe(44);
+      // Sticky in what scrolls, it keeps its room.
+      expect(style(bar, '--rio-app-bar-room')).toBe('');
+    });
+
+    test('hiding above what scrolls: its room goes to the content, which follows its edge', async () => {
+      const { bar, edges, scroll } = await column({ scrollBehavior: 'hide' });
+      expect(edges()).toEqual({ box: 64, bar: 64 });
+      await scroll(20);
+      expect(style(bar, '--rio-app-bar-room')).toBe('20px');
+      expect(edges()).toEqual({ box: 44, bar: 44 });
+      await scroll(400);
+      expect(edges()).toEqual({ box: 0, bar: 0 });
+      await scroll(380);
+      expect(edges()).toEqual({ box: 20, bar: 20 });
+    });
+
+    test('collapsing above what scrolls: its room goes to the content, filled from the start', async () => {
+      const { bar, edges, scroll } = await column({
+        variant: 'medium-flexible',
+        scrollBehavior: 'collapse',
+      });
+      expect(edges()).toEqual({ box: 112, bar: 112 });
+      await scroll(12);
+      expect(style(bar, '--rio-app-bar-room')).toBe('12px');
+      // The bar's box keeps its height, cut at its bottom edge, where the content starts.
+      expect(bar.offsetHeight).toBe(112);
+      expect(edges().box).toBe(100);
+      // The content goes under its edge at once.
+      await vi.waitFor(() => expect(bar.hasAttribute('data-scrolled')).toBe(true));
+      await scroll(400);
+      await vi.waitFor(() => expect(edges().box).toBe(64));
+      expect(style(bar, '--rio-app-bar-room')).toBe('48px');
+      await scroll(0);
+      await vi.waitFor(() => expect(edges().box).toBe(112));
+      expect(style(bar, '--rio-app-bar-room')).toBe('');
+      await vi.waitFor(() => expect(bar.hasAttribute('data-scrolled')).toBe(false));
+    });
+
+    test("in a header of the app's, in the flow, it gives its room", async () => {
+      const { bar, edges, scroll } = await column({ scrollBehavior: 'hide' }, { display: 'block' });
+      await scroll(20);
+      expect(style(bar, '--rio-app-bar-room')).toBe('20px');
+      expect(edges()).toEqual({ box: 44, bar: 44 });
+    });
+
+    test("in a fixed header of the app's, it keeps its room, which would go to the header", async () => {
+      const { bar, scroll } = await column(
+        { variant: 'medium-flexible', scrollBehavior: 'collapse' },
+        { position: 'fixed', insetBlockStart: '0', insetInline: '0' },
+      );
+      await scroll(12);
+      expect(style(bar, '--rio-app-bar-offset')).toBe('12px');
+      expect(style(bar, '--rio-app-bar-room')).toBe('');
+      // Content is under it only once it has collapsed, as under a sticky bar.
+      await nextTick();
+      expect(bar.hasAttribute('data-scrolled')).toBe(false);
     });
 
     test('hiding: part way when the scrolling stops, it goes to the nearer end', async () => {

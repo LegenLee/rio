@@ -15,10 +15,15 @@
 //   over the last two of its heights, at half the scroll's pace. Without the cap, such a bar would
 //   end the content's overflow before its end, the browser would pull the scroll position back,
 //   and the bar, taking that for a scroll up, would come back, again and again.
+// - Without `endsInPlace`, a hiding element that gives its room, as an app bar in the first row of
+//   a column, goes only as far as the content can still scroll with that room given: the content's
+//   overflow, shorter by the room, never ends before the scroll position.
 // - `'collapse'`: the offset is how far the content is scrolled from its top, up to `range`: the
 //   element collapses as the content scrolls down, and comes back only at the top. When the
 //   scrolling stops part way, the content scrolls on to the nearer end, unless it can't scroll that
-//   far.
+//   far. An element that gives its room collapses at most half as far as the content scrolls with
+//   it in place: the room takes the other half from the content's overflow, which never ends
+//   before the scroll position.
 // - While the keyboard's focus is in a hiding element, it stays in place: a keyboard or a screen
 //   reader that reaches a hidden bar, or a key pressed in it, brings it back. A screen reader that
 //   is on but hasn't reached the bar doesn't keep it: a page can't tell it is on. Focus a click
@@ -34,11 +39,15 @@ import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 import { createSpring, readSpringParams } from '../spring/spring';
 import { clamp } from '../../utils/number';
 import { createScrollEnd } from '../scroll-end/scroll-end';
+import { createScrollTarget } from '../scroll-target/scroll-target';
 
 export type ScrollFollowMode = 'hide' | 'collapse' | 'none';
 
 export interface ScrollFollowOptions {
-  /** The element whose scrolling it follows, or `undefined` for the window. Read at `update`. */
+  /**
+   * The element whose scrolling it follows, or `undefined` for the document's
+   * (`primitives/scroll-target`). Read at `update`.
+   */
   target: () => HTMLElement | undefined;
   /** How the offset follows the scrolling. Read at each scroll, and at `update`. */
   mode: () => ScrollFollowMode;
@@ -63,7 +72,8 @@ export interface ScrollFollowOptions {
   endsInPlace?: boolean;
   /**
    * Whether the offset gives as much room to the content, which then scrolls that much less, as a
-   * bar in the last row of a column, or at the end of the document, does. Read at each scroll.
+   * bar in the last row of a column, or at the end of the document, does, or an app bar in the
+   * first row. Read at each scroll.
    */
   givesRoom?: () => boolean;
 }
@@ -93,37 +103,52 @@ export function attachScrollFollow(
   const token = () => options.token?.() ?? 'default-effects';
   const scrollEnd = createScrollEnd(view, () => settle());
 
-  let target: HTMLElement | Window | undefined;
+  /** What scrolls, once it follows: the target, or the window or the body for the document */
+  const source = createScrollTarget(view, {
+    onScroll: (switched) => onScroll(switched),
+    onScrollEnd: scrollEnd.native ? () => settle() : undefined,
+  });
   let mode: ScrollFollowMode | undefined;
   let offset = 0;
   /** The scroll position at the last scroll */
   let last = 0;
   let focused = false;
 
-  const scroller = () =>
-    target === view ? (document.scrollingElement ?? document.documentElement) : (target as Element);
+  const scroller = () => source.box() ?? document.documentElement;
   /** The scroll position, kept within the content: an overscroll's bounce doesn't count. */
   const position = () => {
     const element = scroller();
-    const top = target === view ? view.scrollY : element.scrollTop;
-    return clamp(top, 0, Math.max(0, element.scrollHeight - element.clientHeight));
+    return clamp(source.top(), 0, Math.max(0, element.scrollHeight - element.clientHeight));
   };
   const range = () => Math.max(0, options.range());
-  // Where the offset `o` gives the content room, the content's range is the full one less `o`, and
-  // with `o` at most half of what is left, `full - o` stays above `now`: the position is never
-  // pulled back, and the content can always scroll on to its end, where the cap is 0.
+  /** How far the content would scroll with the element in place, its room taken back */
+  const fullScroll = () => {
+    const element = scroller();
+    const now = element.scrollHeight - element.clientHeight;
+    return options.givesRoom?.() ? now + offset : now;
+  };
+  // Where the offset `o` gives the content room, the content's range is the full one
+  // (`fullScroll`) less `o`.
+  // With `endsInPlace`, `o` at most half of what is left keeps `full - o` above `now`: the position
+  // is never pulled back, and the content can always scroll on to its end, where the cap is 0.
+  // Without it, `o` at most what is left keeps `full - o` at `now` or above.
   /**
-   * How far a hiding element may go with the content at `now`: all the way, or with `endsInPlace`
-   * as far as the content can still scroll down with it in place, or half that, when its offset
-   * gives the content room.
+   * How far a hiding element may go with the content at `now`: all the way, or as far as the
+   * content can still scroll down with it in place (`endsInPlace`), or with its room given (half
+   * that, both together).
    */
   const allowed = (now: number) => {
-    if (!options.endsInPlace) return range();
-    const element = scroller();
-    const scrollable = element.scrollHeight - element.clientHeight;
-    if (!options.givesRoom?.()) return Math.max(0, scrollable - now);
-    return Math.max(0, (scrollable + offset - now) / 2);
+    const givesRoom = options.givesRoom?.();
+    if (!options.endsInPlace && !givesRoom) return range();
+    const left = fullScroll() - now;
+    return Math.max(0, options.endsInPlace && givesRoom ? left / 2 : left);
   };
+  /**
+   * How far a collapsing element goes with the content at `now`: as far as it is scrolled, or,
+   * giving its room, no further than half the content's full scroll, the room taking the rest.
+   */
+  const collapsed = (now: number) =>
+    options.givesRoom?.() ? Math.min(now, fullScroll() / 2) : now;
 
   const write = (next: number) => {
     const clamped = clamp(next, 0, range());
@@ -137,17 +162,21 @@ export function attachScrollFollow(
   /** Brings a hiding element part way to the nearer end, or the content, for a collapsing one. */
   const settle = () => {
     if (options.settles === false) return;
+    if (options.mode() === 'collapse') {
+      // As far as it can collapse, which giving its room may keep short of the range
+      const full = Math.min(range(), collapsed(Infinity));
+      if (offset <= 0 || offset >= full) return;
+      const goal = offset < full / 2 ? 0 : full;
+      const element = scroller();
+      if (goal > element.scrollHeight - element.clientHeight) return;
+      const behavior = prefersReducedMotion() ? 'instant' : 'smooth';
+      (source.scroller ?? view).scrollBy({ top: goal - offset, behavior });
+      return;
+    }
     const full = range();
     if (offset <= 0 || offset >= full) return;
     // Where it can't go all the way, near the end of the content, it comes back.
     const goal = offset < full / 2 || allowed(position()) < full ? 0 : full;
-    if (options.mode() === 'collapse') {
-      const element = scroller();
-      if (goal > element.scrollHeight - element.clientHeight) return;
-      const behavior = prefersReducedMotion() ? 'instant' : 'smooth';
-      (target ?? view).scrollBy({ top: goal - offset, behavior });
-      return;
-    }
     const params = readSpringParams(element, token());
     if (!params || prefersReducedMotion()) {
       write(goal);
@@ -157,18 +186,17 @@ export function attachScrollFollow(
     spring.to(goal, params);
   };
 
-  const onScroll = () => {
+  const onScroll = (switched: boolean) => {
     const now = position();
-    const delta = now - last;
+    // The last position was the other scroller's.
+    const delta = switched ? 0 : now - last;
     last = now;
     spring.stop();
-    if (options.mode() === 'collapse') write(now);
+    if (options.mode() === 'collapse') write(collapsed(now));
     else if (focused || now <= 0) write(0);
     else write(Math.min(offset + delta, allowed(now)));
     scrollEnd.soon();
   };
-  const onScrollEnd = () => settle();
-
   // The keyboard's focus in a hiding element brings it back, and so does a key pressed in it: a
   // click's focus doesn't.
   const reveal = () => {
@@ -201,34 +229,22 @@ export function attachScrollFollow(
 
   // A change in the element's size changes the range.
   const resizes = new ResizeObserver(() => {
-    if (!target) return;
-    write(options.mode() === 'collapse' ? position() : held());
+    if (!source.scroller) return;
+    write(options.mode() === 'collapse' ? collapsed(position()) : held());
   });
-
-  const listen = (on: boolean) => {
-    if (!target) return;
-    const method = on ? 'addEventListener' : 'removeEventListener';
-    target[method]('scroll', onScroll, { passive: true });
-    if (scrollEnd.native) target[method]('scrollend', onScrollEnd);
-  };
 
   const update = () => {
     const previous = mode;
     mode = options.mode();
     // A settling spring of another mode would go on writing its offsets.
     if (mode !== previous) spring.stop();
-    const next = mode === 'none' ? undefined : (options.target() ?? view);
-    if (next !== target) {
-      listen(false);
-      target = next;
-      listen(true);
-      if (target) last = position();
-    }
+    if (mode === 'none') source.stop();
+    else if (source.follow(options.target())) last = position();
     if (mode === 'none') {
       scrollEnd.cancel();
       spring.stop();
     }
-    const now = mode === 'none' ? 0 : mode === 'collapse' ? position() : held();
+    const now = mode === 'none' ? 0 : mode === 'collapse' ? collapsed(position()) : held();
     offset = clamp(now, 0, range());
     options.apply(offset);
   };
@@ -245,8 +261,7 @@ export function attachScrollFollow(
     },
     update,
     detach() {
-      listen(false);
-      target = undefined;
+      source.stop();
       scrollEnd.cancel();
       spring.stop();
       resizes.disconnect();

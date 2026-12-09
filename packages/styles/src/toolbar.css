@@ -111,7 +111,9 @@
    * Hiding on scroll, `attachToolbar` sets `--rio-toolbar-offset`, how far the toolbar has gone: a
    * docked one down, through a negative bottom margin, so in the last row of a column it gives its
    * room to the content above, and fixed at the bottom it moves down out of the window; a floating
-   * one moves past the window's edge, down or, vertical, toward the end.
+   * one moves past the window's edge, down or, vertical, toward the end. A docked one sticky at the
+   * bottom of what scrolls, which a margin doesn't move, it moves through the bottom inset on its
+   * style instead.
    */
   .rio-toolbar:where([data-type='docked']) {
     margin-block-end: calc(-1 * var(--rio-toolbar-offset, 0px));

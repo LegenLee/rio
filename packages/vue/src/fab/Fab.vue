@@ -12,7 +12,10 @@ import type { ActionAttrs } from '../attrs/attrs';
 import { useAttached } from '../attach/attach';
 
 interface Props extends FabProps {
-  /** The element whose scrolling shrinks the FAB, with `shrinkOnScroll`. Defaults to the window. */
+  /**
+   * The element whose scrolling shrinks the FAB, with `shrinkOnScroll`. Defaults to the document's,
+   * in the window, or in the body where the body scrolls itself.
+   */
   scrollTarget?: HTMLElement | null;
 }
 

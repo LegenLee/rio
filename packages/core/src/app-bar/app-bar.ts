@@ -43,7 +43,9 @@ export interface AppBarProps extends OverflowProps {
   scrolled?: boolean;
   /**
    * What the bar does as the content scrolls: `'pinned'`, `'hide'`, or `'collapse'`, which a small
-   * or a search app bar takes as `'pinned'`. Defaults to `'pinned'`.
+   * or a search app bar takes as `'pinned'`. Defaults to `'pinned'`. Put a hiding or collapsing
+   * bar first in what scrolls, sticky at its top, or above it, as a row of the app's layout, where
+   * it gives its room to the content as it goes.
    */
   scrollBehavior?: AppBarScrollBehavior;
 }

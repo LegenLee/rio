@@ -23,7 +23,10 @@ export interface Props<T extends NavigationBarValue> extends Omit<NavigationBarP
   locale?: string;
   /** Replaces what a small badge says. */
   messages?: Partial<NavigationBarMessages>;
-  /** The element whose scrolling hides the bar, with `hideOnScroll`. Defaults to the window. */
+  /**
+   * The element whose scrolling hides the bar, with `hideOnScroll`. Defaults to the document's, in
+   * the window, or in the body where the body scrolls itself.
+   */
   scrollTarget?: HTMLElement | null;
   /** The modifiers given to `v-model`, as `.trim` */
   modelModifiers?: ModelModifiers;
