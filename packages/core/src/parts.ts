@@ -32,11 +32,21 @@ export interface KeyEvent extends CancelableEvent {
 }
 
 /**
+ * What a selection that can be cleared reports: a list as it is; a single value, or `undefined`
+ * once its last one is turned off, unless `required` keeps one (`R` true).
+ */
+export type SelectionChange<T, R extends boolean> = T extends readonly unknown[]
+  ? T
+  : R extends true
+    ? T
+    : T | undefined;
+
+/**
  * A button a component holds, which the adapter renders with its own button component: its label
  * (an icon button's `label`, a text button's text), its variant, an icon button's icon by its alias,
  * and any attributes besides, as `aria-expanded`.
  */
-export interface InnerButton<V extends 'standard' | 'text' = 'standard' | 'text'> {
+export interface InnerButton<V extends string = 'standard' | 'text'> {
   label: string;
   variant: V;
   icon?: IconAlias;

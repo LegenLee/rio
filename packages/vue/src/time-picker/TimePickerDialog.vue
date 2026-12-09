@@ -11,6 +11,7 @@ import '@rio-m3e/styles/time-picker.css';
 import { useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import { keepPresses } from '../overlay/presses';
 import TimePickerBody from './TimePickerBody.vue';
 import RioIcon from '../icon/Icon.vue';
@@ -45,14 +46,20 @@ defineSlots<{
 const content = useShownWhileOpen(() => open.value);
 const root = useTemplateRef<HTMLDialogElement>('root');
 // The dialog first, so it is shown before the picker's behavior attaches.
-const dialog = useAttached(root, (element) => {
-  const dom = attachTimePickerDialog(element, {
-    onOpenChange: (next) => (open.value = next),
-    onClosed: content.closed,
-  });
-  dom.sync(open.value);
-  return dom;
-});
+const dialog = useAttached(
+  root,
+  (element) => {
+    const dom = attachTimePickerDialog(element, {
+      onOpenChange: (next) => (open.value = next),
+      onClosed: content.closed,
+    });
+    dom.sync(open.value);
+    return dom;
+  },
+  // The content may have changed, and with it whether it scrolls.
+  { afterRender: (dom) => dom.update() },
+);
+// After the render, so the content is there when the dialog opens.
 watch(open, (next) => dialog()?.sync(next), { flush: 'post' });
 
 const { picker } = useTimePicker('dialog', {
@@ -70,11 +77,7 @@ const { picker } = useTimePicker('dialog', {
       <TimePickerBody :picker />
       <div v-if="picker.showsError()" v-bind="picker.parts.error()">{{ picker.error() }}</div>
       <div v-bind="picker.parts.actions()">
-        <IconButton
-          :label="picker.modeButton().label"
-          :variant="picker.modeButton().variant"
-          @click="picker.switchMode()"
-        >
+        <IconButton v-bind="innerButtonProps(picker.modeButton())" @click="picker.switchMode()">
           <slot v-if="picker.modeButtonIcon() === 'keyboard'" name="keyboard-icon"
             ><RioIcon :alias="picker.modeButton().icon"
           /></slot>

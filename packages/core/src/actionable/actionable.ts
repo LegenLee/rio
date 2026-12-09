@@ -3,7 +3,7 @@
 // with `role="button"`, which can hold headings, images, and blocks, as a `<button>` can't.
 
 import type { CancelableEvent, PartAttrs } from '../parts';
-import { linkAttrs } from './link';
+import { linkAttrs } from '../utils/link';
 
 /** What it is: a link with `href`, a button with a click listener, or neither */
 export const actionKind = (

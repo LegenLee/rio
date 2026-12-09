@@ -4,7 +4,9 @@
 import {
   attachCalendar,
   attachMonthPages,
+  CALENDAR_ICON,
   createCalendar,
+  type CalendarArrow,
   type CalendarView,
   type DatePickerMessages,
   type DatePickerVariant,
@@ -12,6 +14,7 @@ import {
 } from '@rio-m3e/core';
 import { ref, useTemplateRef } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import { vRipple } from '../ripple/ripple';
 import RioIcon from '../icon/Icon.vue';
 import { useAttached } from '../attach/attach';
@@ -96,8 +99,9 @@ const pagesHandle = useAttached(
     }),
   { afterRender: (dom) => dom.sync(), onDetach: () => (inView.value = undefined) },
 );
-/** An arrow: the months slide over, where they lie side by side. */
-const turn = (months: -1 | 1) => {
+/** An arrow's press: where the months lie side by side, they slide over; elsewhere, they turn. */
+const turn = (name: CalendarArrow) => {
+  const { months } = calendar.arrow(name);
   const pagesDom = pagesHandle();
   if (pagesDom) pagesDom.turn(months);
   else calendar.goMonths(months);
@@ -109,8 +113,13 @@ const turn = (months: -1 | 1) => {
     <div v-bind="calendar.parts.header()">
       <template v-if="calendar.showsDockedHeader()">
         <span v-bind="calendar.parts.menuGroup()">
-          <IconButton v-bind="calendar.arrow('previousMonth')" @click="calendar.goMonths(-1)">
-            <slot name="previous-icon"><RioIcon alias="previous" /></slot>
+          <IconButton
+            v-bind="innerButtonProps(calendar.arrow('previousMonth'))"
+            @click="turn('previousMonth')"
+          >
+            <slot name="previous-icon"
+              ><RioIcon :alias="calendar.arrow('previousMonth').icon"
+            /></slot>
           </IconButton>
           <button
             v-ripple
@@ -119,16 +128,24 @@ const turn = (months: -1 | 1) => {
           >
             {{ calendar.monthText() }}
             <span v-bind="calendar.parts.dropdownIcon()"
-              ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
+              ><slot name="dropdown-icon"><RioIcon :alias="CALENDAR_ICON.dropdown" /></slot
             ></span>
           </button>
-          <IconButton v-bind="calendar.arrow('nextMonth')" @click="calendar.goMonths(1)">
-            <slot name="next-icon"><RioIcon alias="next" /></slot>
+          <IconButton
+            v-bind="innerButtonProps(calendar.arrow('nextMonth'))"
+            @click="turn('nextMonth')"
+          >
+            <slot name="next-icon"><RioIcon :alias="calendar.arrow('nextMonth').icon" /></slot>
           </IconButton>
         </span>
         <span v-bind="calendar.parts.menuGroup()">
-          <IconButton v-bind="calendar.arrow('previousYear')" @click="calendar.goMonths(-12)">
-            <slot name="previous-icon"><RioIcon alias="previous" /></slot>
+          <IconButton
+            v-bind="innerButtonProps(calendar.arrow('previousYear'))"
+            @click="turn('previousYear')"
+          >
+            <slot name="previous-icon"
+              ><RioIcon :alias="calendar.arrow('previousYear').icon"
+            /></slot>
           </IconButton>
           <button
             v-ripple
@@ -137,11 +154,14 @@ const turn = (months: -1 | 1) => {
           >
             {{ calendar.yearText() }}
             <span v-bind="calendar.parts.dropdownIcon()"
-              ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
+              ><slot name="dropdown-icon"><RioIcon :alias="CALENDAR_ICON.dropdown" /></slot
             ></span>
           </button>
-          <IconButton v-bind="calendar.arrow('nextYear')" @click="calendar.goMonths(12)">
-            <slot name="next-icon"><RioIcon alias="next" /></slot>
+          <IconButton
+            v-bind="innerButtonProps(calendar.arrow('nextYear'))"
+            @click="turn('nextYear')"
+          >
+            <slot name="next-icon"><RioIcon :alias="calendar.arrow('nextYear').icon" /></slot>
           </IconButton>
         </span>
       </template>
@@ -149,15 +169,23 @@ const turn = (months: -1 | 1) => {
         <button v-ripple v-bind="calendar.parts.yearButton()" @click="calendar.toggleView('years')">
           {{ calendar.yearText() }}
           <span v-bind="calendar.parts.dropdownIcon()"
-            ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
+            ><slot name="dropdown-icon"><RioIcon :alias="CALENDAR_ICON.dropdown" /></slot
           ></span>
         </button>
         <span v-bind="calendar.parts.menuGroup()">
-          <IconButton v-bind="calendar.arrow('previousMonth')" @click="turn(-1)">
-            <slot name="previous-icon"><RioIcon alias="previous" /></slot>
+          <IconButton
+            v-bind="innerButtonProps(calendar.arrow('previousMonth'))"
+            @click="turn('previousMonth')"
+          >
+            <slot name="previous-icon"
+              ><RioIcon :alias="calendar.arrow('previousMonth').icon"
+            /></slot>
           </IconButton>
-          <IconButton v-bind="calendar.arrow('nextMonth')" @click="turn(1)">
-            <slot name="next-icon"><RioIcon alias="next" /></slot>
+          <IconButton
+            v-bind="innerButtonProps(calendar.arrow('nextMonth'))"
+            @click="turn('nextMonth')"
+          >
+            <slot name="next-icon"><RioIcon :alias="calendar.arrow('nextMonth').icon" /></slot>
           </IconButton>
         </span>
       </template>

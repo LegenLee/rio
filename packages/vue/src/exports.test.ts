@@ -66,11 +66,19 @@ const APP_FUNCTIONS = [
 const APP_RECORDS = ['BREAKPOINT_WIDTHS', 'SNACKBAR_DURATIONS'];
 /** Core's and tokens' constants an adapter keeps to itself */
 const ADAPTER_CONSTANTS = [
+  'CALENDAR_ICON',
   'CAROUSEL_ITEM_WIDTH',
+  'CHIP_ICON',
   'DEFAULT_SOURCE_COLOR',
+  'FAB_MENU_ICON',
+  'LIST_ITEM_ICON',
   'OVERLAY_PRESS_EVENTS',
   'RANGE_CALENDAR_SELECTIONS',
   'RIO_LAYER_ORDER',
+  'SEARCH_ICON',
+  'SELECT_ICON',
+  'SPLIT_BUTTON_ICON',
+  'SUB_MENU_ICON',
   'TOKEN_PREFIX',
 ];
 const isConstant = (name: string) => /^[A-Z][A-Z0-9_]*$/.test(name);

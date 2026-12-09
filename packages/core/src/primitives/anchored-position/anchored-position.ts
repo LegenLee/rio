@@ -21,6 +21,7 @@
 // keyboard), which can cover part of the window it places against.
 
 import { isRtl } from '../direction/direction';
+import { hasBox } from '../focus/focus';
 import { zoomOf } from '../zoom/zoom';
 import { clamp } from '../../utils/number';
 
@@ -142,7 +143,7 @@ export function attachAnchoredPosition(
     const target = options.anchor();
     // Hidden, or nothing to place against: an anchor taken out of the document measures 0 x 0
     // at the corner of the window.
-    if (!target || floating.getClientRects().length === 0) return;
+    if (!target || !hasBox(floating)) return;
     if (!isPoint(target) && !target.isConnected) return;
     observeAnchor(isPoint(target) ? undefined : target);
     const placement = options.placement?.() ?? {};

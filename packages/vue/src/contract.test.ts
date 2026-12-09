@@ -677,7 +677,7 @@ describe.each([
       props,
       slots: { default: () => 'Book', ...(content.icon ? { icon: () => h('svg') } : {}) },
     });
-    const api = create({ props: () => props, content: () => content, onClick: noop });
+    const api = create({ key: 'k', props: () => props, content: () => content, onClick: noop });
     expect(api.skeleton()).toBe(api.isLink() ? actionChipLinkSkeleton : actionChipSkeleton);
     expectSkeleton(rootOf(screen), api.skeleton(), api);
   });
@@ -706,6 +706,7 @@ describe('RioFilterChip', () => {
       },
     });
     const api = createFilterChip({
+      key: 'k',
       props: () => props,
       content: () => content,
       onClick: noop,
@@ -739,6 +740,7 @@ describe('RioFilterChip', () => {
     // The ids come from Vue's `useId`; the API is built with the ones rendered.
     const id = root.querySelector('.rio-chip__label')!.id.replace(/-label$/, '') || undefined;
     const api = createFilterChip({
+      key: 'k',
       props: () => props,
       content: () => content,
       onClick: noop,
@@ -782,6 +784,7 @@ describe('RioInputChip', () => {
     // The ids come from Vue's `useId`; the API is built with the ones rendered.
     const id = root.querySelector('.rio-chip__label')!.id.replace(/-label$/, '');
     const api = createInputChip({
+      key: 'k',
       props: () => props,
       content: () => content,
       messages: () => messagesFor(locale).chip,
@@ -1121,7 +1124,7 @@ describe('the overflow menu', () => {
     });
     expectSkeleton(root, overflowMenuSkeleton, api);
     const button = root.querySelector('.rio-icon-button')!;
-    for (const [name, value] of Object.entries(api.parts.button())) {
+    for (const [name, value] of Object.entries(api.moreButton().attrs!)) {
       expect(button.getAttribute(name), name).toBe(value);
     }
     expect(button.getAttribute('aria-label')).toBe(api.moreButton().label);

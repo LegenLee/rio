@@ -17,6 +17,7 @@
 //   loses the width written on it, and starts afresh if it shows again.
 
 import { isRtl } from '../primitives/direction/direction';
+import { hasBox } from '../primitives/focus/focus';
 import { moveFocus } from '../primitives/roving-focus/roving-focus';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { createSpring, readSpringParams, type Spring } from '../primitives/spring/spring';
@@ -50,12 +51,12 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
           el instanceof HTMLElement &&
           !el.hasAttribute('data-overflowed') &&
           !el.classList.contains('rio-overflow') &&
-          el.getClientRects().length > 0,
+          hasBox(el),
       );
   /** The buttons the arrow keys go through: the row's, then the overflow menu's button */
   const keyed = () => {
     const more = root.querySelector<HTMLElement>(':scope > .rio-overflow .rio-button');
-    return more?.getClientRects().length ? [...items(), more] : items();
+    return more && hasBox(more) ? [...items(), more] : items();
   };
 
   // Keyboard
@@ -85,6 +86,11 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     value === undefined
       ? el.style.removeProperty('inline-size')
       : el.style.setProperty('inline-size', `${value}px`);
+  /** Stops a button's spring, and takes the width it wrote off the button. */
+  const release = (el: HTMLElement, spring: Spring) => {
+    spring.stop();
+    setWidth(el, undefined);
+  };
 
   const springOf = (el: HTMLElement) => {
     let spring = springs.get(el);
@@ -123,8 +129,7 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     // A button out of the row, hidden or gone, drops its spring and the width written on it.
     for (const [el, spring] of springs) {
       if (all.includes(el)) continue;
-      spring.stop();
-      setWidth(el, undefined);
+      release(el, spring);
       springs.delete(el);
       natural.delete(el);
     }
@@ -176,10 +181,7 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     detach() {
       root.removeEventListener('keydown', onKeydown);
       observer.disconnect();
-      for (const [el, spring] of springs) {
-        spring.stop();
-        setWidth(el, undefined);
-      }
+      for (const [el, spring] of springs) release(el, spring);
     },
   };
 }

@@ -58,7 +58,7 @@ const set = createChipSet({
 provide(chipSetKey, set);
 
 const root = useTemplateRef<HTMLElement>('root');
-const handle = useAttached(
+useAttached(
   root,
   (element) =>
     attachChipSet(element, {

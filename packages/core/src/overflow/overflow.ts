@@ -7,7 +7,7 @@
 
 import type { OverflowMessages } from '../locale/messages';
 import type { MenuValue } from '../menu/menu';
-import type { PartAttrs, PartNode } from '../parts';
+import type { InnerButton, PartAttrs, PartNode } from '../parts';
 import { selectedValues } from '../utils/selection';
 
 /** A component's props for its overflow menu: an app bar's actions, a toolbar, a button group */
@@ -63,8 +63,6 @@ export interface OverflowMenuOptions<I extends OverflowMenuItem> {
 export interface OverflowMenuParts {
   /** Holds the button, in a tooltip, and the menu, at the end of the row */
   root: () => PartAttrs;
-  /** The "More options" icon button's own attributes, besides its props (`moreButton`) */
-  button: () => PartAttrs;
 }
 
 /** The overflow menu: the root, holding an icon button in a tooltip and a menu */
@@ -77,10 +75,10 @@ export const overflowMenuSkeleton: PartNode<keyof OverflowMenuParts> = {
 export interface OverflowMenuApi<I extends OverflowMenuItem> {
   parts: OverflowMenuParts;
   /**
-   * The "More options" icon button: its label, which its tooltip and the menu take too, its
-   * variant, and its icon's alias
+   * The "More options" icon button, which says what it opens and whether it is open. Its tooltip
+   * and the menu take its label too.
    */
-  moreButton: () => { label: string; variant: OverflowSettings['indicatorVariant']; icon: 'more' };
+  moreButton: () => InnerButton<OverflowSettings['indicatorVariant']>;
   /** An item's value in the menu: a toggle's id, or none for a plain item */
   valueOf: (item: I) => number | undefined;
   /** The toggles that are on, as the menu's selection (`selection: 'multiple'`) */
@@ -101,12 +99,12 @@ export function createOverflowMenu<I extends OverflowMenuItem>(
   return {
     parts: {
       root: () => ({ class: 'rio-overflow' }),
-      button: () => ({ 'aria-haspopup': 'menu', 'aria-expanded': String(options.open()) }),
     },
     moreButton: () => ({
       label: options.messages().more,
       variant: options.variant(),
       icon: 'more',
+      attrs: { 'aria-haspopup': 'menu', 'aria-expanded': String(options.open()) },
     }),
     valueOf: (item) => (item.selected?.() === undefined ? undefined : item.id),
     selected: () =>

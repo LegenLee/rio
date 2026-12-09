@@ -7,10 +7,12 @@ import { partStyle } from '../utils/style';
 import type { ChipMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
+import { rovingTabindex } from '../utils/focus';
 import { hasModifier } from '../utils/keyboard';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
 import { isSelected as isInSelection, nextSelection } from '../utils/selection';
+import type { IconAlias } from '../icon/icon';
 
 /** Identifies a filter chip inside a chip set that keeps a selection, through its `value` prop. */
 export type ChipValue = string | number;
@@ -103,15 +105,6 @@ export const chipDefaults = {
 >;
 
 /**
- * Where the chip stands in a chip set's tab order: the set's one tab stop (`true`), another chip
- * (`false`), or neither, outside a set or before the set has picked one (`undefined`).
- */
-type TabStop = () => boolean | undefined;
-
-const tabindexOf = (tabStop: boolean | undefined) =>
-  tabStop === undefined ? undefined : tabStop ? '0' : '-1';
-
-/**
  * `data-chip-focus` marks each element a chip set moves the focus through with the arrow keys,
  * with the chip's key, while the chip is in a set and the element can take the focus.
  */
@@ -119,10 +112,25 @@ const focusMark = (key: string | undefined, focusable: boolean) =>
   key !== undefined && focusable ? key : undefined;
 
 interface ChipSetMembership {
-  /** The chip's key in its chip set, from the adapter. Without it, the chip isn't in a set. */
-  key?: () => string | undefined;
-  tabStop?: TabStop;
+  /**
+   * The chip set around the chip, as the adapter finds it, or none: on its own, the chip has no
+   * place in a set's tab order.
+   */
+  set?: () => ChipSetContext | undefined;
+  /** The chip's key among the set's chips, unique in the set */
+  key: string;
 }
+
+/**
+ * Where a chip stands in its set: its key there, or none outside a set; and whether it is the
+ * set's one tab stop (`true`), another chip (`false`), or neither, outside a set or before the set
+ * has picked one (`undefined`)
+ */
+const membership = (options: ChipSetMembership) => ({
+  key: () => (options.set?.() ? options.key : undefined),
+  tabStop: () => options.set?.()?.isTabStop(options.key),
+});
+type Membership = ReturnType<typeof membership>;
 
 // Assist and suggestion chips
 
@@ -153,6 +161,13 @@ export interface ActionChipParts {
   icon: () => PartAttrs;
   label: () => PartAttrs;
 }
+
+/** The icons a chip's slots show by default, by slot, named without `-icon` */
+export const CHIP_ICON = {
+  selected: 'check',
+  remove: 'remove',
+  dropdown: 'dropdown',
+} as const satisfies Record<string, IconAlias>;
 
 /** How the adapter nests an assist or suggestion chip's parts. The icon holds the leading icon. */
 export const actionChipSkeleton: PartNode<keyof ActionChipParts, 'showsIcon'> = {
@@ -195,13 +210,14 @@ function createActionChip<E extends CancelableEvent>(
   const props = () => resolveProps(chipDefaults, options.props());
   const isLink = () => options.props().href !== undefined;
   const showsIcon = () => !!options.content?.().icon;
+  const member = membership(options);
 
   return {
     parts: {
       root() {
         const p = props();
-        const key = options.key?.();
-        const tabStop = options.tabStop?.();
+        const key = member.key();
+        const tabStop = member.tabStop();
         const common = {
           class: 'rio-chip rio-focus-ring',
           'data-type': type,
@@ -215,7 +231,7 @@ function createActionChip<E extends CancelableEvent>(
             ...common,
             ...link,
             // In a set, the set's tab stop; outside one, the link's own.
-            tabindex: p.disabled ? undefined : (tabindexOf(tabStop) ?? link.tabindex),
+            tabindex: p.disabled ? undefined : (rovingTabindex(tabStop) ?? link.tabindex),
             'data-disabled': isBlocked(p) ? '' : undefined,
             'data-chip-focus': focusMark(key, !p.disabled),
           };
@@ -224,7 +240,7 @@ function createActionChip<E extends CancelableEvent>(
           ...common,
           type: 'button',
           ...disabledAttrs(p),
-          tabindex: p.disabled ? undefined : tabindexOf(tabStop),
+          tabindex: p.disabled ? undefined : rovingTabindex(tabStop),
           'data-disabled': isBlocked(p) ? '' : undefined,
           'data-chip-focus': focusMark(key, !p.disabled),
         };
@@ -290,8 +306,8 @@ export interface FilterChipOptions<
    */
   onChange: (selected: boolean) => void;
   /**
-   * The chip set around it, as the adapter finds it, or none. A set that keeps a selection decides
-   * whether a chip with a `value`, not a `menu` one, is selected.
+   * The chip set around it, as the adapter finds it, or none: its tab order, and, for a set that
+   * keeps a selection, whether a chip with a `value`, not a `menu` one, is selected.
    */
   set?: () => ChipSetContext | undefined;
   /** Called after an unblocked click on a `menu` chip, with the requested `open`. */
@@ -436,12 +452,12 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
   const showsTrailing = () => props().menu && content().dropdownIcon;
   const removable = () => props().removable && !props().menu;
   const ids = chipIds(options.id);
+  const member = membership(options);
   const remove = removeButton(props, {
     messages: () => options.messages?.() ?? { remove: '' },
     ids,
     onRemove: () => options.onRemove?.(),
-    key: options.key,
-    tabStop: options.tabStop,
+    member,
     only: () => false,
   });
   /** The toggle's own attributes: on the root, or on a `removable` chip's action */
@@ -454,8 +470,8 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
       'aria-pressed': p.menu ? undefined : String(p.selected),
       'aria-haspopup': p.menu ? 'menu' : undefined,
       'aria-expanded': p.menu ? String(p.open) : undefined,
-      tabindex: p.disabled ? undefined : tabindexOf(options.tabStop?.()),
-      'data-chip-focus': focusMark(options.key?.(), !p.disabled),
+      tabindex: p.disabled ? undefined : rovingTabindex(member.tabStop()),
+      'data-chip-focus': focusMark(member.key(), !p.disabled),
     };
   };
   const marks = (): PartAttrs => {
@@ -663,7 +679,9 @@ const chipIds = (id: string | undefined) =>
 
 function removeButton(
   props: () => { disabled: boolean; softDisabled: boolean },
-  options: ChipSetMembership & {
+  options: {
+    /** Where the chip stands in its set */
+    member: Membership;
     messages: () => ChipMessages;
     ids: { label: string; removeBefore: string; removeAfter: string };
     onRemove: () => void;
@@ -678,7 +696,7 @@ function removeButton(
       remove() {
         const p = props();
         const { before, after } = removeText();
-        const tabStop = options.tabStop?.();
+        const tabStop = options.member.tabStop();
         return {
           class: 'rio-chip__remove rio-focus-ring',
           type: 'button',
@@ -695,11 +713,11 @@ function removeButton(
           tabindex: p.disabled
             ? undefined
             : options.only()
-              ? tabindexOf(tabStop)
+              ? rovingTabindex(tabStop)
               : tabStop === undefined
                 ? undefined
                 : '-1',
-          'data-chip-focus': focusMark(options.key?.(), !p.disabled),
+          'data-chip-focus': focusMark(options.member.key(), !p.disabled),
         };
       },
       removeTouch: () => ({ class: 'rio-chip__touch rio-touch-target', 'aria-hidden': 'true' }),
@@ -741,7 +759,14 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
   const props = () => resolveProps(chipDefaults, options.props());
   const content = () => options.content?.() ?? { icon: false, avatar: false };
   const ids = chipIds(options.id);
-  const remove = removeButton(props, { ...options, ids, only: () => props().removeOnly });
+  const member = membership(options);
+  const remove = removeButton(props, {
+    member,
+    messages: options.messages,
+    ids,
+    onRemove: options.onRemove,
+    only: () => props().removeOnly,
+  });
   const showsAvatar = () => content().avatar;
   const showsIcon = () => !showsAvatar() && content().icon;
   const blocked = () => isBlocked(props());
@@ -768,8 +793,8 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
           ...label,
           type: 'button',
           ...disabledAttrs(p),
-          tabindex: p.disabled ? undefined : tabindexOf(options.tabStop?.()),
-          'data-chip-focus': focusMark(options.key?.(), !p.disabled),
+          tabindex: p.disabled ? undefined : rovingTabindex(member.tabStop()),
+          'data-chip-focus': focusMark(member.key(), !p.disabled),
         };
       },
       touch: () => ({ class: 'rio-chip__touch rio-touch-target', 'aria-hidden': 'true' }),
@@ -862,7 +887,7 @@ export interface ChipSetApi {
    * chip off, and `required` keeps the last one on.
    */
   select: (value: ChipValue, selected: boolean) => void;
-  /** For a chip's `tabStop` option: whether the chip with this key is the set's tab stop. */
+  /** Whether the chip with this key is the set's tab stop, as a chip in the set asks */
   isTabStop: (key: string) => boolean | undefined;
 }
 

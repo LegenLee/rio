@@ -22,14 +22,16 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import { formatMessage, type ListMessages } from '../locale/messages';
-import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../utils/swipe';
+import type { SwipeMode, SwipeSide, SwipeWidths } from '../primitives/swipe/swipe';
 import { numberFormat } from '../utils/intl';
 import { partStyle, px } from '../utils/style';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
+import { rovingTabindex } from '../utils/focus';
 import { linkAttrs } from '../utils/link';
 import { resolveProps } from '../utils/object';
 import { isSelected as isInSelection, nextSelection } from '../utils/selection';
-import { swipeActionsAttrs } from '../utils/swipe';
+import { swipeActionsAttrs, swipeRest } from '../utils/swipe';
+import type { IconAlias } from '../icon/icon';
 
 /** M3 Expressive list styles: standard, or segmented, its items apart with rounded ends. */
 export const LIST_VARIANTS = ['standard', 'segmented'] as const;
@@ -402,6 +404,9 @@ const swipeEndSkeletons: PartNode<ListItemPart, ListItemWhen>[] = [
   { part: 'swipeEnd', tag: 'div', when: 'showsSwipeEnd', content: true },
 ];
 
+/** The icons an item's slots show by default, by slot, named without `-icon` */
+export const LIST_ITEM_ICON = { handle: 'reorder' } as const satisfies Record<string, IconAlias>;
+
 /** A static item or an option: the leading element, the text, and the trailing element */
 export const listItemSkeleton: PartNode<ListItemPart, ListItemWhen> = {
   part: 'root',
@@ -521,9 +526,8 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
   };
   /** The element the keys move the focus to: the option, or the action */
   const focusable = () => {
-    const stop = list().isTabStop(options.key);
     return {
-      tabindex: stop === undefined ? undefined : stop ? '0' : '-1',
+      tabindex: rovingTabindex(list().isTabStop(options.key)),
       'data-list-focus': options.key,
     };
   };

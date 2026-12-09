@@ -17,7 +17,7 @@ import {
   type DestinationItemContent,
   type DestinationItemParts,
   type DestinationItemProps,
-} from '../utils/destination';
+} from '../destination/destination';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 

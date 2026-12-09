@@ -2,6 +2,7 @@
 import {
   attachSplitButtonMenuIcon,
   createSplitButton,
+  SPLIT_BUTTON_ICON,
   splitButtonDefaults,
   type SplitButtonProps,
 } from '@rio-m3e/core';
@@ -101,7 +102,7 @@ useAttached(trailing, attachSplitButtonMenuIcon);
     >
       <span v-bind="sb.parts.touch()" />
       <span v-bind="sb.parts.menuIcon()"
-        ><slot name="menu-icon"><RioIcon alias="menu" /></slot
+        ><slot name="menu-icon"><RioIcon :alias="SPLIT_BUTTON_ICON.menu" /></slot
       ></span>
     </button>
   </div>

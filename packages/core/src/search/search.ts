@@ -3,6 +3,7 @@ import type { CancelableEvent, InnerButton, KeyEvent, PartAttrs, PartNode } from
 import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
+import type { IconAlias } from '../icon/icon';
 
 /**
  * Where the search view opens: below the bar in medium windows and wider, and over the whole window
@@ -103,6 +104,9 @@ export type SearchPart =
 export type SearchWhen = 'showsTrailing' | 'showsClear';
 
 export type SearchParts = Record<SearchPart, () => PartAttrs>;
+
+/** The icons the search's slots show by default, by slot, named without `-icon` */
+export const SEARCH_ICON = { leading: 'search' } as const satisfies Record<string, IconAlias>;
 
 /**
  * The markup: the bar, with the leading icon, the field that opens the view and shows the query,

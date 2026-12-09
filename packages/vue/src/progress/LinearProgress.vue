@@ -24,7 +24,7 @@ const indicator = useTemplateRef<HTMLElement>('indicator');
 const indicatorLower = useTemplateRef<HTMLElement>('indicatorLower');
 const wave = useTemplateRef<SVGPathElement>('wave');
 const waveLower = useTemplateRef<SVGPathElement>('waveLower');
-const handle = useAttached(
+useAttached(
   root,
   (element) =>
     attachLinearProgress(element, {

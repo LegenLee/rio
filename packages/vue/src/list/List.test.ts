@@ -238,6 +238,18 @@ describe('RioList, actions', () => {
     }
     expect(onClick).toHaveBeenCalledTimes(1);
   });
+
+  test('Space on a disabled link, which goes nowhere, is the browser’s own', async () => {
+    const onClick = vi.fn();
+    const { screen } = await setup({}, () => [
+      h(ListItem, { href: '#sent', disabled: true, onClick }, { default: () => 'Sent' }),
+    ]);
+    const link = screen.getByRole('link', { name: 'Sent' }).element();
+    const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
+  });
 });
 
 describe('RioList, selection', () => {

@@ -58,22 +58,25 @@ packages/
         drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, carousel, and swipe
         swallow-click.ts    swallowing the click that follows a drag, for drag and the list's reorder (not exported)
       focus/
-        focus.ts            tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for navigation rail, side sheet, snackbar, and destination-keys; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
+        focus.ts            tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for navigation rail, side sheet, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
       frame-loop/
         frame-loop.ts       drawing on every frame while something runs and the element shows, for progress and loading indicators (not exported)
       modal/
-        modal.ts            a `<dialog>` shown modally: Escape and a click on the scrim, the scroll lock, Tab going round, and the end of its closing, for dialog, sheets, navigation rail, and search
+        modal.ts            a `<dialog>` shown modally: Escape and a click on the scrim, the scroll lock, Tab going round, and the end of its closing, from motion-end, for dialog, sheets, navigation rail, and search
         scrim.ts            a click on a modal `<dialog>`'s scrim, for modal
         scroll-lock.ts      the page's scroll, locked while a modal is open, for modal
         tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal
+      motion-end/
+        motion-end.ts       when a closing motion ends, the last one only, and not waiting for what never ends, for modal, snackbar, and side sheet (not exported)
+        motion-end.test.ts
       overflow/
         overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
       overlay/
         overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
       press-keys/
-        press-keys.ts       a button's keys on an element with role="button", and a link's Space, for card and carousel items
+        press-keys.ts       a button's keys on an element with role="button", and a link's Space, for card and carousel items; followLinkOnSpace, a link's Space, for destination-keys and list too
         press-keys.test.ts
       reduced-motion/
         reduced-motion.ts   prefersReducedMotion, for the spatial motion JavaScript drives; REDUCED_MOTION_QUERY, for what follows its changes
@@ -104,7 +107,10 @@ packages/
       spring-property/
         spring-property.ts  springs a value toward a CSS target per state; inlineVar, an inline custom property for its value, for switch and split button
       swipe/
-        swipe.ts            swiping an item sideways to reveal the actions behind it or take it away, for card and list item; on top of drag and spring
+        swipe.ts            swiping an item sideways to reveal the actions behind it or take it away, for card and list item; on top of drag and spring; SWIPE_SIDES and SWIPE_MODES, the sides and what a swipe does
+      typeahead/
+        typeahead.ts        createTypeahead: moving by typing the start of a label, and which keys add to it, for list, menu, and select (not exported)
+        typeahead.test.ts
       zoom/
         zoom.ts             zoomOf: an element's CSS zoom, for what measures in the page's px and writes or compares in an element's own (not exported)
         zoom.test.ts
@@ -117,6 +123,12 @@ packages/
     breakpoints/
       breakpoints.ts        BREAKPOINTS, BREAKPOINT_WIDTHS, and breakpointQuery: the window widths at which a layout changes, for adaptive dialogs and the search view
       breakpoints.test.ts
+    actionable/
+      actionable.ts         actionKind, actionAttrs, and actionClick: an element that acts as a whole, a link, a button with `role="button"`, or neither, for card and carousel item
+      actionable.test.ts
+    destination/
+      destination.ts        createDestination: a navigation destination's active state, link or button, and badge; createDestinationItem, the item that holds it, its parts, and its click; for the navigation rail and the navigation bar
+      destination.test.ts
     app-bar/
       app-bar.ts            small and flexible app bars: props, parts, the headline's heading level
       interaction.ts        whether content is scrolled under it, hiding or collapsing on scroll, and the trailing buttons' room for their overflow menu (DOM, tested through the Vue component)
@@ -124,6 +136,8 @@ packages/
     badge/
       badge.ts              the badge's text, a count up to its max, and its own color variables
       badge.test.ts
+      badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
+      badged-name.test.ts
     bottom-sheet/
       bottom-sheet.ts       the modal bottom sheet: props, parts, its two heights, and the drag handle's press
       interaction.ts        the modal, measuring the heights, and the drags (DOM, tested through the Vue component)
@@ -242,7 +256,7 @@ packages/
       select.test.ts
     side-sheet/
       side-sheet.ts         the side sheet, standard or modal: props, parts, and the close button's press
-      interaction.ts        a modal side sheet, a standard one's focus as it closes, and the focus as `modal` changes (DOM, tested through the Vue component)
+      interaction.ts        a modal side sheet, a standard one's focus as it closes, the end of either's closing motion, and the focus as `modal` changes (DOM, tested through the Vue component)
       side-sheet.test.ts
     slider/
       slider.ts             the slider and the range slider: props, parts, and the values they take
@@ -251,7 +265,7 @@ packages/
     snackbar/
       snackbar.ts           the snackbar and its host: props and parts
       queue.ts              the app's snackbars, one at a time, and how each ended
-      interaction.ts        showing, placing above what is under it and beside a rail, the time, the keys and the focus, the announcement it reports, and waiting for a modal dialog (DOM, tested through the Vue components)
+      interaction.ts        showing, placing above what is under it and beside a rail, the time, the keys and the focus, the announcement it reports, waiting for a modal dialog, and the end of its closing motion, from primitives/motion-end (DOM, tested through the Vue components)
       snackbar.test.ts
       queue.test.ts
     split-button/
@@ -287,14 +301,12 @@ packages/
       tooltip.ts            plain and rich tooltips: props, parts, roles, placement
       interaction.ts        showing, hiding, and ARIA on the element (DOM, tested through the Vue component)
       tooltip.test.ts
-    parts.ts                PartAttrs, CancelableEvent, KeyEvent, and mergePartAttrs (see Core output)
+    parts.ts                PartAttrs, CancelableEvent, KeyEvent, SelectionChange, InnerButton, and mergePartAttrs (see Core output)
     utils/                  level 2 helpers (see Shared helpers)
       css.ts                parsePx: a computed px length as a number, for the DOM behaviors
-      actionable.ts         actionKind, actionAttrs, and actionClick: an element that acts as a whole, a link, a button with `role="button"`, or neither, for card and carousel item
-      badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
-      destination.ts        createDestination: a navigation destination's active state, link or button, and badge; createDestinationItem, the item that holds it, its parts, and its click; for the navigation rail and the navigation bar
       disabled.ts           isBlocked and disabledAttrs: disabled and soft-disabled, for every component with both; DISABLED_SELECTOR, the elements that take no presses now, for ripple, drag, and menu
-      focus.ts              FOCUSABLE_SELECTOR: the elements that take the focus themselves, for text field, select, and list
+      focus.ts              FOCUSABLE_SELECTOR: the elements that take the focus themselves, for text field, select, and list; rovingTabindex, the `tabindex` of a group's tab stop and of the rest, for chips and list items
+      focus.test.ts         rovingTabindex; FOCUSABLE_SELECTOR matches elements, so its test is primitives/focus's, in the browser
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options; formatNumber, a number in a language's digits, for date pickers, time picker, and badge
       keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too; TEXT_ENTRY_SELECTOR, the fields whose keys a component leaves alone, and ARROW_KEYS, for list and toolbar
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
@@ -303,8 +315,7 @@ packages/
       progress.ts           a value's share of its range and the progressbar ARIA, for progress and loading indicators
       selection.ts          selectedValues, isSelected, and nextSelection: a group's rules for choosing one or many, for button groups, chip sets, lists, menus, and selects
       style.ts              partStyle: a part's `style` from its custom properties, for every part that has one; px, a length for one
-      swipe.ts              SWIPE_SIDES, SWIPE_MODES, and swipeRest: an item's swipe, as card and list item and primitives/swipe share it; swipeActionsAttrs: the actions behind a side
-      typeahead.ts          moving by typing the start of a label, and which keys add to it, for list, menu, and select
+      swipe.ts              swipeRest and swipeActionsAttrs: where an item that swipes rests, and the actions behind a side, for card and list item
     index.ts
   styles/src/
     base/                   CSS shared across components
@@ -398,7 +409,7 @@ packages/
       InputChip.vue         class and style on the root, other attributes on the chip's action
       SuggestionChip.vue
       ChipSet.vue           holds the selection and the tab stop, and gives the chips their keys
-      context.ts            the key under which the set provides itself, core's ChipSetContext; useChipSetItem, a chip's key and tab stop in it
+      context.ts            the key under which the set provides itself, core's ChipSetContext; useChipSetItem, the set around a chip and its key among the set's chips
       Chip.vrt.test.ts      screenshot test (see Visual regression)
     corner-morph/
       corner-morph.ts       v-corner-morph, used inside components (not exported yet)
@@ -410,6 +421,7 @@ packages/
       DateRangeCalendar.vue  the months one under another, for the range picker and a full-screen date picker (internal)
       PickerDialog.vue      the dialog the two dialogs share: the <dialog> and its behavior, the bar, the header, and the buttons, around their calendar and fields (internal)
       props.ts              DatePickerAppProps: what an app gives every date picker besides core's props
+      month-pages.test.ts   core's attachMonthPages, turning past the months beside, which no arrow of the modal does
     destination/
       DestinationItem.vue   a navigation bar's or rail's item: the <li>, the action, the indicator, the icon with its badge, and the label (internal)
     dialog/
@@ -431,6 +443,8 @@ packages/
       FabMenu.vrt.test.ts   screenshot test (see Visual regression)
     icon-button/
       IconButton.vue
+      inner-button.ts       innerButtonProps: an icon button a component holds, core's InnerButton, as RioIconButton's props
+      inner-button.test.ts
     locale/
       LocaleProvider.vue    RioLocaleProvider: the language for the components inside
       locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided
@@ -534,6 +548,7 @@ packages/
       ThemeProvider.vue     a theme for a part of the page, nested over the one around it
       context.ts            what createRio and each provider give what is inside: the theme's options
       source-colors.test.ts source colors read from an image in the browser, passed on from tokens
+      theme-sheet.test.ts   tokens' attachThemeSheet in a frame's document, in the browser
     toolbar/
       Toolbar.vue           the toolbar, or with a FAB, the group of the two
       context.ts            what a toolbar provides to the FAB beside it
@@ -624,7 +639,7 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
   - A component's own DOM behavior finds its elements by the same classes, through a constant beside the parts that both read (`LIST_ITEM_CLASS`, `TIME_PICKER_CLASS`), so the two can't drift apart. Another component's element, as the FAB a snackbar keeps clear of, it finds by that component's class as written, which the other's stylesheet selects on too.
 - **Adapters render the skeleton that `core` defines** (see below): the elements, how they nest, and where content goes are all in `core`. Whether an optional part renders (`showsIcon()`) and which content fills it (`showsSelectedIcon()`) are `core`'s calls too; the adapter only wires them to its conditional rendering (`v-if` in Vue) and puts its slots or children where the skeleton says.
   - **Content that stays for the closing motion**: a component that renders its content only while open, as a dialog, a modal sheet, or a date picker's dialog, takes `shown`, which the adapter keeps from opening until the closing motion ends (`onClosed`; `useShownWhileOpen` in Vue). `core` decides from it and `open` what renders (`showsContent()`), which its skeleton names in `when`.
-- **Controls inside a component come from `core` as data.** A button a component holds, which the adapter renders with its own button component, as a dialog's close button or a date picker's OK, is an `InnerButton` (`parts.ts`): its label, its variant, its icon's alias, and any attributes besides (`attrs`), as a navigation rail's menu button's `aria-expanded`. A calendar's arrows (`arrow(name)`) and a time picker's scroll fields (`scrollField(field)`) give their props likewise.
+- **Controls inside a component come from `core` as data.** A button a component holds, which the adapter renders with its own button component, as a dialog's close button or a date picker's OK, is an `InnerButton` (`parts.ts`): its label, its variant, its icon's alias, and any attributes besides (`attrs`), as a navigation rail's menu button's `aria-expanded`. A calendar's arrows (`arrow(name)`) are `InnerButton`s too, with whether each can be used and how far it turns the calendar; a time picker's scroll fields (`scrollField(field)`) give their props likewise. The icons a component's slots show by default, which no state changes, are a constant beside it instead (`CHIP_ICON`, `SELECT_ICON`), by slot.
 - **Ids are made from one.** A component whose parts point at each other takes one `id`, unique in the document, which the adapter makes (`useId` in Vue); `core` makes each part's from it with a suffix, as `-headline` or `-label`. An id of the app's that stays on its element, as a text field's input's, comes as `appId`.
 - **Bundles are HTML attributes**, as `setAttribute` would take them:
   - Names are HTML attribute names: `class`, `tabindex`, `aria-pressed`, `data-variant`. Never a framework's spelling, such as `className` or `tabIndex`.
@@ -664,7 +679,7 @@ How an adapter turns `core`'s API into components.
 - **Defaults live in `core`.** Adapters declare props without defaults, and `core` fills in whatever is still undefined. Every component with defaults (`switchDefaults`, `sliderDefaults`, ...) reads its props through `resolveProps` (`utils/object.ts`), which takes a prop passed as `undefined` as its default. Vue passes an absent string prop that way, and so does an adapter that hands on a prop the app left out, as a React one would. That leaves room for a button group to supply the size or shape a button didn't set. In Vue, list each prop twice (in the destructuring and in the getter passed to `core`) and end the getter with `satisfies Record<keyof ButtonProps, unknown>`, so a prop missing from the getter fails the build instead of silently disappearing. Components that share a composable, as the time pickers' `useTimePicker`, pass it their props whole, and the composable's getter ends with the `satisfies`.
   - A prop only a DOM behavior reads is in `*Props` too, though `create*` doesn't read it, so its type and its default are every adapter's: a model such as a dialog's `open`, which the adapter owns and hands to `attachDialog`'s `sync` (its default, `dialogDefaults.open`, is the model's), or the snackbar host's `shortcut`, which it passes to `attachSnackbarHost`.
   - One catch: Vue turns an absent boolean prop into `false`. That is harmless while every boolean default in `core` is `false`. A boolean whose default is `true` needs `= undefined` in the destructuring, which stops the cast and lets `core`'s default through.
-- **A Vue component attaches its DOM behaviors with `useAttached`** (`attach/attach.ts`): an `attach*` on an element of its template, attached once the element is in the page, again on another, as one a `v-if` swaps in, detached as it goes, with what each render asks of the handle (`afterRender`, as its `sync()` or `update()`), and a getter of the handle for the rest, as a `watch` of `open` that calls `sync(open)` after the render. A swap that hands the old handle to the new one, as a side sheet's between its standard and modal elements, and a behavior that follows more than the component's renders, as the overflow host's items registering, wire it themselves.
+- **A Vue component attaches its DOM behaviors with `useAttached`** (`attach/attach.ts`): an `attach*` on an element of its template, attached once the element is in the page, again on another, as one a `v-if` swaps in, detached as it goes, with what each render asks of the handle (`afterRender`, as its `sync()` or `update()`), and a getter of the handle for the rest, as a `watch` of `open` that calls `sync(open)` after the render. A swap that hands the old handle to the new one, as a side sheet's between its standard and modal elements, a behavior that follows more than the component's renders, as the overflow host's items registering, and one on two elements, either of which may be replaced, as `useRipple`'s presses on one that ripple on another (`ripple/ripple.ts`), wire it themselves.
 - **A Vue component binds its state with `v-model`**, by the rules in Vue models, below.
 - **A Vue component types the attributes it passes on**, for an app with `strictTemplates`. Rio builds with vue-tsc's `fallthroughAttributes`, so a component whose single root takes them has that element's in its declarations. One that passes them to an element inside, merging them with its parts' in `mergePartAttrs`, or whose root is one tag or another, adds `ElementAttrs`, `ActionAttrs`, `ControlAttrs`, or `FieldAttrs` (`attrs/attrs.ts`) to its props with `/* @vue-ignore */`, which keeps them out of its runtime props, so they still fall through, as `attrs/attrs.test.ts` checks. Vue's own element types are too large for TypeScript in a props type, so these are written out. `type-tests/attrs.vue` holds every component to it.
 - **Each adapter decides what belongs to its framework**: the framework versions it supports (its `peerDependencies`), how state and its callbacks are named in the framework's idiom (Vue's `v-model` and `v-model:open`; in React, a controlled `selected` with `onSelectedChange`), and its file names (see File naming). Within one adapter, every component follows the same naming.
@@ -705,7 +720,7 @@ A primitive is a DOM behavior that several components share, such as the press r
 - **What only `core`'s own DOM behaviors use**, as the modal, with the page's scroll lock, a click on its scrim, and Tab going round it, which live in `primitives/modal/`: not exported, so they can change with the behaviors that use them. A behavior only one component uses stays in that component's folder (see below).
 
 - **Only behaviors that need JavaScript.** If CSS alone can do it, it belongs in `styles/src/base/` instead. The state layer and the focus ring turned out to be CSS-only; the ripple needs the press position, and the spring needs per-frame math.
-- **Not every primitive attaches to an element.** `spring/` is math plus a value driver (`solveSpring`, `createSpring`), which element primitives such as `corner-morph/` build on. It still lives in `primitives/` because it exists to drive DOM animation. `shapes/` is math too: polygons and the morphs between them, which components draw.
+- **Not every primitive attaches to an element.** `spring/` is math plus a value driver (`solveSpring`, `createSpring`), which element primitives such as `corner-morph/` build on. It still lives in `primitives/` because it exists to drive DOM animation. `shapes/` is math too: polygons and the morphs between them, which components draw. `typeahead/` is a search with a state of its own, the characters typed a moment ago, for the keys that move through a list, a menu, or a select's options.
 - **DOM behavior that belongs to one component** stays in that component's folder in `core` (for example `switch/handle.ts`), built from primitives. It moves into `primitives/` once a second component needs it, like a shared helper.
 - **Shape: `attachX(element)` returns `{ detach() }`.** It takes a real element, adds listeners or animations, and gives back a handle that undoes everything. Adapters attach on mount and detach before unmount.
 - **State goes out through `data-*` attributes** on the element (`data-ripple`, `data-pressed`), so CSS can react without knowing about the JavaScript.
@@ -757,19 +772,20 @@ Menus, tooltips, dialogs, modal sheets, a modal navigation rail, and a search vi
 
 A helper moves up only when a second caller actually needs it.
 
-| Level | When                                       | Where                                                                                                         |
-| ----- | ------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
-| 1     | Used in one file (the default)             | Stays in that file, not exported                                                                              |
-| 2     | A second file in the same package needs it | `src/utils/<topic>.ts`, not exported from the package                                                         |
-| 3     | A second package needs it                  | `packages/shared`, a private package bundled into each consumer by tsdown. Created the day it's first needed. |
+| Level | When                                                    | Where                                                                                                         |
+| ----- | ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| 1     | Used in one file (the default)                          | Stays in that file, not exported                                                                              |
+| 2     | A second file in the same package needs a pure function | `src/utils/<topic>.ts`, not exported from the package                                                         |
+| 3     | A second package needs it                               | `packages/shared`, a private package bundled into each consumer by tsdown. Created the day it's first needed. |
 
 - Don't extract ahead of time. For example, `kebab` in `color/color.ts` stays at level 1 until another file needs it.
 - Group helpers by topic (`utils/string.ts`, `utils/math.ts`). No catch-all `utils.ts` or `helpers.ts`.
 - Rename on the way up. A short local name like `kebab` becomes `kebabCase` once it's shared.
 - Helpers are not public API. Functions users call, such as `colorVar` and `elevationVar`, live in their feature folder and are exported from `index.ts`. Helpers never are.
 - Nothing in `utils/` or `shared` touches the DOM or a framework: a helper that reads an element, or the page, is a DOM behavior, and goes in `primitives/`, as `tabbablesIn` (`primitives/focus/`). A selector, a string, stays a helper (`FOCUSABLE_SELECTOR`).
-- Helpers are pure functions, but for a small state of their own that no DOM or framework holds for them, as `createTypeahead`'s characters typed a moment ago.
-- A helper may keep what it made for the next call with the same arguments, as `utils/intl.ts` keeps `Intl` formats; what it returns stays the same.
+- Helpers are pure functions: what they return depends on their arguments alone, and they change nothing, neither an event nor a state of their own.
+- A helper may keep what it made for the next call with the same arguments, as `utils/intl.ts` keeps `Intl` formats: what it returns stays the same, so it stays pure.
+- What isn't pure goes where it serves once a second file needs it. A DOM behavior, or a tool with a state of its own, goes in `primitives/` (see Primitives), as `createTypeahead`, which keeps the characters typed a moment ago. A part that several components share, as a navigation destination (`destination/`) or an element that acts as a whole (`actionable/`), gets a folder of its own under `src/`, or goes beside what it builds on, as `badge/badged-name.ts`. Such a part isn't a component: it has no skeleton, and no block in the contract test.
 - Helpers get tests, next to the source like everything else.
 
 ## Ported code

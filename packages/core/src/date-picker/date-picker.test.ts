@@ -48,16 +48,28 @@ describe('createCalendar', () => {
     expect(docked.parts.menuGroup()).toEqual({ class: 'rio-date-picker__menu-group' });
   });
 
-  test('an arrow’s icon button, as its part says', () => {
+  test('an arrow’s icon button, as its part says, with its icon and how far it turns', () => {
     const { calendar } = setup({ max: '2026-11-30' });
     expect(calendar.arrow('previousMonth')).toEqual({
-      class: 'rio-date-picker__nav',
       label: 'Previous month',
-      disabled: false,
       variant: 'standard',
+      icon: 'previous',
+      disabled: false,
+      months: -1,
+      attrs: { class: 'rio-date-picker__nav' },
     });
     expect(calendar.arrow('nextMonth').disabled).toBe(true);
     expect(calendar.parts.nextMonth().disabled).toBe('');
+    const turns = (['previousMonth', 'nextMonth', 'previousYear', 'nextYear'] as const).map(
+      (name) => [calendar.arrow(name).icon, calendar.arrow(name).months],
+    );
+    expect(turns).toEqual([
+      ['previous', -1],
+      ['next', 1],
+      ['previous', -12],
+      ['next', 12],
+    ]);
+    expect(calendar.arrow('previousYear').label).toBe('Previous year');
   });
 
   test('the week starts where the language starts it, unless the app says otherwise', () => {
@@ -305,6 +317,8 @@ describe('createDatePicker', () => {
     expect(setup({ supportingText: 'When you leave' }).picker.field().supportingText).toBe(
       'When you leave',
     );
+    // No autofill on its input, unless the app gives its own
+    expect(setup().picker.fieldInput()).toEqual({ autocomplete: 'off' });
   });
 
   test('a press on the field opens it; a click without a pointer doesn’t', () => {
@@ -366,16 +380,17 @@ describe('createDatePicker', () => {
   });
 
   test('the calendar button tells what it opens and whether it is open', () => {
-    expect(setup({ open: true }).picker.parts.calendarButton()).toEqual({
-      class: 'rio-date-picker__calendar-button',
-      'aria-haspopup': 'dialog',
-      'aria-expanded': 'true',
-    });
     expect(setup().picker.calendarButton()).toEqual({
       label: 'Choose date',
       variant: 'standard',
       icon: 'calendar',
+      attrs: {
+        class: 'rio-date-picker__calendar-button',
+        'aria-haspopup': 'dialog',
+        'aria-expanded': 'false',
+      },
     });
+    expect(setup({ open: true }).picker.calendarButton().attrs!['aria-expanded']).toBe('true');
   });
 });
 
@@ -396,6 +411,20 @@ describe('createDatePickerDialog', () => {
     });
     return { dialog, onChange, onOpenChange, state: () => state };
   };
+
+  test('named by its title; its text field outlined, named, the format, and no autofill', () => {
+    const { dialog } = setup();
+    expect(dialog.title()).toBe('Select date');
+    expect(dialog.field()).toEqual({
+      label: 'Date',
+      variant: 'outlined',
+      placeholder: 'MM/DD/YYYY',
+      supportingText: 'MM/DD/YYYY',
+      error: false,
+      errorText: undefined,
+      autocomplete: 'off',
+    });
+  });
 
   test('the mode button shows the edit icon in the calendar, and the calendar icon in the input', () => {
     expect(setup().dialog.showsEditIcon()).toBe(true);

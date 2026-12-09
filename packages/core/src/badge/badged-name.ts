@@ -2,7 +2,7 @@
 // small badge, which says what the messages give it, or a count or a short label for a large one,
 // a count in the language's digits up to its max.
 
-import { createBadge } from '../badge/badge';
+import { createBadge } from './badge';
 
 export interface BadgedNameProps {
   label: string;

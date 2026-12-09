@@ -14,6 +14,7 @@ import '@rio-m3e/styles/dialog.css';
 import { ref, useId, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
@@ -102,11 +103,7 @@ watch(open, (next) => handle()?.sync(next), { flush: 'post' });
     <template v-if="dialog.showsContent()">
       <div v-if="dialog.fullScreen()" v-bind="dialog.parts.header()">
         <div v-bind="dialog.parts.dismiss()">
-          <IconButton
-            :label="dialog.closeButton().label"
-            :variant="dialog.closeButton().variant"
-            @click="handle()?.dismiss()"
-          >
+          <IconButton v-bind="innerButtonProps(dialog.closeButton())" @click="handle()?.dismiss()">
             <slot name="close-icon"><RioIcon :alias="dialog.closeButton().icon" /></slot>
           </IconButton>
         </div>

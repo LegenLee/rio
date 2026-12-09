@@ -1,4 +1,5 @@
-// What the focus can reach in the DOM: the elements Tab stops at, and whether an element is shown.
+// What the focus can reach in the DOM: the elements Tab stops at, and whether an element is shown,
+// or has a box at all.
 
 const TABBABLE = [
   'a[href]',
@@ -19,11 +20,14 @@ const TABBABLE = [
 export const isRadio = (element: Element): element is HTMLInputElement =>
   element.localName === 'input' && (element as HTMLInputElement).type === 'radio';
 
+/** Whether an element has a box: rendered, though `visibility` may hide it */
+export const hasBox = (element: Element) => element.getClientRects().length > 0;
+
 /** Whether an element is shown: rendered, and not hidden by `visibility` */
 export const isVisible = (element: HTMLElement) =>
   typeof element.checkVisibility === 'function'
     ? element.checkVisibility({ visibilityProperty: true })
-    : element.getClientRects().length > 0;
+    : hasBox(element);
 
 /**
  * The elements Tab stops at in `root`, in order: enabled, shown, and not inert. Tab stops at one

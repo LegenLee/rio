@@ -29,7 +29,7 @@ import {
 import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
-import { createTypeahead } from '../utils/typeahead';
+import { createTypeahead } from '../primitives/typeahead/typeahead';
 import { clamp } from '../utils/number';
 
 export interface SelectDomElements {

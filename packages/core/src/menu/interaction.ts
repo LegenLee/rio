@@ -40,7 +40,7 @@ import { isRtl } from '../primitives/direction/direction';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
-import { createTypeahead } from '../utils/typeahead';
+import { createTypeahead } from '../primitives/typeahead/typeahead';
 import { MENU_CLASS, menuDefaults, type MenuProps } from './menu';
 import { DISABLED_SELECTOR } from '../utils/disabled';
 

@@ -2,6 +2,7 @@
 import {
   attachListItem,
   createListItem,
+  LIST_ITEM_ICON,
   type AccentColor,
   type ListItemDivider,
   type ListItemProps,
@@ -251,7 +252,7 @@ useAttached(
       </slot>
     </span>
     <span v-if="item.showsHandle()" v-bind="item.parts.handle()">
-      <slot name="handle"><RioIcon alias="reorder" /></slot>
+      <slot name="handle"><RioIcon :alias="LIST_ITEM_ICON.handle" /></slot>
     </span>
     <span v-if="item.swipes()" v-bind="item.parts.surface()" />
     <div v-if="item.showsSwipeEnd()" v-bind="item.parts.swipeEnd()">

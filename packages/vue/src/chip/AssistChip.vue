@@ -38,8 +38,8 @@ const chip = createAssistChip({
       unknown
     >,
   content: () => ({ icon: !!slots.icon }),
+  set: item.set,
   key: item.key,
-  tabStop: item.tabStop,
   onClick: (event) => emit('click', event),
 });
 

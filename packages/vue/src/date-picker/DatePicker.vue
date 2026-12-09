@@ -16,6 +16,7 @@ import '@rio-m3e/styles/date-picker.css';
 import { mergeProps, reactive, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
 import TextField from '../text-field/TextField.vue';
@@ -141,8 +142,6 @@ watch(open, (next) => {
 // After the render, so the calendar is there to take the focus.
 watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 
-/** No autofill on the field's input, unless the app's `autocomplete` asks for it */
-const fieldDefaults = { autocomplete: 'off' };
 /** The picker's commit and keys on the field's input, after the app's own listeners */
 const fieldInput = { onChange: picker.commitText, onKeydown: picker.handleFieldKeydown };
 const rest = useRestAttrs();
@@ -152,7 +151,7 @@ const rest = useRestAttrs();
   <div ref="root" v-bind="picker.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div v-bind="picker.parts.field()" @click="picker.handleFieldClick">
       <TextField
-        v-bind="mergeProps(fieldDefaults, rest, { ...picker.field() }, fieldInput)"
+        v-bind="mergeProps(picker.fieldInput(), rest, { ...picker.field() }, fieldInput)"
         :model-value="state.text"
         :variant="picker.fieldVariant()"
         :label
@@ -162,9 +161,7 @@ const rest = useRestAttrs();
       >
         <template #trailing-icon>
           <IconButton
-            v-bind="picker.parts.calendarButton()"
-            :label="picker.calendarButton().label"
-            :variant="picker.calendarButton().variant"
+            v-bind="innerButtonProps(picker.calendarButton())"
             :disabled
             @click="picker.toggle"
           >

@@ -5,6 +5,7 @@ import { createOverflowMenu } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/overflow.css';
 import { provide, ref, useTemplateRef, watchEffect } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import Menu from '../menu/Menu.vue';
@@ -48,9 +49,7 @@ const Render = (props: { content: () => unknown }) => props.content() as never;
     <Tooltip :text="menu.moreButton().label">
       <IconButton
         ref="indicator"
-        v-bind="menu.parts.button()"
-        :label="menu.moreButton().label"
-        :variant="menu.moreButton().variant"
+        v-bind="innerButtonProps(menu.moreButton())"
         @click="menu.handleButtonClick"
       >
         <slot name="icon"><RioIcon :alias="menu.moreButton().icon" /></slot>

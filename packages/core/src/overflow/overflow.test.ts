@@ -25,16 +25,13 @@ const setup = (open = false) => {
 
 describe('createOverflowMenu', () => {
   test('the button says what it opens, and whether it is open', () => {
-    expect(setup().menu.parts.button()).toEqual({
-      'aria-haspopup': 'menu',
-      'aria-expanded': 'false',
-    });
-    expect(setup(true).menu.parts.button()['aria-expanded']).toBe('true');
     expect(setup().menu.moreButton()).toEqual({
       label: 'More options',
       variant: 'standard',
       icon: 'more',
+      attrs: { 'aria-haspopup': 'menu', 'aria-expanded': 'false' },
     });
+    expect(setup(true).menu.moreButton().attrs!['aria-expanded']).toBe('true');
     expect(setup().menu.parts.root()).toEqual({ class: 'rio-overflow' });
   });
 

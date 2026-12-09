@@ -27,7 +27,20 @@ import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 import { createSpring, readSpringParams, type Spring } from '../spring/spring';
 import { clamp } from '../../utils/number';
 import { parsePx } from '../../utils/css';
-import { SWIPE_SIDES, type SwipeMode, type SwipeSide, type SwipeWidths } from '../../utils/swipe';
+
+/** The sides an item's actions sit at, behind it: they show as it moves the other way. */
+export const SWIPE_SIDES = ['start', 'end'] as const;
+export type SwipeSide = (typeof SWIPE_SIDES)[number];
+
+/**
+ * What a swipe does: reveals the actions, which stay open; swipes the item away; or reveals them,
+ * and, swiped on past them, swipes it away.
+ */
+export const SWIPE_MODES = ['reveal', 'dismiss', 'reveal-dismiss'] as const;
+export type SwipeMode = (typeof SWIPE_MODES)[number];
+
+/** The width of each side's actions, as measured, in px: where the item rests with them open */
+export type SwipeWidths = Partial<Record<SwipeSide, number>>;
 
 export interface SwipeOptions {
   /** What a swipe does */

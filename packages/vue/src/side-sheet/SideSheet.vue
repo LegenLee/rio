@@ -12,6 +12,7 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/sheet.css';
 import { onBeforeUnmount, useId, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
@@ -68,11 +69,6 @@ const sheet = createSideSheet({
   shown: panel.shown,
 });
 
-// A standard sheet's panel stays as it closes, so turned modal, it is closed.
-watch(open, (next) => {
-  if (!next && !sheet.modal()) panel.closed();
-});
-
 const root = useTemplateRef<HTMLElement>('root');
 let handle: SideSheetDomHandle | undefined;
 // A modal sheet is a `<dialog>`, a new element as `modal` changes.
@@ -107,21 +103,13 @@ onBeforeUnmount(() => handle?.detach());
     <div v-if="sheet.showsPanel()" v-bind="sheet.parts.panel()">
       <div v-bind="sheet.parts.header()">
         <div v-if="sheet.showsBack()" v-bind="sheet.parts.back()">
-          <IconButton
-            :label="sheet.backButton().label"
-            :variant="sheet.backButton().variant"
-            @click="emit('back', $event)"
-          >
+          <IconButton v-bind="innerButtonProps(sheet.backButton())" @click="emit('back', $event)">
             <slot name="back-icon"><RioIcon :alias="sheet.backButton().icon" /></slot>
           </IconButton>
         </div>
         <h2 v-if="sheet.showsHeadline()" v-bind="sheet.parts.headline()">{{ headline }}</h2>
         <div v-bind="sheet.parts.close()">
-          <IconButton
-            :label="sheet.closeButton().label"
-            :variant="sheet.closeButton().variant"
-            @click="sheet.handleClose"
-          >
+          <IconButton v-bind="innerButtonProps(sheet.closeButton())" @click="sheet.handleClose">
             <slot name="close-icon"><RioIcon :alias="sheet.closeButton().icon" /></slot>
           </IconButton>
         </div>

@@ -8,6 +8,7 @@ import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/time-picker.css';
 import { useTemplateRef } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
 import TimePickerBody from './TimePickerBody.vue';
 import { useTimePicker, type TimePickerVueProps } from './time-picker';
@@ -40,11 +41,7 @@ const { picker } = useTimePicker('scroll', {
   <div ref="root" v-bind="picker.parts.root()">
     <TimePickerBody :picker>
       <template #toggle>
-        <IconButton
-          :label="picker.modeButton().label"
-          :variant="picker.modeButton().variant"
-          @click="picker.switchMode()"
-        >
+        <IconButton v-bind="innerButtonProps(picker.modeButton())" @click="picker.switchMode()">
           <slot v-if="picker.modeButtonIcon() === 'keyboard'" name="keyboard-icon"
             ><RioIcon :alias="picker.modeButton().icon"
           /></slot>

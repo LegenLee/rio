@@ -21,7 +21,8 @@
 //   once the months around the new one render, the new one is in view at once, where it was.
 // - The arrows turn the months smoothly, as a swipe would, and at once under reduced motion. An
 //   arrow pressed while a turn slides ends that turn at once and slides on from there, so every
-//   press counts, however quick.
+//   press counts, however quick. A turn past the months beside goes at once, with those on their
+//   way.
 // - A month shown some other way, as the keys move into it, comes into view at once; a turn that
 //   was sliding then slides on from it.
 //
@@ -218,8 +219,11 @@ export interface MonthPagesDomOptions {
 export interface MonthPagesDomHandle {
   /** Call it after each render: the month shown comes into view at once, unless it is moving. */
   sync(): void;
-  /** Turns to the month before or after: smoothly, as a swipe would, or at once under reduced motion. */
-  turn(months: -1 | 1): void;
+  /**
+   * Turns by `months`: to the month before or after smoothly, as a swipe would, or at once under
+   * reduced motion; further, at once.
+   */
+  turn(months: number): void;
   detach(): void;
 }
 
@@ -247,7 +251,15 @@ export function attachMonthPages(
     onResize: () => place(true),
   });
 
-  const turn = (months: -1 | 1) => {
+  const turn = (months: number) => {
+    if (Math.abs(months) !== 1) {
+      // Past the months beside: at once, with the turns on their way.
+      const by = sliding + queued + months;
+      sliding = 0;
+      queued = 0;
+      options.onTurn(by);
+      return;
+    }
     if (sliding) {
       // The turn on its way ends at once, and this one follows it, from the month it shows.
       const on = sliding;

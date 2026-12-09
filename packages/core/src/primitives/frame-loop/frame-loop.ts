@@ -2,6 +2,8 @@
 // indicator's loop. A frame while the element isn't rendered, as under `display: none`, draws
 // nothing. For progress and loading indicators. Not exported.
 
+import { hasBox } from '../focus/focus';
+
 export interface FrameLoopHandle {
   /** Starts the loop if it runs now; it stops itself once it doesn't. Call it after each render. */
   sync(): void;
@@ -18,7 +20,7 @@ export function attachFrameLoop(
   const tick = (time: number) => {
     frame = undefined;
     if (!running()) return;
-    if (root.getClientRects().length > 0) draw(time);
+    if (hasBox(root)) draw(time);
     frame = requestAnimationFrame(tick);
   };
   const stop = () => {

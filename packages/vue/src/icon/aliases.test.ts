@@ -1,3 +1,13 @@
+import {
+  CALENDAR_ICON,
+  CHIP_ICON,
+  FAB_MENU_ICON,
+  LIST_ITEM_ICON,
+  SEARCH_ICON,
+  SELECT_ICON,
+  SPLIT_BUTTON_ICON,
+  SUB_MENU_ICON,
+} from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { render } from 'vitest-browser-vue';
@@ -10,6 +20,10 @@ import DatePicker from '../date-picker/DatePicker.vue';
 import DatePickerDialog from '../date-picker/DatePickerDialog.vue';
 import DateRangePickerDialog from '../date-picker/DateRangePickerDialog.vue';
 import Dialog from '../dialog/Dialog.vue';
+import FabMenu from '../fab-menu/FabMenu.vue';
+import FabMenuItem from '../fab-menu/FabMenuItem.vue';
+import List from '../list/List.vue';
+import ListItem from '../list/ListItem.vue';
 import Menu from '../menu/Menu.vue';
 import MenuItem from '../menu/MenuItem.vue';
 import SubMenu from '../menu/SubMenu.vue';
@@ -26,7 +40,8 @@ import TimeScroll from '../time-picker/TimeScroll.vue';
 import type { RioIcons } from './icons';
 
 // The icons the docs give for Material Design Icons and Material Symbols, in the components they
-// are for: each component draws the alias's icon where its slot gives none.
+// are for: each component draws the alias's icon where its slot gives none, the one its core
+// constant (`*_ICON`) or its button names.
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
@@ -97,25 +112,25 @@ const cases: [string, () => VNode, string, string[]][] = [
     'a select’s arrow',
     () => h(Select, { label: 'Size' }, () => [h(SelectOption, { value: 'a' }, () => 'A')]),
     '.rio-select__arrow',
-    ['dropdown'],
+    [SELECT_ICON.dropdown],
   ],
   [
     'a menu chip’s arrow',
     () => h(FilterChip, { menu: true }, () => 'Sort'),
     '.rio-chip__trailing',
-    ['dropdown'],
+    [CHIP_ICON.dropdown],
   ],
   [
     'a selected filter chip’s checkmark',
     () => h(FilterChip, { modelValue: true }, () => 'Shoes'),
     '.rio-chip__icon',
-    ['check'],
+    [CHIP_ICON.selected],
   ],
   [
     'an input chip’s remove button',
     () => h(InputChip, null, () => 'Ann'),
     '.rio-chip__remove-icon',
-    ['remove'],
+    [CHIP_ICON.remove],
   ],
   [
     'a date picker’s calendar button',
@@ -127,7 +142,7 @@ const cases: [string, () => VNode, string, string[]][] = [
     'a split button’s menu button',
     () => h(SplitButton, { menuLabel: 'More' }, () => 'Save'),
     '.rio-split-button__menu-icon',
-    ['menu'],
+    [SPLIT_BUTTON_ICON.menu],
   ],
   [
     'the time picker’s switch to the text input',
@@ -152,7 +167,7 @@ describe.each([
     const dialog = () => container.querySelector('dialog')!;
     await vi.waitFor(() => expect(dialog().open).toBe(true));
     expect(new Set(drawn(icons, dialog()))).toEqual(
-      new Set(['previous', 'next', 'dropdown', 'edit']),
+      new Set(['previous', 'next', CALENDAR_ICON.dropdown, 'edit']),
     );
   });
 
@@ -189,7 +204,9 @@ describe.each([
 
   test('a search’s icon, and its view’s back button, mirrored, and clear button', async () => {
     const container = await mount(icons, () => h(Search, { modelValue: 'kiwi' }));
-    expect(drawn(icons, container.querySelector('.rio-search__leading')!)).toEqual(['search']);
+    expect(drawn(icons, container.querySelector('.rio-search__leading')!)).toEqual([
+      SEARCH_ICON.leading,
+    ]);
     const back = container.querySelector('.rio-search__back')!;
     expect(drawn(icons, back)).toEqual(['back']);
     expect(back.querySelector('.rio-icon')!.hasAttribute('data-mirrored')).toBe(true);
@@ -217,7 +234,26 @@ describe.each([
       expect(container.querySelector('.rio-menu-item__trailing-icon')).not.toBeNull(),
     );
     expect(drawn(icons, container.querySelector('.rio-menu-item__trailing-icon')!)).toEqual([
-      'submenu',
+      SUB_MENU_ICON.trailing,
+    ]);
+  });
+
+  test('a FAB menu’s close icon', async () => {
+    const container = await mount(icons, () =>
+      h(FabMenu, { label: 'Share' }, () => [h(FabMenuItem, { label: 'Email' })]),
+    );
+    // `close` is the same icon as `remove`, so it is told by its value.
+    expect(drawnValues(container.querySelector('.rio-fab-menu__close-icon')!)).toEqual([
+      valueOf(icons, FAB_MENU_ICON.close),
+    ]);
+  });
+
+  test('a reorderable item’s handle', async () => {
+    const container = await mount(icons, () =>
+      h(List, { reorderable: true }, () => [h(ListItem, { handle: true }, () => 'Milk')]),
+    );
+    expect(drawn(icons, container.querySelector('.rio-list-item__handle')!)).toEqual([
+      LIST_ITEM_ICON.handle,
     ]);
   });
 });

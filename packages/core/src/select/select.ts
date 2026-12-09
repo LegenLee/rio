@@ -13,6 +13,7 @@ import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { textFieldFrameParts, type TextFieldVariant } from '../text-field/text-field';
 import { resolveProps } from '../utils/object';
 import { nextSelection, selectedValues as valuesOf } from '../utils/selection';
+import type { IconAlias } from '../icon/icon';
 
 /** Identifies an option, through its `value` prop. */
 export type SelectValue = string | number;
@@ -165,6 +166,9 @@ export interface SelectParts {
 }
 
 type SelectWhen = 'showsOutline' | 'showsLabel' | 'showsLeadingIcon' | 'showsSupporting';
+
+/** The icons a select's slots show by default, by slot, named without `-icon` */
+export const SELECT_ICON = { dropdown: 'dropdown' } as const satisfies Record<string, IconAlias>;
 
 /** The list, then the field's frame, and the supporting text under it */
 export const selectSkeleton: PartNode<keyof SelectParts, SelectWhen> = {

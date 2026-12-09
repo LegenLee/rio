@@ -4,9 +4,9 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { CancelableEvent, PartAttrs } from '../parts';
-import { createBadgedName } from './badged-name';
-import { linkAttrs } from './link';
-import { partStyle } from './style';
+import { createBadgedName } from '../badge/badged-name';
+import { linkAttrs } from '../utils/link';
+import { partStyle } from '../utils/style';
 
 /** Identifies a destination: the active one's is its navigation's `active`. */
 export type DestinationValue = string | number;

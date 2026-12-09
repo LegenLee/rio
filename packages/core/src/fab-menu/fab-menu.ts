@@ -14,6 +14,7 @@ import type { FabSize, FabVariant } from '../fab/fab';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
+import type { IconAlias } from '../icon/icon';
 
 export interface FabMenuProps {
   /**
@@ -67,6 +68,9 @@ export interface FabMenuParts {
   /** Holds the items, above the button. */
   list: () => PartAttrs;
 }
+
+/** The icons the FAB menu's slots show by default, by slot, named without `-icon` */
+export const FAB_MENU_ICON = { close: 'close' } as const satisfies Record<string, IconAlias>;
 
 /**
  * How the adapter renders the FAB menu's parts. The icon holds the app's icon; the close icon,

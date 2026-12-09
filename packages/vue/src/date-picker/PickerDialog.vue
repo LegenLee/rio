@@ -6,14 +6,13 @@ import { attachDatePickerDialog, type DialogDomHandle, type PickerDialogApi } fr
 import { useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
 import { keepPresses } from '../overlay/presses';
 import { useAttached } from '../attach/attach';
 
 const { dialog } = defineProps<{
   dialog: PickerDialogApi;
-  /** The title message, which names the dialog */
-  title: string;
 }>();
 /** Whether the dialog is shown */
 const open = defineModel<boolean>('open', { required: true });
@@ -54,11 +53,7 @@ watch(open, (next) => handle()?.sync(next), { flush: 'post' });
   <dialog ref="root" v-bind="dialog.parts.root()" v-on="keepPresses">
     <template v-if="dialog.showsContent()">
       <div v-if="dialog.showsBar()" v-bind="dialog.parts.bar()">
-        <IconButton
-          :label="dialog.closeButton().label"
-          :variant="dialog.closeButton().variant"
-          @click="dialog.cancel"
-        >
+        <IconButton v-bind="innerButtonProps(dialog.closeButton())" @click="dialog.cancel">
           <slot name="close-icon"><RioIcon :alias="dialog.closeButton().icon" /></slot>
         </IconButton>
         <Button :variant="dialog.saveButton().variant" @click="dialog.confirm">{{
@@ -66,13 +61,9 @@ watch(open, (next) => handle()?.sync(next), { flush: 'post' });
         }}</Button>
       </div>
       <div v-bind="dialog.parts.header()">
-        <span v-bind="dialog.parts.title()">{{ title }}</span>
+        <span v-bind="dialog.parts.title()">{{ dialog.title() }}</span>
         <span v-bind="dialog.parts.headline()">{{ dialog.headline() }}</span>
-        <IconButton
-          :label="dialog.modeButton().label"
-          :variant="dialog.modeButton().variant"
-          @click="dialog.switchMode"
-        >
+        <IconButton v-bind="innerButtonProps(dialog.modeButton())" @click="dialog.switchMode">
           <slot v-if="dialog.showsEditIcon()" name="edit-icon"
             ><RioIcon :alias="dialog.modeButton().icon"
           /></slot>

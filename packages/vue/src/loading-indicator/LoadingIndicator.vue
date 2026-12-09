@@ -23,7 +23,7 @@ const indicator = createLoadingIndicator({
 
 const root = useTemplateRef<HTMLElement>('root');
 const path = useTemplateRef<SVGPathElement>('path');
-const handle = useAttached(
+useAttached(
   root,
   (element) =>
     attachLoadingIndicator(element, {

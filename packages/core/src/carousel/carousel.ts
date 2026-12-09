@@ -15,7 +15,7 @@
 
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { isBlocked } from '../utils/disabled';
-import { actionAttrs, actionClick, actionKind } from '../utils/actionable';
+import { actionAttrs, actionClick, actionKind } from '../actionable/actionable';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
 

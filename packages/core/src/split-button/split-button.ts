@@ -3,6 +3,7 @@ import { partStyle } from '../utils/style';
 import { createButton, type ButtonSize } from '../button/button';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
+import type { IconAlias } from '../icon/icon';
 
 /** Split button colors: the button's, without text. */
 export const SPLIT_BUTTON_VARIANTS = ['filled', 'tonal', 'outlined', 'elevated'] as const;
@@ -86,6 +87,9 @@ export interface SplitButtonParts {
   /** Holds the expand icon, which turns when the menu opens. */
   menuIcon: () => PartAttrs;
 }
+
+/** The icons the split button's slots show by default, by slot, named without `-icon` */
+export const SPLIT_BUTTON_ICON = { menu: 'menu' } as const satisfies Record<string, IconAlias>;
 
 /**
  * How the adapter renders the split button's parts. The icon and the label hold the leading

@@ -3,6 +3,7 @@ import {
   attachSubMenu,
   createSubMenu,
   mergePartAttrs,
+  SUB_MENU_ICON,
   type MenuSelected,
   type SubMenuProps,
 } from '@rio-m3e/core';
@@ -60,7 +61,7 @@ const open = ref(false);
 const inactive = ref(false);
 const id = useId();
 /** The app's registered arrow to the submenu, where its slot gives none */
-const submenuIcon = useIconOfAlias('submenu');
+const submenuIcon = useIconOfAlias(SUB_MENU_ICON.trailing);
 const sub = createSubMenu({
   // `satisfies` fails the build if a prop added to SubMenuProps is missing here.
   props: () =>
@@ -123,7 +124,7 @@ const rest = useRestAttrs();
       <slot name="trailing-text" />
     </span>
     <span v-if="item.showsTrailingIcon()" v-bind="item.parts.trailingIcon()">
-      <slot name="trailing-icon"><RioIcon alias="submenu" /></slot>
+      <slot name="trailing-icon"><RioIcon :alias="SUB_MENU_ICON.trailing" /></slot>
     </span>
   </button>
   <!-- Inside the menu's own element, which keeps clicks and presses in. -->

@@ -30,7 +30,7 @@
 import { breakpointQuery } from '../breakpoints/breakpoints';
 import { attachModal } from '../primitives/modal/modal';
 import { inDocumentOrder } from '../primitives/document-order/document-order';
-import { focusIsNowhere, tabbablesIn } from '../primitives/focus/focus';
+import { focusIsNowhere, hasBox, tabbablesIn } from '../primitives/focus/focus';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { hasModifier } from '../utils/keyboard';
 import type { SearchPlace } from './search';
@@ -224,7 +224,7 @@ export function attachSearch(
   // results, or the view while they don't show. On a phone, the keyboard closes.
   const onSubmit = () => {
     if (!view.open || document.activeElement !== input) return;
-    const target = results.getClientRects().length ? results : view;
+    const target = hasBox(results) ? results : view;
     target.focus({ preventScroll: true });
   };
 

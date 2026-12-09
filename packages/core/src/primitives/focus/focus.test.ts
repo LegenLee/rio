@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { FOCUSABLE_SELECTOR } from '../../utils/focus';
-import { focusIsNowhere, isRadio, isVisible, tabbablesIn } from './focus';
+import { focusIsNowhere, hasBox, isRadio, isVisible, tabbablesIn } from './focus';
 
 let root: HTMLElement;
 /** Puts `html` in a new element in the page. */
@@ -66,6 +66,18 @@ describe('isVisible', () => {
     expect(isVisible(by('shown'))).toBe(true);
     expect(isVisible(by('none'))).toBe(false);
     expect(isVisible(by('invisible'))).toBe(false);
+  });
+});
+
+describe('hasBox', () => {
+  test('rendered, whether `visibility` hides it or not', () => {
+    mount(`
+      <span id="shown">A</span>
+      <span id="none" style="display: none">B</span>
+      <span id="invisible" style="visibility: hidden">C</span>
+    `);
+    const by = (id: string) => root.querySelector<HTMLElement>(`#${id}`)!;
+    expect([by('shown'), by('none'), by('invisible')].map(hasBox)).toEqual([true, false, true]);
   });
 });
 

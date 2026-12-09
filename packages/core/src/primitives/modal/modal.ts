@@ -7,10 +7,11 @@
 //   own is `'dismiss'`. The adapter sets its state to closed, or turns a request down.
 // - The page behind doesn't scroll from opening until it closes (`scroll-lock.ts`).
 // - Tab and Shift+Tab go round its elements (`tab-wrap.ts`).
-// - `onClosed` reports the end of the closing motion: the transitions of the dialog, what it holds,
-//   and its scrim, which start as it closes, and then what `settle` waits for, as long as it has
-//   stayed closed.
+// - `onClosed` reports the end of the closing motion (`motion-end.ts`): the transitions of the
+//   dialog, what it holds, and its scrim, which start as it closes, and then what `settle` waits
+//   for, as long as it has stayed closed.
 
+import { createMotionEnd } from '../motion-end/motion-end';
 import { attachOverlay } from '../overlay/overlay';
 import { attachScrimClick } from './scrim';
 import { lockScroll, unlockScroll } from './scroll-lock';
@@ -61,8 +62,8 @@ export function attachModal(dialog: HTMLDialogElement, options: ModalOptions): M
 
   /** Whether it holds a lock on the page's scroll: from showing until it is hidden */
   let locked = false;
-  /** Counts closings, so only the last one reports its end, and only if it stayed closed */
-  let closings = 0;
+  /** The end of the closing motion */
+  const closing = createMotionEnd(dialog, { subtree: true });
   const unlock = () => {
     if (!locked) return;
     locked = false;
@@ -71,6 +72,7 @@ export function attachModal(dialog: HTMLDialogElement, options: ModalOptions): M
 
   return {
     show() {
+      closing.cancel();
       if (!dialog.open) overlay.show();
       if (!locked) {
         locked = true;
@@ -82,22 +84,16 @@ export function attachModal(dialog: HTMLDialogElement, options: ModalOptions): M
       if (dialog.open) overlay.hide();
       if (!locked) return;
       unlock();
-      const closing = ++closings;
-      const motion = dialog
-        .getAnimations({ subtree: true })
-        .map((animation) => animation.finished.catch(() => undefined));
-      void Promise.all(motion)
-        .then(() => options.settle?.())
-        .then(() => {
-          if (closing === closings && !dialog.open) options.onClosed?.();
-        });
+      closing.wait(() => {
+        if (!dialog.open) options.onClosed?.();
+      }, options.settle);
     },
     covered: () => overlay.covered(),
     detach() {
       dialog.removeEventListener('keydown', onKeydown);
       scrim.detach();
       overlay.detach();
-      closings++;
+      closing.cancel();
       unlock();
     },
   };

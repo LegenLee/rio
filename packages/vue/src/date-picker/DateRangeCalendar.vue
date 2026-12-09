@@ -57,7 +57,7 @@ const calendar = createRangeCalendar({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-const handle = useAttached(
+useAttached(
   root,
   (element) =>
     attachRangeCalendar(element, {

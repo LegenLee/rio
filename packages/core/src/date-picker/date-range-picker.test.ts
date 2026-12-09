@@ -422,12 +422,18 @@ describe('createDateRangePickerDialog', () => {
       endText: '08/23/2026',
     });
     expect(dialog.modeButtonLabel()).toBe('Switch to calendar');
+    // Outlined, named, the format, and no autofill
     expect(dialog.startField()).toEqual({
+      label: 'Start date',
+      variant: 'outlined',
       placeholder: 'MM/DD/YYYY',
       supportingText: 'MM/DD/YYYY',
       error: false,
       errorText: undefined,
+      autocomplete: 'off',
     });
+    expect(dialog.endField().label).toBe('End date');
+    expect(dialog.title()).toBe('Select dates');
     dialog.startInput('12/24/2026');
     dialog.endInput('1/2/2027');
     dialog.switchMode();

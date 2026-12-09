@@ -10,8 +10,8 @@
 //   secondary actions, the app's own elements, are kept out of the tab order here, and so is what
 //   takes the focus in an option's leading and trailing elements, such as a checkbox that shows its
 //   state. Each gets its `tabindex` back when it no longer is one, and on detaching.
-// - Space or Enter on an option chooses it, and Space on a link follows it, as a click does, once
-//   however long the key is held.
+// - Space or Enter on an option chooses it, as a click does, once however long the key is held,
+//   and Space on an item's link follows it (`followLinkOnSpace`).
 // - Typing moves the focus to the next item whose label starts with what was typed, as in the
 //   WAI-ARIA list box pattern (`createTypeahead`); a space while letters are being typed is part
 //   of the search. Secondary actions are passed over.
@@ -27,10 +27,11 @@
 
 import { isRtl } from '../primitives/direction/direction';
 import { isRadio } from '../primitives/focus/focus';
+import { followLinkOnSpace } from '../primitives/press-keys/press-keys';
 import { attachTabStop, moveFocus } from '../primitives/roving-focus/roving-focus';
 import { FOCUSABLE_SELECTOR } from '../utils/focus';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
-import { createTypeahead } from '../utils/typeahead';
+import { createTypeahead } from '../primitives/typeahead/typeahead';
 import { LIST_ITEM_CLASS } from './list';
 
 export interface ListDomOptions {
@@ -169,9 +170,8 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     if (event.shiftKey) return;
     if (event.key === ' ' || event.key === 'Enter') {
       // Options and links: a click chooses or follows. Buttons do it themselves.
-      const option = target.getAttribute('role') === 'option';
-      const link = target.matches(`a.${LIST_ITEM_CLASS.action}`);
-      if (option || (link && event.key === ' ')) {
+      if (target.matches(`.${LIST_ITEM_CLASS.action}`) && followLinkOnSpace(event, target)) return;
+      if (target.getAttribute('role') === 'option') {
         event.preventDefault();
         if (!event.repeat) target.click();
       }

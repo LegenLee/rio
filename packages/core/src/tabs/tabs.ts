@@ -18,7 +18,7 @@ import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import type { TabsMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
-import { createBadgedName } from '../utils/badged-name';
+import { createBadgedName } from '../badge/badged-name';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';

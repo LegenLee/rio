@@ -83,7 +83,7 @@ const bar = createAppBar({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-const handle = useAttached(
+useAttached(
   root,
   (element) =>
     attachAppBar(element, {

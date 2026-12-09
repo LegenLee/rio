@@ -5,6 +5,7 @@ import type {
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 import { isSelected as isInSelection, nextSelection } from '../utils/selection';
+import type { IconAlias } from '../icon/icon';
 
 /** M3E vertical menu color styles: surface-based, or tertiary-based for more emphasis. */
 export const MENU_VARIANTS = ['standard', 'vibrant'] as const;
@@ -354,6 +355,9 @@ export function createMenuItem<E extends CancelableEvent = MouseEvent>(
 }
 
 // Submenus
+
+/** The icons a submenu's item's slots show by default, by slot, named without `-icon` */
+export const SUB_MENU_ICON = { trailing: 'submenu' } as const satisfies Record<string, IconAlias>;
 
 export interface SubMenuProps {
   /** The label of the item that opens the submenu, which also names the submenu. */
