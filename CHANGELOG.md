@@ -6,6 +6,10 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Fixed
+
+- A `RioButtonGroup` in a row too narrow for it, whose buttons the row shrinks, as with an app's `min-width: 0`, keeps its width as a button is pressed, where the group narrowed and the buttons jumped as the press started and ended. A press moves the buttons' own widths, which the row shrinks as it shrank them; a shrunk icon button grows by 15% of the width it shows, and one with a label by less.
+
 ## [0.10.1] - 2026-12-09
 
 ### Changed
