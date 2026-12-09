@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-09
+
 ### Changed
 
 - A `RioNavigationBar` or a docked `RioToolbar` sticky at the bottom of what scrolls (`position: sticky; bottom: 0`), last in an element that scrolls or in the document, hides on scroll, where it stayed in view: a margin doesn't move a sticky element, so it goes down through its bottom inset instead, written on its style from the inset it has. It keeps its room, and comes back at the end of the content at the scroll's pace, as a fixed one does. For adapters: `attachNavigationBar` and `attachToolbar` write that inset on such a bar in place of `--rio-navigation-bar-offset` and `--rio-toolbar-offset`.
@@ -462,3 +464,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.9.0]: https://github.com/LegenLee/rio/releases/tag/v0.9.0
 [0.9.1]: https://github.com/LegenLee/rio/releases/tag/v0.9.1
 [0.10.0]: https://github.com/LegenLee/rio/releases/tag/v0.10.0
+[0.10.1]: https://github.com/LegenLee/rio/releases/tag/v0.10.1
