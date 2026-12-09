@@ -1,6 +1,12 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../../utils/swipe';
-import { attachSwipe, type SwipeHandle } from './swipe';
+import { swipeRest } from '../../utils/swipe';
+import {
+  attachSwipe,
+  type SwipeHandle,
+  type SwipeMode,
+  type SwipeSide,
+  type SwipeWidths,
+} from './swipe';
 
 let handle: SwipeHandle | undefined;
 let root: HTMLElement;

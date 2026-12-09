@@ -25,7 +25,7 @@ const INSTANT = {
 /** A page with its content and a sheet beside it, as an app would lay them out */
 const setup = async (
   props: Record<string, unknown> = {},
-  { dir = 'ltr', actions = false } = {},
+  { dir = 'ltr', actions = false, instant = true } = {},
 ) => {
   const state = reactive({ open: false, backs: 0, modal: !!props.modal });
   const screen = await render(
@@ -36,7 +36,7 @@ const setup = async (
           {
             dir,
             class: 'page',
-            style: { ...theme, ...INSTANT, display: 'flex', blockSize: '400px' },
+            style: { ...theme, ...(instant ? INSTANT : {}), display: 'flex', blockSize: '400px' },
           },
           [
             h('main', { style: { flex: '1', minInlineSize: '0' } }, [
@@ -164,6 +164,30 @@ describe('RioSideSheet', () => {
       } finally {
         elsewhere.remove();
       }
+    });
+
+    test('closed, then turned modal, its closed dialog renders no content', async () => {
+      const { state, sheet, button } = await setup();
+      await userEvent.click(button('Filter'));
+      await vi.waitFor(() => expect(sheet().hasAttribute('data-open')).toBe(true));
+      state.open = false;
+      await vi.waitFor(() => expect(sheet().hasAttribute('data-open')).toBe(false));
+      state.modal = true;
+      await vi.waitFor(() => expect(sheet().localName).toBe('dialog'));
+      await vi.waitFor(() => expect(sheet().children).toHaveLength(0));
+    });
+
+    test('turned modal as it closes, its closed dialog renders no content', async () => {
+      const { state, sheet, button } = await setup({}, { instant: false });
+      await userEvent.click(button('Filter'));
+      await vi.waitFor(() => expect(sheet().hasAttribute('data-open')).toBe(true));
+      state.open = false;
+      await vi.waitFor(() =>
+        expect(sheet().getAnimations({ subtree: true }).length).toBeGreaterThan(0),
+      );
+      state.modal = true;
+      await vi.waitFor(() => expect(sheet().localName).toBe('dialog'));
+      await vi.waitFor(() => expect(sheet().children).toHaveLength(0));
     });
 
     test('named by the app without a headline', async () => {

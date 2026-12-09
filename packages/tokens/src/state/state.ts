@@ -16,7 +16,9 @@ export type StateVar =
   | `${typeof TOKEN_PREFIX}-state-${StateLayerState}-state-layer-opacity`
   | `${typeof TOKEN_PREFIX}-state-focus-indicator-${FocusIndicatorPart}`;
 
-/** `md.sys.state.*` from Material Web (v34.0.21), matching the state layer table on m3.material.io. */
+/**
+ * `md.sys.state.*` from Material Web (v34.0.21), matching the state layer table on m3.material.io.
+ */
 const OPACITY: Record<StateLayerState, number> = {
   hover: 0.08,
   focus: 0.1,
@@ -32,12 +34,16 @@ const FOCUS_INDICATOR: Record<FocusIndicatorPart, number> = {
   'inner-offset': -3,
 };
 
-/** CSS variable name for a state-layer opacity. `hover` → `--rio-state-hover-state-layer-opacity` */
+/**
+ * CSS variable name for a state-layer opacity. `hover` → `--rio-state-hover-state-layer-opacity`
+ */
 export function stateLayerOpacityVar(state: StateLayerState): StateVar {
   return `${TOKEN_PREFIX}-state-${state}-state-layer-opacity`;
 }
 
-/** CSS variable name for the focus indicator. `thickness` → `--rio-state-focus-indicator-thickness` */
+/**
+ * CSS variable name for the focus indicator. `thickness` → `--rio-state-focus-indicator-thickness`
+ */
 export function focusIndicatorVar(part: FocusIndicatorPart): StateVar {
   return `${TOKEN_PREFIX}-state-focus-indicator-${part}`;
 }

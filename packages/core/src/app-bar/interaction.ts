@@ -16,8 +16,8 @@
 //   goes (`givesRoom` in `primitives/scroll-follow`), through `--rio-app-bar-room`, a negative
 //   bottom margin as large: the content follows its bottom edge, where it would leave a gap. The
 //   content then goes up with the room as well as with the scroll, twice as fast as the scroll
-//   moves it, for the bar's height: a page can't take the scroll for the bar before the content,
-//   as Compose does. Collapsing so, the bar has content under it from the first pixel scrolled.
+//   moves it, for the bar's height: a page can't take the scroll for the bar before the content.
+//   Collapsing so, the bar has content under it from the first pixel scrolled.
 // - `update` follows a new scroll target and scroll behavior, and writes the offset again.
 // - `appBarTrailingRoom` is the room the trailing buttons have, for their overflow menu.
 
@@ -25,7 +25,7 @@ import { inFlowUpTo } from '../primitives/bar-placement/bar-placement';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import { createScrollTarget } from '../primitives/scroll-target/scroll-target';
 import { zoomOf } from '../primitives/zoom/zoom';
-import type { AppBarScrollBehavior } from './app-bar';
+import { APP_BAR_CLASS, type AppBarScrollBehavior } from './app-bar';
 
 export interface AppBarDomOptions {
   /**
@@ -181,16 +181,16 @@ export function appBarTrailingRoom(root: HTMLElement): number {
     return parseFloat(style.paddingInlineStart) + parseFloat(style.paddingInlineEnd);
   };
   let room = root.clientWidth - inline(root);
-  const leading = root.querySelector(':scope > .rio-app-bar__leading');
+  const leading = root.querySelector(`:scope > .${APP_BAR_CLASS.leading}`);
   // In the bar's px, as the rest is: the box is in the page's
   if (leading) room -= leading.getBoundingClientRect().width / zoomOf(root);
   const text = root.querySelector(
     root.dataset.variant === 'small'
-      ? ':scope > .rio-app-bar__text'
-      : ':scope > .rio-app-bar__collapsed-headline',
+      ? `:scope > .${APP_BAR_CLASS.text}`
+      : `:scope > .${APP_BAR_CLASS.collapsedHeadline}`,
   );
   if (text) room -= inline(text);
-  const search = root.querySelector(':scope > .rio-app-bar__search');
+  const search = root.querySelector(`:scope > .${APP_BAR_CLASS.search}`);
   if (search) {
     room -= inline(search);
     room -= Math.min(SEARCH_FLOOR_CAP, room / 2);

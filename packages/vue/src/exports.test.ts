@@ -66,11 +66,19 @@ const APP_FUNCTIONS = [
 const APP_RECORDS = ['BREAKPOINT_WIDTHS', 'SNACKBAR_DURATIONS'];
 /** Core's and tokens' constants an adapter keeps to itself */
 const ADAPTER_CONSTANTS = [
+  'CALENDAR_ICON',
   'CAROUSEL_ITEM_WIDTH',
+  'CHIP_ICON',
   'DEFAULT_SOURCE_COLOR',
+  'FAB_MENU_ICON',
+  'LIST_ITEM_ICON',
   'OVERLAY_PRESS_EVENTS',
   'RANGE_CALENDAR_SELECTIONS',
   'RIO_LAYER_ORDER',
+  'SEARCH_ICON',
+  'SELECT_ICON',
+  'SPLIT_BUTTON_ICON',
+  'SUB_MENU_ICON',
   'TOKEN_PREFIX',
 ];
 const isConstant = (name: string) => /^[A-Z][A-Z0-9_]*$/.test(name);
@@ -85,6 +93,8 @@ test('of core’s and tokens’ values, only lists of values and the functions a
       : !APP_FUNCTIONS.includes(name),
   );
   expect(others).toEqual([]);
+  // And each one named here is passed on.
+  expect([...APP_FUNCTIONS, ...APP_RECORDS].filter((name) => !names.includes(name))).toEqual([]);
   // Each of their constants is passed on or kept, by a choice made here.
   const constants = [...Object.keys(core), ...Object.keys(tokens)].filter(isConstant);
   const undecided = constants.filter(
@@ -98,9 +108,10 @@ test('of core’s and tokens’ values, only lists of values and the functions a
   for (const name of [
     'attachTheme',
     'attachThemeSheet',
+    'createPageThemeCss',
     'createThemeVariables',
     'nestThemeOptions',
-    'pageThemeOptions',
+    'outerThemeOptions',
   ])
     expect(names, name).not.toContain(name);
 });

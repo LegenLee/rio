@@ -19,7 +19,8 @@ const behavior = ref<'collapse' | 'hide' | 'pinned'>('collapse');
       {{ choice }}
     </RioButton>
   </div>
-  <!-- In an app the column is as high as the window, and the router's pages go in `main`. -->
+  <!-- In an app the column is as high as the window, and the router's pages go in a `<main>`
+       where `.main` is: the docs page has its own. -->
   <div class="app">
     <RioAppBar
       variant="medium-flexible"
@@ -39,9 +40,9 @@ const behavior = ref<'collapse' | 'hide' | 'pinned'>('collapse');
         </RioIconButton>
       </template>
     </RioAppBar>
-    <main ref="main" class="main">
+    <div ref="main" class="main">
       <p v-for="n in 20" :key="n" class="note">Note {{ n }}</p>
-    </main>
+    </div>
   </div>
 </template>
 

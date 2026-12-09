@@ -1,8 +1,8 @@
-// Press ripple, attachable to any element, like Flutter's InkWell. It draws on the element's
-// `::after` (see `@rio-m3e/styles/base/ripple.css`), so it composes with the state layer on `::before`.
+// Press ripple, attachable to any element. It draws on the element's `::after` (see
+// `@rio-m3e/styles/base/ripple.css`), so it composes with the state layer on `::before`.
 //
-// Behavior follows Material Web's ripple, Google's web implementation: a touch delay so scrolling
-// doesn't ripple, a minimum visible time, and a centered ripple for keyboard activation. A press
+// A touch waits a moment, so scrolling doesn't ripple; a press stays visible for a minimum time;
+// and a keyboard activation ripples from the middle (timings from Material Web's ripple). A press
 // ends as the pointer goes to another element's capture, as when a swipe around the element takes
 // it over.
 

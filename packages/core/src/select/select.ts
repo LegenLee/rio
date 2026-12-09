@@ -13,6 +13,7 @@ import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { textFieldFrameParts, type TextFieldVariant } from '../text-field/text-field';
 import { resolveProps } from '../utils/object';
 import { nextSelection, selectedValues as valuesOf } from '../utils/selection';
+import type { IconAlias } from '../icon/icon';
 
 /** Identifies an option, through its `value` prop. */
 export type SelectValue = string | number;
@@ -23,7 +24,9 @@ export type SelectSelected = SelectValue | SelectValue[] | undefined;
 export interface SelectProps {
   /** The field's look, as a text field's. Defaults to `'filled'`. */
   variant?: TextFieldVariant;
-  /** Names the select. It rests inside the field while nothing is selected, and moves to the top. */
+  /**
+   * Names the select. It rests inside the field while nothing is selected, and moves to the top.
+   */
   label?: string;
   /** Any number of options can be selected, and the list stays open while choosing. */
   multiple?: boolean;
@@ -156,15 +159,18 @@ export interface SelectParts {
   listbox: () => PartAttrs;
   /**
    * A native `<select>` hidden over the container, for forms: it submits the selection, checks
-   * `required`, and takes changes from the browser, as autofill would make. It holds an `<option>` per option, with
-   * `nativeValue()` as its value and the option's label as its text. Without `multiple`, an empty
-   * `<option value="">` comes first and stands for no selection, which `required` turns down: a
-   * single native `<select>` always has one of its options selected.
+   * `required`, and takes changes from the browser, as autofill would make. It holds an `<option>`
+   * per option, with `nativeValue()` as its value and the option's label as its text. Without
+   * `multiple`, an empty `<option value="">` comes first and stands for no selection, which
+   * `required` turns down: a single native `<select>` always has one of its options selected.
    */
   native: () => PartAttrs;
 }
 
 type SelectWhen = 'showsOutline' | 'showsLabel' | 'showsLeadingIcon' | 'showsSupporting';
+
+/** The icons a select's slots show by default, by slot, named without `-icon` */
+export const SELECT_ICON = { dropdown: 'dropdown' } as const satisfies Record<string, IconAlias>;
 
 /** The list, then the field's frame, and the supporting text under it */
 export const selectSkeleton: PartNode<keyof SelectParts, SelectWhen> = {

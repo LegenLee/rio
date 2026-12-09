@@ -145,7 +145,7 @@ function tailwindTheme(): [string, string][] {
   for (const corner of SHAPE_CORNERS.filter((corner) => corner !== 'none' && corner !== 'full')) {
     add(`--radius-${corner}`, shapeVar(corner));
   }
-  // Level 0 is `none`, which in Tailwind's list of shadows would drop the ring with it: `shadow-none`
+  // Level 0 is Tailwind's `shadow-none`: `none` in its list of shadows would drop the ring too
   for (const level of ELEVATION_LEVELS.filter((level) => level !== 0)) {
     add(`--shadow-level${level}`, elevationVar(level));
   }

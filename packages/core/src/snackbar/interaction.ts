@@ -11,10 +11,10 @@
 // - The snackbar sits `offset` above the bottom of the window, or above the FABs, toolbars, and
 //   navigation bars under its place that stay put on the screen, and the `anchor` the app names,
 //   wherever it is: each one that overlaps the snackbar's width, and reaches up into its place,
-//   lifts it to `offset` above its top, until none does. Beside a navigation rail that stays put, it
-//   keeps to the rest of the window's width. An element stays put when it, or something around it,
-//   is fixed or sticky, or when nothing around it scrolls, the document included, as a bar in the
-//   last row of a column as high as the window; one that scrolls with the page would leave the
+//   lifts it to `offset` above its top, until none does. Beside a navigation rail that stays put,
+//   it keeps to the rest of the window's width. An element stays put when it, or something around
+//   it, is fixed or sticky, or when nothing around it scrolls, the document included, as a bar in
+//   the last row of a column as high as the window; one that scrolls with the page would leave the
 //   snackbar clear of an empty place once scrolled away. It is placed as it shows, and again as the
 //   window, the snackbar, or what it keeps clear of changes size, as what it keeps clear of moves
 //   through its inline style, as a bar hiding on scroll does, and after each render (`update`).
@@ -34,6 +34,7 @@
 // focus in it, leaving it to the overlays otherwise.
 
 import { isVisible, tabbablesIn } from '../primitives/focus/focus';
+import { createMotionEnd } from '../primitives/motion-end/motion-end';
 import { MODIFIER_KEYS, type ModifierKeys } from '../utils/keyboard';
 import type { SnackbarEntry, SnackbarQueue } from './queue';
 import { isRtl } from '../primitives/direction/direction';
@@ -460,8 +461,8 @@ export function attachSnackbarHost(
     place();
   };
 
-  /** Counts closings, so only the last one moves the queue on */
-  let closings = 0;
+  /** The end of the closing motion: only the last one moves the queue on. */
+  const closing = createMotionEnd(root);
   const leave = () => {
     const leaving = shown;
     phase = 'closing';
@@ -473,10 +474,7 @@ export function attachSnackbarHost(
     giveBackFocus();
     if (isOpen()) root.hidePopover();
     // The closing motion is the root's own transitions, which start as it closes.
-    const closing = ++closings;
-    const motion = root.getAnimations().map((animation) => animation.finished.catch(() => {}));
-    void Promise.all(motion).then(() => {
-      if (detached || closing !== closings) return;
+    closing.wait(() => {
       phase = 'idle';
       // The adapter renders the next one, then syncs.
       if (queue.current() === leaving) queue.next();
@@ -524,6 +522,7 @@ export function attachSnackbarHost(
     detach() {
       if (detached) return;
       detached = true;
+      closing.cancel();
       wait(false);
       clearTimeout(timer);
       clearTimeout(announceTimer);

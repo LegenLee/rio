@@ -85,7 +85,11 @@ export interface IconButtonOptions<E extends CancelableEvent = MouseEvent> {
    * keeps the state (`group`), the group gets it instead.
    */
   onChange: (selected: boolean) => void;
-  /** The button group around it, as the adapter finds it, or none (`inButtonGroup`) */
+  /**
+   * The button group around it, as the adapter finds it, or none. In one, its own size and shape go
+   * over the group's, the group's `disabled` over its own, and a group with a selection makes it a
+   * toggle, selected as the group says, when it has a `value`.
+   */
   group?: () => ButtonGroupContext | undefined;
 }
 
@@ -138,7 +142,7 @@ export interface IconButtonApi<E extends CancelableEvent = MouseEvent> {
 export function createIconButton<E extends CancelableEvent = MouseEvent>(
   options: IconButtonOptions<E>,
 ): IconButtonApi<E> {
-  // The group's size and shape go under the defaults' (`inButtonGroup`).
+  // The defaults go under the group's size and shape, which go under its own (`inButtonGroup`).
   const props = () =>
     resolveProps(iconButtonDefaults, inButtonGroup(options.props(), options.group?.()));
   // An icon button behaves exactly like a button. The button only reads `variant` to write

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  CHIP_ICON,
   createInputChip,
   mergePartAttrs,
   type ChipMessages,
@@ -25,7 +26,9 @@ defineOptions({ inheritAttrs: false });
 
 const { locale, messages, removeOnly, color, density, disabled, softDisabled } = defineProps<
   InputChipProps & {
-    /** A language tag, for the remove button's name. Without it, the one provided, or the page's. */
+    /**
+     * A language tag, for the remove button's name. Without it, the one provided, or the page's.
+     */
     locale?: string;
     /** Replaces the remove button's name. */
     messages?: Partial<ChipMessages>;
@@ -72,8 +75,8 @@ const chip = createInputChip({
   content: () => ({ icon: !!slots.icon, avatar: !!slots.avatar }),
   messages: () => text.value,
   id,
+  set: item.set,
   key: item.key,
-  tabStop: item.tabStop,
   onClick: (event) => emit('click', event),
   onRemove: () => emit('remove'),
 });
@@ -103,7 +106,7 @@ useRipple(useTemplateRef<HTMLElement>('action'), useTemplateRef<HTMLElement>('st
     <button v-bind="chip.parts.remove()" @click="chip.handleRemoveClick">
       <span v-bind="chip.parts.removeTouch()" />
       <span v-bind="chip.parts.removeIcon()"
-        ><slot name="remove-icon"><RioIcon alias="remove" /></slot
+        ><slot name="remove-icon"><RioIcon :alias="CHIP_ICON.remove" /></slot
       ></span>
     </button>
     <span v-if="chip.showsRemoveBefore()" v-bind="chip.parts.removeBefore()">{{

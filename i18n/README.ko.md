@@ -3,7 +3,8 @@
 Material 3 Expressive의 Vue 구현체입니다.  
 [Nozomi](https://github.com/LegenLee/nozomi) 프로젝트의 Vuetify
 프레임워크를 대체하기 위해 작성하는 UI 라이브러리입니다.  
-문서 페이지는 [여기](https://legenlee.github.io/rio/)를 확인해주시기 바랍니다.
+문서 페이지는 [여기](https://legenlee.github.io/rio/)를 확인해주시기 바랍니다.  
+npm 패키지는 [@rio-m3e/vue](https://www.npmjs.com/package/@rio-m3e/vue)입니다.
 
 ## 목적
 
@@ -96,7 +97,7 @@ Material Design과 Material 3는 Google LLC의 상표입니다. 이 프로젝트
 
 - [x] 거지같이 짠 소스 손보기 & 리팩터링
 
-### v0.11 (아마도?)
+### 다음 버전 (아마도?)
 
 - [ ] 뭔가 해야 함
 - [ ] 뭔가 까먹은 거 구현해야 함

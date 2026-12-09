@@ -1,11 +1,11 @@
 <script setup lang="ts">
-import { createThemeProvider } from '@rio-m3e/core';
+import { createThemeProvider, resolveLocale } from '@rio-m3e/core';
 import '@rio-m3e/styles/theme-provider.css';
 import { createThemeStyle, nestThemeOptions } from '@rio-m3e/tokens';
 import { computed, inject, provide } from 'vue';
 import { localeKey } from '../locale/locale';
 import type { RioThemeOptions } from '../rio/rio';
-import { themeKey, withLanguageHeight } from './context';
+import { themeKey } from './context';
 
 const { theme } = defineProps<{
   /**
@@ -28,7 +28,7 @@ provide(themeKey, nested);
 
 const provider = createThemeProvider({
   // Without its own `languageHeight`, the line heights follow the script of the language here.
-  style: () => createThemeStyle(withLanguageHeight(nested.value, locale?.value)),
+  style: () => createThemeStyle(nested.value, resolveLocale(locale?.value)),
 });
 </script>
 

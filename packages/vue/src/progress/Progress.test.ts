@@ -366,7 +366,8 @@ describe('RioCircularProgress', () => {
       .getAttribute('d')!
       .match(/^M(-?[\d.]+) (-?[\d.]+)/)!
       .map(Number);
-    // The dash starts half the thickness along the circle, from 3 o'clock before the turn to the top.
+    // The dash starts half the thickness along the circle, from 3 o'clock before the turn to the
+    // top.
     const start = -parseFloat(getComputedStyle(part('indicator')).strokeDashoffset);
     expect(start).toBeCloseTo(2, 1);
     expect(Math.atan2(y! - 24, x! - 24)).toBeCloseTo(start / 20.4, 1);
@@ -413,7 +414,8 @@ describe('RioCircularProgress', () => {
       await frames(2);
       return waveStartOffset(wave);
     };
-    // As the first cycle ends, and the 25th, when the circle has gone round 18 times and starts over.
+    // As the first cycle ends, and the 25th, when the circle has gone round 18 times and starts
+    // over.
     for (const end of [1333, 1333 * 25]) {
       const before = await offsetAt(end - 2);
       expect(await offsetAt(end + 2)).toBeCloseTo(before, 1);

@@ -18,12 +18,12 @@
 
 import type { HeadingLevel } from '../app-bar/app-bar';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
-import { swipeRest, type SwipeMode, type SwipeSide, type SwipeWidths } from '../utils/swipe';
+import type { SwipeMode, SwipeSide, SwipeWidths } from '../primitives/swipe/swipe';
 import { isBlocked } from '../utils/disabled';
-import { actionAttrs, actionClick, actionKind } from '../utils/actionable';
+import { actionAttrs, actionClick, actionKind } from '../actionable/actionable';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
-import { swipeActionsAttrs } from '../utils/swipe';
+import { swipeActionsAttrs, swipeRest } from '../utils/swipe';
 
 /** How the card stands out from the page: a shadow, a fill, or an outline */
 export const CARD_VARIANTS = ['elevated', 'filled', 'outlined'] as const;

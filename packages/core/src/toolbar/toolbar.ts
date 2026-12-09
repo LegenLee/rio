@@ -107,6 +107,14 @@ export interface ToolbarOptions {
   lengths?: () => ToolbarLengths | undefined;
 }
 
+/**
+ * The class the toolbar's DOM behavior selects on (`interaction.ts`), as its parts write it: one
+ * place for both.
+ */
+export const TOOLBAR_CLASS = {
+  fab: 'rio-toolbar__fab',
+} as const;
+
 /** The toolbar's markup. `toolbarSkeleton` says how the adapter renders it. */
 export interface ToolbarParts {
   /** The toolbar, with its items as its children */
@@ -203,7 +211,7 @@ export function createToolbar(options: ToolbarOptions): ToolbarApi {
         'data-collapsed': collapsed() ? '' : undefined,
         style: partStyle({ '--rio-toolbar-group-length': px(options.lengths?.()?.group) }),
       }),
-      fab: () => ({ class: 'rio-toolbar__fab' }),
+      fab: () => ({ class: TOOLBAR_CLASS.fab }),
     },
     orientation,
     overflow: () => ({

@@ -3,6 +3,7 @@ import {
   attachSelect,
   createSelect,
   mergePartAttrs,
+  SELECT_ICON,
   selectDefaults,
   type SelectProps,
   type SelectSelected,
@@ -201,7 +202,7 @@ const rest = useRestAttrs();
           </div>
         </div>
         <span v-bind="select.parts.arrow()"
-          ><slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot
+          ><slot name="dropdown-icon"><RioIcon :alias="SELECT_ICON.dropdown" /></slot
         ></span>
         <select ref="native" v-bind="select.parts.native()">
           <option v-if="!select.multiple()" value="" />

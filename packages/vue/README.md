@@ -57,6 +57,15 @@ const wifi = ref(true);
 </template>
 ```
 
+## Rio's CSS and the app's
+
+Rio's styles are in cascade layers under `rio`, so the app's own styles outside any layer win over them, whatever their specificity. A CSS reset outside any layer wins too: put it in a layer declared before Rio's, in a `<style>` at the start of `index.html`'s `<head>`, as `@layer reset, rio;`. With Tailwind CSS 4, declare `@layer theme, base, rio, components, utilities;` there, and import Rio's theme before Tailwind, so its utilities, as `bg-primary` or `text-body-large`, read Rio's theme ([Rio's CSS and the app's](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s)):
+
+```css
+@import '@rio-m3e/vue/tailwind.css';
+@import 'tailwindcss';
+```
+
 ## Components
 
 Each page has live examples, the API, and how the component follows the spec.

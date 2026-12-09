@@ -25,7 +25,7 @@ const progress = createCircularProgress({
 const root = useTemplateRef<HTMLElement>('root');
 const indicator = useTemplateRef<SVGCircleElement>('indicator');
 const wave = useTemplateRef<SVGPathElement>('wave');
-const handle = useAttached(
+useAttached(
   root,
   (element) =>
     attachCircularProgress(element, {

@@ -4,7 +4,7 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-bar.css';
-import { inject } from 'vue';
+import { inject, useAttrs } from 'vue';
 import DestinationItem from '../destination/DestinationItem.vue';
 import { useLocale, useMessages } from '../locale/locale';
 import { navigationBarKey } from './context';
@@ -26,6 +26,9 @@ const slots = defineSlots<{
   'active-icon'?: () => unknown;
 }>();
 
+// Passed on from `useAttrs()`: given `$attrs` in the template, vue-tsc would type the inner
+// item's own props, `item` and `locale`, as attributes an app may give this one.
+const attrs = useAttrs();
 const bar = inject(navigationBarKey, undefined);
 // The bar's language and messages; an item on its own resolves its own.
 const locale = bar?.locale ?? useLocale(() => undefined);
@@ -49,7 +52,7 @@ const item = createNavigationBarItem({
 </script>
 
 <template>
-  <DestinationItem v-bind="$attrs" :item :label :locale>
+  <DestinationItem v-bind="attrs" :item :label :locale>
     <slot />
     <template #active-icon><slot name="active-icon" /></template>
   </DestinationItem>

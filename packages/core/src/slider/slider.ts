@@ -315,7 +315,9 @@ export interface RangeSliderOptions {
   onChange: (value: [number, number]) => void;
 }
 
-/** The range slider's markup, part by part. `rangeSliderSkeleton` says how the adapter nests them. */
+/**
+ * The range slider's markup, part by part. `rangeSliderSkeleton` says how the adapter nests them.
+ */
 export interface RangeSliderParts {
   /**
    * A group, named the way the app names it. Its `style` carries where the start and the end sit

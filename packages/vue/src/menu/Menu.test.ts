@@ -705,6 +705,59 @@ describe('RioMenu', () => {
       expect(menu.matches(':popover-open')).toBe(true);
     });
 
+    test('under a CSS zoom, below its anchor still', async () => {
+      const anchor = ref<HTMLElement>();
+      mount(
+        defineComponent(
+          () => () =>
+            h('div', { style: { ...theme, zoom: 2, padding: '40px' } }, [
+              h('button', { ref: anchor }, 'Anchor'),
+              h(Menu, { open: true, anchor: anchor.value, label: 'Zoomed' }, plainItems),
+            ]),
+        ),
+      );
+      const menu = document.querySelector<HTMLElement>('[aria-label="Zoomed"]')!;
+      await vi.waitFor(() => {
+        expect(rect(menu).top).toBeCloseTo(rect(anchor.value!).bottom, 0);
+        expect(rect(menu).left).toBeCloseTo(rect(anchor.value!).left, 0);
+      });
+    });
+
+    test('a render that changes neither the anchor nor the menu doesn’t place it again', async () => {
+      const count = ref(0);
+      mount(
+        defineComponent(
+          () => () =>
+            h('div', { style: theme }, [
+              // A new object for the same point, and an attribute that renders the menu again
+              h(
+                Menu,
+                {
+                  open: true,
+                  anchor: { x: 300, y: 200 },
+                  label: 'Still',
+                  'data-count': count.value,
+                },
+                plainItems,
+              ),
+            ]),
+        ),
+      );
+      const menu = document.querySelector<HTMLElement>('[aria-label="Still"]')!;
+      await vi.waitFor(() => expect([rect(menu).left, rect(menu).top]).toEqual([300, 200]));
+      await vi.waitFor(() => expect(menu.getAnimations()).toEqual([]), { timeout: 2000 });
+      // Placing writes the menu's `left` and `top` afresh.
+      const writes: MutationRecord[] = [];
+      const observer = new MutationObserver((records) => writes.push(...records));
+      observer.observe(menu, { attributeFilter: ['style'] });
+      onTestFinished(() => observer.disconnect());
+      count.value++;
+      await nextTick();
+      expect(menu.dataset.count).toBe('1');
+      expect([...writes, ...observer.takeRecords()]).toEqual([]);
+      expect(fadeFrom(menu)).toBeUndefined();
+    });
+
     test('an anchor that fills in only places the menu; another element opens it afresh', async () => {
       const anchors = [ref<HTMLElement>(), ref<HTMLElement>()];
       const which = ref<number>();

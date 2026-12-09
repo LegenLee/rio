@@ -17,6 +17,14 @@ import {
 
 const event = () => ({ preventDefault: vi.fn() });
 
+/** A chip set without a selection, whose tab stop is on the chip keyed 'k', or on another chip */
+const setStopping = (stop: boolean): ChipSetContext => ({
+  selection: () => 'none',
+  isSelected: () => false,
+  select: vi.fn(),
+  isTabStop: (key) => (key === 'k' ? stop : undefined),
+});
+
 describe('assist and suggestion chips', () => {
   const setup = (props: AssistChipProps = {}, icon = false, tabStop?: boolean) => {
     const onClick = vi.fn();
@@ -24,8 +32,8 @@ describe('assist and suggestion chips', () => {
       chip: createAssistChip({
         props: () => props,
         content: () => ({ icon }),
-        key: tabStop === undefined ? undefined : () => 'k',
-        tabStop: () => tabStop,
+        set: tabStop === undefined ? undefined : () => setStopping(tabStop),
+        key: 'k',
         onClick,
       }),
       onClick,
@@ -57,7 +65,11 @@ describe('assist and suggestion chips', () => {
   });
 
   test('a suggestion chip is marked so', () => {
-    const chip = createSuggestionChip({ props: () => ({ elevated: true }), onClick: vi.fn() });
+    const chip = createSuggestionChip({
+      key: 'k',
+      props: () => ({ elevated: true }),
+      onClick: vi.fn(),
+    });
     expect(chip.parts.root()).toMatchObject({ 'data-type': 'suggestion', 'data-elevated': '' });
   });
 
@@ -136,6 +148,7 @@ describe('filter chips', () => {
     const onClick = vi.fn();
     return {
       chip: createFilterChip({
+        key: 'k',
         props: () => props,
         content: () => ({ icon: false, selectedIcon: false, dropdownIcon: false, ...own }),
         onClick,
@@ -151,6 +164,7 @@ describe('filter chips', () => {
   test('removable: a span around its toggle and a remove button named after the label', () => {
     const onRemove = vi.fn();
     const chip = createFilterChip({
+      key: 'k',
       props: () => ({ removable: true, selected: true }),
       onClick: vi.fn(),
       onChange: vi.fn(),
@@ -192,6 +206,7 @@ describe('filter chips', () => {
     expect(onRemove).toHaveBeenCalledTimes(2);
     // A menu chip keeps its dropdown arrow: no remove button.
     const menu = createFilterChip({
+      key: 'k',
       props: () => ({ removable: true, menu: true }),
       onClick: vi.fn(),
       onChange: vi.fn(),
@@ -213,6 +228,7 @@ describe('filter chips', () => {
     for (const blocked of [{ disabled: true }, { softDisabled: true }]) {
       const onRemove = vi.fn();
       const chip = createFilterChip({
+        key: 'k',
         props: () => ({ removable: true, ...blocked }),
         onClick: vi.fn(),
         onChange: vi.fn(),
@@ -299,6 +315,7 @@ describe('a filter chip in a chip set', () => {
   const inSet = (props: FilterChipProps, context = set()) => {
     const onChange = vi.fn();
     const chip = createFilterChip({
+      key: 'k',
       props: () => props,
       set: () => context,
       onClick: () => {},
@@ -349,8 +366,8 @@ describe('input chips', () => {
         content: () => content,
         messages: () => messagesFor(locale).chip,
         id,
-        key: tabStop === undefined ? undefined : () => 'k',
-        tabStop: () => tabStop,
+        set: tabStop === undefined ? undefined : () => setStopping(tabStop),
+        key: 'k',
         onClick,
         onRemove,
       }),
@@ -394,6 +411,7 @@ describe('input chips', () => {
 
   test('a message without the label keeps its words before it', () => {
     const chip = createInputChip({
+      key: 'k',
       props: () => ({}),
       messages: () => ({ remove: 'Delete' }),
       id,
@@ -534,6 +552,7 @@ describe('the chip set', () => {
 describe('props an adapter passes as undefined take the defaults', () => {
   test('a filter chip is a toggle, off', () => {
     const chip = createFilterChip({
+      key: 'k',
       props: () => ({ selected: undefined, menu: undefined, elevated: undefined, open: undefined }),
       onClick: vi.fn(),
       onChange: vi.fn(),
@@ -563,6 +582,7 @@ describe('props an adapter passes as undefined take the defaults', () => {
 
   test('an input chip has its action', () => {
     const chip = createInputChip({
+      key: 'k',
       props: () => ({ removeOnly: undefined, disabled: undefined }),
       messages: () => messagesFor('en').chip,
       id: 'c',

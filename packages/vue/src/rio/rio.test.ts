@@ -89,11 +89,43 @@ describe('createRio, the theme', () => {
     const css = createRio({ theme: { sourceColor: '#6750a4' } }).css;
     expect(css).toBe(createThemeCss({ sourceColor: '#6750a4', languageHeight: 'small' }));
     expect(css.startsWith(`${RIO_LAYER_ORDER}\n\n@layer rio.theme {\n  :root {\n`)).toBe(true);
-    // Without a theme, the default one, its line heights the language's; with false, none
+    // Without a theme, the default one, in a layer inside rio.theme, its line heights the
+    // language's; with false, none
     expect(createRio({ locale: 'ko' }).css).toBe(
-      createThemeCss({ colorScheme: false, languageHeight: 'medium' }),
+      createThemeCss({ colorScheme: false, languageHeight: 'medium' }).replace(
+        '@layer rio.theme {',
+        '@layer rio.theme.default {',
+      ),
     );
     expect(createRio({ theme: false }).css).toBe('');
+  });
+
+  test('css is what the app writes as it installs Rio, so a server’s page agrees', () => {
+    /** The rules of a stylesheet, as the browser reads them */
+    const rules = (sheet: CSSStyleSheet) => [...sheet.cssRules].map((rule) => rule.cssText);
+    for (const options of [{ locale: 'ko' }, { theme: { sourceColor: '#006a6a' }, locale: 'en' }]) {
+      const rio = createRio(options);
+      const app = createApp({ render: () => null });
+      app.use(rio);
+      const host = document.body.appendChild(document.createElement('div'));
+      app.mount(host);
+      const served = new CSSStyleSheet();
+      served.replaceSync(rio.css);
+      expect(rules(document.adoptedStyleSheets.at(-1)!)).toEqual(rules(served));
+      app.unmount();
+      host.remove();
+    }
+  });
+
+  test('a theme the page writes itself, in rio.theme, wins over the default one', () => {
+    pageStyle(createThemeCss({ sourceColor: '#006a6a', colorScheme: false }));
+    mount({});
+    expect(computedPrimary()).toBe(primary('#006a6a'));
+    // The app's own theme, given to createRio, is the page's: it wins as it did.
+    const { unmount } = mount({ theme: { sourceColor: '#00639b' } });
+    expect(computedPrimary()).toBe(primary('#00639b'));
+    unmount();
+    expect(computedPrimary()).toBe(primary('#006a6a'));
   });
 
   test('the line heights follow the language’s script, unless the theme gives its own', async () => {

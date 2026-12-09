@@ -1,11 +1,17 @@
 <script setup lang="ts">
-import { attachFabMenu, createFabMenu, fabMenuDefaults, type FabMenuProps } from '@rio-m3e/core';
+import {
+  attachFabMenu,
+  createFabMenu,
+  FAB_MENU_ICON,
+  fabMenuDefaults,
+  type FabMenuProps,
+} from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/fab-menu.css';
-import { provide, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { provide, shallowRef, useId, useTemplateRef } from 'vue';
 import RioIcon from '../icon/Icon.vue';
 import { vRipple } from '../ripple/ripple';
 import { fabMenuKey } from './context';
@@ -45,16 +51,19 @@ provide(fabMenuKey, { close: menu.close });
 const root = useTemplateRef<HTMLElement>('root');
 const button = useTemplateRef<HTMLElement>('button');
 const list = useTemplateRef<HTMLElement>('list');
-const handle = useAttached(root, (element) => {
-  const dom = attachFabMenu(
-    { root: element, button: button.value!, list: list.value! },
-    { onOpenChange: (next) => (open.value = next), onRoomChange: (next) => (room.value = next) },
-  );
-  dom.sync(open.value);
-  return dom;
-});
-// After the render, so the items are out of reach before the focus leaves them.
-watch(open, (next) => handle()?.sync(next), { flush: 'post' });
+useAttached(
+  root,
+  (element) => {
+    const dom = attachFabMenu(
+      { root: element, button: button.value!, list: list.value! },
+      { onOpenChange: (next) => (open.value = next), onRoomChange: (next) => (room.value = next) },
+    );
+    dom.sync(open.value);
+    return dom;
+  },
+  // After the render, so the items are out of reach before the focus leaves them.
+  { afterRender: (dom) => dom.sync(open.value) },
+);
 </script>
 
 <template>
@@ -62,7 +71,7 @@ watch(open, (next) => handle()?.sync(next), { flush: 'post' });
     <button ref="button" v-ripple v-bind="menu.parts.button()" @click="menu.handleButtonClick">
       <span v-bind="menu.parts.icon()"><slot name="icon" /></span>
       <span v-bind="menu.parts.closeIcon()">
-        <slot name="close-icon"><RioIcon alias="close" /></slot>
+        <slot name="close-icon"><RioIcon :alias="FAB_MENU_ICON.close" /></slot>
       </span>
     </button>
     <div ref="list" v-bind="menu.parts.list()"><slot /></div>

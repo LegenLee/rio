@@ -21,7 +21,7 @@
 // - The page behind doesn't scroll while the view is open.
 // - `onResultsChange` reports whether the view holds suggestions or results, as they come and go:
 //   text, or something drawn or named, as an image with its `alt`, but not an empty list. A docked
-//   view shows their container by it. `onAnnounceChange` reports when the status should
+//   view shows their container by it. `onAnnouncingChange` reports when the status should
 //   announce them: as they appear, and, when the view opens with them, a moment after, once the
 //   status is in the page for assistive technology to hear it change.
 // - `onCompactChange` reports whether the window is compact, narrower than 600px, as it changes,
@@ -30,7 +30,7 @@
 import { breakpointQuery } from '../breakpoints/breakpoints';
 import { attachModal } from '../primitives/modal/modal';
 import { inDocumentOrder } from '../primitives/document-order/document-order';
-import { focusIsNowhere, tabbablesIn } from '../primitives/focus/focus';
+import { focusIsNowhere, hasBox, tabbablesIn } from '../primitives/focus/focus';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { hasModifier } from '../utils/keyboard';
 import type { SearchPlace } from './search';
@@ -54,7 +54,7 @@ export interface SearchDomOptions {
   /** Whether the view holds suggestions or results, as it changes, for `createSearch` */
   onResultsChange?: (shown: boolean) => void;
   /** Whether the status announces the suggestions or results now, for `createSearch` */
-  onAnnounceChange?: (announcing: boolean) => void;
+  onAnnouncingChange?: (announcing: boolean) => void;
   /** Whether the window is compact, narrower than 600px, as it changes, for `createSearch` */
   onCompactChange?: (compact: boolean) => void;
   /** Where a docked view goes, as it changes, for `createSearch`; none once detached */
@@ -167,7 +167,7 @@ export function attachSearch(
   const announce = (next: boolean) => {
     if (next === announcing) return;
     announcing = next;
-    options.onAnnounceChange?.(next);
+    options.onAnnouncingChange?.(next);
   };
   const check = () => {
     const next = holdsResults();
@@ -224,7 +224,7 @@ export function attachSearch(
   // results, or the view while they don't show. On a phone, the keyboard closes.
   const onSubmit = () => {
     if (!view.open || document.activeElement !== input) return;
-    const target = results.getClientRects().length ? results : view;
+    const target = hasBox(results) ? results : view;
     target.focus({ preventScroll: true });
   };
 

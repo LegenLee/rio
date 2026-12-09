@@ -13,6 +13,8 @@ export default defineConfig({
   // Served from GitHub Pages at legenlee.github.io/rio/
   base: '/rio/',
   cleanUrls: true,
+  // `sitemap.xml`: the pages' paths resolve against the hostname, so it ends with the base.
+  sitemap: { hostname: 'https://legenlee.github.io/rio/' },
 
   themeConfig: {
     nav: [

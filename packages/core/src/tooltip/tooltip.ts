@@ -24,7 +24,9 @@ export interface TooltipProps {
    * bar, and `'bottom'` for rich.
    */
   side?: AnchoredSide;
-  /** Which edges line up with the element's. Defaults to `'center'` for plain, `'start'` for rich. */
+  /**
+   * Which edges line up with the element's. Defaults to `'center'` for plain, `'start'` for rich.
+   */
   align?: AnchoredAlign;
   /**
    * Space between the element and the tooltip, in px. Defaults to 4, for an element with a visible
@@ -63,6 +65,14 @@ export interface TooltipOptions {
    */
   repeatsName?: () => boolean;
 }
+
+/**
+ * The class the tooltip's DOM behavior selects on (`interaction.ts`), as its parts write it: one
+ * place for both.
+ */
+export const TOOLTIP_CLASS = {
+  supportingText: 'rio-tooltip__supporting-text',
+} as const;
 
 export interface TooltipParts {
   /**
@@ -155,7 +165,7 @@ export function createTooltip(options: TooltipOptions): TooltipApi {
         };
       },
       subhead: () => ({ class: 'rio-tooltip__subhead', id: ids.subhead }),
-      supportingText: () => ({ class: 'rio-tooltip__supporting-text', id: ids.supportingText }),
+      supportingText: () => ({ class: TOOLTIP_CLASS.supportingText, id: ids.supportingText }),
       actions: () => ({ class: 'rio-tooltip__actions' }),
     },
     showsSubhead,

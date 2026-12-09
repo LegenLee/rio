@@ -102,7 +102,9 @@ describe('RioCarousel', () => {
 
   // A real mouse's presses and moves, sent through Chromium's DevTools protocol
   describe.skipIf(server.browser !== 'chromium')('a mouse drags the list', () => {
-    /** Presses on the list, moves `by` px along it in `steps`, and lets go, after a pause if `slow` */
+    /**
+     * Presses on the list, moves `by` px along it in `steps`, and lets go, after a pause if `slow`
+     */
     const drag = async (list: HTMLElement, by: number, steps: number, slow = false) => {
       const box = list.getBoundingClientRect();
       const at = { x: box.left + 300, y: box.top + box.height / 2 };
@@ -171,7 +173,7 @@ describe('RioCarousel', () => {
 
   test('centered hero: a large item between two small ones', async () => {
     const { list, items, shown } = await setup({ layout: 'centered-hero' });
-    // 40px either side of a 284px one, as Compose's centered hero in 380px
+    // 40px either side of a 284px one (Compose's centered hero in 380px)
     await vi.waitFor(() => expect(items()[0]!.getBoundingClientRect().width).toBe(284));
     const snap = parseFloat(items()[1]!.style.getPropertyValue('--rio-carousel-snap'));
     expect(snap).toBe(40 + 8);

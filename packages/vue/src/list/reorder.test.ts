@@ -57,7 +57,9 @@ const reduceMotion = () => {
   });
 };
 
-/** A pointer's event, its main button held but on its up, as a browser sends it, or with `buttons` */
+/**
+ * A pointer's event, its main button held but on its up, as a browser sends it, or with `buttons`
+ */
 const pointer = (
   target: Element,
   type: string,

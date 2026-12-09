@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { attachPressKeys, type PressKeysHandle } from './press-keys';
+import { attachPressKeys, followLinkOnSpace, type PressKeysHandle } from './press-keys';
 
 let handle: PressKeysHandle | undefined;
 let element: HTMLElement;
@@ -43,6 +43,15 @@ describe('attachPressKeys', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
+  test('a link follows itself once while Space is held, and still scrolls nothing', () => {
+    const onClick = setup('<a href="#place">Place</a>');
+    key('keydown', { key: ' ' });
+    expect(key('keydown', { key: ' ', repeat: true })).toBe(false);
+    expect(key('keydown', { key: ' ', repeat: true })).toBe(false);
+    key('keyup', { key: ' ' });
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
   test('a disabled button, a key held with a modifier, or a key from inside, is left alone', () => {
     const onClick = setup('<div role="button" aria-disabled="true"><input /></div>');
     key('keydown', { key: 'Enter' });
@@ -57,6 +66,45 @@ describe('attachPressKeys', () => {
     key('keydown', { key: ' ' });
     element.dispatchEvent(new FocusEvent('blur'));
     key('keyup', { key: ' ' });
+    expect(onClick).not.toHaveBeenCalled();
+  });
+});
+
+describe('followLinkOnSpace', () => {
+  const down = (init: KeyboardEventInit) =>
+    new KeyboardEvent('keydown', { cancelable: true, ...init });
+  const link = (html: string) => {
+    document.body.insertAdjacentHTML('beforeend', html);
+    element = document.body.lastElementChild as HTMLElement;
+    const onClick = vi.fn((event: Event) => event.preventDefault());
+    element.addEventListener('click', onClick);
+    return onClick;
+  };
+
+  test('Space on a link follows it, and scrolls nothing', () => {
+    const onClick = link('<a href="#place">Place</a>');
+    const event = down({ key: ' ' });
+    expect(followLinkOnSpace(event, element)).toBe(true);
+    expect(event.defaultPrevented).toBe(true);
+    expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  test('held, it is still Space on a link, which follows nothing more', () => {
+    const onClick = link('<a href="#place">Place</a>');
+    const event = down({ key: ' ', repeat: true });
+    expect(followLinkOnSpace(event, element)).toBe(true);
+    expect(event.defaultPrevented).toBe(true);
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  test('another key, or an `<a>` without `href`, is left alone', () => {
+    const onClick = link('<a href="#place">Place</a>');
+    const enter = down({ key: 'Enter' });
+    expect(followLinkOnSpace(enter, element)).toBe(false);
+    element.removeAttribute('href');
+    const space = down({ key: ' ' });
+    expect(followLinkOnSpace(space, element)).toBe(false);
+    expect([enter.defaultPrevented, space.defaultPrevented]).toEqual([false, false]);
     expect(onClick).not.toHaveBeenCalled();
   });
 });

@@ -95,13 +95,15 @@ export interface StarPolygonOptions extends StarRoundingOptions {
   /** The outer radius, greater than 0. Defaults to 1. */
   radius?: number;
   /**
-   * The inner radius, greater than 0 and less than `radius`. Defaults to 0.5. Equal radii would make
-   * a regular polygon with `2 * numVerticesPerRadius` vertices.
+   * The inner radius, greater than 0 and less than `radius`. Defaults to 0.5. Equal radii would
+   * make a regular polygon with `2 * numVerticesPerRadius` vertices.
    */
   innerRadius?: number;
 }
 
-/** The per-vertex rounding a star takes from its outer and inner rounding, if it has inner rounding */
+/**
+ * The per-vertex rounding a star takes from its outer and inner rounding, if it has inner rounding
+ */
 function starRounding(
   numVerticesPerRadius: number,
   rounding: CornerRounding = {},

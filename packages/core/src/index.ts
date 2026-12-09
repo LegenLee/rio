@@ -154,6 +154,7 @@ export {
 export {
   actionChipLinkSkeleton,
   actionChipSkeleton,
+  CHIP_ICON,
   CHIP_SET_SELECTIONS,
   chipDefaults,
   chipSetDefaults,
@@ -198,6 +199,7 @@ export type { DateFormat, DatePart } from './date-picker/date';
 
 export { inDocumentOrder } from './primitives/document-order/document-order';
 export {
+  CALENDAR_ICON,
   calendarDefaults,
   calendarSkeleton,
   createCalendar,
@@ -212,6 +214,7 @@ export {
   initialDatePickerState,
   type CalendarApi,
   type CalendarArrow,
+  type CalendarArrowButton,
   type CalendarOptions,
   type CalendarParts,
   type CalendarProps,
@@ -230,6 +233,7 @@ export {
   type DatePickerProps,
   type DatePickerState,
   type DatePickerVariant,
+  type DialogDateField,
   type PickerDialogApi,
 } from './date-picker/date-picker';
 export {
@@ -320,6 +324,7 @@ export { attachFab, type FabDomHandle, type FabDomOptions } from './fab/interact
 export {
   createFabMenu,
   createFabMenuItem,
+  FAB_MENU_ICON,
   fabMenuDefaults,
   fabMenuItemSkeleton,
   fabMenuSkeleton,
@@ -396,6 +401,7 @@ export {
   LIST_CONTROL_POSITIONS,
   LIST_CONTROLS,
   LIST_ITEM_DIVIDERS,
+  LIST_ITEM_ICON,
   LIST_SELECTIONS,
   LIST_VARIANTS,
   listDefaults,
@@ -483,6 +489,7 @@ export {
   menuItemDefaults,
   menuItemSkeleton,
   menuSkeleton,
+  SUB_MENU_ICON,
   type MenuApi,
   type MenuContext,
   type MenuDividerParts,
@@ -571,6 +578,7 @@ export {
   type KeyEvent,
   type PartAttrs,
   type PartNode,
+  type SelectionChange,
 } from './parts';
 export {
   attachAnchoredPosition,
@@ -603,8 +611,7 @@ export {
   type OverflowHandle,
   type OverflowOptions,
 } from './primitives/overflow/overflow';
-export type { DestinationItemApi } from './utils/destination';
-export type { SelectionChange } from './utils/selection';
+export type { DestinationItemApi, DestinationValue } from './destination/destination';
 export {
   createOverflowItem,
   createOverflowMenu,
@@ -701,14 +708,16 @@ export {
   type SpringParams,
   type SpringState,
 } from './primitives/spring/spring';
-export { attachSwipe, type SwipeHandle, type SwipeOptions } from './primitives/swipe/swipe';
 export {
+  attachSwipe,
   SWIPE_MODES,
   SWIPE_SIDES,
+  type SwipeHandle,
   type SwipeMode,
+  type SwipeOptions,
   type SwipeSide,
   type SwipeWidths,
-} from './utils/swipe';
+} from './primitives/swipe/swipe';
 export {
   attachCircularProgress,
   attachLinearProgress,
@@ -783,6 +792,7 @@ export {
 export {
   createSelect,
   createSelectOption,
+  SELECT_ICON,
   selectDefaults,
   selectOptionDefaults,
   selectOptionSkeleton,
@@ -830,6 +840,7 @@ export {
 } from './search/interaction';
 export {
   createSearch,
+  SEARCH_ICON,
   SEARCH_LAYOUTS,
   searchDefaults,
   searchSkeleton,
@@ -901,6 +912,7 @@ export {
 } from './split-button/menu-icon';
 export {
   createSplitButton,
+  SPLIT_BUTTON_ICON,
   SPLIT_BUTTON_VARIANTS,
   splitButtonDefaults,
   splitButtonSkeleton,

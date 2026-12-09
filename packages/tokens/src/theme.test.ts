@@ -9,11 +9,12 @@ import {
   RIO_LAYER_ORDER,
   attachTheme,
   attachThemeSheet,
+  createPageThemeCss,
   createThemeCss,
   createThemeStyle,
   createThemeVariables,
   nestThemeOptions,
-  pageThemeOptions,
+  outerThemeOptions,
 } from './theme';
 import { createTypographyVariables } from './typography/typography';
 
@@ -185,6 +186,17 @@ describe('createThemeStyle', () => {
   test('without a source color, only the color-scheme, or nothing', () => {
     expect(createThemeStyle({ colorScheme: 'light' })).toBe('color-scheme: light');
     expect(createThemeStyle({ motion: 'standard' })).toBeUndefined();
+    expect(createThemeStyle({ motion: 'standard' }, 'ko')).toBeUndefined();
+  });
+
+  test('the line heights for the language’s script, unless the options give their own', () => {
+    const lineHeight = (style: string | undefined) =>
+      style?.match(/--rio-typescale-body-large-line-height: ([^;]+)/)?.[1];
+    expect(lineHeight(createThemeStyle(options))).toBe('1.5rem');
+    expect(lineHeight(createThemeStyle(options, 'ko'))).toBe('1.6875rem');
+    expect(lineHeight(createThemeStyle({ ...options, languageHeight: 'small' }, 'ko'))).toBe(
+      '1.5rem',
+    );
   });
 });
 
@@ -242,16 +254,53 @@ describe('attachTheme', () => {
   });
 });
 
-describe('pageThemeOptions', () => {
-  test('the app’s theme; without one, the default theme, with no color-scheme; false, none', () => {
-    expect(pageThemeOptions(options)).toBe(options);
-    expect(pageThemeOptions(undefined)).toEqual({ colorScheme: false });
-    expect(pageThemeOptions(false)).toBeUndefined();
+describe('createPageThemeCss', () => {
+  test('the app’s theme, as createThemeCss writes it; with false, nothing', () => {
+    expect(createPageThemeCss(options)).toBe(createThemeCss(options));
+    expect(createPageThemeCss(false)).toBe('');
+    expect(createPageThemeCss(false, 'ko')).toBe('');
+  });
+
+  test('without one, the default theme, with no color-scheme, in a layer inside rio.theme', () => {
+    const css = createPageThemeCss(undefined);
     // The default theme is #6750a4's.
     expect(DEFAULT_SOURCE_COLOR).toBe('#6750a4');
-    expect(createThemeCss(pageThemeOptions(undefined)!)).toBe(
-      createThemeCss({ sourceColor: DEFAULT_SOURCE_COLOR, colorScheme: false }),
+    expect(css).toBe(
+      createThemeCss({ sourceColor: DEFAULT_SOURCE_COLOR, colorScheme: false }).replace(
+        '@layer rio.theme {',
+        '@layer rio.theme.default {',
+      ),
     );
+    expect(css.startsWith(`${RIO_LAYER_ORDER}\n\n@layer rio.theme.default {\n  :root {\n`)).toBe(
+      true,
+    );
+    expect(css).not.toContain('color-scheme');
+  });
+
+  test('the line heights for the language’s script, unless the theme gives its own', () => {
+    const lineHeight = (css: string) =>
+      css.match(/--rio-typescale-body-large-line-height: ([^;]+);/)?.[1];
+    expect(lineHeight(createPageThemeCss(options))).toBe('1.5rem');
+    expect(lineHeight(createPageThemeCss(options, 'ko'))).toBe('1.6875rem');
+    expect(lineHeight(createPageThemeCss(undefined, 'my'))).toBe('1.9375rem');
+    expect(lineHeight(createPageThemeCss({ ...options, languageHeight: 'small' }, 'ja'))).toBe(
+      '1.5rem',
+    );
+  });
+});
+
+describe('outerThemeOptions', () => {
+  test('the app’s theme, with the default source color without one; none for none', () => {
+    expect(outerThemeOptions({ sourceColor: '#006a6a', motion: 'standard' })).toEqual({
+      sourceColor: '#006a6a',
+      motion: 'standard',
+    });
+    expect(outerThemeOptions({ colorScheme: 'dark' })).toEqual({
+      colorScheme: 'dark',
+      sourceColor: DEFAULT_SOURCE_COLOR,
+    });
+    expect(outerThemeOptions(undefined)).toBeUndefined();
+    expect(outerThemeOptions(false)).toBeUndefined();
   });
 });
 
@@ -269,38 +318,36 @@ describe('attachThemeSheet', () => {
     return { document, styles };
   };
 
-  test('adopts a stylesheet of its own where the document can, and writes the theme there', () => {
+  test('adopts a stylesheet of its own, made in the document’s window, and writes it', () => {
     const written: string[] = [];
     class Sheet {
       replaceSync(css: string) {
         written.push(css);
       }
     }
-    const global = globalThis as { CSSStyleSheet?: unknown };
-    const before = global.CSSStyleSheet;
-    global.CSSStyleSheet = Sheet;
-    try {
-      const document = { adoptedStyleSheets: [] as unknown[] } as unknown as Document;
-      const handle = attachThemeSheet(document, options);
-      expect(document.adoptedStyleSheets).toHaveLength(1);
-      expect(written.at(-1)).toBe(createThemeCss(options));
-      handle.detach();
-      expect(document.adoptedStyleSheets).toHaveLength(0);
-    } finally {
-      global.CSSStyleSheet = before;
-    }
+    const document = {
+      adoptedStyleSheets: [] as unknown[],
+      defaultView: { CSSStyleSheet: Sheet },
+    } as unknown as Document;
+    const handle = attachThemeSheet(document, createThemeCss(options));
+    expect(document.adoptedStyleSheets).toHaveLength(1);
+    expect(document.adoptedStyleSheets[0]).toBeInstanceOf(Sheet);
+    expect(written.at(-1)).toBe(createThemeCss(options));
+    handle.update('');
+    expect(written.at(-1)).toBe('');
+    handle.detach();
+    expect(document.adoptedStyleSheets).toHaveLength(0);
   });
 
-  test('else a <style>; update writes another theme, or empties it without one', () => {
+  test('else a <style>, as without a window; update writes another, or empties it', () => {
     const { document, styles } = plainDocument();
     const handle = attachThemeSheet(document);
     expect(styles).toHaveLength(1);
     expect(styles[0]!.textContent).toBe('');
-    handle.update({ sourceColor: '#006a6a', colorScheme: 'dark' });
-    expect(styles[0]!.textContent).toBe(
-      createThemeCss({ sourceColor: '#006a6a', colorScheme: 'dark' }),
-    );
-    handle.update(undefined);
+    const css = createThemeCss({ sourceColor: '#006a6a', colorScheme: 'dark' });
+    handle.update(css);
+    expect(styles[0]!.textContent).toBe(css);
+    handle.update('');
     expect(styles[0]!.textContent).toBe('');
     handle.detach();
     expect(styles).toHaveLength(0);

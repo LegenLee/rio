@@ -44,17 +44,21 @@ const panels = createTabPanels({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-const handle = useAttached(root, (element) =>
-  attachTabPanels(element, {
-    values,
-    selected: () => group?.selected(),
-    onSelect: (value) => group?.choose(value),
-    onInViewChange: (value) => swipe?.setInView(value),
-    onPositionChange: (between) => swipe?.follow?.(between),
-    onHeightChange: (next) => (height.value = next),
-  }),
+const handle = useAttached(
+  root,
+  (element) =>
+    attachTabPanels(element, {
+      values,
+      selected: () => group?.selected(),
+      onSelect: (value) => group?.choose(value),
+      onInViewChange: (value) => swipe?.setInView(value),
+      onPositionChange: (between) => swipe?.follow?.(between),
+      onHeightChange: (next) => (height.value = next),
+    }),
+  { afterRender: (dom) => dom.sync() },
 );
-// After the panels have rendered the selection, or as they come and go
+// The panels render the selection, and come and go, without this component rendering: after
+// theirs.
 watch([() => group?.selected(), registered.entries], () => handle()?.sync(), { flush: 'post' });
 </script>
 

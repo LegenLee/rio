@@ -1,7 +1,23 @@
 {
   "name": "@rio-m3e/tokens",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "Design tokens and dynamic color for Rio",
+  "keywords": [
+    "css-variables",
+    "design-system",
+    "design-tokens",
+    "dynamic-color",
+    "m3",
+    "m3-expressive",
+    "material-3",
+    "material-3-expressive",
+    "material-color-utilities",
+    "material-design",
+    "material-you",
+    "material3",
+    "theme"
+  ],
+  "homepage": "https://legenlee.github.io/rio/",
   "license": "Apache-2.0",
   "author": "LegenLee",
   "repository": {

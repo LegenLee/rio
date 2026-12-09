@@ -7,7 +7,9 @@ import * as rio from './index';
 
 export * from './index';
 
-/** `@rio-m3e/core` whole, as `RioVue.core.breakpointQuery` or `import { core } from '@rio-m3e/vue'` */
+/**
+ * `@rio-m3e/core` whole, as `RioVue.core.breakpointQuery` or `import { core } from '@rio-m3e/vue'`
+ */
 export * as core from '@rio-m3e/core';
 
 /** `@rio-m3e/tokens` whole, as `RioVue.tokens.createThemeCss` */

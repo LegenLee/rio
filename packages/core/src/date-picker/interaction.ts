@@ -9,8 +9,8 @@
 // - After the adapter shows another month or list, the focus goes to the date it moved to, or, when
 //   the element with it went away, to the date or option that takes the focus there.
 // - A list scrolls to the month or year shown as it appears.
-// - A day that keeps the focus in a month gone out of reach, as the months turn under a swipe, gives
-//   it to the date that takes it.
+// - A day that keeps the focus in a month gone out of reach, as the months turn under a swipe,
+//   gives it to the date that takes it.
 //
 // The modal calendar's months (`attachMonthPages`), side by side, the month shown between the ones
 // before and after it:
@@ -21,7 +21,8 @@
 //   once the months around the new one render, the new one is in view at once, where it was.
 // - The arrows turn the months smoothly, as a swipe would, and at once under reduced motion. An
 //   arrow pressed while a turn slides ends that turn at once and slides on from there, so every
-//   press counts, however quick.
+//   press counts, however quick. A turn past the months beside goes at once, with those on their
+//   way.
 // - A month shown some other way, as the keys move into it, comes into view at once; a turn that
 //   was sliding then slides on from it.
 //
@@ -61,7 +62,7 @@ import { attachOverlay } from '../primitives/overlay/overlay';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { hasModifier } from '../utils/keyboard';
-import type { CalendarApi } from './date-picker';
+import { DATE_PICKER_CLASS, type CalendarApi } from './date-picker';
 import type { RangeCalendarApi } from './date-range-picker';
 import { clamp } from '../utils/number';
 import { focusIsNowhere } from '../primitives/focus/focus';
@@ -100,7 +101,9 @@ export interface CalendarDomOptions {
 }
 
 export interface CalendarDomHandle {
-  /** Call it after each render: the focus follows the keys, or comes back after a change of view. */
+  /**
+   * Call it after each render: the focus follows the keys, or comes back after a change of view.
+   */
   sync(): void;
   /** Focuses the date that takes the focus, or the option shown in a list. */
   focus(): void;
@@ -153,7 +156,7 @@ export function attachCalendar(root: HTMLElement, options: CalendarDomOptions): 
     if (event.defaultPrevented || hasModifier(event)) return;
     const element = event.target as HTMLElement;
     if (event.shiftKey && (event.key === 'M' || event.key === 'Y')) {
-      const button = root.querySelectorAll<HTMLElement>('.rio-date-picker__menu-button');
+      const button = root.querySelectorAll<HTMLElement>(`.${DATE_PICKER_CLASS.menuButton}`);
       const choice = event.key === 'M' ? button[0] : button[button.length - 1];
       if (choice) {
         event.preventDefault();
@@ -218,8 +221,11 @@ export interface MonthPagesDomOptions {
 export interface MonthPagesDomHandle {
   /** Call it after each render: the month shown comes into view at once, unless it is moving. */
   sync(): void;
-  /** Turns to the month before or after: smoothly, as a swipe would, or at once under reduced motion. */
-  turn(months: -1 | 1): void;
+  /**
+   * Turns by `months`: to the month before or after smoothly, as a swipe would, or at once under
+   * reduced motion; further, at once.
+   */
+  turn(months: number): void;
   detach(): void;
 }
 
@@ -247,7 +253,15 @@ export function attachMonthPages(
     onResize: () => place(true),
   });
 
-  const turn = (months: -1 | 1) => {
+  const turn = (months: number) => {
+    if (Math.abs(months) !== 1) {
+      // Past the months beside: at once, with the turns on their way.
+      const by = sliding + queued + months;
+      sliding = 0;
+      queued = 0;
+      options.onTurn(by);
+      return;
+    }
     if (sliding) {
       // The turn on its way ends at once, and this one follows it, from the month it shows.
       const on = sliding;
@@ -321,7 +335,7 @@ export function attachRangeCalendar(
   options: RangeCalendarDomOptions,
 ): CalendarDomHandle {
   const document = root.ownerDocument;
-  const viewport = () => root.querySelector<HTMLElement>('.rio-date-picker__months');
+  const viewport = () => root.querySelector<HTMLElement>(`.${DATE_PICKER_CLASS.months}`);
   /** The keys moved the focus, and the element to take it may render only now. */
   let moving = false;
   /** The focus was in the calendar, so it comes back when its element goes away. */
@@ -472,7 +486,7 @@ export function attachDatePickerDialog(
   const target = () =>
     root.dataset.mode === 'input'
       ? root.querySelector<HTMLElement>('input')
-      : root.querySelector<HTMLElement>('.rio-date-picker__calendar [tabindex="0"]');
+      : root.querySelector<HTMLElement>(`.${DATE_PICKER_CLASS.calendar} [tabindex="0"]`);
   const dialog = attachDialog(root, { ...options, initialFocus: target });
 
   const onFocusIn = (event: FocusEvent) => (focused = event.target as Element);
@@ -521,14 +535,16 @@ export interface DatePickerMenuDomOptions {
 }
 
 export interface DatePickerMenuDomHandle {
-  /** Brings the calendar in line with `open`. Call it once attached, and whenever `open` changes. */
+  /**
+   * Brings the calendar in line with `open`. Call it once attached, and whenever `open` changes.
+   */
   sync(open: boolean): void;
   detach(): void;
 }
 
 /**
- * `root` holds the field and the calendar, `menu`. The calendar is placed against the field's frame,
- * and the field's input gets the focus back.
+ * `root` holds the field and the calendar, `menu`. The calendar is placed against the field's
+ * frame, and the field's input gets the focus back.
  */
 export function attachDatePickerMenu(
   root: HTMLElement,

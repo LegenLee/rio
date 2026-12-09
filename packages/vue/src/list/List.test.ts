@@ -188,6 +188,29 @@ describe('RioList, actions', () => {
     await vi.waitFor(() => expect(save.getAttribute('tabindex')).toBe('0'));
   });
 
+  test('as an item whose secondary action has the focus goes, the item in its place takes it', async () => {
+    const labels = ref(['Inbox', 'Sent', 'Drafts']);
+    const { screen } = await setup({}, () =>
+      labels.value.map((label) =>
+        h(
+          ListItem,
+          { key: label, onClick: vi.fn() },
+          {
+            default: () => label,
+            trailing: () =>
+              h(IconButton, { label: `Save ${label}`, variant: 'standard' }, () => 'S'),
+          },
+        ),
+      ),
+    );
+    const save = screen.getByRole('button', { name: 'Save Inbox' }).element() as HTMLElement;
+    save.focus();
+    labels.value = ['Sent', 'Drafts'];
+    // Its main action, as from the main action of the item that went, not the secondary action
+    // now in the one that went's place among the stops
+    await vi.waitFor(() => expect(focusedText()).toBe('Sent'));
+  });
+
   test('a press anywhere on an action item acts, but a secondary action acts on its own', async () => {
     const onInbox = vi.fn();
     const onSave = vi.fn();
@@ -223,6 +246,32 @@ describe('RioList, actions', () => {
     screen.getByRole('link', { name: 'Sent' }).element().focus();
     await userEvent.keyboard(' ');
     expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('a link follows once while Space is held', async () => {
+    const onClick = vi.fn((event: MouseEvent) => event.preventDefault());
+    const { screen } = await setup({}, () => [
+      h(ListItem, { href: '#sent', onClick }, { default: () => 'Sent' }),
+    ]);
+    const link = screen.getByRole('link', { name: 'Sent' }).element();
+    for (const repeat of [false, true, true]) {
+      link.dispatchEvent(
+        new KeyboardEvent('keydown', { key: ' ', repeat, bubbles: true, cancelable: true }),
+      );
+    }
+    expect(onClick).toHaveBeenCalledTimes(1);
+  });
+
+  test('Space on a disabled link, which goes nowhere, is the browser’s own', async () => {
+    const onClick = vi.fn();
+    const { screen } = await setup({}, () => [
+      h(ListItem, { href: '#sent', disabled: true, onClick }, { default: () => 'Sent' }),
+    ]);
+    const link = screen.getByRole('link', { name: 'Sent' }).element();
+    const event = new KeyboardEvent('keydown', { key: ' ', bubbles: true, cancelable: true });
+    link.dispatchEvent(event);
+    expect(event.defaultPrevented).toBe(false);
+    expect(onClick).not.toHaveBeenCalled();
   });
 });
 
@@ -274,6 +323,25 @@ describe('RioList, selection', () => {
     expect(state.selected).toEqual(['cheese', 'olive', 'basil']);
     await userEvent.keyboard('{Enter}');
     expect(state.selected).toEqual(['cheese', 'olive']);
+  });
+
+  test('a key held on an option chooses it once', async () => {
+    const { screen, state } = await setup({ selection: 'multiple', modelValue: [] }, toppings);
+    const cheese = screen.getByRole('option', { name: 'Cheese' }).element();
+    // An even number of presses, which a toggle on each would undo, a render apart, as a key's
+    // repeats come
+    const hold = async (key: string) => {
+      for (const repeat of [false, true]) {
+        cheese.dispatchEvent(
+          new KeyboardEvent('keydown', { key, repeat, bubbles: true, cancelable: true }),
+        );
+        await nextTick();
+      }
+    };
+    await hold(' ');
+    expect(state.selected).toEqual(['cheese']);
+    await hold('Enter');
+    expect(state.selected).toEqual([]);
   });
 
   test('one at a time: choosing another turns the first off, and required keeps the last', async () => {
@@ -745,7 +813,7 @@ describe('RioListItem, swiped', () => {
     expect(rect(flag!).left - rect(item()).right).toBe(2);
     // Centered across the item
     expect(rect(flag!).top - rect(item()).top).toBe((56 - 40) / 2);
-    // Open, its corners round, as Compose's RevealListTokens have it.
+    // Open, its corners round (Compose's `RevealListTokens`).
     expect(item().dataset.revealed).toBe('end');
     await vi.waitFor(() => expect(style(item()).borderTopLeftRadius).toBe('16px'));
     await userEvent.click(archive!);

@@ -61,7 +61,7 @@ export function moveFocus(
   return true;
 }
 
-export interface TabStopDomOptions {
+export interface TabStopOptions {
   /** The elements the focus moves through, in order */
   stops: () => HTMLElement[];
   /** The key of the tab stop an element stands for; elements may share one, as a chip's parts */
@@ -76,14 +76,14 @@ export interface TabStopDomOptions {
   returns?: boolean;
 }
 
-export interface TabStopDomHandle {
+export interface TabStopHandle {
   /** Checks the tab stop against the elements, and gives a removed one's focus on. */
   sync(): void;
   detach(): void;
 }
 
 /** `root` holds the group's elements. */
-export function attachTabStop(root: HTMLElement, options: TabStopDomOptions): TabStopDomHandle {
+export function attachTabStop(root: HTMLElement, options: TabStopOptions): TabStopHandle {
   const document = root.ownerDocument;
   const keys = () => [...new Set(options.stops().map(options.keyOf))];
   const entry = (all: string[]) => (options.entry ? options.entry(all) : all[0]);

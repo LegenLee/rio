@@ -4,16 +4,6 @@
 /** Whether a group's items can be selected: none, one at a time, or any number. */
 export type GroupSelection = 'none' | 'single' | 'multiple';
 
-/**
- * What a selection that can be cleared reports: a list as it is; a single value, or `undefined`
- * once its last one is turned off, unless `required` keeps one (`R` true).
- */
-export type SelectionChange<T, R extends boolean> = T extends readonly unknown[]
-  ? T
-  : R extends true
-    ? T
-    : T | undefined;
-
 /** A group's selected value (`single`) or values (`multiple`), as a list */
 export const selectedValues = <V>(selected: V | V[] | undefined): V[] =>
   selected === undefined ? [] : Array.isArray(selected) ? selected : [selected];

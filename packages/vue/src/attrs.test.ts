@@ -34,7 +34,9 @@ import Tabs from './tabs/Tabs.vue';
 import TextField from './text-field/TextField.vue';
 import Toolbar from './toolbar/Toolbar.vue';
 
-/** What the app gives every component: an id list, a class, and `false` for the attribute core sets */
+/**
+ * What the app gives every component: an id list, a class, and `false` for the attribute core sets
+ */
 const app = (set: string) => ({ 'aria-describedby': 'hint', class: 'app', [set]: 'false' });
 
 interface Case {

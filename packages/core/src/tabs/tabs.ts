@@ -18,7 +18,7 @@ import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import type { TabsMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
-import { createBadgedName } from '../utils/badged-name';
+import { createBadgedName } from '../badge/badged-name';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
@@ -260,7 +260,7 @@ export function createTabs(options: TabsOptions): TabsApi {
       const values = all.filter((each) => !options.disabled?.(each));
       const current = selected();
       if (current !== undefined && values.includes(current)) return value === current;
-      // The selected tab is still to come: it takes the stop as it renders, not the first before it.
+      // The selected tab is still to come: it takes the stop as it renders, not one before it.
       if (current !== undefined && !all.includes(current) && options.registering?.()) {
         return value === current;
       }
@@ -331,6 +331,14 @@ export interface TabOptions<E extends CancelableEvent = MouseEvent> {
   /** Called for a click that isn't blocked, with the event `handleClick` got. */
   onClick?: (event: E) => void;
 }
+
+/**
+ * The class the tabs' DOM behavior selects on (`interaction.ts`), as the tabs' parts write it: one
+ * place for both.
+ */
+export const TAB_CLASS = {
+  indicator: 'rio-tab__indicator',
+} as const;
 
 /** A tab's markup, part by part. `tabSkeleton` says how the adapter nests them. */
 export interface TabParts {
@@ -450,7 +458,7 @@ export function createTab<E extends CancelableEvent = MouseEvent>(
         hidden: layout() === 'icon' ? '' : undefined,
       }),
       badge: () => ({ class: 'rio-tab__badge' }),
-      indicator: () => ({ class: 'rio-tab__indicator' }),
+      indicator: () => ({ class: TAB_CLASS.indicator }),
     },
     selected,
     layout,

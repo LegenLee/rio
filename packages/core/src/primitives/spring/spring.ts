@@ -1,7 +1,7 @@
 // Spring physics for animations that can be interrupted or driven by gestures, which curves can't
-// imitate. A spring is a damped harmonic oscillator with unit mass, as in Jetpack Compose. It is
-// solved in closed form, so position and velocity are exact at any moment, and a new target can
-// take over mid-flight from the current position and velocity.
+// imitate. A spring is a damped harmonic oscillator with unit mass, which the motion tokens'
+// stiffness and damping ratio assume. It is solved in closed form, so position and velocity are
+// exact at any moment, and a new target can take over mid-flight from them.
 
 export interface SpringParams {
   /** 1 settles without overshoot; lower values bounce, higher values approach more slowly. */

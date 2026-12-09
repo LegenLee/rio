@@ -218,7 +218,7 @@ export function typescaleVar(
   return `${TOKEN_PREFIX}-typescale-${set}${style}${part}` as TypescaleVar;
 }
 
-/** px → rem, so text follows the user's font size setting like Android's sp. */
+/** px → rem, so text follows the user's font size setting. */
 const rem = (px: number) => `${Number((px / 16).toFixed(6))}rem`;
 
 /**

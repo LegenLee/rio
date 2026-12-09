@@ -88,7 +88,11 @@ export interface ButtonOptions<E extends CancelableEvent = MouseEvent> {
    * keeps the state (`group`), the group gets it instead.
    */
   onChange: (selected: boolean) => void;
-  /** The button group around it, as the adapter finds it, or none (`inButtonGroup`) */
+  /**
+   * The button group around it, as the adapter finds it, or none. In one, its own size and shape go
+   * over the group's, the group's `disabled` over its own, and a group with a selection makes it a
+   * toggle, selected as the group says, when it has a `value`.
+   */
   group?: () => ButtonGroupContext | undefined;
   /** The density, for an icon button built on this one: a button has none of its own. */
   density?: () => Density | undefined;

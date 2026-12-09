@@ -54,6 +54,14 @@ export interface SideSheetOptions {
   shown?: () => boolean;
 }
 
+/**
+ * The class the sheet's DOM behavior selects on (`interaction.ts`), as its parts write it: one
+ * place for both.
+ */
+export const SIDE_SHEET_CLASS = {
+  content: 'rio-side-sheet__content',
+} as const;
+
 /** The side sheet's markup, part by part. The skeletons say how the adapter nests them. */
 export interface SideSheetParts {
   /** A modal sheet's `<dialog>`, or a standard sheet's element beside the content */
@@ -133,6 +141,10 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
   const content = () => options.content?.() ?? NO_CONTENT;
   const modal = () => props().modal;
   const showsHeadline = () => content().headline;
+  /** A modal sheet's panel renders from opening until the closing motion ends. */
+  const showsPanel = () => !modal() || !!props().open || !!options.shown?.();
+  /** Named by its headline while the headline renders */
+  const labelled = () => showsHeadline() && showsPanel();
   const ids = { headline: `${options.id}-headline` };
 
   return {
@@ -143,8 +155,8 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
           class: 'rio-side-sheet',
           // A `<dialog>` is a dialog already.
           role: modal() ? undefined : 'complementary',
-          'aria-labelledby': showsHeadline() ? ids.headline : undefined,
-          'aria-label': showsHeadline() ? undefined : options.messages().sideSheet,
+          'aria-labelledby': labelled() ? ids.headline : undefined,
+          'aria-label': labelled() ? undefined : options.messages().sideSheet,
           'data-modal': modal() ? '' : undefined,
           // A standard sheet stays in the page, closed: out of reach then.
           'data-open': !modal() && open ? '' : undefined,
@@ -156,10 +168,10 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
       back: () => ({ class: 'rio-side-sheet__back' }),
       headline: () => ({ class: 'rio-side-sheet__headline', id: ids.headline }),
       close: () => ({ class: 'rio-side-sheet__close' }),
-      content: () => ({ class: 'rio-side-sheet__content' }),
+      content: () => ({ class: SIDE_SHEET_CLASS.content }),
       actions: () => ({ class: 'rio-side-sheet__actions' }),
     },
-    showsPanel: () => !modal() || !!props().open || !!options.shown?.(),
+    showsPanel,
     showsBack: () => props().backButton,
     showsHeadline,
     showsActions: () => content().actions,

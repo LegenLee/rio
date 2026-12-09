@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import {
+  CHIP_ICON,
   chipDefaults,
   createFilterChip,
   mergePartAttrs,
@@ -97,8 +98,8 @@ const id = useId();
 
 const item = useChipSetItem();
 // The app's registered icons, where its slots give none
-const checkIcon = useIconOfAlias('check');
-const dropdownIcon = useIconOfAlias('dropdown');
+const checkIcon = useIconOfAlias(CHIP_ICON.selected);
+const dropdownIcon = useIconOfAlias(CHIP_ICON.dropdown);
 const chip = createFilterChip({
   // `satisfies` fails the build if a prop added to FilterChipProps is missing here.
   props: () =>
@@ -119,9 +120,8 @@ const chip = createFilterChip({
     selectedIcon: !!slots['selected-icon'] || !!checkIcon.value,
     dropdownIcon: !!slots['dropdown-icon'] || !!dropdownIcon.value,
   }),
+  set: item.set,
   key: item.key,
-  tabStop: item.tabStop,
-  set: () => item.set ?? undefined,
   onClick: (event) => emit('click', event),
   onChange: (next) => (selected.value = next),
   onOpenChange: (next) => (open.value = next),
@@ -150,7 +150,9 @@ useRipple(useTemplateRef<HTMLElement>('toggle'), useTemplateRef<HTMLElement>('st
     >
       <span v-bind="chip.parts.touch()" />
       <span v-if="chip.showsIcon()" v-bind="chip.parts.icon()">
-        <slot v-if="chip.showsSelectedIcon()" name="selected-icon"><RioIcon alias="check" /></slot>
+        <slot v-if="chip.showsSelectedIcon()" name="selected-icon"
+          ><RioIcon :alias="CHIP_ICON.selected"
+        /></slot>
         <slot v-else name="icon" />
       </span>
       <span v-bind="chip.parts.label()"><slot /></span>
@@ -158,7 +160,7 @@ useRipple(useTemplateRef<HTMLElement>('toggle'), useTemplateRef<HTMLElement>('st
     <button v-bind="chip.parts.remove()" @click="chip.handleRemoveClick">
       <span v-bind="chip.parts.removeTouch()" />
       <span v-bind="chip.parts.removeIcon()"
-        ><slot name="remove-icon"><RioIcon alias="remove" /></slot
+        ><slot name="remove-icon"><RioIcon :alias="CHIP_ICON.remove" /></slot
       ></span>
     </button>
     <span v-if="chip.showsRemoveBefore()" v-bind="chip.parts.removeBefore()">{{
@@ -179,12 +181,14 @@ useRipple(useTemplateRef<HTMLElement>('toggle'), useTemplateRef<HTMLElement>('st
     <span v-bind="chip.parts.touch()" />
     <span ref="state" v-bind="chip.parts.state()" />
     <span v-if="chip.showsIcon()" v-bind="chip.parts.icon()">
-      <slot v-if="chip.showsSelectedIcon()" name="selected-icon"><RioIcon alias="check" /></slot>
+      <slot v-if="chip.showsSelectedIcon()" name="selected-icon"
+        ><RioIcon :alias="CHIP_ICON.selected"
+      /></slot>
       <slot v-else name="icon" />
     </span>
     <span v-bind="chip.parts.label()"><slot /></span>
     <span v-if="chip.showsTrailing()" v-bind="chip.parts.trailing()">
-      <slot name="dropdown-icon"><RioIcon alias="dropdown" /></slot>
+      <slot name="dropdown-icon"><RioIcon :alias="CHIP_ICON.dropdown" /></slot>
     </span>
   </button>
 </template>

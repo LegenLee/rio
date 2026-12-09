@@ -22,7 +22,7 @@ import {
   type DestinationItemContent,
   type DestinationItemParts,
   type DestinationItemProps,
-} from '../utils/destination';
+} from '../destination/destination';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
@@ -162,7 +162,9 @@ export const navigationRailModalSkeleton: PartNode<NavigationRailPart, Navigatio
 export interface NavigationRailApi extends Record<NavigationRailWhen, () => boolean> {
   parts: NavigationRailParts;
   expanded: () => boolean;
-  /** Whether the modal is open: an expanded modal rail. Pass it to `attachNavigationRail`'s `sync`. */
+  /**
+   * Whether the modal is open: an expanded modal rail. Pass it to `attachNavigationRail`'s `sync`.
+   */
   modalOpen: () => boolean;
   /** Whether the content is in the modal, from expanding until the closing motion ends */
   inModal: () => boolean;
@@ -177,7 +179,10 @@ export interface NavigationRailApi extends Record<NavigationRailWhen, () => bool
   choose: (value: NavigationRailValue | undefined) => void;
   /** The menu button's press: expands the rail, or collapses it. */
   toggle: () => void;
-  /** The menu button the adapter renders in `menu`: its label, its icon (`menuIcon`), `aria-expanded` */
+  /**
+   * The menu button the adapter renders in `menu`: its label, its icon (`menuIcon`),
+   * `aria-expanded`
+   */
   menuButton: () => InnerButton<'standard'>;
   /** The icon the menu button draws: to expand the rail, or to collapse it */
   menuIcon: () => NavigationRailMenuIcon;

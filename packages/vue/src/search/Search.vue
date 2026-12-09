@@ -3,6 +3,7 @@ import {
   attachSearch,
   createSearch,
   mergePartAttrs,
+  SEARCH_ICON,
   searchDefaults,
   type SearchMessages,
   type SearchProps,
@@ -13,6 +14,7 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/search.css';
 import { ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import { useComposingInput } from '../ime/composing';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
@@ -121,7 +123,7 @@ const handle = useAttached(
       {
         onOpenChange: (next) => (open.value = next),
         onResultsChange: (next) => (results.value = next),
-        onAnnounceChange: (next) => (announcing.value = next),
+        onAnnouncingChange: (next) => (announcing.value = next),
         onCompactChange: (next) => (compact.value = next),
         onPlaceChange: (next) => (place.value = next),
       },
@@ -146,7 +148,7 @@ const rest = useRestAttrs();
   <div v-bind="search.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div ref="bar" v-bind="search.parts.bar()">
       <div v-bind="search.parts.leading()">
-        <slot name="leading"><RioIcon alias="search" /></slot>
+        <slot name="leading"><RioIcon :alias="SEARCH_ICON.leading" /></slot>
       </div>
       <button
         ref="field"
@@ -163,11 +165,7 @@ const rest = useRestAttrs();
     <dialog ref="view" v-bind="search.parts.view()" v-on="keepPresses">
       <div v-bind="search.parts.header()">
         <div v-bind="search.parts.back()">
-          <IconButton
-            :label="search.backButton().label"
-            :variant="search.backButton().variant"
-            @click="search.close"
-          >
+          <IconButton v-bind="innerButtonProps(search.backButton())" @click="search.close">
             <slot name="back-icon"><RioIcon :alias="search.backButton().icon" /></slot>
           </IconButton>
         </div>
@@ -183,11 +181,7 @@ const rest = useRestAttrs();
           />
         </form>
         <div v-if="search.showsClear()" v-bind="search.parts.clear()">
-          <IconButton
-            :label="search.clearButton().label"
-            :variant="search.clearButton().variant"
-            @click="clear"
-          >
+          <IconButton v-bind="innerButtonProps(search.clearButton())" @click="clear">
             <slot name="clear-icon"><RioIcon :alias="search.clearButton().icon" /></slot>
           </IconButton>
         </div>

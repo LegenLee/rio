@@ -4,7 +4,8 @@ import { RioAppBar, RioIcon, RioIconButton } from '@rio-m3e/vue';
 </script>
 
 <template>
-  <!-- In the middle of this page, not at the top of an app: it doesn't follow the window's scroll -->
+  <!-- In the middle of this page, not at the top of an app: it doesn't follow the window's
+       scroll -->
   <RioAppBar headline="Inbox" :heading-level="2" :scrolled="false" class="bar">
     <template #leading>
       <RioIconButton label="Menu" variant="standard">

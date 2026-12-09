@@ -4,14 +4,14 @@
 // there. A disabled item stays where it is, and the others move past it.
 //
 // - A drag picks an item up: at once on its handle (`data-reorder-handle`), with any pointer;
-//   elsewhere on it, after a finger or a pen holds still for 400ms, as Android's long press, so a
-//   scroll or a swipe that sets off at once stays one; or after a mouse moves 8px.
+//   elsewhere on it, after a finger or a pen holds still for 400ms (Android's long-press timeout),
+//   so a scroll or a swipe that sets off at once stays one; or after a mouse moves 8px.
 // - Picked up, it follows the pointer down the column, over the others (`data-reorder-dragged`),
 //   which make room for it: each slides out of its way once its middle passes theirs, on a
 //   critically damped spring of stiffness 400, Compose's `animateItem` default, which the spec's
 //   video of a list measures. The page doesn't scroll under the finger then. Past the edge of what
 //   scrolls the items, the reorder scrolls it, faster the further the item reaches past it and the
-//   longer it stays there, up to 20px a frame after two seconds, as Android's `ItemTouchHelper`.
+//   longer it stays there, up to 20px a frame after two seconds (Android's `ItemTouchHelper`'s).
 // - Let go, it glides into the place made for it, on the same spring, and the move is reported
 //   once it is there. Escape, or the browser taking the pointer, puts everything back.
 // - Alt with Up or Down moves the item with the focus one place, at once, and assistive technology
@@ -43,7 +43,7 @@ export interface ListReorderDomHandle {
   detach(): void;
 }
 
-/** How long a finger or a pen holds still to pick an item up, as Android's long press */
+/** How long a finger or a pen holds still to pick an item up (Android's long-press timeout) */
 const LONG_PRESS_MS = 400;
 /** How far a pointer moves before it is no longer holding still, or before a mouse picks up */
 const SLOP = 8;

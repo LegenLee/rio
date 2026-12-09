@@ -408,6 +408,8 @@ describe('createDateRangePickerDialog', () => {
     expect(dialog.parts.headline()).toMatchObject({ id: 'the-headline', 'aria-live': 'polite' });
     expect([dialog.calendarMode(), dialog.inputMode()]).toEqual([true, false]);
     expect(setup({ open: false }).dialog.calendarMode()).toBe(false);
+    // Closed, its title doesn't render.
+    expect(setup({ open: false }).dialog.parts.root()['aria-labelledby']).toBeUndefined();
   });
 
   test('the text input carries the range, and reads it back', () => {
@@ -420,12 +422,18 @@ describe('createDateRangePickerDialog', () => {
       endText: '08/23/2026',
     });
     expect(dialog.modeButtonLabel()).toBe('Switch to calendar');
+    // Outlined, named, the format, and no autofill
     expect(dialog.startField()).toEqual({
+      label: 'Start date',
+      variant: 'outlined',
       placeholder: 'MM/DD/YYYY',
       supportingText: 'MM/DD/YYYY',
       error: false,
       errorText: undefined,
+      autocomplete: 'off',
     });
+    expect(dialog.endField().label).toBe('End date');
+    expect(dialog.title()).toBe('Select dates');
     dialog.startInput('12/24/2026');
     dialog.endInput('1/2/2027');
     dialog.switchMode();

@@ -28,8 +28,8 @@ const FEATURE_TAG_ARRAY = [EDGE_CHAR, CONVEX_CORNER_CHAR, CONCAVE_CORNER_CHAR];
  * for a convex corner, `o` for a concave one) followed by its cubics' points as comma-separated x,
  * y coordinates. A cubic after the first leaves out its first anchor, which is the previous one's
  * last. An edge with the cubic (0, 0), (1, 1), (2, 2), (3, 3) and a convex corner with (0, 0),
- * (1, 1), (2, 2), (3, 3) and (3, 3), (4, 4), (5, 5), (6, 6) are `V1n0,0,1,1,2,2,3,3x0,0,1,1,2,2,3,3,
- * 4,4,5,5,6,6`.
+ * (1, 1), (2, 2), (3, 3) and (3, 3), (4, 4), (5, 5), (6, 6) are
+ * `V1n0,0,1,1,2,2,3,3x0,0,1,1,2,2,3,3,4,4,5,5,6,6`.
  */
 export function serializeFeatures(features: readonly PolygonFeature[]): string {
   return 'V1' + features.map(serializeFeature).join('');

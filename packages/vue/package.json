@@ -1,7 +1,23 @@
 {
   "name": "@rio-m3e/vue",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "Vue components for Rio, a Material 3 Expressive implementation",
+  "keywords": [
+    "components",
+    "design-system",
+    "m3",
+    "m3-expressive",
+    "material-3",
+    "material-3-expressive",
+    "material-design",
+    "material-you",
+    "material3",
+    "tailwindcss",
+    "ui-library",
+    "vue",
+    "vue3"
+  ],
+  "homepage": "https://legenlee.github.io/rio/",
   "license": "Apache-2.0",
   "author": "LegenLee",
   "repository": {
@@ -33,7 +49,7 @@
   "scripts": {
     "build": "tsdown",
     "typecheck": "vue-tsc -p . && vue-tsc -p type-tests",
-    "typecheck:dist": "vue-tsc -p type-tests/tsconfig.dist.json"
+    "typecheck:dist": "vue-tsc -p type-tests/tsconfig.dist.json && node type-tests/dist-exports.mjs"
   },
   "dependencies": {
     "@rio-m3e/core": "workspace:^",

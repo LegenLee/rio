@@ -8,13 +8,16 @@
  *
  * It declares the order of the layers first, so Rio's (`rio`) sits between Tailwind's `base`, its
  * reset, and `components`: Rio wins over the reset, and the app's components and utilities win
- * over Rio. Imported after Tailwind, `rio` would come after `utilities`.
+ * over Rio. Imported after Tailwind, `rio` would come after `utilities`. The app declares the same
+ * order at the start of `index.html`'s `<head>` too, as a build may link Rio's stylesheets first.
  *
  * `inline`, so each utility reads Rio's variable where it is used: a `RioThemeProvider`'s theme for
  * a part of the page, and an element's `color-scheme`, reach it. Names come from Rio's variables,
  * without `rio-` and with Tailwind's namespace in place of Rio's (`--rio-color-on-primary` →
  * `--color-on-primary`, `--rio-shape-corner-medium` → `--radius-medium`). A static color's name is
- * the app's, so the app adds its four roles itself (docs/guide/getting-started.md). Not part of
+ * the app's, so the app adds its four roles itself (docs/guide/getting-started.md). A type style
+ * (`text-body-large`) sets no typeface, which Tailwind's `--text-*` doesn't carry: the app pairs it
+ * with `font-brand` (display, headline, title large) or `font-plain` (the rest). Not part of
  * Rio's own stylesheets: `@theme` is Tailwind's, and no other CSS reads it.
  */
 

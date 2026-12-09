@@ -102,7 +102,7 @@ const root = useTemplateRef<HTMLDivElement>('root');
 const viewport = useTemplateRef<HTMLDivElement>('viewport');
 const input = useTemplateRef<HTMLInputElement>('input');
 
-const handle = useAttached(
+useAttached(
   root,
   (element) =>
     attachScrollField(element, {

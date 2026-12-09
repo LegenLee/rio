@@ -176,6 +176,32 @@ describe('attachScrollFollow', () => {
       }
     });
 
+    test('of the root, to the end of the page: as far as the content scrolls, in the element’s px', async () => {
+      const tall = document.body.appendChild(document.createElement('div'));
+      tall.style.blockSize = '3000px';
+      const onWindow = (top: number) =>
+        new Promise<number>((resolve) => {
+          window.addEventListener('scroll', () => resolve(handle!.offset), { once: true });
+          window.scrollTo({ top, behavior: 'instant' });
+        });
+      try {
+        document.documentElement.style.zoom = '2';
+        setup({ target: () => undefined, endsInPlace: true });
+        window.scrollTo({ top: 1e6, behavior: 'instant' });
+        const end = window.scrollY;
+        await onWindow(0);
+        expect(await onWindow(end / 2)).toBe(RANGE);
+        // 80 of the page's px from the end are 40 of the element's: 40 out
+        expect(await onWindow(end - 80)).toBe(40);
+        // At the end, in place
+        expect(await onWindow(end)).toBe(0);
+      } finally {
+        tall.remove();
+        document.documentElement.style.removeProperty('zoom');
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+    });
+
     test('collapse: part way, the content scrolls on by the zoom', async () => {
       setup({ mode: () => 'collapse' });
       element.style.zoom = '2';

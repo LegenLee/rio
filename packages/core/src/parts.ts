@@ -32,11 +32,21 @@ export interface KeyEvent extends CancelableEvent {
 }
 
 /**
- * A button a component holds, which the adapter renders with its own button component: its label
- * (an icon button's `label`, a text button's text), its variant, an icon button's icon by its alias,
- * and any attributes besides, as `aria-expanded`.
+ * What a selection that can be cleared reports: a list as it is; a single value, or `undefined`
+ * once its last one is turned off, unless `required` keeps one (`R` true).
  */
-export interface InnerButton<V extends 'standard' | 'text' = 'standard' | 'text'> {
+export type SelectionChange<T, R extends boolean> = T extends readonly unknown[]
+  ? T
+  : R extends true
+    ? T
+    : T | undefined;
+
+/**
+ * A button a component holds, which the adapter renders with its own button component: its label
+ * (an icon button's `label`, a text button's text), its variant, an icon button's icon by its
+ * alias, and any attributes besides, as `aria-expanded`.
+ */
+export interface InnerButton<V extends string = 'standard' | 'text'> {
   label: string;
   variant: V;
   icon?: IconAlias;
@@ -71,8 +81,8 @@ export interface PartNode<Part extends string = string, When extends string = ne
 }
 
 /**
- * ARIA attributes that hold a list of ids, where the app's and the part's add up. `aria-errormessage`
- * holds one id in ARIA 1.2 and a list in 1.3.
+ * ARIA attributes that hold a list of ids, where the app's and the part's add up.
+ * `aria-errormessage` holds one id in ARIA 1.2 and a list in 1.3.
  */
 const ID_LISTS = new Set([
   'aria-controls',

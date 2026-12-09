@@ -1,5 +1,6 @@
 import {
   COLOR_ROLES,
+  DEFAULT_SOURCE_COLOR,
   colorVar,
   createColorScheme,
   createStaticColors,
@@ -15,6 +16,7 @@ import { createShapeVariables, type ShapeOverrides, type ShapeVar } from './shap
 import { createStateVariables, type StateVar } from './state/state';
 import {
   createTypographyVariables,
+  languageHeightOf,
   type LanguageHeight,
   type Typescale,
   type TypefaceOverrides,
@@ -68,8 +70,8 @@ const DEFAULT_COLOR_SCHEME: ThemeColorScheme = 'light dark';
 
 /**
  * Every CSS variable in the theme.
- * - Colors: light and dark values are combined with `light-dark()`. Which one applies depends on the
- *   `color-scheme` of the element that uses the variable.
+ * - Colors: light and dark values are combined with `light-dark()`. Which one applies depends on
+ *   the `color-scheme` of the element that uses the variable.
  * - Elevation: fixed values that don't depend on the options.
  * - Motion: curves for the chosen scheme. The variable names are the same for every scheme, so a
  *   subtree can switch schemes by overriding them.
@@ -123,15 +125,71 @@ export function createThemeVariables(options: ThemeOptions): Record<ThemeVar, st
 export const RIO_LAYER_ORDER = '@layer rio.theme, rio.base, rio.components;';
 
 /**
- * The theme as a stylesheet, as `createRio` writes it in the page and for a server-rendered or a
- * static page: the variables and the `color-scheme` on `selector`, in Rio's `rio.theme` cascade
- * layer, after the layers' order. The page's own styles outside Rio's layers win over it.
+ * The default theme's layer, inside `rio.theme`: a rule of `rio.theme` outside it wins over it,
+ * wherever the two stylesheets are.
  */
-export function createThemeCss(options: ThemeOptions & { selector?: string }): string {
+const DEFAULT_THEME_LAYER = 'rio.theme.default';
+
+/** The theme as a stylesheet in `layer`, after the order of Rio's layers */
+function themeCss(options: ThemeOptions & { selector?: string }, layer: string): string {
   const { selector = ':root', colorScheme = DEFAULT_COLOR_SCHEME, ...rest } = options;
   const lines = Object.entries(createThemeVariables(rest)).map(([k, v]) => `    ${k}: ${v};`);
   if (colorScheme) lines.unshift(`    color-scheme: ${colorScheme};`);
-  return `${RIO_LAYER_ORDER}\n\n@layer rio.theme {\n  ${selector} {\n${lines.join('\n')}\n  }\n}\n`;
+  return `${RIO_LAYER_ORDER}\n\n@layer ${layer} {\n  ${selector} {\n${lines.join('\n')}\n  }\n}\n`;
+}
+
+/**
+ * The theme as a stylesheet, for a server-rendered or a static page, or a page that writes its own:
+ * the variables and the `color-scheme` on `selector`, in Rio's `rio.theme` cascade layer, after the
+ * layers' order. The page's own styles outside Rio's layers win over it.
+ */
+export function createThemeCss(options: ThemeOptions & { selector?: string }): string {
+  return themeCss(options, 'rio.theme');
+}
+
+/**
+ * The theme with the line heights for the script of `language`, a language tag, unless it gives
+ * its own
+ */
+function withLanguageHeight<O extends { languageHeight?: LanguageHeight }>(
+  options: O,
+  language: string | undefined,
+): O {
+  if (options.languageHeight !== undefined || language === undefined) return options;
+  return { ...options, languageHeight: languageHeightOf(language) };
+}
+
+/**
+ * The page's stylesheet for an app's `theme` option, as an adapter's `createRio` writes it
+ * (`attachThemeSheet`) and gives a server-rendered page. Without its own `languageHeight`, the
+ * theme takes the line heights for the script of `language`, the app's language tag.
+ * - The app's theme, in `rio.theme`, as `createThemeCss` writes it.
+ * - Without one, the default theme: every option at its default, and no `color-scheme`, which stays
+ *   the page's, so its colors take their light values unless the page sets one. It is in
+ *   `rio.theme.default`, a layer inside `rio.theme`, so a theme the page writes itself, as with
+ *   `createThemeCss`, wins over it, whichever stylesheet comes later.
+ * - With `false`, nothing, for an app that writes its own and wants no default beneath it.
+ */
+export function createPageThemeCss(
+  theme: ThemeOptions | false | undefined,
+  language?: string,
+): string {
+  if (theme === false) return '';
+  if (theme) return createThemeCss(withLanguageHeight(theme, language));
+  const defaults: ThemeOptions = { colorScheme: false };
+  return themeCss(withLanguageHeight(defaults, language), DEFAULT_THEME_LAYER);
+}
+
+/**
+ * The theme a theme provider nests its own over, for an app's `theme` option: the app's, with the
+ * source color it takes without one. The default theme, for none, isn't one: under it, the page's
+ * own styles may hold a theme, which a provider's defaults would write over, so a provider there
+ * takes the source color of its own theme. With `false`, none either.
+ */
+export function outerThemeOptions(
+  theme: ThemeOptions | false | undefined,
+): ThemeOptions | undefined {
+  return theme ? { ...theme, sourceColor: theme.sourceColor ?? DEFAULT_SOURCE_COLOR } : undefined;
 }
 
 /** The options that hold records, which a nested theme merges by name rather than replaces */
@@ -166,10 +224,15 @@ export function nestThemeOptions(
 /**
  * The theme as an element's inline `style`, for a part of the page: the variables, and the
  * `color-scheme` only when the options give one, so the part follows the page's light or dark
- * otherwise. Without a source color, only the `color-scheme`; without either, nothing.
+ * otherwise. Without a source color, only the `color-scheme`; without either, nothing. Without its
+ * own `languageHeight`, the theme takes the line heights for the script of `language`, a language
+ * tag.
  */
-export function createThemeStyle(options: Partial<ThemeOptions>): string | undefined {
-  const { colorScheme, sourceColor, ...rest } = options;
+export function createThemeStyle(
+  options: Partial<ThemeOptions>,
+  language?: string,
+): string | undefined {
+  const { colorScheme, sourceColor, ...rest } = withLanguageHeight(options, language);
   const declarations: string[] = [];
   if (colorScheme) declarations.push(`color-scheme: ${colorScheme}`);
   if (sourceColor !== undefined) {
@@ -189,9 +252,9 @@ export interface ThemeHandle {
 /**
  * Writes the theme on an element, as inline styles: the variables and the `color-scheme`, for a
  * part of the page, or a test's. Inline, it wins over every stylesheet, the page's own too; for the
- * whole page, `attachThemeSheet` writes it beneath them. Only what it wrote changes later: `update`
- * writes another theme over it, taking off what the new one leaves out, and `detach` takes it all
- * off.
+ * whole page, `attachThemeSheet` writes it beneath them, as `createPageThemeCss` gives it. Only
+ * what it wrote changes later: `update` writes another theme over it, taking off what the new one
+ * leaves out, and `detach` takes it all off.
  */
 export function attachTheme(target: HTMLElement, options?: ThemeOptions): ThemeHandle {
   let written = new Set<string>();
@@ -212,29 +275,26 @@ export function attachTheme(target: HTMLElement, options?: ThemeOptions): ThemeH
   return { update, detach: () => update(undefined) };
 }
 
-/**
- * The page's theme for an app's `theme` option: the app's own; without one, the default theme,
- * every option at its default and no `color-scheme`, which stays the page's, so its colors take
- * their light values unless the page sets one; with `false`, none, for an app that writes its own.
- */
-export function pageThemeOptions(
-  theme: ThemeOptions | false | undefined,
-): ThemeOptions | undefined {
-  if (theme === false) return undefined;
-  return theme ?? { colorScheme: false };
+export interface ThemeSheetHandle {
+  /** Writes another stylesheet in place of the one written; `''` empties it. */
+  update(css: string): void;
+  /** Takes the stylesheet off the document. */
+  detach(): void;
 }
 
 /**
- * Writes the theme as a stylesheet of its own (`createThemeCss`), in Rio's `rio.theme` layer: one
- * the document adopts, which a strict Content-Security-Policy allows where it blocks a `<style>`,
- * or a `<style>` where the document can't adopt one, as jsdom's. `update` writes another theme in
- * its place, or empties it without one, and `detach` takes the stylesheet off the document.
+ * Writes a stylesheet of its own in the document, as `createPageThemeCss` or `createThemeCss` gives
+ * it: one the document adopts, which a strict Content-Security-Policy allows where it blocks a
+ * `<style>`, made in the document's own window, as a frame's document needs, or a `<style>` where
+ * the document can't adopt one, as jsdom's. `update` writes another in its place, and `detach`
+ * takes it off the document.
  */
-export function attachThemeSheet(document: Document, options?: ThemeOptions): ThemeHandle {
+export function attachThemeSheet(document: Document, css = ''): ThemeSheetHandle {
   let write: (css: string) => void;
   let remove: () => void;
-  if ('adoptedStyleSheets' in document && typeof CSSStyleSheet === 'function') {
-    const sheet = new CSSStyleSheet();
+  const Sheet = document.defaultView?.CSSStyleSheet;
+  if ('adoptedStyleSheets' in document && typeof Sheet === 'function') {
+    const sheet = new Sheet();
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
     write = (css) => sheet.replaceSync(css);
     remove = () => {
@@ -245,7 +305,6 @@ export function attachThemeSheet(document: Document, options?: ThemeOptions): Th
     write = (css) => (style.textContent = css);
     remove = () => style.remove();
   }
-  const update = (next: ThemeOptions | undefined) => write(next ? createThemeCss(next) : '');
-  update(options);
-  return { update, detach: remove };
+  write(css);
+  return { update: write, detach: remove };
 }

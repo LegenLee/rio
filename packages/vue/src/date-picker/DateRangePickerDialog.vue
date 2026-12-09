@@ -92,21 +92,12 @@ watch(open, (next) => {
   dialog.opened();
 });
 
-/**
- * What each field's input takes besides the text field's props: no autofill, and the dialog's
- * keys
- */
-const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown };
+/** The dialog's keys on each field's input */
+const fieldInput = { onKeydown: dialog.handleFieldKeydown };
 </script>
 
 <template>
-  <PickerDialog
-    v-model:open="open"
-    v-model:compact="compact"
-    :dialog
-    :title="text.rangeTitle"
-    @closed="content.closed"
-  >
+  <PickerDialog v-model:open="open" v-model:compact="compact" :dialog @closed="content.closed">
     <template #calendar>
       <DateRangeCalendar
         v-model:focused="state.focused"
@@ -126,15 +117,11 @@ const fieldInput = { autocomplete: 'off', onKeydown: dialog.handleFieldKeydown }
       <TextField
         v-bind="{ ...dialog.startField(), ...fieldInput }"
         :model-value="state.startText"
-        variant="outlined"
-        :label="text.startDate"
         @update:model-value="(text: string | number) => dialog.startInput(String(text))"
       />
       <TextField
         v-bind="{ ...dialog.endField(), ...fieldInput }"
         :model-value="state.endText"
-        variant="outlined"
-        :label="text.endDate"
         @update:model-value="(text: string | number) => dialog.endInput(String(text))"
       />
     </template>

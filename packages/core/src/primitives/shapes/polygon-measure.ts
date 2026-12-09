@@ -223,8 +223,8 @@ export class MeasuredPolygon implements Iterable<MeasuredCubic> {
     }
     retCubics.push(b1.cubic);
 
-    // Their outline progress. With 3 cubics on [0 .. 0.3], [0.3 .. 0.8], and [0.8 .. 1.0], and a cut
-    // and shift at 0.6:
+    // Their outline progress. With 3 cubics on [0 .. 0.3], [0.3 .. 0.8], and [0.8 .. 1.0], and a
+    // cut and shift at 0.6:
     // 0.  0123456789
     //     |--|--/-|-|
     // it starts at 0 (the cutting point, shifted to 0.0), then 0.8 - 0.6 = 0.2, then 1 - 0.6 = 0.4,

@@ -35,6 +35,7 @@ import {
 } from './date';
 import { formatNumber } from '../utils/intl';
 import { zeroPad } from '../utils/number';
+import type { IconAlias } from '../icon/icon';
 
 /** M3 date pickers: a field with a calendar below it, or a calendar in a modal dialog. */
 export const DATE_PICKER_VARIANTS = ['docked', 'modal'] as const;
@@ -97,6 +98,16 @@ export interface CalendarOptions {
   onViewChange: (view: CalendarView) => void;
 }
 
+/**
+ * The classes the calendars' DOM behaviors select on (`interaction.ts`), as their parts write them:
+ * one place for both.
+ */
+export const DATE_PICKER_CLASS = {
+  calendar: 'rio-date-picker__calendar',
+  menuButton: 'rio-date-picker__menu-button',
+  months: 'rio-date-picker__months',
+} as const;
+
 export interface CalendarParts {
   root: () => PartAttrs;
   header: () => PartAttrs;
@@ -152,6 +163,24 @@ type CalendarWhen =
 /** An arrow of the calendar's header: one month or one year back or on */
 export type CalendarArrow = 'previousMonth' | 'nextMonth' | 'previousYear' | 'nextYear';
 
+/** An arrow's icon button, which turns the calendar by its `months` (`goMonths`) */
+export interface CalendarArrowButton extends InnerButton<'standard'> {
+  icon: 'previous' | 'next';
+  /** Whether it can't be used: the month it turns to is out of reach, or a list is shown */
+  disabled: boolean;
+  /** How far a press turns the calendar, in months: one back or on, or twelve */
+  months: -12 | -1 | 1 | 12;
+  /** Its part's class */
+  attrs: { class: string };
+}
+
+const ARROWS: Record<CalendarArrow, Pick<CalendarArrowButton, 'icon' | 'months'>> = {
+  previousMonth: { icon: 'previous', months: -1 },
+  nextMonth: { icon: 'next', months: 1 },
+  previousYear: { icon: 'previous', months: -12 },
+  nextYear: { icon: 'next', months: 12 },
+};
+
 type CalendarPart =
   | 'root'
   | 'header'
@@ -171,12 +200,16 @@ const arrowNode = (part: CalendarArrow): PartNode<CalendarPart, CalendarWhen> =>
   content: true,
 });
 
+/** The icons the calendar's slots show by default, by slot, named without `-icon` */
+export const CALENDAR_ICON = { dropdown: 'dropdown' } as const satisfies Record<string, IconAlias>;
+
 /**
  * The calendar's markup. Docked, the header holds the month's and the year's menu buttons, each
- * between its arrows; modal, the month-and-year button, and the months' arrows. Docked, the grid holds a `<thead>` row of `weekday` cells and six `<tr>` of `cell`s,
- * each with a `day` button where `showsDay`. Modal, the weekdays hold a `weekdayLabel` for each
- * day, and the pages a grid for each of `pages()`, six `<tr>` of its `cell`s in a `<tbody>`. The
- * list holds `monthOption`s or `yearOption`s.
+ * between its arrows; modal, the month-and-year button, and the months' arrows. Docked, the grid
+ * holds a `<thead>` row of `weekday` cells and six `<tr>` of `cell`s, each with a `day` button
+ * where `showsDay`. Modal, the weekdays hold a `weekdayLabel` for each day, and the pages a grid
+ * for each of `pages()`, six `<tr>` of its `cell`s in a `<tbody>`. The list holds `monthOption`s
+ * or `yearOption`s.
  */
 export const calendarSkeleton: PartNode<CalendarPart, CalendarWhen> = {
   part: 'root',
@@ -224,16 +257,8 @@ export const calendarSkeleton: PartNode<CalendarPart, CalendarWhen> = {
 
 export interface CalendarApi extends Record<CalendarWhen, () => boolean> {
   parts: CalendarParts;
-  /**
-   * An arrow's icon button: its part's class, its label, whether it can be used, and its variant.
-   * Its icon is the `previous` or the `next` one.
-   */
-  arrow: (name: CalendarArrow) => {
-    class: string;
-    label: string;
-    disabled: boolean;
-    variant: 'standard';
-  };
+  /** An arrow's icon button, as its part says, with its icon and how far it turns the calendar */
+  arrow: (name: CalendarArrow) => CalendarArrowButton;
   view: () => CalendarView;
   /** The weekdays in the order shown, 1 (Monday) to 7 (Sunday) */
   weekdays: () => number[];
@@ -316,7 +341,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     const [first, last] = monthBounds(min, max, [selected, focused, firstOfMonth(month)]);
     return [Number(first.slice(0, 4)), Number(last.slice(0, 4))];
   };
-  /** Whether any day of a month can be reached: its last day isn't before `min`, nor its first after `max` */
+  /** Whether a day of the month can be reached: it ends on or after `min`, and starts by `max` */
   const monthReachable = (month: string) => {
     const { min, max } = props();
     const first = firstOfMonth(month);
@@ -355,14 +380,15 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
       disabled: view() === 'days' && monthReachable(month) ? undefined : '',
     };
   };
+  const arrowPart = (name: CalendarArrow) => () => navButton(messages()[name], ARROWS[name].months);
   const arrowParts: Record<CalendarArrow, () => PartAttrs> = {
-    previousMonth: () => navButton(messages().previousMonth, -1),
-    nextMonth: () => navButton(messages().nextMonth, 1),
-    previousYear: () => navButton(messages().previousYear, -12),
-    nextYear: () => navButton(messages().nextYear, 12),
+    previousMonth: arrowPart('previousMonth'),
+    nextMonth: arrowPart('nextMonth'),
+    previousYear: arrowPart('previousYear'),
+    nextYear: arrowPart('nextYear'),
   };
   const listButton = (list: Exclude<CalendarView, 'days'>, label: string): PartAttrs => ({
-    class: 'rio-date-picker__menu-button',
+    class: DATE_PICKER_CLASS.menuButton,
     type: 'button',
     'aria-label': label,
     'aria-expanded': String(view() === list),
@@ -373,7 +399,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
   return {
     parts: {
       root: () => ({
-        class: 'rio-date-picker__calendar',
+        class: DATE_PICKER_CLASS.calendar,
         'data-view': view(),
         'data-variant': variant(),
       }),
@@ -461,10 +487,11 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     arrow(name) {
       const part = arrowParts[name]();
       return {
-        class: part.class!,
         label: part['aria-label']!,
-        disabled: part.disabled !== undefined,
         variant: 'standard',
+        ...ARROWS[name],
+        disabled: part.disabled !== undefined,
+        attrs: { class: part.class! },
       };
     },
     showsGrid: () => view() === 'days' && !paged(),
@@ -589,7 +616,9 @@ export function readDateInput(text: string, rules: DateInputRules): DateInputRes
   return { value: date };
 }
 
-/** The modal picker's headline: the date chosen so far, such as Fri, Nov 27, or what stands for none */
+/**
+ * The modal picker's headline: the date chosen so far, such as Fri, Nov 27, or what stands for none
+ */
 export const dateHeadline = (
   date: string | undefined,
   locale: string,
@@ -648,7 +677,8 @@ export interface PickerBase {
   min?: string;
   /** The latest date that can be chosen, `YYYY-MM-DD` */
   max?: string;
-  /** The language, already resolved */
+  // The adapter resolves it.
+  /** The language the picker is written in, which also starts the week */
   locale: string;
   /** A Clear button at the start of the buttons, which empties the date or the range */
   clearable?: boolean;
@@ -724,18 +754,28 @@ export const readPickerDate = (
     isDateDisabled,
   });
 
-/** A dialog's text field: the format as its placeholder and supporting text, and its error */
+/** No autofill on a date field's input */
+const NO_AUTOFILL = { autocomplete: 'off' } as const;
+
+/**
+ * A dialog's text field: its label, outlined, the format as its placeholder and supporting text,
+ * its error, and no autofill on its input
+ */
 export const dateField = (
+  label: string,
   locale: string,
   messages: DatePickerMessages,
   error: string | undefined,
-): DateFieldProps => {
+): DialogDateField => {
   const pattern = dateInputPattern(locale, messages);
   return {
+    label,
+    variant: 'outlined',
     placeholder: pattern,
     supportingText: pattern,
     error: error !== undefined,
     errorText: error,
+    ...NO_AUTOFILL,
   };
 };
 
@@ -805,8 +845,6 @@ export interface DatePickerParts {
    * press on it opens the calendar (`handleFieldClick`).
    */
   field: () => PartAttrs;
-  /** The trailing icon button's own attributes, besides its label (`calendarButtonLabel()`) */
-  calendarButton: () => PartAttrs;
   /** A hidden `<input>` that submits the date with a form, as `YYYY-MM-DD` */
   formValue: () => PartAttrs;
   /** Docked: the calendar below the field, shown in the top layer */
@@ -843,6 +881,14 @@ export interface DateFieldProps {
   errorText: string | undefined;
 }
 
+/** A text field in a picker's dialog: its label and look besides the text field's props */
+export interface DialogDateField extends DateFieldProps {
+  label: string;
+  variant: TextFieldVariant;
+  /** No autofill on its input */
+  autocomplete: 'off';
+}
+
 export interface DatePickerApi extends Record<DatePickerWhen, () => boolean> {
   parts: DatePickerParts;
   /** Whether the docked calendar has a Clear button */
@@ -851,9 +897,11 @@ export interface DatePickerApi extends Record<DatePickerWhen, () => boolean> {
   showsActions: () => boolean;
   /** The text field's placeholder, supporting text, and error */
   field: () => DateFieldProps;
+  /** The attributes the field's input takes unless the app gives its own: no autofill */
+  fieldInput: () => PartAttrs;
   /** The text field's variant */
   fieldVariant: () => TextFieldVariant;
-  /** The field's trailing icon button, which opens the calendar (`calendarButton` part) */
+  /** The field's trailing icon button, which opens the calendar and says whether it is open */
   calendarButton: () => InnerButton<'standard'>;
   /** The Clear, Cancel, and OK text buttons, among the actions */
   clearButton: () => InnerButton<'text'>;
@@ -861,7 +909,9 @@ export interface DatePickerApi extends Record<DatePickerWhen, () => boolean> {
   confirmButton: () => InnerButton<'text'>;
   /** Whether the last opening came from the keyboard, so the focus goes into the calendar */
   focusOnOpen: () => boolean;
-  /** Attach to the field's `click`: a press opens the calendar, with the focus left in the field. */
+  /**
+   * Attach to the field's `click`: a press opens the calendar, with the focus left in the field.
+   */
   handleFieldClick: (event: { detail: number; target: EventTarget | null }) => void;
   /** Attach to the field input's `keydown`: Enter reads the text and closes; Alt+Down opens. */
   handleFieldKeydown: (event: { key: string; altKey: boolean; preventDefault(): void }) => void;
@@ -925,11 +975,6 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
         style: partStyle(accentVars(props().color)),
       }),
       field: () => ({ class: 'rio-date-picker__field' }),
-      calendarButton: () => ({
-        class: 'rio-date-picker__calendar-button',
-        'aria-haspopup': 'dialog',
-        'aria-expanded': String(!!props().open),
-      }),
       formValue: () => ({
         class: 'rio-date-picker__form-value',
         type: 'hidden',
@@ -947,6 +992,7 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
       actions: () => ({ class: 'rio-date-picker__actions' }),
     },
     fieldVariant: () => props().fieldVariant,
+    fieldInput: () => ({ ...NO_AUTOFILL }),
     field() {
       const p = props();
       const pattern = dateInputPattern(p.locale, options.messages());
@@ -962,6 +1008,11 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
       label: options.messages().openCalendar,
       variant: 'standard',
       icon: 'calendar',
+      attrs: {
+        class: 'rio-date-picker__calendar-button',
+        'aria-haspopup': 'dialog',
+        'aria-expanded': String(!!props().open),
+      },
     }),
     clearButton: () => ({ label: options.messages().clear, variant: 'text' }),
     cancelButton: () => ({ label: options.messages().cancel, variant: 'text' }),
@@ -1083,6 +1134,8 @@ export interface PickerDialogApi extends Record<DatePickerDialogWhen, () => bool
   /** Whether it shows full-screen: a full-screen picker, or an adaptive one in a compact window */
   fullScreen: () => boolean;
   showsClear: () => boolean;
+  /** The title, which names the dialog (`title` part) */
+  title: () => string;
   /** The label of the button that switches modes */
   modeButtonLabel: () => string;
   /** Whether the mode button shows the edit icon, to type the date, rather than the calendar one */
@@ -1136,6 +1189,8 @@ export interface PickerDialogSetup {
   compact?: () => boolean;
   /** The root's classes */
   rootClass: string;
+  /** The title, which names the dialog */
+  title: () => string;
   /** OK, as the dialog reads it */
   confirm: () => void;
   onOpenChange: (open: boolean) => void;
@@ -1160,7 +1215,8 @@ export function pickerDialog(setup: PickerDialogSetup): PickerDialogShared {
     parts: {
       root: () => ({
         class: setup.rootClass,
-        'aria-labelledby': ids.title,
+        // Named by its title while the title renders
+        'aria-labelledby': showsContent() ? ids.title : undefined,
         'data-mode': mode(),
         'data-full-screen': fullScreen() ? '' : undefined,
         style: partStyle(accentVars(props().color)),
@@ -1178,6 +1234,7 @@ export function pickerDialog(setup: PickerDialogSetup): PickerDialogShared {
       input: () => ({ class: 'rio-date-picker-dialog__input' }),
       actions: () => ({ class: 'rio-date-picker__actions' }),
     },
+    title: setup.title,
     modeButtonLabel,
     showsEditIcon: () => mode() === 'calendar',
     closeButton: () => ({ label: messages().close, variant: 'standard', icon: 'close' }),
@@ -1201,8 +1258,8 @@ export function pickerDialog(setup: PickerDialogSetup): PickerDialogShared {
 }
 
 export interface DatePickerDialogApi extends PickerDialogApi {
-  /** The text field's props, in the text input mode */
-  field: () => DateFieldProps;
+  /** The text field, in the text input mode */
+  field: () => DialogDateField;
   textInput: (text: string) => void;
   /**
    * Call it when `fullScreen` changes: the calendar shown in its place opens on the date that takes
@@ -1245,11 +1302,18 @@ export function createDatePickerDialog(options: DatePickerDialogOptions): DatePi
       shown: options.shown,
       compact: options.compact,
       rootClass: 'rio-dialog rio-date-picker-dialog',
+      title: () => options.messages().title,
       confirm,
       onOpenChange: options.onOpenChange,
     }),
     headline: () => dateHeadline(state().draft, props().locale, options.messages(), state().mode),
-    field: () => dateField(props().locale, options.messages(), state().textError),
+    field: () =>
+      dateField(
+        options.messages().fieldLabel,
+        props().locale,
+        options.messages(),
+        state().textError,
+      ),
     switchMode() {
       if (state().mode === 'calendar') {
         options.onStateChange({

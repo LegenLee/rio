@@ -12,7 +12,7 @@ import {
 
 type Row = [scheme: MotionScheme, token: MotionToken, easing: string, duration: number];
 
-// Transcribed from the "Web: Convert springs to curves" table on m3.material.io, independently of the source.
+// Transcribed from the "Web: Convert springs to curves" table on m3.material.io, not the source.
 const SPEC_CURVES: Row[] = [
   ['expressive', 'fast-spatial', 'cubic-bezier(0.42, 1.67, 0.21, 0.9)', 350],
   ['expressive', 'default-spatial', 'cubic-bezier(0.38, 1.21, 0.22, 1)', 500],

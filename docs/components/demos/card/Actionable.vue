@@ -14,7 +14,8 @@ const message = ref('');
       <RioCardHeader headline="M3 cards" subhead="m3.material.io" />
       <RioCardContent>The spec's overview, in a new tab.</RioCardContent>
     </RioCard>
-    <!-- With a click listener, it is a button, named by its header and described by its content. -->
+    <!-- With a click listener, it is a button, named by its header and described by its
+         content. -->
     <RioCard
       variant="elevated"
       aria-labelledby="hike-header"

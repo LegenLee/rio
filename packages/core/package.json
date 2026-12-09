@@ -1,7 +1,21 @@
 {
   "name": "@rio-m3e/core",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "Framework-agnostic state, props and behaviors for Rio",
+  "keywords": [
+    "accessibility",
+    "framework-agnostic",
+    "headless",
+    "m3",
+    "m3-expressive",
+    "material-3",
+    "material-3-expressive",
+    "material-design",
+    "material-you",
+    "material3",
+    "ui-components"
+  ],
+  "homepage": "https://legenlee.github.io/rio/",
   "license": "Apache-2.0",
   "author": "LegenLee",
   "repository": {

@@ -1,21 +1,8 @@
-// What cards and list items that swipe share with `primitives/swipe`: the sides, the modes, and
-// where an item rests.
+// What cards and list items that swipe share: where an item rests, and the actions behind a side,
+// by `primitives/swipe`'s sides and modes.
 
 import type { PartAttrs } from '../parts';
-
-/** The sides an item's actions sit at, behind it: they show as it moves the other way. */
-export const SWIPE_SIDES = ['start', 'end'] as const;
-export type SwipeSide = (typeof SWIPE_SIDES)[number];
-
-/**
- * What a swipe does: reveals the actions, which stay open; swipes the item away; or reveals them,
- * and, swiped on past them, swipes it away.
- */
-export const SWIPE_MODES = ['reveal', 'dismiss', 'reveal-dismiss'] as const;
-export type SwipeMode = (typeof SWIPE_MODES)[number];
-
-/** The width of each side's actions, as measured, in px: where the item rests with them open */
-export type SwipeWidths = Partial<Record<SwipeSide, number>>;
+import type { SwipeMode, SwipeSide, SwipeWidths } from '../primitives/swipe/swipe';
 
 /**
  * Where an item rests, its actions open on a side or closed, as the parts render it on the root:

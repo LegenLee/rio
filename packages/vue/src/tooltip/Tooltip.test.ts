@@ -87,6 +87,28 @@ describe('RioTooltip', () => {
       expect(tip.left + tip.width / 2).toBeCloseTo(target.left + target.width / 2, 0);
     });
 
+    test('under a CSS zoom, above the element still, 4px of its own', async () => {
+      await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: { ...theme, zoom: 2, padding: '80px 40px' } }, [
+              h(Tooltip, { text: 'Zoomed' }, () => h(Button, null, () => 'Zoom')),
+            ]),
+        ),
+      );
+      const button = [...document.querySelectorAll('button')].find(
+        (each) => each.textContent?.trim() === 'Zoom',
+      )!;
+      const tooltip = button.closest('.rio-tooltip-trigger')!.querySelector('.rio-tooltip')!;
+      await userEvent.hover(button);
+      await vi.waitFor(() => expect(tooltip.matches(':popover-open')).toBe(true));
+      const tip = rect(tooltip);
+      const target = rect(button);
+      expect(target.top - tip.bottom).toBeCloseTo(8, 0);
+      // Centered, within the pixel it snaps to
+      expect(Math.abs(tip.left + tip.width / 2 - (target.left + target.width / 2))).toBeLessThan(1);
+    });
+
     test('once a tooltip shows, the next one shows at once, and the first closes', async () => {
       const { button, isOpen } = await setup();
       await userEvent.hover(button('Cut'));

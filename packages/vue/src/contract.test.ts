@@ -3,7 +3,9 @@
 // adapter writes the same test against the same skeletons.
 import {
   appBarSkeleton,
+  createOverflowItem,
   createOverflowMenu,
+  overflowItemSkeleton,
   overflowMenuSkeleton,
   createAppBar,
   type AppBarContent,
@@ -269,6 +271,7 @@ import NavigationBarItem from './navigation-bar/NavigationBarItem.vue';
 import NavigationRail from './navigation-rail/NavigationRail.vue';
 import NavigationRailItem from './navigation-rail/NavigationRailItem.vue';
 import NavigationRailSection from './navigation-rail/NavigationRailSection.vue';
+import OverflowItem from './overflow/OverflowItem.vue';
 import ScrollField from './scroll-field/ScrollField.vue';
 import MenuDivider from './menu/MenuDivider.vue';
 import MenuGroup from './menu/MenuGroup.vue';
@@ -327,7 +330,7 @@ describe('RioButton', () => {
     ['with an icon', {}, true],
     ['a selected toggle', { toggle: true, selected: true }, false],
     ['an unselected toggle', { toggle: true, selected: false }, false],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'large, square, tonal, in error, and a submit button',
       { variant: 'tonal', size: 'large', shape: 'square', color: 'error', type: 'submit' },
@@ -393,7 +396,7 @@ describe('RioIconButton', () => {
     ['a selected toggle with a selected icon', { label: 'Go', toggle: true, selected: true }, true],
     ['a selected toggle without one', { label: 'Go', toggle: true, selected: true }, false],
     ['an unselected toggle', { label: 'Go', toggle: true }, true],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'extra large, wide, square, outlined, tertiary, and a reset button',
       {
@@ -470,7 +473,7 @@ describe('RioFab', () => {
     ['a FAB with its icon only', { label: 'Go' }, true],
     ['extended, with an icon', { label: 'Go', extended: true }, true],
     ['without an icon, its label showing', { label: 'Go' }, false],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'large, filled, tertiary, extended, and a reset button',
       {
@@ -498,7 +501,7 @@ describe('RioFab', () => {
 describe('RioFabMenu', () => {
   test.each<[string, FabMenuProps]>([
     ['closed', { label: 'Share' }],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'open, large, filled, and tertiary',
       { label: 'Share', open: true, size: 'large', variant: 'filled', color: 'tertiary' },
@@ -677,7 +680,7 @@ describe.each([
       props,
       slots: { default: () => 'Book', ...(content.icon ? { icon: () => h('svg') } : {}) },
     });
-    const api = create({ props: () => props, content: () => content, onClick: noop });
+    const api = create({ key: 'k', props: () => props, content: () => content, onClick: noop });
     expect(api.skeleton()).toBe(api.isLink() ? actionChipLinkSkeleton : actionChipSkeleton);
     expectSkeleton(rootOf(screen), api.skeleton(), api);
   });
@@ -706,6 +709,7 @@ describe('RioFilterChip', () => {
       },
     });
     const api = createFilterChip({
+      key: 'k',
       props: () => props,
       content: () => content,
       onClick: noop,
@@ -739,6 +743,7 @@ describe('RioFilterChip', () => {
     // The ids come from Vue's `useId`; the API is built with the ones rendered.
     const id = root.querySelector('.rio-chip__label')!.id.replace(/-label$/, '') || undefined;
     const api = createFilterChip({
+      key: 'k',
       props: () => props,
       content: () => content,
       onClick: noop,
@@ -782,6 +787,7 @@ describe('RioInputChip', () => {
     // The ids come from Vue's `useId`; the API is built with the ones rendered.
     const id = root.querySelector('.rio-chip__label')!.id.replace(/-label$/, '');
     const api = createInputChip({
+      key: 'k',
       props: () => props,
       content: () => content,
       messages: () => messagesFor(locale).chip,
@@ -1121,10 +1127,21 @@ describe('the overflow menu', () => {
     });
     expectSkeleton(root, overflowMenuSkeleton, api);
     const button = root.querySelector('.rio-icon-button')!;
-    for (const [name, value] of Object.entries(api.parts.button())) {
+    for (const [name, value] of Object.entries(api.moreButton().attrs!)) {
       expect(button.getAttribute(name), name).toBe(value);
     }
     expect(button.getAttribute('aria-label')).toBe(api.moreButton().label);
+  });
+});
+
+describe('RioOverflowItem', () => {
+  test('the app’s own item, in a row with an overflow menu', async () => {
+    const screen = await render(ButtonGroup, {
+      props: { overflow: true },
+      slots: { default: () => [h(OverflowItem, null, () => 'Item'), h(Button, null, () => 'A')] },
+    });
+    const root = rootOf(screen).querySelector<HTMLElement>('.rio-overflow-item')!;
+    expectSkeleton(root, overflowItemSkeleton, createOverflowItem());
   });
 });
 
@@ -1302,7 +1319,7 @@ describe('RioSplitButton', () => {
     ['an icon and a label', { menuLabel: 'More' }, both],
     ['only an icon, named by label', { menuLabel: 'More', label: 'Go' }, iconOnly],
     ['open', { menuLabel: 'More', open: true }, labelOnly],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'extra large, tonal, in error, opening a dialog, and a submit button',
       {
@@ -1340,7 +1357,7 @@ describe('RioSplitButton', () => {
 describe('RioMenu', () => {
   test.each<[string, Omit<MenuProps, 'open' | 'selected'>]>([
     ['a standard menu', {}],
-    // Every non-boolean prop away from its default, so a prop the adapter fails to pass on shows up.
+    // Every non-boolean prop off its default, so a prop the adapter fails to pass on shows up.
     [
       'vibrant, selecting, named, and placed elsewhere',
       {

@@ -81,7 +81,7 @@ provide(buttonGroupKey, group);
 
 const root = useTemplateRef<HTMLElement>('root');
 const more = useOverflowHost({ overflow: group.overflow, container: root });
-const handle = useAttached(root, (element) => attachButtonGroup(element));
+useAttached(root, (element) => attachButtonGroup(element));
 </script>
 
 <template>

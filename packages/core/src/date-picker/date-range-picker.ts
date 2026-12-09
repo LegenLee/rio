@@ -32,13 +32,14 @@ import {
 import { formatDate, isIsoDate, monthGrid, monthOf, today as personsToday } from './date';
 import { formatNumber } from '../utils/intl';
 import {
+  DATE_PICKER_CLASS,
   dateField,
   datePickerDialogSkeleton,
   initialFocus,
   pickerDialog,
   readPickerDate,
   writeDateInput,
-  type DateFieldProps,
+  type DialogDateField,
   type DatePickerDialogParts,
   type DatePickerMode,
   type PickerDialogApi,
@@ -194,10 +195,10 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
 
   return {
     parts: {
-      root: () => ({ class: 'rio-date-picker__calendar', 'data-variant': 'months' }),
+      root: () => ({ class: DATE_PICKER_CLASS.calendar, 'data-variant': 'months' }),
       weekdays: () => ({ class: 'rio-date-picker__weekdays', 'aria-hidden': 'true' }),
       weekday: () => ({ class: 'rio-date-picker__weekday' }),
-      months: () => ({ class: 'rio-date-picker__months' }),
+      months: () => ({ class: DATE_PICKER_CLASS.months }),
       month: (month) => ({ class: 'rio-date-picker__month', 'data-month': month }),
       subhead: () => ({ class: 'rio-date-picker__subhead', 'aria-hidden': 'true' }),
       grid: (month) => ({
@@ -375,9 +376,9 @@ export type DateRangePickerDialogParts = DatePickerDialogParts;
 export const dateRangePickerDialogSkeleton = datePickerDialogSkeleton;
 
 export interface DateRangePickerDialogApi extends PickerDialogApi {
-  /** The start and end text fields' props, in the text input mode */
-  startField: () => DateFieldProps;
-  endField: () => DateFieldProps;
+  /** The start and end text fields, in the text input mode */
+  startField: () => DialogDateField;
+  endField: () => DialogDateField;
   startInput: (text: string) => void;
   endInput: (text: string) => void;
 }
@@ -440,6 +441,7 @@ export function createDateRangePickerDialog(
       shown: options.shown,
       compact: options.compact,
       rootClass: 'rio-dialog rio-date-picker-dialog rio-date-range-picker',
+      title: () => messages().rangeTitle,
       confirm,
       onOpenChange: options.onOpenChange,
     }),
@@ -448,8 +450,9 @@ export function createDateRangePickerDialog(
         start: dateText(state().start, messages().startDate),
         end: dateText(state().end, messages().endDate),
       }),
-    startField: () => dateField(props().locale, messages(), state().startError),
-    endField: () => dateField(props().locale, messages(), state().endError),
+    startField: () =>
+      dateField(messages().startDate, props().locale, messages(), state().startError),
+    endField: () => dateField(messages().endDate, props().locale, messages(), state().endError),
     switchMode() {
       if (state().mode === 'calendar') {
         options.onStateChange({

@@ -3,6 +3,7 @@ import { partStyle } from '../utils/style';
 import { createButton, type ButtonSize } from '../button/button';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
+import type { IconAlias } from '../icon/icon';
 
 /** Split button colors: the button's, without text. */
 export const SPLIT_BUTTON_VARIANTS = ['filled', 'tonal', 'outlined', 'elevated'] as const;
@@ -36,7 +37,9 @@ export interface SplitButtonProps {
   disabled?: boolean;
   /** Disabled but still focusable, on both buttons, as on the button. Deviates from the spec. */
   softDisabled?: boolean;
-  /** The leading button's type. Defaults to `'button'`; the trailing button is always `'button'`. */
+  /**
+   * The leading button's type. Defaults to `'button'`; the trailing button is always `'button'`.
+   */
   type?: 'button' | 'submit' | 'reset';
 }
 
@@ -72,7 +75,9 @@ export interface SplitButtonOptions<E extends CancelableEvent = MouseEvent> {
   onChange: (open: boolean) => void;
 }
 
-/** The split button's markup, part by part. `splitButtonSkeleton` says how the adapter nests them. */
+/**
+ * The split button's markup, part by part. `splitButtonSkeleton` says how the adapter nests them.
+ */
 export interface SplitButtonParts {
   root: () => PartAttrs;
   /** The main action, a button with an icon, label text, or both. */
@@ -86,6 +91,9 @@ export interface SplitButtonParts {
   /** Holds the expand icon, which turns when the menu opens. */
   menuIcon: () => PartAttrs;
 }
+
+/** The icons the split button's slots show by default, by slot, named without `-icon` */
+export const SPLIT_BUTTON_ICON = { menu: 'menu' } as const satisfies Record<string, IconAlias>;
 
 /**
  * How the adapter renders the split button's parts. The icon and the label hold the leading

@@ -64,6 +64,15 @@ export interface BottomSheetOptions {
 }
 
 /**
+ * The classes the sheet's DOM behavior selects on (`interaction.ts`), as its parts write them: one
+ * place for both.
+ */
+export const BOTTOM_SHEET_CLASS = {
+  header: 'rio-bottom-sheet__header',
+  content: 'rio-bottom-sheet__content',
+} as const;
+
+/**
  * The bottom sheet's markup, part by part. `bottomSheetSkeleton` says how the adapter nests them.
  */
 export interface BottomSheetParts {
@@ -131,7 +140,7 @@ export function createBottomSheet(options: BottomSheetOptions): BottomSheetApi {
           }),
         };
       },
-      header: () => ({ class: 'rio-bottom-sheet__header' }),
+      header: () => ({ class: BOTTOM_SHEET_CLASS.header }),
       handle: () => ({
         class: 'rio-bottom-sheet__handle rio-focus-ring',
         type: 'button',
@@ -141,7 +150,7 @@ export function createBottomSheet(options: BottomSheetOptions): BottomSheetApi {
       }),
       // Scrolled from its top, the content leaves a drag down to scrolling it.
       content: () => ({
-        class: 'rio-bottom-sheet__content',
+        class: BOTTOM_SHEET_CLASS.content,
         'data-scrolled': options.scrolled?.() ? '' : undefined,
       }),
     },

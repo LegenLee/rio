@@ -12,8 +12,12 @@
 // - A change of size (a button's `data-size`, or an icon button's `data-width`) resets the widths
 //   at once, even mid-press. A label that changes while a button is pressed isn't noticed until
 //   the next press: with an inline width on the button, nothing reports its own width changing.
+// - A button without a box (`display: none`) takes no room, so it isn't in the row: the buttons
+//   beside it that show are each other's neighbors. One that loses its box, or leaves the group,
+//   loses the width written on it, and starts afresh if it shows again.
 
 import { isRtl } from '../primitives/direction/direction';
+import { hasBox } from '../primitives/focus/focus';
 import { moveFocus } from '../primitives/roving-focus/roving-focus';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { createSpring, readSpringParams, type Spring } from '../primitives/spring/spring';
@@ -30,14 +34,15 @@ export interface ButtonGroupDomHandle {
 const PRESSED_WIDTH_RATIO = 0.15;
 
 /**
- * `root` is the group's root. Every element child of it counts as an item, in DOM order, or the
- * element inside a tooltip's wrapper, which has no box. A press comes from the ripple's
+ * `root` is the group's root. Every element child of it with a box counts as an item, in DOM order,
+ * or the element inside a tooltip's wrapper, which has no box. A press comes from the ripple's
  * `data-pressed` on each button. While a press moves the widths, it writes the buttons'
  * `inline-size`, and takes it off once each is back at its own width.
  */
 export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
   // A tooltip's wrapper (`.rio-tooltip-trigger`) has no box: the item is the element inside it.
-  // Buttons moved into an overflow menu (`primitives/overflow`) aren't in the row, nor is the menu.
+  // Buttons moved into an overflow menu (`primitives/overflow`) aren't in the row, nor is the menu,
+  // nor a button without a box, which has no width to measure.
   const items = () =>
     [...root.children]
       .map((el) => (el.classList.contains('rio-tooltip-trigger') ? el.firstElementChild : el))
@@ -45,12 +50,13 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
         (el): el is HTMLElement =>
           el instanceof HTMLElement &&
           !el.hasAttribute('data-overflowed') &&
-          !el.classList.contains('rio-overflow'),
+          !el.classList.contains('rio-overflow') &&
+          hasBox(el),
       );
   /** The buttons the arrow keys go through: the row's, then the overflow menu's button */
   const keyed = () => {
     const more = root.querySelector<HTMLElement>(':scope > .rio-overflow .rio-button');
-    return more?.getClientRects().length ? [...items(), more] : items();
+    return more && hasBox(more) ? [...items(), more] : items();
   };
 
   // Keyboard
@@ -80,6 +86,11 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     value === undefined
       ? el.style.removeProperty('inline-size')
       : el.style.setProperty('inline-size', `${value}px`);
+  /** Stops a button's spring, and takes the width it wrote off the button. */
+  const release = (el: HTMLElement, spring: Spring) => {
+    spring.stop();
+    setWidth(el, undefined);
+  };
 
   const springOf = (el: HTMLElement) => {
     let spring = springs.get(el);
@@ -115,6 +126,13 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
   /** Sets every button's target width. `instant` skips the springs, for changes of size. */
   const layout = (instant = false) => {
     const all = items();
+    // A button out of the row, hidden or gone, drops its spring and the width written on it.
+    for (const [el, spring] of springs) {
+      if (all.includes(el)) continue;
+      release(el, spring);
+      springs.delete(el);
+      natural.delete(el);
+    }
     // Measure every time: the group's size or a button's may have changed since the last press.
     for (const el of all) natural.set(el, measure(el));
     const targets = new Map(all.map((el) => [el, natural.get(el)!]));
@@ -163,10 +181,7 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     detach() {
       root.removeEventListener('keydown', onKeydown);
       observer.disconnect();
-      for (const [el, spring] of springs) {
-        spring.stop();
-        setWidth(el, undefined);
-      }
+      for (const [el, spring] of springs) release(el, spring);
     },
   };
 }

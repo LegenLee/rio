@@ -5,6 +5,8 @@
 // - A single letter looks from the item after the current one; a longer search may still match
 //   the current one.
 // - Labels are compared trimmed, without case.
+//
+// For list, menu, and select. Not exported.
 
 /** How long typed characters add up to one search */
 export const TYPEAHEAD_MS = 500;

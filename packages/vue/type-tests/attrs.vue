@@ -67,6 +67,7 @@ import {
   RioTab,
   RioTabGroup,
   RioTabPanel,
+  RioTabPanels,
   RioTabs,
   RioTextField,
   RioThemeProvider,
@@ -146,6 +147,7 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioSwitch id="x" aria-label="x" @focus="onFocus" />
   <RioTab value="a" label="Flights" id="x" aria-label="x" @focus="onFocus" />
   <RioTabPanel value="a" id="x" aria-label="x" @focus="onFocus" />
+  <RioTabPanels id="x" aria-label="x" @focus="onFocus" />
   <RioTabs id="x" aria-label="x" @focus="onFocus" />
   <RioTextField id="x" aria-label="x" @focus="onFocus" />
   <RioThemeProvider id="x" aria-label="x" @focus="onFocus" />
@@ -184,4 +186,12 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioChipSet frobnicate="x" />
   <!-- @vue-expect-error -->
   <RioTabGroup id="x" />
+  <!-- @vue-expect-error -->
+  <RioLocaleProvider id="x" />
+
+  <!-- What a component gives the element inside it itself isn't the app's to give. -->
+  <!-- @vue-expect-error -->
+  <RioNavigationBarItem label="Home" :item="undefined" />
+  <!-- @vue-expect-error -->
+  <RioNavigationRailItem label="Home" locale="en" />
 </template>

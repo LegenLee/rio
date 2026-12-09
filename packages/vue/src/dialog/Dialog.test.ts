@@ -289,7 +289,8 @@ describe('RioDialog', () => {
     const root = dialog();
     const box = root.getBoundingClientRect();
     const outside = { clientX: box.left - 10, clientY: box.top + 10, bubbles: true };
-    // A press on the scrim that no click follows, as when the pointer is released outside the window
+    // A press on the scrim that no click follows, as when the pointer is released outside the
+    // window
     root.dispatchEvent(new PointerEvent('pointerdown', outside));
     // Then a press inside, released on the scrim: the click goes to the dialog, at the scrim.
     root.querySelector('.keeps')!.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));

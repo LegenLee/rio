@@ -47,7 +47,9 @@ function writeBrowserStylesheet(outDir: string) {
   writeFileSync(join(outDir, 'browser', 'rio-vue.css'), css.join('\n'));
 }
 
-/** For the browser build: a browser can't import CSS from JavaScript, so the imports load nothing. */
+/**
+ * For the browser build: a browser can't import CSS from JavaScript, so the imports load nothing.
+ */
 const dropStylesheetImports: Rolldown.Plugin = {
   name: 'rio:drop-stylesheet-imports',
   load(id) {
@@ -59,7 +61,8 @@ export default defineConfig([
   {
     entry: ['./src/index.ts'],
     platform: 'neutral',
-    // One output file per component, so an unused component is tree-shaken along with its CSS import.
+    // One output file per component, so an unused component is tree-shaken along with its CSS
+    // import.
     unbundle: true,
     plugins: [Vue({ isProduction: true })],
     dts: { tsc: { vue: true } },
@@ -68,7 +71,8 @@ export default defineConfig([
   // For pages without a bundler, as from a CDN: one file with the whole library, core and tokens
   // included, as an ES module for an import map (`rio-vue.js`) or a script that sets the `RioVue`
   // global (`rio-vue.global.js`), with the stylesheet the first build writes beside them
-  // (`rio-vue.css`). Vue stays outside: the page's own, `vue` in the import map or the `Vue` global.
+  // (`rio-vue.css`). Vue stays outside: the page's own, `vue` in the import map or the `Vue`
+  // global.
   {
     entry: { 'rio-vue': './src/browser.ts' },
     outDir: 'dist/browser',

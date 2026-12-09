@@ -8,16 +8,15 @@
 //   (`attachDrag`'s axis); a press that sets off up or down scrolls the page, as
 //   `touch-action: pan-y` in `base/swipe.css` leaves it to the browser.
 // - Released, it goes to the nearest of its stops: where it rests, its actions open, or away. A
-//   release faster than 125px a second goes on to the next stop its way, as Compose Material3's
-//   `DismissVelocityThreshold` (125dp); from where it rests, a quick swipe opens the actions
-//   rather than swiping it away, as MDC Android's list items do.
-// - Revealing, it goes 16px past its actions at most (MDC Android's `m3_list_max_swipe_overshoot`),
-//   and springs to them with the theme's fast spatial spring, which overshoots in the expressive
-//   scheme, as MDC Android settles them. Back to its place, or away, it moves with the standard
-//   scheme's fast spatial spring, which doesn't, so it never shows the other side's actions.
-// - Swiping it away fades it out over the second half of the way, as MDC Android does. Away, it
-//   reports `onDismiss`; the app takes it out, or keeps it, as for a flag, and then it comes back
-//   on the next frame.
+//   release faster than 125px a second goes on to the next stop its way (Compose Material3's
+//   `DismissVelocityThreshold`, 125dp); from where it rests, a quick swipe opens the actions
+//   rather than swiping it away.
+// - Revealing, it goes 16px past its actions at most (MDC Android's
+//   `m3_list_max_swipe_overshoot`), and springs to them with the theme's fast spatial spring,
+//   which overshoots in the expressive scheme. Back to its place, or away, it moves with the
+//   standard scheme's fast spatial spring, which doesn't, so the other side's actions never show.
+// - Swiping it away fades it out over the second half of the way. Away, it reports `onDismiss`;
+//   the app takes it out, or keeps it, as for a flag, and then it comes back on the next frame.
 // - When the adapter changes the open side, as the app closing the item after an action, the item
 //   moves there.
 
@@ -27,7 +26,20 @@ import { prefersReducedMotion } from '../reduced-motion/reduced-motion';
 import { createSpring, readSpringParams, type Spring } from '../spring/spring';
 import { clamp } from '../../utils/number';
 import { parsePx } from '../../utils/css';
-import { SWIPE_SIDES, type SwipeMode, type SwipeSide, type SwipeWidths } from '../../utils/swipe';
+
+/** The sides an item's actions sit at, behind it: they show as it moves the other way. */
+export const SWIPE_SIDES = ['start', 'end'] as const;
+export type SwipeSide = (typeof SWIPE_SIDES)[number];
+
+/**
+ * What a swipe does: reveals the actions, which stay open; swipes the item away; or reveals them,
+ * and, swiped on past them, swipes it away.
+ */
+export const SWIPE_MODES = ['reveal', 'dismiss', 'reveal-dismiss'] as const;
+export type SwipeMode = (typeof SWIPE_MODES)[number];
+
+/** The width of each side's actions, as measured, in px: where the item rests with them open */
+export type SwipeWidths = Partial<Record<SwipeSide, number>>;
 
 export interface SwipeOptions {
   /** What a swipe does */

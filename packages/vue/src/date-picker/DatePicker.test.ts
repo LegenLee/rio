@@ -128,6 +128,13 @@ describe('RioDatePicker, docked', () => {
     await expect.element(screen.getByText('MM/DD/YYYY', { exact: true })).toBeVisible();
   });
 
+  test('the field has no autofill, unless the app asks for it', async () => {
+    const { input } = await setup();
+    expect(input.autocomplete).toBe('off');
+    const birthday = await setup({ props: { autocomplete: 'bday' } });
+    expect(birthday.input.autocomplete).toBe('bday');
+  });
+
   test('typed dates are read on Enter, with any separators, and written back', async () => {
     const { state, input } = await setup();
     await userEvent.type(input, '1-2-2026{Enter}');

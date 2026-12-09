@@ -3,22 +3,26 @@
 // - A modal sheet is a `<dialog>` shown with `showModal()` (`primitives/modal`): it sits in the top
 //   layer above a scrim, the rest of the page is inert and doesn't scroll, and Tab goes round its
 //   elements. Escape, or a click on the scrim, asks to close. Opening starts the content at its
-//   top. `onClosed` tells the adapter when the closing motion has ended, so it can stop rendering
-//   the content.
+//   top.
 // - A standard sheet leaves the page as it is. Closing with the focus in it, as from its close
 //   button, gives the focus back to the element outside it that had it last, if that is still in
 //   reach, rather than losing it with the sheet going out of reach.
+// - `onClosed` tells the adapter when the closing motion has ended, a modal sheet's or a standard
+//   one's, so it can stop rendering a modal sheet's content, and a standard sheet turned modal
+//   while closed renders none.
 // - As `modal` changes, the sheet is a new element, which takes over from the one before
 //   (`from`): the element to give the focus back to, and the focus, which the element before
 //   lost as it went, for the new one's first element.
 
 import { attachModal } from '../primitives/modal/modal';
+import { createMotionEnd } from '../primitives/motion-end/motion-end';
 import { focusIsNowhere, isVisible, tabbablesIn } from '../primitives/focus/focus';
+import { SIDE_SHEET_CLASS } from './side-sheet';
 
 export interface SideSheetDomOptions {
   /** Escape or a click on the scrim asks to close a modal sheet. The adapter sets `open`. */
   onOpenChange: (open: boolean) => void;
-  /** A modal sheet's closing motion ended, and it hasn't opened again since. */
+  /** The sheet's closing motion ended, a modal or a standard one's, and it hasn't opened since. */
   onClosed?: () => void;
   /** The handle of the sheet's element before, as `modal` changes: this one takes over from it. */
   from?: SideSheetDomHandle;
@@ -43,7 +47,7 @@ interface FocusState {
 
 const states = new WeakMap<SideSheetDomHandle, FocusState>();
 
-const CONTENT = '.rio-side-sheet__content';
+const CONTENT = `.${SIDE_SHEET_CLASS.content}`;
 
 /**
  * `root` is the sheet's root, as `createSideSheet` renders it: a `<dialog>` for a modal sheet. It
@@ -78,6 +82,11 @@ export function attachSideSheet(
   root.addEventListener('focusin', onFocusIn);
   root.addEventListener('focusout', onFocusOut);
 
+  /** Whether a standard sheet is open, as `sync` last had it */
+  let opened = false;
+  /** The end of a standard sheet's closing motion: its transitions and what it holds */
+  const closing = createMotionEnd(root, { subtree: true });
+
   const dialog = root instanceof view.HTMLDialogElement ? root : undefined;
   const modal = dialog
     ? attachModal(dialog, {
@@ -98,7 +107,13 @@ export function attachSideSheet(
         }
         return;
       }
-      // A standard sheet: the focus the element before lost goes to this one, while it is open.
+      // A standard sheet
+      if (open !== opened) {
+        opened = open;
+        if (open) closing.cancel();
+        else closing.wait(() => options.onClosed?.());
+      }
+      // The focus the element before lost goes to this one, while it is open.
       if (before?.inside && open && lost()) {
         before.inside = false;
         taking = true;
@@ -113,6 +128,11 @@ export function attachSideSheet(
     detach() {
       root.removeEventListener('focusin', onFocusIn);
       root.removeEventListener('focusout', onFocusOut);
+      // Gone before its closing motion ended, as turned modal: the closing is over.
+      if (closing.waiting()) {
+        closing.cancel();
+        options.onClosed?.();
+      }
       modal?.detach();
     },
   };

@@ -3,6 +3,7 @@ import { createSnackbar, type SnackbarMessages, type SnackbarProps } from '@rio-
 import '@rio-m3e/styles/snackbar.css';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
 import { useLocale, useMessages } from '../locale/locale';
 
@@ -59,8 +60,7 @@ const snackbar = createSnackbar({
       </Button>
       <IconButton
         v-if="snackbar.showsDismiss()"
-        :label="snackbar.closeButton().label"
-        :variant="snackbar.closeButton().variant"
+        v-bind="innerButtonProps(snackbar.closeButton())"
         @click="emit('dismiss')"
       >
         <slot name="close-icon"><RioIcon :alias="snackbar.closeButton().icon" /></slot>

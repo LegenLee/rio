@@ -627,7 +627,8 @@ describe('RioSlider', () => {
         value: 20,
         wrap: (slider) => h('div', { style: `width: ${WIDTH}px` }, [slider]),
       });
-      // 38px of active track at 212px; 20px at 120px. The page's layout changes, not the app's state.
+      // 38px of active track at 212px; 20px at 120px. The page's layout changes, not the app's
+      // state.
       expect(root.hasAttribute('data-icon-inactive')).toBe(false);
       root.parentElement!.style.width = '120px';
       await vi.waitFor(() => expect(root.hasAttribute('data-icon-inactive')).toBe(true));
