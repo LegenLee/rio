@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.11.0] - 2026-12-10
+
 ### Added
 
 - The packages name the docs site as their homepage, with keywords, for npm's search, and the docs site has a sitemap.
@@ -496,3 +498,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.10.0]: https://github.com/LegenLee/rio/releases/tag/v0.10.0
 [0.10.1]: https://github.com/LegenLee/rio/releases/tag/v0.10.1
 [0.10.2]: https://github.com/LegenLee/rio/releases/tag/v0.10.2
+[0.11.0]: https://github.com/LegenLee/rio/releases/tag/v0.11.0

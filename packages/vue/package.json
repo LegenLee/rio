@@ -1,6 +1,6 @@
 {
   "name": "@rio-m3e/vue",
-  "version": "0.10.2",
+  "version": "0.11.0",
   "description": "Vue components for Rio, a Material 3 Expressive implementation",
   "keywords": [
     "components",
