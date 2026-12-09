@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.10.2] - 2026-12-09
+
 ### Fixed
 
 - Under a CSS `zoom`, on the page's root or body or around a part of it, what Rio measures and places keeps to the zoom, where it was off by its factor: a menu, a select's list, and a tooltip beside what opened them; a bottom sheet's height and drag; the buttons an overflow menu takes, an app bar's included; a scroll field's values, the modal date picker's months, and swiped tab panels; a docked search's view; a FAB menu's room; a wavy linear progress indicator's wave; the tabs' indicator, and a scrollable row bringing a tab in; a button group's press; a toolbar collapsing into its FAB; a snackbar keeping clear; a list item dragged to reorder; the press ripple; a slider's press; a navigation rail's motion; a text area's resize corner, and its height as it grows; the drags of a switch's handle, a carousel, and a swipe; and what follows the scrolling, a `RioAppBar`, a `RioNavigationBar`, a `RioToolbar`, and a `RioFab`, which moved as far as the scroll in the wrong unit, twice or half as far as the content. It reads the zoom from `currentCSSZoom`, in every engine since Safari 26.4; a browser without it measures as before. For apps and libraries that build on `@rio-m3e/core`: `attachDrag` reports `dx`, `dy`, and the velocity in the element's own px, its threshold staying the pointer's, in the page's px; and an `AnchoredPlacement`'s lengths, `attachOverflow`'s `room`, and `appBarTrailingRoom` are in the element's own px.
@@ -471,3 +473,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.9.1]: https://github.com/LegenLee/rio/releases/tag/v0.9.1
 [0.10.0]: https://github.com/LegenLee/rio/releases/tag/v0.10.0
 [0.10.1]: https://github.com/LegenLee/rio/releases/tag/v0.10.1
+[0.10.2]: https://github.com/LegenLee/rio/releases/tag/v0.10.2
