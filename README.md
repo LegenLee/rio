@@ -228,6 +228,7 @@ const icons = {
     search: svg(mdiMagnify),
     back: svg(mdiArrowLeft),
     reorder: svg(mdiDragHorizontalVariant),
+    'collapse-sheet': svg(mdiChevronDown),
   },
 };
 
@@ -303,6 +304,7 @@ const icons = {
     search: 'search',
     back: 'arrow_back',
     reorder: 'drag_handle',
+    'collapse-sheet': 'keyboard_arrow_down',
   },
   resolve: (name) => ({ type: 'ligature', name, className: 'material-symbols-outlined' }),
 };
