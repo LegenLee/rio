@@ -311,7 +311,7 @@ Declaring the order in a `style` at the top of `index.html`'s `head`, as below, 
 
 Rio provides a stylesheet for integrating with Tailwind CSS 4.3.  
 As in the example below, add `@rio-m3e/vue/tailwind.css` to the stylesheet you import globally to bring in Rio's theme tokens.  
-Moving the global stylesheets you already use into a layer, as in [the example above](#css-cascade-layers), is recommended: here into the `base` layer, as in the example below.
+Moving the global stylesheets you used as in [the example above](#css-cascade-layers) into the `base` layer, as in the example below, is recommended.
 
 ```css
 /* style.css */
