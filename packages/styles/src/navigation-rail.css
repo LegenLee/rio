@@ -150,8 +150,46 @@
     list-style: none;
   }
 
-  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__items {
-    margin-block: auto;
+  /*
+   * Centered, the destinations sit in the middle of the rail's height, and never less than the
+   * spec's 40px under the header. The header above them, or without one a box at least 44px high,
+   * and a box after them grow from nothing by the same share. The header's 44px above and 40px
+   * under it are its first and last children's margins, so they count in its height but not, as
+   * padding would, in what it grows from. A flex item is never shorter than its content, so the
+   * header stops at its own height as the room runs short, and the box after gives way to nothing:
+   * the destinations stay 40px under the header, as top-aligned. A rail as high as its content has
+   * no room to share. The menu button and the FAB stay at the header's top.
+   */
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__panel {
+    padding-block-start: 0;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__panel::before,
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__panel::after {
+    content: '';
+    flex: 1 0 0;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__panel::before {
+    min-block-size: 44px;
+  }
+
+  .rio-navigation-rail[data-align='center']
+    .rio-navigation-rail__panel:has(> .rio-navigation-rail__header)::before {
+    display: none;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__header {
+    flex: 1 0 0;
+    margin-block-end: 0;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__header > :first-child {
+    margin-block-start: 44px;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__header > :last-child {
+    margin-block-end: 40px;
   }
 
   .rio-navigation-rail__panel[data-expanded]

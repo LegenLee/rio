@@ -1,4 +1,4 @@
-import type { NavigationRailValue } from '@rio-m3e/core';
+import type { NavigationRailAlign, NavigationRailValue } from '@rio-m3e/core';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
@@ -35,10 +35,25 @@ const items = () => [
   h(NavigationRailItem, { value: 'drafts', label: 'Drafts', href: '#drafts' }, () => icon()),
 ];
 
+/** The fab slot: a FAB labeled Compose, extended while the rail is, with `props` */
+const fabSlot = (props: Record<string, unknown> = {}) => ({
+  fab: ({ expanded }: { expanded: boolean }) =>
+    h(Fab, { label: 'Compose', extended: expanded, ...props }, () => icon()),
+});
+
+/** A rail of the three destinations, with `props`, and the FAB in its header if `fab` */
+const plainRail = (props: Record<string, unknown>, fab: boolean) =>
+  h(
+    NavigationRail,
+    { modelValue: 'inbox', ...props },
+    { default: items, ...(fab ? fabSlot() : {}) },
+  );
+
 interface Setup {
   props?: Record<string, unknown>;
   content?: () => VNode[];
-  fab?: boolean;
+  /** A FAB in the header, or the props of one */
+  fab?: boolean | Record<string, unknown>;
   dir?: string;
 }
 
@@ -68,15 +83,7 @@ const setup = async ({ props = {}, content = items, fab = false, dir = 'ltr' }: 
                 expanded: state.expanded,
                 'onUpdate:expanded': onExpanded,
               },
-              {
-                default: content,
-                ...(fab
-                  ? {
-                      fab: ({ expanded }: { expanded: boolean }) =>
-                        h(Fab, { label: 'Compose', extended: expanded }, () => icon()),
-                    }
-                  : {}),
-              },
+              { default: content, ...(fab ? fabSlot(fab === true ? {} : fab) : {}) },
             ),
             h('main', { style: { flex: 'auto' } }, [h('button', { type: 'button' }, 'Content')]),
           ],
@@ -110,6 +117,20 @@ const centerX = (rail: Element, element: Element) => {
   const { left, width } = from(rail, element);
   return left + width / 2;
 };
+/** Where the middle of a content's destinations is, and where the content's own middle is */
+const middles = (content: Element) => {
+  const actions = [...content.querySelectorAll('.rio-navigation-rail__action')];
+  const own = box(content);
+  return {
+    destinations: (box(actions[0]!).top + box(actions.at(-1)!).bottom) / 2,
+    content: (own.top + own.bottom) / 2,
+  };
+};
+/** `count` destinations */
+const destinations = (count: number) => () =>
+  Array.from({ length: count }, (_, index) =>
+    h(NavigationRailItem, { value: index, label: `Item ${index}` }, () => icon()),
+  );
 /** Waits for the element's own motion, as the rail's width, to end. */
 const settle = (element: Element) =>
   vi.waitFor(() => expect(element.getAnimations()).toHaveLength(0));
@@ -215,12 +236,87 @@ describe('RioNavigationRail, collapsed', () => {
     expect(from(rail, action('Inbox')).top).toBe(44 + 56 + 40);
   });
 
-  test('centered: the items in the middle of the room under the header', async () => {
-    const { rail, action } = await setup({ props: { align: 'center', menu: true } });
-    const header = 44 + 56 + 40;
-    const height = 3 * 64 + 2 * 4;
-    expect(from(rail, action('Inbox')).top).toBe(header + (800 - header - height) / 2);
-  });
+  test.each([
+    { header: 'with nothing above them', props: {}, fab: false, tops: [] },
+    { header: 'under the menu', props: { menu: true }, fab: false, tops: [44] },
+    { header: 'under the FAB', props: {}, fab: true, tops: [44] },
+    { header: 'under the menu and the FAB', props: { menu: true }, fab: true, tops: [44, 104] },
+    {
+      header: 'under the menu and a medium FAB',
+      props: { menu: true },
+      fab: { size: 'medium' },
+      tops: [44, 104],
+    },
+  ])(
+    'centered: the items in the middle of the rail’s height, $header',
+    async ({ props, fab, tops }) => {
+      const { rail } = await setup({ props: { align: 'center', ...props }, fab });
+      const own = ownOf(rail);
+      expect(middles(own)).toEqual({ destinations: 400, content: 400 });
+      // The menu button and the FAB where they are top-aligned
+      const header = [...own.querySelectorAll('.rio-navigation-rail__header > *')];
+      expect(header.map((element) => from(rail, element).top)).toEqual(tops);
+    },
+  );
+
+  test.each([
+    { header: 'under the menu and the FAB', props: { menu: true }, fab: true, count: 8 },
+    { header: 'under the menu and the FAB', props: { menu: true }, fab: true, count: 12 },
+    { header: 'with nothing above them', props: {}, fab: false, count: 12 },
+  ])(
+    'centered with too little room, $count items $header stay where top-aligned, and scroll only by as much as they overflow',
+    async ({ props, fab, count }) => {
+      const { rail } = await setup({
+        props: { align: 'center', ...props },
+        fab,
+        content: destinations(count),
+      });
+      const own = ownOf(rail);
+      const actions = [...own.querySelectorAll('.rio-navigation-rail__action')];
+      // 40px under the FAB, or 44px down
+      expect(from(rail, actions[0]!).top).toBe(fab ? 104 + 56 + 40 : 44);
+      const end = box(actions.at(-1)!).bottom - box(own).top;
+      expect(own.scrollHeight).toBe(Math.max(end, own.clientHeight));
+    },
+  );
+
+  test.each([
+    { header: 'under the menu and the FAB', props: { menu: true }, fab: true },
+    { header: 'with nothing above them', props: {}, fab: false },
+  ])(
+    'centered in a rail as high as its content, the items $header take no more room than at the top',
+    async ({ props, fab }) => {
+      const rail = (align: NavigationRailAlign) => h('div', plainRail({ align, ...props }, fab));
+      // Block parents of no height of their own
+      const screen = await render(
+        defineComponent(() => () => h('div', [rail('top'), rail('center')])),
+      );
+      const [top, center] = [
+        ...(screen.container as HTMLElement).querySelectorAll('.rio-navigation-rail'),
+      ].map((element) => box(element).height);
+      expect(center).toBe(top);
+    },
+  );
+
+  test.each([
+    { header: 'under the menu and the FAB', props: { menu: true }, fab: true },
+    { header: 'with nothing above them', props: {}, fab: false },
+  ])(
+    'centered in a rail with a minimum height but no height of its own, the items $header in the middle of it',
+    async ({ props, fab }) => {
+      // A block parent of no height of its own
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h('div', plainRail({ align: 'center', style: 'min-block-size: 700px', ...props }, fab)),
+        ),
+      );
+      const rail = (screen.container as HTMLElement).querySelector('.rio-navigation-rail')!;
+      expect(box(rail).height).toBe(700);
+      const { destinations, content } = middles(ownOf(rail));
+      expect([destinations, content].map((y) => y - box(rail).top)).toEqual([350, 350]);
+    },
+  );
 
   test('right to left, on the right, mirrored', async () => {
     const { rail, part } = await setup({ props: { menu: true }, dir: 'rtl' });
@@ -230,6 +326,18 @@ describe('RioNavigationRail, collapsed', () => {
 });
 
 describe('RioNavigationRail, expanded', () => {
+  test('centered: the items in the middle of the rail’s height', async () => {
+    const { rail } = await setup({
+      props: { expanded: true, align: 'center', menu: true },
+      fab: true,
+    });
+    await settle(rail);
+    const own = ownOf(rail);
+    expect(middles(own)).toEqual({ destinations: 400, content: 400 });
+    const header = [...own.querySelectorAll('.rio-navigation-rail__header > *')];
+    expect(header.map((element) => from(rail, element).top)).toEqual([44, 104]);
+  });
+
   test('220px at least, each icon beside its label, the items 56px high and together', async () => {
     const { rail, action, part } = await setup({ props: { expanded: true } });
     await settle(rail);
@@ -529,6 +637,18 @@ describe('RioNavigationRail, modal', () => {
         .find((animation) => (animation as CSSTransition).transitionProperty === 'translate')!
         .effect!.getComputedTiming().endTime,
     );
+
+  test('centered, the modal’s items are in the middle of its height, and the rail’s of its own', async () => {
+    const { rail } = await setup({
+      props: { modal: true, expanded: true, align: 'center', menu: true },
+      fab: true,
+    });
+    await settle(modalOf(rail));
+    for (const content of [copyOf(rail)!, ownOf(rail)]) {
+      const { destinations, content: middle } = middles(content);
+      expect(Math.abs(destinations - middle)).toBeLessThanOrEqual(0.5);
+    }
+  });
 
   test('expanded, its modal holds the content again over the page, laid out expanded, while the rail stays collapsed in its place', async () => {
     const { rail, screen } = await setup({ props: { modal: true, menu: true, expanded: true } });

@@ -32,7 +32,10 @@ import { partStyle } from '../utils/style';
 /** Identifies a destination: the active one's is the rail's `active`. */
 export type NavigationRailValue = string | number;
 
-/** Where the destinations sit: at the top, under the menu and the FAB, or centered below them. */
+/**
+ * Where the destinations sit: at the top, under the menu and the FAB, or centered in the rail's
+ * height, below them.
+ */
 export const NAVIGATION_RAIL_ALIGNS = ['top', 'center'] as const;
 export type NavigationRailAlign = (typeof NAVIGATION_RAIL_ALIGNS)[number];
 
