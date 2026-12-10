@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-10
+
 ### Added
 
 - **Standard bottom sheets**: `RioBottomSheet` rises from a place at the bottom of the app's layout over the page's content, which stays in reach, a landmark complementary to it. The app puts it as it would an app bar: the last row of a flex column, below the main area that scrolls, which makes room for its preview, or `position: fixed` or `absolute` at the bottom of the window or of an element. It rests at two heights: its preview, with `previewHeight` px of it showing, 56 by default, as Compose's public `BottomSheetDefaults.SheetPeekHeight`, and expanded, as high as its content up to the top of what holds it, or, where it is fixed, of the window or the ancestor that holds fixed elements; what it covers keeps its size, and what of it hangs below its place gives nothing more to scroll. The drag handle toggles the two, "Expand bottom sheet" and "Collapse bottom sheet", and a drag moves it between them, but never closes it: the app closes it with `open`. Expanded to the top of its room, its full height, its top corners square off, the drag handle fades out of reach, and a collapse button before the headline takes it back to its preview, as the spec's "collapse icon in an app bar". The focus from the keyboard on what its preview hides raises it, and the focus moving on to an element outside lowers it again, unless something moved it since. Closing with the focus in it gives the focus back to the element outside that had it last. `modal` can change while it is open, and the focus stays with it.
@@ -523,3 +525,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.10.1]: https://github.com/LegenLee/rio/releases/tag/v0.10.1
 [0.10.2]: https://github.com/LegenLee/rio/releases/tag/v0.10.2
 [0.11.0]: https://github.com/LegenLee/rio/releases/tag/v0.11.0
+[0.12.0]: https://github.com/LegenLee/rio/releases/tag/v0.12.0
