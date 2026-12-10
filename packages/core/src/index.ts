@@ -667,7 +667,7 @@ export {
   type MaterialShapeName,
 } from './primitives/shapes/material-shapes';
 export { createMorph, type Morph } from './primitives/shapes/morph';
-export { cubicsPath } from './primitives/shapes/path';
+export { cubicsPath, cubicsShape } from './primitives/shapes/path';
 export {
   normalizePolygon,
   polygonBounds,

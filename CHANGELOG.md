@@ -6,6 +6,11 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- `cubicsShape`, from `@rio-m3e/vue` and `@rio-m3e/core`, writes cubics as a CSS `shape()`, in percentages of the element's box, for a `clip-path` that scales with the element: `cubicsShape(materialShape('cookie-9-sided').cubics)`. Between a morph's two ends, `cubicsShape(morph.cubics(0))` and `cubicsShape(morph.cubics(1))`, a CSS transition morphs the shape, with no script while it runs, where the browser has `shape()`.
+- The docs have a Shape library guide: drawing the Material shapes, clipping a picture to one, shapes of your own, and morphs, animated with CSS or JavaScript.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added

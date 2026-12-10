@@ -26,6 +26,7 @@ const APP_FUNCTIONS = [
   'circlePolygon',
   'createMorph',
   'cubicsPath',
+  'cubicsShape',
   'featuresFromSvgPath',
   'materialShape',
   'normalizePolygon',

@@ -97,7 +97,7 @@ packages/
       shapes/               the Material shape library and morphs, ported from androidx (see Ported code)
         morph.ts            Morph.kt, and so on: one file for each of the original's
         material-shapes.ts  Compose Material3's MaterialShapes, by name
-        path.ts             cubicsPath: cubics as SVG path data (Rio's own)
+        path.ts             cubicsPath and cubicsShape: cubics as SVG path data and as CSS shape() (Rio's own)
         goldens.ts          reads the original's output and builds each case with the port (tests only)
         goldens.test.ts     the port against the original's output
         __goldens__/        that output, as JSON (see Goldens)
