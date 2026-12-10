@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-11
+
 ### Added
 
 - `RioIcon`'s `size` gives an icon a size of its own, in px, over the one the place it sits in gives it, as a component's slot: the slot's box fits the icon in turn, and the component lays out around it, though one whose height is fixed, as a button, keeps it. A slider's inset icon moves to the inactive track by the length of its box, and stays centered across the track. In `@rio-m3e/core`: `IconProps`, and `props` in `createIcon`'s options; the icon's root renders `data-sized` and `--rio-icon-size`.
@@ -538,3 +540,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.10.2]: https://github.com/LegenLee/rio/releases/tag/v0.10.2
 [0.11.0]: https://github.com/LegenLee/rio/releases/tag/v0.11.0
 [0.12.0]: https://github.com/LegenLee/rio/releases/tag/v0.12.0
+[0.13.0]: https://github.com/LegenLee/rio/releases/tag/v0.13.0
