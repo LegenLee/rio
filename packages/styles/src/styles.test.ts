@@ -168,6 +168,94 @@ function tailwindTheme(): [string, string][] {
   return entries;
 }
 
+/** A sheet's style rules, as their selectors, one each, and what is in their blocks, in order */
+const styleRules = (css: string) =>
+  [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{};]+)\{([^{}]*)\}/g)].map(
+    ([, prelude, body]) => ({ selectors: selectorList(prelude!), body: body! }),
+  );
+
+/** A selector list's selectors, without what separates them inside `:is()` and the like */
+function selectorList(prelude: string): string[] {
+  const selectors: string[] = [];
+  let depth = 0;
+  let start = 0;
+  for (let i = 0; i < prelude.length; i++) {
+    const ch = prelude[i];
+    if (ch === '(') depth++;
+    else if (ch === ')') depth--;
+    else if (ch === ',' && depth === 0) {
+      selectors.push(prelude.slice(start, i));
+      start = i + 1;
+    }
+  }
+  selectors.push(prelude.slice(start));
+  // As one line, however the formatter wrapped it
+  return selectors.map((selector) =>
+    selector.replace(/\s+/g, ' ').replace(/\( /g, '(').replace(/ \)/g, ')').trim(),
+  );
+}
+
+const SIZES = /(?:^|[;\s])(?:inline-size|block-size|width|height)\s*:/;
+/** A box's class, or several in `:is()`, then the icon in it as `:is()` of elements and `:where` */
+const ICON_SLOT =
+  /^(\.[\w-]+|:is\((?:\.[\w-]+(?:, )?)+\))( > | )(:is\((?:(?:[a-z]+(?::where\([^()]*\))?|:where\([^()]*\))(?:, )?)+\))$/;
+
+/** Each sheet's rules sizing an icon in a component's slot, as `[file, selector]` */
+const iconSlots = () =>
+  sheets(src)
+    .filter((file) => basename(file) !== 'icon.css')
+    .flatMap((file) =>
+      styleRules(readFileSync(file, 'utf8')).flatMap(({ selectors, body }) =>
+        SIZES.test(body)
+          ? selectors
+              .filter((selector) => /\.rio-icon(?![\w-])/.test(selector))
+              .filter((selector) => !selector.includes('[data-sized]'))
+              .map((selector) => [file, selector] as const)
+          : [],
+      ),
+    );
+
+test('a slot gives way to the size an icon has of its own, selecting it as `:where(.rio-icon)`', () => {
+  const slots = iconSlots();
+  expect(slots.length).toBeGreaterThan(10);
+  // As specific as an element in a class (0,1,1), under `.rio-icon[data-sized]` (0,2,0)
+  for (const [file, selector] of slots) {
+    expect([basename(file), selector, ICON_SLOT.test(selector)]).toEqual([
+      basename(file),
+      selector,
+      true,
+    ]);
+  }
+});
+
+test('a slot’s box with a size of its own fits an icon with a size of its own, after its sizes', () => {
+  for (const [file, selector] of iconSlots()) {
+    const [, box, combinator] = ICON_SLOT.exec(selector) ?? [];
+    if (!box) continue;
+    const rules = styleRules(readFileSync(file, 'utf8'));
+    const fits = `:has(${combinator === ' > ' ? '> ' : ''}.rio-icon[data-sized])`;
+    for (const name of box.match(/\.[\w-]+/g)!) {
+      // The rules that size the box: their selectors end in it, or in `:is()` with it.
+      const ends = new RegExp(`(?:\\${name}|:is\\([^()]*\\${name}(?:,[^()]*)?\\))$`);
+      const sized = rules.flatMap(({ selectors, body }, index) =>
+        SIZES.test(body) && selectors.some((each) => ends.test(each)) ? [index] : [],
+      );
+      if (!sized.length) continue;
+      const fitting = rules.findIndex(
+        ({ selectors, body }) =>
+          selectors.some((each) => each.includes(name) && each.endsWith(fits)) &&
+          /inline-size: auto;/.test(body) &&
+          /block-size: auto;/.test(body),
+      );
+      expect([basename(file), name, fitting > Math.max(...sized)]).toEqual([
+        basename(file),
+        name,
+        true,
+      ]);
+    }
+  }
+});
+
 test('tailwind.css: the order of the layers, then a Tailwind variable for each of Rio’s', () => {
   const css = readFileSync(TAILWIND, 'utf8');
   expect(topLevel(css)).toEqual([

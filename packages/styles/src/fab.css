@@ -127,6 +127,12 @@
     block-size: 100%;
   }
 
+  /* The box fits an icon given its own size. */
+  .rio-fab__icon:has(> .rio-icon[data-sized]) {
+    inline-size: auto;
+    block-size: auto;
+  }
+
   /* A column of the label's width, or of none; the size between them animates, as `auto` can't. */
   .rio-fab__label {
     display: grid;

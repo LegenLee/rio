@@ -2,6 +2,9 @@ import { mdiCheck, mdiChevronLeft, mdiClockOutline, mdiHome, mdiMenuRight } from
 import { describe, expect, onTestFinished, test } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, ref, type VNode } from 'vue';
+import Button from '../button/Button.vue';
+import NavigationBar from '../navigation-bar/NavigationBar.vue';
+import NavigationBarItem from '../navigation-bar/NavigationBarItem.vue';
 import { createRio } from '../rio/rio';
 import Icon from './Icon.vue';
 import type { RioIcons } from './icons';
@@ -149,5 +152,70 @@ describe('RioIcon', () => {
     expect(await show(() => h(Icon, { alias: 'menu' }), { aliases: {} })).toBeNull();
     expect(await show(() => h(Icon, { alias: 'menu' }))).toBeNull();
     expect(await show(() => h(Icon, { icon: 'home' }))).toBeNull();
+  });
+});
+
+describe('RioIcon’s own size', () => {
+  const check = { type: 'svg', path: mdiCheck } as const;
+  const size = (element: Element) => {
+    const box = element.getBoundingClientRect();
+    return [box.width, box.height];
+  };
+
+  test('in px, for every kind of icon, over the size around it, the app’s style kept', async () => {
+    const Home = defineComponent(
+      () => () => h('svg', { viewBox: '0 0 24 24' }, [h('path', { d: mdiHome })]),
+    );
+    for (const icon of [check, symbols('home'), { type: 'class', className: 'mdi' }, Home]) {
+      const drawn = (await show(() =>
+        h('span', { style: { '--rio-icon-size': '18px' } }, [
+          h(Icon, { icon, size: 32, style: { opacity: '0.5' } }),
+        ]),
+      ))!;
+      expect(size(drawn)).toEqual([32, 32]);
+      expect(drawn.style.opacity).toBe('0.5');
+    }
+    const glyph = (await show(() => h(Icon, { icon: symbols('home'), size: 32 })))!;
+    expect(getComputedStyle(glyph.firstElementChild!).fontSize).toBe('32px');
+    // Without it, no mark and no style
+    const plain = (await show(() => h(Icon, { icon: check })))!;
+    expect([plain.hasAttribute('data-sized'), plain.hasAttribute('style')]).toEqual([false, false]);
+  });
+
+  test('in a button, the icon’s box takes it too, and the button keeps its height', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', [
+            h(Button, null, { default: () => 'Plain', icon: () => h(Icon, { icon: check }) }),
+            h(Button, null, {
+              default: () => 'Sized',
+              icon: () => h(Icon, { icon: check, size: 32 }),
+            }),
+          ]),
+      ),
+    );
+    const [plain, sized] = (screen.container as HTMLElement).querySelectorAll('.rio-button');
+    expect(size(plain!.querySelector('.rio-icon')!)).toEqual([20, 20]);
+    expect(size(sized!.querySelector('.rio-icon')!)).toEqual([32, 32]);
+    expect(size(sized!.querySelector('.rio-button__icon')!)).toEqual([32, 32]);
+    expect(sized!.getBoundingClientRect().height).toBe(plain!.getBoundingClientRect().height);
+  });
+
+  test('in a navigation bar’s destination, through its badge, the icon’s box takes it too', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(NavigationBar, { modelValue: 'inbox' }, () => [
+            h(NavigationBarItem, { value: 'inbox', label: 'Inbox', badge: 3 }, () =>
+              h(Icon, { icon: check, size: 32 }),
+            ),
+          ]),
+      ),
+    );
+    const item = (screen.container as HTMLElement).querySelector('.rio-navigation-bar__icon')!;
+    expect(item.querySelector('.rio-badge')).not.toBeNull();
+    expect(size(item.querySelector('.rio-icon')!)).toEqual([32, 32]);
+    expect(size(item)).toEqual([32, 32]);
   });
 });

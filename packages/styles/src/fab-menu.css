@@ -154,6 +154,12 @@
     block-size: 100%;
   }
 
+  /* The box fits an icon given its own size. */
+  :is(.rio-fab-menu__icon, .rio-fab-menu__close-icon):has(> .rio-icon[data-sized]) {
+    inline-size: auto;
+    block-size: auto;
+  }
+
   /*
    * The items: a column 8px above the close button, 4px apart, at its end. The list reaches down
    * to the button's bottom, so items that need more room than the window has scroll behind the
@@ -280,6 +286,11 @@
     inline-size: 24px;
     block-size: 24px;
     font-size: 24px;
+  }
+
+  .rio-fab-menu__item-icon:has(> .rio-icon[data-sized]) {
+    inline-size: auto;
+    block-size: auto;
   }
 
   /* Interaction: hover lifts the button a level, from 3 to 4, and an item from 0 to 4; focus lifts

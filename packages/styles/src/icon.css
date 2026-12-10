@@ -4,7 +4,9 @@
  * paths, or a `<span>` around a glyph in an icon font, its ligature's name in `data-ligature`.
  *
  * An icon is 24px, the spec's default size, unless the place it sits in sizes it, as a
- * component's icon slot does. It takes the color of the text around it.
+ * component's icon slot does. Its own size (`size`, which core writes as `data-sized` and
+ * `--rio-icon-size` on the root) wins over the place's, whose box fits the icon in turn, in the
+ * component's sheet. It takes the color of the text around it.
  */
 
 @layer rio.theme, rio.base, rio.components;
@@ -16,6 +18,12 @@
     inline-size: var(--rio-icon-size, 24px);
     block-size: var(--rio-icon-size, 24px);
     vertical-align: middle;
+  }
+
+  /* Its own size, over a slot's rule: those select the icon as `:where(.rio-icon)`. */
+  .rio-icon[data-sized] {
+    inline-size: var(--rio-icon-size);
+    block-size: var(--rio-icon-size);
   }
 
   svg.rio-icon {

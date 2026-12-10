@@ -226,6 +226,12 @@
     block-size: 100%;
   }
 
+  /* The box fits an icon given its own size. */
+  :is(.rio-menu-item__icon, .rio-menu-item__trailing-icon):has(> .rio-icon[data-sized]) {
+    inline-size: auto;
+    block-size: auto;
+  }
+
   .rio-menu-item__text {
     display: flex;
     flex: 1;

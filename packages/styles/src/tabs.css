@@ -190,6 +190,12 @@
     block-size: 24px;
   }
 
+  /* The box fits an icon given its own size. */
+  .rio-tab__icon:has(.rio-icon[data-sized]) {
+    inline-size: auto;
+    block-size: auto;
+  }
+
   /* A large badge on a stacked icon reaches 6px over it, as the measurements give it. */
   .rio-tab__icon .rio-badge-anchor > .rio-badge[data-size='large'] {
     inset-inline: calc(100% - 6px) auto;

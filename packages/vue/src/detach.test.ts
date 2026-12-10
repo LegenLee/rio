@@ -37,9 +37,12 @@ describe('detach reports the measurements gone', () => {
 
   test('a slider, its inset icon no longer on the inactive track', () => {
     const root = mount(document.createElement('div'));
-    root.style.setProperty('--rio-slider-icon-room', '100px');
+    root.style.setProperty('--rio-slider-icon-padding', '38px');
     const track = root.appendChild(document.createElement('div'));
     track.style.cssText = 'inline-size: 40px; block-size: 4px;';
+    const icon = root.appendChild(document.createElement('span'));
+    icon.className = 'rio-slider__icon';
+    icon.style.cssText = 'display: inline-block; inline-size: 24px; block-size: 24px;';
     const input = root.appendChild(document.createElement('input'));
     input.type = 'range';
     const reports: boolean[] = [];

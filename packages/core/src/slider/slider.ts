@@ -173,6 +173,11 @@ export interface SliderParts {
   valueIndicator: () => PartAttrs;
 }
 
+/** The classes the slider's DOM behavior selects on (`interaction.ts`), as its parts write them */
+export const SLIDER_CLASS = {
+  icon: 'rio-slider__icon',
+} as const;
+
 /** The tracks, the icon, the native input, and the handle, holding its value indicator */
 export const sliderSkeleton: PartNode<
   keyof SliderParts,
@@ -283,7 +288,7 @@ export function createSlider(options: SliderOptions): SliderApi {
       trackLower: () => ({ class: 'rio-slider__track-lower' }),
       trackActive: () => ({ class: 'rio-slider__track-active' }),
       trackUpper: () => ({ class: 'rio-slider__track-upper' }),
-      icon: () => ({ class: 'rio-slider__icon', 'aria-hidden': 'true' }),
+      icon: () => ({ class: SLIDER_CLASS.icon, 'aria-hidden': 'true' }),
       input() {
         const r = range();
         return inputAttrs(props(), r.min, r.max, r.step, value());

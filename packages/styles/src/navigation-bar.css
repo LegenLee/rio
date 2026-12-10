@@ -221,6 +221,12 @@
     block-size: 24px;
   }
 
+  /* The box fits an icon given its own size. */
+  .rio-navigation-bar__icon:has(.rio-icon[data-sized]) {
+    inline-size: auto;
+    block-size: auto;
+  }
+
   .rio-navigation-bar__action[data-active] .rio-navigation-bar__icon {
     color: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
   }

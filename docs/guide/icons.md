@@ -65,6 +65,17 @@ Material Symbols, the icons of Material 3, is an icon font: each icon is a ligat
 
 <<< ./icons/material-symbols.ts
 
+The font's fill axis draws an icon filled, as M3's guidelines recommend for a navigation bar's active destination: "Use a filled icon for the active destination and outlined icons for inactive destinations." ([Navigation bar](https://m3.material.io/components/navigation-bar/guidelines)) A name ending in `-filled` gets the class that sets the axis, and the destination's `active-icon` slot takes it, once `home` is in the link's `icon_names` too:
+
+```vue
+<RioNavigationBarItem value="home" label="Home">
+  <RioIcon icon="home" />
+  <template #active-icon><RioIcon icon="home-filled" /></template>
+</RioNavigationBarItem>
+```
+
+`font-variation-settings` takes the axes as one list, and the filled class's list replaces the font class's. So don't paste the snippet fonts.google.com gives (`font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24`) onto the font's class: the filled icons would lose the other axes it sets, and be drawn unlike the others. To use more axes, load them in the link as the fill axis is (`Material+Symbols+Outlined:opsz,wght,FILL@20..48,100..700,0..1`), set the weight with `font-weight`, and leave out the optical size, which then follows the icon's size on its own.
+
 ### Right to left
 
 Right to left, the icons for `previous`, `next`, `submenu`, `collapse-rail`, and `back` are drawn mirrored, so register their left-to-right form. The spec mirrors icons that point along the line: "In RTL languages, directional UI icons, like back and forward, should be mirrored." The others stay as they are, as the spec keeps a clock: "Clock icons, circular refresh icons, and progress indicators with arrows pointing clockwise shouldn't be mirrored." ([Bidirectionality & RTL](https://m3.material.io/foundations/layout/bidirectionality-rtl)) The app's icons in slots are drawn as the app gives them.

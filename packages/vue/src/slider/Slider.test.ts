@@ -4,6 +4,7 @@ import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, reactive, type VNode } from 'vue';
+import Icon from '../icon/Icon.vue';
 import Slider from './Slider.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
 
@@ -632,6 +633,37 @@ describe('RioSlider', () => {
       expect(root.hasAttribute('data-icon-inactive')).toBe(false);
       root.parentElement!.style.width = '120px';
       await vi.waitFor(() => expect(root.hasAttribute('data-icon-inactive')).toBe(true));
+    });
+
+    test('an icon with a size of its own needs room as long as it is, and is centered across', async () => {
+      const sized = { icon: () => h(Icon, { icon: { type: 'svg', path: '' }, size: 40 }) };
+      const { root, part, state } = await setup({
+        props: { size: 'medium' },
+        slots: sized,
+        value: 20,
+      });
+      // 38px of active track: room for 24px and 6px on each side, not for 40px
+      await vi.waitFor(() => expect(root.hasAttribute('data-icon-inactive')).toBe(true));
+      const box = part('icon').getBoundingClientRect();
+      const track = root.getBoundingClientRect();
+      expect([box.width, box.height]).toEqual([40, 40]);
+      expect(box.top + box.height / 2).toBe(track.top + track.height / 2);
+      state.value = 50;
+      await vi.waitFor(() => expect(root.hasAttribute('data-icon-inactive')).toBe(false));
+      expect(span(root, part('icon'))).toEqual([6, 46]);
+    });
+
+    test('vertical, right to left, an icon with a size of its own is centered across', async () => {
+      const sized = { icon: () => h(Icon, { icon: { type: 'svg', path: '' }, size: 40 }) };
+      const { root, part } = await setup({
+        props: { size: 'medium', vertical: true, style: `height: ${WIDTH}px` },
+        slots: sized,
+        wrap: (slider) => h('div', { dir: 'rtl' }, [slider]),
+      });
+      const box = part('icon').getBoundingClientRect();
+      const track = root.getBoundingClientRect();
+      expect([box.width, box.height]).toEqual([40, 40]);
+      expect(box.left + box.width / 2).toBe(track.left + track.width / 2);
     });
 
     test('a centered slider shows none', async () => {

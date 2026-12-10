@@ -19,7 +19,8 @@
 //   input doesn't stick.
 // - The input being pressed carries `data-pressed`, and while dragging `data-dragging`.
 // - With an inset icon, reports whether the active track is too short for it, so the icon moves to
-//   the inactive track.
+//   the inactive track: shorter than the icon's box, whatever size the icon gives it, and the room
+//   at either side of it.
 // - A form's reset puts the inputs back to their defaults; they then show the adapter's values
 //   again. Resetting the values is the app's.
 
@@ -28,7 +29,7 @@ import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { parsePx } from '../utils/css';
 import { hasModifier } from '../utils/keyboard';
-import { snapSliderValue, type SliderRange } from './slider';
+import { SLIDER_CLASS, snapSliderValue, type SliderRange } from './slider';
 import { clamp } from '../utils/number';
 
 export interface SliderDomOptions {
@@ -92,8 +93,9 @@ interface Gesture {
 /**
  * `root` is the slider's root, which takes the pointer, and `inputs` its range inputs, as
  * `createSlider` or `createRangeSlider` renders them. It reads `--rio-slider-inset` and
- * `--rio-slider-icon-room` from the root, and marks the input being pressed with `data-pressed`,
- * and while dragging `data-dragging`. Call `sync()` after each render and each `onMove`.
+ * `--rio-slider-icon-padding` from the root, measures the inset icon's box, and marks the input
+ * being pressed with `data-pressed`, and while dragging `data-dragging`. Call `sync()` after each
+ * render and each `onMove`.
  */
 export function attachSlider(root: HTMLElement, options: SliderDomOptions): SliderDomHandle {
   const { inputs } = options;
@@ -263,12 +265,14 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
       if (input.value !== value) input.value = value;
     });
     const track = options.activeTrack?.();
-    if (!track || !options.onIconInactiveChange) return;
+    const icon = root.querySelector<HTMLElement>(`.${SLIDER_CLASS.icon}`);
+    if (!track || !icon || !options.onIconInactiveChange) return;
     const rect = track.getBoundingClientRect();
-    // In the track's own px, as the room is
-    const length = (options.vertical() ? rect.height : rect.width) / zoomOf(track);
-    const inactive =
-      length < parsePx(getComputedStyle(root).getPropertyValue('--rio-slider-icon-room'));
+    const vertical = options.vertical();
+    // In the track's own px, as the icon's box and the room beside it are
+    const length = (vertical ? rect.height : rect.width) / zoomOf(track);
+    const padding = parsePx(getComputedStyle(root).getPropertyValue('--rio-slider-icon-padding'));
+    const inactive = length < (vertical ? icon.offsetHeight : icon.offsetWidth) + 2 * padding;
     if (inactive === iconInactive) return;
     iconInactive = inactive;
     options.onIconInactiveChange(inactive);

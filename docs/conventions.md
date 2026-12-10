@@ -144,9 +144,9 @@ packages/
     bottom-sheet/
       bottom-sheet.ts       the bottom sheet, standard or modal: props, parts, its two heights, its full height, and the drag handle's and the collapse button's presses
       settle.ts             the height a drag lets go at goes on to, for both
-      parts.ts              the parts both drag by, followed as they render, whether the content is scrolled from its top, and the elements each measures (DOM, tested through the Vue component)
+      parts.ts              the parts both drag by, followed as they render, whether the content is scrolled from its top, what raises the sheet from its lower height (a scroll of the content down, a wheel, and the keyboard's focus), and the elements each measures (DOM, tested through the Vue component)
       interaction.ts        a modal sheet: the modal, measuring its heights, and its drags; attachBottomSheet picks this or standard.ts by the root, and hands the focus over as `modal` changes, from primitives/focus-return (DOM, tested through the Vue component)
-      standard.ts           a standard sheet: measuring its room and its heights, its drags, the focus that raises it and lowers it, and the focus as it closes (DOM, tested through the Vue component)
+      standard.ts           a standard sheet: measuring its room and its heights, its drags, the focus that lowers it again, and the focus as it closes (DOM, tested through the Vue component)
       bottom-sheet.test.ts
       settle.test.ts
     button/                 component logic
@@ -198,7 +198,7 @@ packages/
       divider.ts            the divider: horizontal or vertical, full width or inset
       divider.test.ts
     icon/
-      icon.ts               the app's icons by alias and by name, and an icon's parts: SVG paths or a font's glyph (see docs/guide/icons.md, docs/components/icon.md)
+      icon.ts               the app's icons by alias and by name, and an icon's parts: SVG paths or a font's glyph, and its own size (see docs/guide/icons.md, docs/components/icon.md)
       icon.test.ts
     fab/
       fab.ts                the FAB and the extended FAB: props, parts, and the click
@@ -267,7 +267,7 @@ packages/
       side-sheet.test.ts
     slider/
       slider.ts             the slider and the range slider: props, parts, and the values they take
-      interaction.ts        the pointer, the inputs' values, and the inset icon's room (DOM, tested through the Vue components)
+      interaction.ts        the pointer, the inputs' values, and the inset icon's room, from its box (DOM, tested through the Vue components)
       slider.test.ts
     snackbar/
       snackbar.ts           the snackbar and its host: props and parts
@@ -377,7 +377,7 @@ packages/
     theme-provider.css      lays a part of the page's theme out as if it weren't there (`display: contents`)
     toolbar.css             sets the --rio-button-*-color variables button.css reads
     tooltip.css
-    styles.test.ts          each stylesheet in its layer, media queries on breakpoints, and tailwind.css against the tokens
+    styles.test.ts          each stylesheet in its layer, media queries on breakpoints, icon slots giving way to an icon's own size, and tailwind.css against the tokens
   styles/unused/            kept for reference, not published (`files` ships only `src/`) nor imported
     navigation-rail/        the rail's motion on CSS transitions, in place of core's navigation-rail/motion.ts
   vue/tailwind.css          passes on styles' tailwind.css, for an app that installs @rio-m3e/vue alone
@@ -639,6 +639,7 @@ Rio's CSS is in cascade layers, so an app's own styles outside them win over it 
 - **Three layers under `rio`, in this order**: `rio.theme`, the page's theme, which `createRio` writes (`createPageThemeCss`, `attachThemeSheet`), the default theme in `rio.theme.default` inside it, beneath a theme the page writes itself; `rio.base`, the stylesheets in `styles/src/base/`; and `rio.components`, every other stylesheet, `theme-provider.css` included. A component's stylesheet refines what a base one sets, often at the same specificity, as a FAB's state layer and ripple reaching over its border, so `rio.base` comes first whatever the specificity.
 - **Each stylesheet declares the order first**, after its header comment: `@layer rio.theme, rio.base, rio.components;` (`RIO_LAYER_ORDER` in `tokens`), since any of them can load first. Then it puts every rule in its one layer's block. `@property` stays outside any layer, at the top. `styles.test.ts` checks both.
 - **Stylesheets of components keep their order among themselves** from how they are imported, as `rio-vue.css` keeps it (see Browser build), and settle the rest by specificity. `:where()` is for that order among Rio's own rules, as a disabled or pressed state over a variant, not for apps.
+- **A component's icon slot gives way to an icon's own size.** It sizes what is in its box as `X > :is(svg, img, :where(.rio-icon))`, as specific as an element in a class, so `.rio-icon[data-sized]` (`icon.css`) wins over it; a box with a size of its own fits such an icon, after its other sizes, with `X:has(> .rio-icon[data-sized]) { inline-size: auto; block-size: auto; }`. `styles.test.ts` checks both.
 - **A layer takes its place where it is first declared**, so a page puts `rio` among its own layers by declaring their order before any of Rio's stylesheets loads; with Tailwind, `@layer theme, base, rio, components, utilities;`, which `tailwind.css` declares. Declared first, `rio` would sit beneath a reset in a later layer, as Tailwind's `base`, which would win over it. The docs site declares `@layer __vitepress_base, rio;` first, for VitePress's reset (`docs/.vitepress/theme/layers.css`).
 - **An `!important` in a layer** wins over one outside any layer, and over inline styles without `!important`. Rio's three mean to: the overflow menu's hidden items (`base/overflow.css`), reduced motion's spatial durations (`base/reduced-motion.css`), and an icon font's glyph, which the icon's box sizes, over the font's own class, as Material Symbols' `font-size: 24px` (`icon.css`).
 - **A theme for a part of the page stays inline** (`createThemeStyle`, `attachTheme`), over the page's own styles, as it is the app's.
@@ -819,6 +820,7 @@ Where the spec has no web version and Google's implementation is open source, Ri
 - **Formatting**: oxfmt with single quotes, semicolons, and a 100-column line width (`.oxfmtrc.json`). Run `pnpm fmt` to format and `pnpm fmt:check` to check.
 - **Linting**: oxlint with the eslint, typescript, unicorn, oxc, and vue plugins (`.oxlintrc.json`). Run `pnpm lint`. Vue templates aren't linted yet; ESLint may be added for them later if template mistakes become common.
 - **Language**: write code comments, everything under `docs/`, `README.md`, and the package READMEs in English. Localized READMEs live in `i18n/`, such as `i18n/README.ko.md`.
+- **The package README**: `packages/vue/README.md`, the page npm shows, is the root `README.md` without its Roadmap, Development, and README Translations sections. Change the two together. A line the npm page needs stays outside those sections.
 - **Comments, by their reader**:
   - A `/** */` comment says what something is, for whoever uses it, as an editor shows it there: what a function, a type, a member, or a variable is or holds. That goes for a variable inside a function, or in a Vue component's `<script setup>`, too.
   - A `//` comment says why, or what the code next to it does, for whoever reads the code: a reason, a catch, a step of a behavior, the original a port follows.

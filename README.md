@@ -4,14 +4,14 @@ Rio is a Vue implementation of Material 3 Expressive.
 It's the UI library I'm writing to replace the Vuetify framework in the [Nozomi](https://github.com/LegenLee/nozomi) project.  
 See the docs site [here](https://legenlee.github.io/rio/).
 
+Development status: early. Before 1.0, any minor version may break the API.
+
 ## Disclaimer
 
 Material Design and Material 3 are trademarks of Google LLC. This project is not affiliated with,
 endorsed by, or connected to Google in any way.
 
 ## Roadmap
-
-Development status: early. Before 1.0, any minor version may break the API.
 
 ### v0.1
 
@@ -94,8 +94,12 @@ Development status: early. Before 1.0, any minor version may break the API.
 
 - [ ] Do something
 - [ ] Implement whatever I forgot
+- [ ] React and Svelte support
 
 ## Installation
+
+Rio supports **Vue 3.5 or later**.  
+Installing `@rio-m3e/vue` installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` as its dependencies, and `@rio-m3e/vue` re-exports the tokens and core functions an app can use, such as `createMorph` or `colorVar`.
 
 ### pnpm
 
@@ -283,6 +287,8 @@ Add the following to the `head` of `index.html`.
 Register the icons with the plugin as below.
 
 ```js
+const FILLED = '-filled';
+
 const icons = {
   aliases: {
     dropdown: 'arrow_drop_down',
@@ -306,7 +312,16 @@ const icons = {
     reorder: 'drag_handle',
     'collapse-sheet': 'keyboard_arrow_down',
   },
-  resolve: (name) => ({ type: 'ligature', name, className: 'material-symbols-outlined' }),
+  resolve: (name) => {
+    const filled = name.endsWith(FILLED);
+    return {
+      type: 'ligature',
+      name: filled ? name.slice(0, -FILLED.length) : name,
+      className: filled
+        ? 'material-symbols-outlined material-symbols-filled'
+        : 'material-symbols-outlined',
+    };
+  },
 };
 
 app.use(createRio({ icons })).mount('#app');
@@ -315,13 +330,13 @@ app.use(createRio({ icons })).mount('#app');
 Add the following to your global stylesheet.
 
 ```css
-.material-symbols-outlined.filled {
+.material-symbols-outlined.material-symbols-filled {
   font-variation-settings: 'FILL' 1;
 }
 ```
 
 To draw an icon yourself, write it in a Vue SFC as below.  
-`resolve` turns a name in the `icon` prop into the icon of that name, as in `<RioIcon icon="favorite" />`. To draw the icon registered for an alias, give the alias to the `alias` prop instead.
+`resolve` turns a name in the `icon` prop into the icon of that name, as in `<RioIcon icon="favorite" />`, and `-filled` after a name draws it filled, as in `<RioIcon icon="favorite-filled" />`. To draw the icon registered for an alias, give the alias to the `alias` prop instead.
 
 ```vue
 <script setup>
@@ -338,19 +353,83 @@ const wifi = ref(true);
   <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
     <RioIcon icon="favorite" />
     <template #selected-icon>
-      <RioIcon
-        :icon="{
-          type: 'ligature',
-          name: 'favorite',
-          className: 'material-symbols-outlined filled',
-        }"
-      />
+      <RioIcon icon="favorite-filled" />
     </template>
   </RioIconButton>
 
   <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
 </template>
 ```
+
+## CSS cascade layers
+
+Rio's styles are in cascade layers under `rio`, so styles outside any layer can override Rio's.  
+To keep a global stylesheet such as `reset.css` from overriding Rio's styles, wrap it in a layer and put that layer before Rio's.  
+See [here](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s) for details.
+
+```css
+/* style.css */
+@layer reset {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+```
+
+Declaring the order in a `style` at the top of `index.html`'s `head`, as below, is recommended.
+
+```html
+<head>
+  <style>
+    @layer reset, rio;
+  </style>
+</head>
+```
+
+### Tailwind CSS 4.3 integration
+
+Rio provides a stylesheet for integrating with Tailwind CSS 4.3.  
+As in the example below, add `@rio-m3e/vue/tailwind.css` to the stylesheet you import globally to bring in Rio's theme tokens.  
+Moving the global stylesheets you used as in [the example above](#css-cascade-layers) into the `base` layer, as in the example below, is recommended.
+
+```css
+/* style.css */
+@import '@rio-m3e/vue/tailwind.css';
+@import 'tailwindcss';
+
+/* Your reset styles, if you had any, go here */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+```
+
+Write the CSS layers at the top of `index.html`'s `head`, as below.
+
+```html
+<head>
+  <style>
+    @layer theme, base, rio, components, utilities;
+  </style>
+</head>
+```
+
+## Components
+
+For live examples of the components, their API, and their specs, see [here](https://legenlee.github.io/rio/components/button).
 
 ## Development
 
@@ -395,7 +474,7 @@ The working branch is `dev`, and pull requests go to `dev`. The rules are in
     limitations under the License.
 
 `@rio-m3e/tokens` bundles [material-color-utilities](https://github.com/material-foundation/material-color-utilities)
-by Google LLC, also under the Apache License 2.0. See [NOTICE](/NOTICE).
+by Google LLC, also under the Apache License 2.0. See [NOTICE](https://github.com/LegenLee/rio/blob/main/NOTICE).
 
 ## README Translations
 

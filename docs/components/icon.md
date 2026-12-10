@@ -77,17 +77,21 @@ import Sizes from './demos/icon/Sizes.vue';
 <RioIcon icon="home" />
 <!-- The icon the app registered for an alias -->
 <RioIcon alias="check" />
+<!-- 40px, over the size of the place it sits in -->
+<RioIcon :icon="{ type: 'svg', path: mdiHome }" :size="40" />
 ```
 
 | Prop    | Type                                                                                                                        | Default |
 | ------- | --------------------------------------------------------------------------------------------------------------------------- | ------- |
 | `icon`  | An icon ([what an icon is](../guide/icons.md#what-an-icon-is)), or a name for the app's `resolve`                           | —       |
 | `alias` | One of the [aliases](../guide/icons.md#register-icons-by-alias) of the components' own icons, drawing the app's icon for it | —       |
+| `size`  | `number`: the icon's size in px, over the one the place it sits in gives it                                                 | —       |
 
-- **24px**, the spec's standard size. `--rio-icon-size` resizes it, as to the spec's 20, 40, or 48dp; in a component's slot, the component sizes it. It takes the color of the text around it.
+- **24px**, the spec's standard size; in a component's slot, the size the component gives it. `--rio-icon-size` resizes it outside a slot. It takes the color of the text around it.
+- **`size` gives it a size of its own, in px**, as the spec's 20, 40, or 48dp, **over the one its place gives it, and the slot's box fits the icon in turn** (Rio's choice): the component lays out around the icon, as a button's label moves along for a larger one. A component whose height is fixed, as a button, a chip, or a FAB, keeps it, so an icon taller than it reaches past its edges. A slider's inset icon moves to the inactive track by the length of its box.
 - **Hidden from assistive technology** (Rio's choice): the components name what their buttons do, so an icon would only repeat it. An icon that means something on its own needs a name on what holds it, as an icon button's `label`, or text beside it.
 - **A ligature's name isn't text in the page** (Rio's choice): the stylesheet draws it, so it is neither read, selected, nor found by the browser's search. An icon font's glyph is as tall as the icon's box, at any size.
-- **The box sizes an icon font's glyph** (Rio's choice), over the font's own class, as Material Symbols' [`font-size: 24px`](https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined): the glyph's `font-size` and `line-height` are `!important`. To change the size, set `--rio-icon-size`, not the glyph's font size.
+- **The box sizes an icon font's glyph** (Rio's choice), over the font's own class, as Material Symbols' [`font-size: 24px`](https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined): the glyph's `font-size` and `line-height` are `!important`. To change the size, set `size` or `--rio-icon-size`, not the glyph's font size.
 - **With `alias`**, it draws the app's icon for that alias, and `icon` is left out. Right to left, an alias's icon that points along the line is mirrored; an `icon` is drawn as it is.
 - Without an icon, as for an alias the app didn't register or a name without `resolve`, it draws nothing.
 
@@ -96,7 +100,8 @@ import Sizes from './demos/icon/Sizes.vue';
 - **SVG paths**: an `<svg>` with one `<path>`, whose paths, given apart, are joined; the view box is `0 0 24 24` unless the icon gives its own. The path is filled in the text's color.
 - **An icon font**: a `<span>` box with a `<span>` in it that carries the font's class. A ligature's name is in `data-ligature`, which the stylesheet draws in `::before`. The box is a size container, so the glyph's font size is the box's height (`100cqb`), and its line as high.
 - **A component**: drawn as it is, with `rio-icon` and `aria-hidden="true"` on its root.
-- For other adapters, `createIcon`'s parts give the attributes, and `iconSvgSkeleton` and `iconFontSkeleton` the markup.
+- **Its own size**: the root carries `data-sized`, and the size as `--rio-icon-size` in its `style`. `.rio-icon[data-sized]` sizes it over a slot's rules, which select the icon as `:where(.rio-icon)`, and each slot's box that has a size of its own fits it (`:has(> .rio-icon[data-sized])`).
+- For other adapters, `createIcon`'s parts give the attributes, from `props` with `size` (`IconProps`), and `iconSvgSkeleton` and `iconFontSkeleton` the markup.
 
 ### Not yet
 
