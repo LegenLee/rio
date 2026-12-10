@@ -3,8 +3,7 @@
 Material 3 Expressive의 Vue 구현체입니다.  
 [Nozomi](https://github.com/LegenLee/nozomi) 프로젝트의 Vuetify
 프레임워크를 대체하기 위해 작성하는 UI 라이브러리입니다.  
-문서 페이지는 [여기](https://legenlee.github.io/rio/)를 확인해주시기 바랍니다.  
-npm 패키지는 [@rio-m3e/vue](https://www.npmjs.com/package/@rio-m3e/vue)입니다.
+문서 페이지는 [여기](https://legenlee.github.io/rio/)를 확인해주시기 바랍니다.
 
 ## 목적
 
@@ -102,19 +101,51 @@ Material Design과 Material 3는 Google LLC의 상표입니다. 이 프로젝트
 - [ ] 뭔가 해야 함
 - [ ] 뭔가 까먹은 거 구현해야 함
 
-## 사용법
+## 설치
+
+### pnpm
 
 ```sh
 pnpm add @rio-m3e/vue
 ```
 
-번들러 없이 CDN 등에서 쓰려면 브라우저용 빌드를 불러옵니다. [Without a bundler](https://legenlee.github.io/rio/guide/without-a-bundler)를 참고하세요.
+### npm
 
-`createRio`로 테마(페이지의 CSS 변수)와 Rio 컴포넌트의 언어를 정합니다.
-앱을 **마운트하기 전**에 Vue 플러그인으로 등록합니다.
+```sh
+npm install @rio-m3e/vue
+```
 
-```ts
-// main.ts
+### CDN
+
+```html
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{버전}/dist/browser/rio-vue.css"
+/>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{버전}/dist/browser/rio-vue.global.js"></script>
+
+<div id="app">
+  <rio-button @click="count++">Pressed {{ count }}</rio-button>
+</div>
+
+<script>
+  const { createApp, ref } = Vue;
+  const { createRio, RioComponents } = RioVue;
+
+  createApp({ setup: () => ({ count: ref(0) }) })
+    .use(createRio({ theme: { sourceColor: '#6750a4' } }))
+    .use(RioComponents)
+    .mount('#app');
+</script>
+```
+
+## Vue 플러그인 등록
+
+`createRio()`로 초기화한 뒤 Vue 플러그인으로 등록합니다.
+
+```js
+// main.js
 import { createRio } from '@rio-m3e/vue';
 import { createApp } from 'vue';
 import App from './App.vue';
@@ -127,11 +158,94 @@ const rio = createRio({
 createApp(App).use(rio).mount('#app');
 ```
 
-컴포넌트 스타일은 컴포넌트를 import하면 따라옵니다.
-아이콘은 직접 추가해서 사용해야 합니다. 아래의 코드는 *Material Design Icons*를 [`RioIcon`](https://legenlee.github.io/rio/components/icon)으로 그려 컴포넌트를 배치한 예시입니다.
+## 글꼴
+
+Rio의 기본 글꼴을 **Roboto**를 사용합니다. 컴포넌트의 원활한 표시를 위해 **Roboto**를 설치하시길 권장드립니다.
+
+```sh
+pnpm add @fontsource/roboto
+```
+
+설치 후 Vue 어플리케이션 생성 소스에 아래의 내용을 추가합니다.
+
+```js
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/700.css';
+```
+
+## 아이콘
+
+Rio는 아이콘을 제공하지 않습니다.  
+공식적으로 `Material Design Icons`, `Material Symbols`을 지원합니다. 사용 방법은 아래와 같습니다.
+
+### Material Design Icons (SVG)
+
+아래의 명령어로 아이콘을 설치합니다.
+
+```
+pnpm add @mdi/js
+```
+
+설치 후 아래와 같이 플러그인에 아이콘을 등록합니다.
+
+```js
+import {
+  mdiArrowLeft,
+  mdiCalendar,
+  mdiCheck,
+  mdiChevronDown,
+  mdiChevronLeft,
+  mdiChevronRight,
+  mdiClockOutline,
+  mdiClose,
+  mdiDotsVertical,
+  mdiDragHorizontalVariant,
+  mdiGestureSwipeVertical,
+  mdiKeyboardOutline,
+  mdiMenu,
+  mdiMenuDown,
+  mdiMenuOpen,
+  mdiMagnify,
+  mdiMenuRight,
+  mdiPencil,
+} from '@mdi/js';
+import { createRio } from '@rio-m3e/vue';
+
+const svg = (path) => ({ type: 'svg', path });
+const icons = {
+  aliases: {
+    dropdown: svg(mdiMenuDown),
+    previous: svg(mdiChevronLeft),
+    next: svg(mdiChevronRight),
+    edit: svg(mdiPencil),
+    calendar: svg(mdiCalendar),
+    keyboard: svg(mdiKeyboardOutline),
+    clock: svg(mdiClockOutline),
+    swipe: svg(mdiGestureSwipeVertical),
+    remove: svg(mdiClose),
+    menu: svg(mdiChevronDown),
+    check: svg(mdiCheck),
+    submenu: svg(mdiMenuRight),
+    close: svg(mdiClose),
+    'expand-rail': svg(mdiMenu),
+    'collapse-rail': svg(mdiMenuOpen),
+    more: svg(mdiDotsVertical),
+    search: svg(mdiMagnify),
+    back: svg(mdiArrowLeft),
+    reorder: svg(mdiDragHorizontalVariant),
+    'collapse-sheet': svg(mdiChevronDown),
+  },
+};
+
+app.use(createRio({ icons })).mount('#app');
+```
+
+아이콘을 직접 그릴 경우 Vue SFC에서 아래와 같이 작성합니다.  
+별칭으로 등록한 아이콘은 `alias` prop에 별칭을 넣으면 그려집니다(`<RioIcon alias="check" />`).
 
 ```vue
-<script setup lang="ts">
+<script setup>
 import { mdiHeart, mdiHeartOutline } from '@mdi/js';
 import { RioButton, RioIcon, RioIconButton, RioSwitch } from '@rio-m3e/vue';
 import { ref } from 'vue';
@@ -154,7 +268,95 @@ const wifi = ref(true);
 </template>
 ```
 
-컴포넌트별 설명은 [docs/components](/docs/components)에 정리되어 있습니다(영어).
+### Material Symbols
+
+아래의 내용을 `index.html` 의 `head` 블록에 추가합니다.
+
+```html
+<!-- 전체 아이콘 -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1&display=block"
+/>
+
+<!-- 필요한 아이콘만 -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1&icon_names=arrow_back,arrow_drop_down,arrow_right,calendar_today,check,chevron_left,chevron_right,close,drag_handle,edit,favorite,keyboard,keyboard_arrow_down,menu,menu_open,more_vert,schedule,search,swipe_vertical&display=block"
+/>
+```
+
+아래와 같이 플러그인에 아이콘을 등록합니다.
+
+```js
+const icons = {
+  aliases: {
+    dropdown: 'arrow_drop_down',
+    previous: 'chevron_left',
+    next: 'chevron_right',
+    edit: 'edit',
+    calendar: 'calendar_today',
+    keyboard: 'keyboard',
+    clock: 'schedule',
+    swipe: 'swipe_vertical',
+    remove: 'close',
+    menu: 'keyboard_arrow_down',
+    check: 'check',
+    submenu: 'arrow_right',
+    close: 'close',
+    'expand-rail': 'menu',
+    'collapse-rail': 'menu_open',
+    more: 'more_vert',
+    search: 'search',
+    back: 'arrow_back',
+    reorder: 'drag_handle',
+    'collapse-sheet': 'keyboard_arrow_down',
+  },
+  resolve: (name) => ({ type: 'ligature', name, className: 'material-symbols-outlined' }),
+};
+
+app.use(createRio({ icons })).mount('#app');
+```
+
+전역 스타일시트에 아래의 내용을 추가합니다.
+
+```css
+.material-symbols-outlined.filled {
+  font-variation-settings: 'FILL' 1;
+}
+```
+
+아이콘을 직접 그릴 경우 Vue SFC에서 아래와 같이 작성합니다.  
+`icon` prop에 이름을 넣으면 `resolve`가 그 이름의 아이콘을 그립니다(`<RioIcon icon="favorite" />`). 별칭으로 등록한 아이콘은 `alias` prop으로 그립니다.
+
+```vue
+<script setup>
+import { RioButton, RioIcon, RioIconButton, RioSwitch } from '@rio-m3e/vue';
+import { ref } from 'vue';
+
+const favorite = ref(false);
+const wifi = ref(true);
+</script>
+
+<template>
+  <RioButton variant="tonal">저장</RioButton>
+
+  <RioIconButton v-model="favorite" label="즐겨찾기에 추가" toggle variant="standard">
+    <RioIcon icon="favorite" />
+    <template #selected-icon>
+      <RioIcon
+        :icon="{
+          type: 'ligature',
+          name: 'favorite',
+          className: 'material-symbols-outlined filled',
+        }"
+      />
+    </template>
+  </RioIconButton>
+
+  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
+</template>
+```
 
 ## 개발
 

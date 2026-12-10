@@ -10,6 +10,7 @@ import {
   createAppBar,
   type AppBarContent,
   type AppBarProps,
+  bottomSheetModalSkeleton,
   bottomSheetSkeleton,
   createBottomSheet,
   type BottomSheetDetent,
@@ -56,6 +57,7 @@ import {
   createNavigationRailSection,
   navigationRailItemSkeleton,
   navigationRailSectionSkeleton,
+  navigationRailSkeleton,
   type NavigationRailItemProps,
   type NavigationRailProps,
   createDateRangePickerDialog,
@@ -1535,33 +1537,95 @@ describe('RioTooltip', () => {
 });
 
 describe('RioBottomSheet', () => {
-  test.each<[string, BottomSheetProps, number]>([
-    ['short, expanded, with the drag handle', { label: 'Share' }, 100],
-    ['taller than half the window, partly expanded', {}, 1000],
-    ['without the drag handle', { dragHandle: false }, 100],
-  ])('%s', async (_, props, height) => {
+  interface Case {
+    props: BottomSheetProps & { headline?: string };
+    /** The content's height, in px */
+    height: number;
+    /** The app's own row, in the `bar` slot */
+    bar?: boolean;
+    /** Presses the drag handle once open */
+    expand?: boolean;
+    /** The height it comes to */
+    at: BottomSheetDetent;
+  }
+  test.each<[string, Case]>([
+    ['standard, closed', { props: { label: 'Share' }, height: 100, at: 'expanded' }],
+    // Every prop away from its default
+    [
+      'standard, at its preview, with a headline',
+      { props: { open: true, headline: 'Share', previewHeight: 80 }, height: 1000, at: 'preview' },
+    ],
+    [
+      'standard, expanded to its full height, with a headline',
+      { props: { open: true, headline: 'Share' }, height: 1000, expand: true, at: 'expanded' },
+    ],
+    [
+      'standard, with the app’s own row',
+      { props: { open: true }, height: 1000, bar: true, at: 'preview' },
+    ],
+    [
+      'standard, without the drag handle',
+      { props: { open: true, dragHandle: false }, height: 100, at: 'expanded' },
+    ],
+    ['modal, closed', { props: { modal: true }, height: 100, at: 'expanded' }],
+    [
+      'modal, short, expanded, with a headline',
+      { props: { open: true, modal: true, headline: 'Share' }, height: 100, at: 'expanded' },
+    ],
+    [
+      'modal, tall, partly expanded',
+      { props: { open: true, modal: true }, height: 1000, at: 'partial' },
+    ],
+  ])('%s', async (_, { props, height, bar, expand, at }) => {
+    // Rendered closed, and opened after: the test renderer moves what it renders into place,
+    // which would close a modal sheet. The standard sheet rises to the top of a 400px column.
     const screen = await render(BottomSheet, {
-      props,
-      slots: { default: () => h('div', { style: { blockSize: `${height}px` } }) },
+      props: { ...props, open: false },
+      slots: {
+        default: () => h('div', { style: { blockSize: `${height}px` } }),
+        ...(bar ? { bar: () => h('button', null, 'Close') } : {}),
+      },
     });
+    const container = screen.container as HTMLElement;
+    container.style.blockSize = '400px';
+    container.style.display = 'flex';
+    container.style.flexDirection = 'column';
+    container.style.justifyContent = 'end';
     const root = rootOf(screen) as HTMLElement;
-    // A closed sheet renders none of its parts; it opens after the render, as a dialog does.
-    expect(root.children).toHaveLength(0);
-    await screen.rerender({ ...props, open: true });
-    await expect.poll(() => root.querySelector('.rio-bottom-sheet__content')).not.toBeNull();
-    // Its height and what it measured come from `attachBottomSheet`; the API is built with the
-    // ones rendered.
+    if (props.modal) expect(root.children).toHaveLength(0);
+    await screen.rerender(props);
+    if (props.open) {
+      await expect.poll(() => root.querySelector('.rio-bottom-sheet__content')).not.toBeNull();
+      if (props.modal) await expect.poll(() => root.matches(':modal')).toBe(true);
+      else
+        await expect
+          .poll(() => root.style.getPropertyValue('--rio-bottom-sheet-room'))
+          .toBeTruthy();
+    }
+    if (expand) {
+      root.querySelector<HTMLElement>('.rio-bottom-sheet__handle')!.click();
+      await expect.poll(() => root.dataset.full).toBe('');
+    }
+    await expect.poll(() => root.dataset.detent).toBe(at);
+    // The id comes from Vue's `useId`, and the height and what it measured from
+    // `attachBottomSheet`; the API is built with the ones rendered.
+    const id = root.querySelector('h2')?.id.replace(/-headline$/, '') ?? 'none';
     const detent = root.dataset.detent as BottomSheetDetent;
-    const partialOffset = rendered(root, '--rio-bottom-sheet-partial');
+    const offset = rendered(root, '--rio-bottom-sheet-offset');
+    const room = rendered(root, '--rio-bottom-sheet-room');
+    const full = root.dataset.full === '';
     const api = createBottomSheet({
-      props: () => ({ ...props, open: true }),
+      props: () => props,
+      content: () => ({ headline: !!props.headline, bar: !!bar }),
       messages: () => messagesFor('en').sheet,
+      id,
       detent: () => detent,
-      layout: () => ({ partialOffset }),
+      layout: () => ({ offset, room, full }),
       onDetentChange: noop,
       onOpenChange: noop,
     });
-    expectSkeleton(root, bottomSheetSkeleton, api);
+    expect(api.skeleton()).toBe(props.modal ? bottomSheetModalSkeleton : bottomSheetSkeleton);
+    expectSkeleton(root, api.skeleton(), api);
   });
 });
 
@@ -2601,12 +2665,12 @@ describe('RioNavigationRail', () => {
     });
     expectSkeleton(
       rootOf(screen),
-      api({ active, expanded, ...props }, fab, false).skeleton(),
+      navigationRailSkeleton,
       api({ active, expanded, ...props }, fab, false),
     );
   });
 
-  test('modal, expanded: the content in its modal', async () => {
+  test('modal, expanded: its own content in its modal, before the rail’s', async () => {
     const props: Pick<NavigationRailProps, 'modal' | 'menu' | 'expanded'> = {
       modal: true,
       menu: true,
@@ -2620,8 +2684,8 @@ describe('RioNavigationRail', () => {
       .poll(() => root.querySelector('.rio-navigation-rail__modal')?.matches(':modal'))
       .toBe(true);
     const rail = api({ ...props, expanded: true }, true, true);
-    expect(rail.inModal()).toBe(true);
-    expectSkeleton(root, rail.skeleton(), rail);
+    expect(rail.showsModalContent()).toBe(true);
+    expectSkeleton(root, navigationRailSkeleton, rail);
   });
 });
 

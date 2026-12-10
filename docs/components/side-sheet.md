@@ -149,7 +149,7 @@ Over the page, above a scrim. The close button, Escape, or a click on the scrim 
 - As with a dialog ([dialog.md](dialog.md#opening-and-closing)): a click on the scrim while a menu opened from the sheet is open closes only that menu; clicks and presses in the sheet stay in it; **the content renders only while the sheet is open**, until the closing motion ends; and each opening starts it at its top.
 - **Opening focuses the back button, or else the close button**, the first element in the sheet, as the keyboard table has Tab land on an icon button. The browser does this. Closing returns the focus to where it was before, usually the button that opened the sheet.
 - **Right to left, it runs along the left edge**, its inner corners on the right, as the spec reverses it.
-- **`modal` can change while the sheet is open**: it moves between the page and the top layer, still open. Its content renders anew as it does, so input that isn't bound to the app's state starts over. **The focus stays with it**: turned standard, the focus that was in the sheet goes to the standard sheet's first element, its back or close button, and closing it then still gives the focus back to the element that opened it.
+- **`modal` can change while the sheet is open**: it moves between the page and the top layer, still open. Its content renders anew as it does, so input that isn't bound to the app's state starts over. **The focus stays with it**: the focus that was in the sheet goes to the new sheet's first element, its back or close button, and closing it then still gives the focus back to the element that opened it.
 
 ### Header and actions
 

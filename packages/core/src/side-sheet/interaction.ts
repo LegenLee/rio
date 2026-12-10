@@ -6,17 +6,18 @@
 //   top.
 // - A standard sheet leaves the page as it is. Closing with the focus in it, as from its close
 //   button, gives the focus back to the element outside it that had it last, if that is still in
-//   reach, rather than losing it with the sheet going out of reach.
+//   reach, rather than losing it with the sheet going out of reach (`primitives/focus-return`).
 // - `onClosed` tells the adapter when the closing motion has ended, a modal sheet's or a standard
 //   one's, so it can stop rendering a modal sheet's content, and a standard sheet turned modal
 //   while closed renders none.
 // - As `modal` changes, the sheet is a new element, which takes over from the one before
 //   (`from`): the element to give the focus back to, and the focus, which the element before
-//   lost as it went, for the new one's first element.
+//   lost as it went, for the new one's first element. A modal sheet that took over the focus
+//   gives it back to that element as it closes, where its `<dialog>` would give it to nowhere.
 
 import { attachModal } from '../primitives/modal/modal';
 import { createMotionEnd } from '../primitives/motion-end/motion-end';
-import { focusIsNowhere, isVisible, tabbablesIn } from '../primitives/focus/focus';
+import { attachFocusReturn } from '../primitives/focus-return/focus-return';
 import { SIDE_SHEET_CLASS } from './side-sheet';
 
 export interface SideSheetDomOptions {
@@ -34,19 +35,6 @@ export interface SideSheetDomHandle {
   detach(): void;
 }
 
-/** Where a sheet's focus stands, which the next element of the sheet takes over */
-interface FocusState {
-  /** The element outside the sheet that had the focus as it came in */
-  returning: HTMLElement | null;
-  /**
-   * Whether the focus is in the sheet. A browser drops it without an event as the sheet goes out
-   * of reach, or out of the page, so this stays true then.
-   */
-  inside: boolean;
-}
-
-const states = new WeakMap<SideSheetDomHandle, FocusState>();
-
 const CONTENT = `.${SIDE_SHEET_CLASS.content}`;
 
 /**
@@ -58,29 +46,8 @@ export function attachSideSheet(
   root: HTMLElement,
   options: SideSheetDomOptions,
 ): SideSheetDomHandle {
-  const document = root.ownerDocument;
-  const view = document.defaultView!;
-  const before = options.from && states.get(options.from);
-  const state: FocusState = { returning: before?.returning ?? null, inside: false };
-
-  const lost = () => focusIsNowhere(document) || root.contains(document.activeElement);
-  const inReach = (element: HTMLElement | null): element is HTMLElement =>
-    !!element?.isConnected && isVisible(element) && !element.closest('[inert]');
-
-  /** Whether this sheet is giving its first element the focus the element before lost */
-  let taking = false;
-  const onFocusIn = (event: FocusEvent) => {
-    state.inside = true;
-    const from = event.relatedTarget;
-    if (from instanceof view.HTMLElement && !root.contains(from)) state.returning = from;
-    // From nowhere, nothing to give it back to
-    else if (!from && !taking) state.returning = null;
-  };
-  const onFocusOut = () => {
-    queueMicrotask(() => (state.inside = root.contains(document.activeElement)));
-  };
-  root.addEventListener('focusin', onFocusIn);
-  root.addEventListener('focusout', onFocusOut);
+  const view = root.ownerDocument.defaultView!;
+  const focus = attachFocusReturn(root, { from: options.from });
 
   /** Whether a standard sheet is open, as `sync` last had it */
   let opened = false;
@@ -99,11 +66,14 @@ export function attachSideSheet(
     sync(open) {
       if (dialog && modal) {
         if (open && !dialog.open) {
-          modal.show();
+          // The focus the element before lost comes in as it shows.
+          if (focus.handOver()) focus.take(() => modal.show());
+          else modal.show();
           const content = dialog.querySelector<HTMLElement>(CONTENT);
           if (content) content.scrollTop = 0;
         } else if (!open) {
           modal.hide();
+          focus.giveBack();
         }
         return;
       }
@@ -114,20 +84,14 @@ export function attachSideSheet(
         else closing.wait(() => options.onClosed?.());
       }
       // The focus the element before lost goes to this one, while it is open.
-      if (before?.inside && open && lost()) {
-        before.inside = false;
-        taking = true;
-        tabbablesIn(root)[0]?.focus();
-        taking = false;
+      if (open && focus.handOver()) {
+        focus.take();
         return;
       }
-      if (open || !state.inside) return;
-      state.inside = false;
-      if (lost() && inReach(state.returning)) state.returning.focus();
+      if (!open) focus.giveBack();
     },
     detach() {
-      root.removeEventListener('focusin', onFocusIn);
-      root.removeEventListener('focusout', onFocusOut);
+      focus.detach();
       // Gone before its closing motion ended, as turned modal: the closing is over.
       if (closing.waiting()) {
         closing.cancel();
@@ -136,6 +100,6 @@ export function attachSideSheet(
       modal?.detach();
     },
   };
-  states.set(handle, state);
+  focus.keep(handle);
   return handle;
 }

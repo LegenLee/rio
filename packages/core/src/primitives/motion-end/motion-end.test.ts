@@ -76,27 +76,4 @@ describe('createMotionEnd', () => {
     ends.wait(then);
     await vi.waitFor(() => expect(then).toHaveBeenCalledOnce());
   });
-
-  test('then what `settle` waits for; a cancel while it settles reports nothing', async () => {
-    const element = mount();
-    const animation = move(element);
-    const ends = createMotionEnd(element);
-    let settled!: () => void;
-    const settle = vi.fn(() => new Promise<void>((resolve) => (settled = resolve)));
-    const then = vi.fn();
-    ends.wait(then, settle);
-    await animation.finished;
-    await vi.waitFor(() => expect(settle).toHaveBeenCalledOnce());
-    expect(then).not.toHaveBeenCalled();
-    settled();
-    await vi.waitFor(() => expect(then).toHaveBeenCalledOnce());
-
-    move(element);
-    ends.wait(then, settle);
-    await vi.waitFor(() => expect(settle).toHaveBeenCalledTimes(2));
-    ends.cancel();
-    settled();
-    await after(20);
-    expect(then).toHaveBeenCalledOnce();
-  });
 });

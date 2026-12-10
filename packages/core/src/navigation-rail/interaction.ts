@@ -9,15 +9,19 @@
 //   sits in the top layer above a scrim, the rest of the page is inert and doesn't scroll, and Tab
 //   goes round the rail's elements. Escape, or a click on the scrim, asks to collapse
 //   (`onExpandedChange`). Built on `attachModal` (`primitives/modal`).
-// - `onModalClosed` tells the adapter when the closing motion has ended, so it can move the content
-//   back. The focus then goes back to the element in the content that had it, if the collapsed
-//   rail shows it, and otherwise to the menu button.
-// - As the rail expands or collapses, its content moves from the old layout to the new one
-//   (`motion.ts`): `capture` reads where it is before the render, and `update` moves it after.
+// - `onModalClosed` tells the adapter when the closing motion has ended, so it can take the modal's
+//   content away. Closing, the `<dialog>` gives the focus back to what opened it. Where it has
+//   nothing to give it to, as when it opened with the focus nowhere, or the focus would stay in the
+//   closing modal, as when what opened it has gone, the focus goes to the menu button in the rail's
+//   place, if the rail shows it.
+// - As a rail beside the content expands or collapses, its content moves from the old layout to
+//   the new one (`motion.ts`): `capture` reads where it is before the render, and `update` moves it
+//   after. The modal's content is laid out expanded from the start, and a modal rail's own stays
+//   collapsed, so neither moves.
 
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
 import { attachModal, type ModalHandle } from '../primitives/modal/modal';
-import { focusIsNowhere, isVisible } from '../primitives/focus/focus';
+import { focusIsNowhere } from '../primitives/focus/focus';
 import { captureRail, playRail, type RailSnapshot } from './motion';
 import { NAVIGATION_RAIL_CLASS } from './navigation-rail';
 
@@ -25,8 +29,9 @@ export interface NavigationRailDomOptions {
   /** Escape or a click on the scrim asks to collapse a modal rail. The adapter sets `expanded`. */
   onExpandedChange: (expanded: boolean) => void;
   /**
-   * The modal finished closing, its motion included, and hasn't opened again since. The adapter
-   * keeps the content in the modal until then.
+   * The modal finished closing, its motion included, and hasn't opened again since: the adapter
+   * keeps the modal's content until then. Also as `sync(false)` finds no modal shown, as for a rail
+   * collapsed before its modal showed.
    */
   onModalClosed?: () => void;
 }
@@ -38,19 +43,19 @@ export interface NavigationRailDomHandle {
    */
   sync(modalOpen: boolean): void;
   /**
-   * Reads where the content is, so it can move from there to its new layout. Call it before each
-   * render, before the DOM changes, with whether the content will be laid out expanded then (the
-   * `panel` part's `data-expanded`); it reads nothing unless that switches. In Vue,
-   * `onBeforeUpdate`; in React, a class component's `getSnapshotBeforeUpdate`. A function component
-   * has no hook that runs before the DOM changes, and reading the DOM while rendering isn't one:
-   * React may render again, or throw a render away, before the DOM changes.
+   * Reads where the content in the rail's place is, so it can move from there to its new layout.
+   * Call it before each render, before the DOM changes, with whether that content will be laid out
+   * expanded then (the `panel` part's `data-expanded`); it reads nothing unless that switches. In
+   * Vue, `onBeforeUpdate`; in React, a class component's `getSnapshotBeforeUpdate`. A function
+   * component has no hook that runs before the DOM changes, and reading the DOM while rendering
+   * isn't one: React may render again, or throw a render away, before the DOM changes.
    */
   capture(expanded: boolean): void;
   /**
-   * Call it after each render: the content moves to its new layout, if it has one, and may be back
-   * in place, to take the focus it had. The motion starts in a microtask, once the adapter's work
-   * after the render, as `sync`, is done in the same task: in React, call both from
-   * `useLayoutEffect`, not `useEffect`, which may run after the page is painted.
+   * Call it after each render: the content in the rail's place moves to its new layout, if it has
+   * one. The motion starts in a microtask, once the adapter's work after the render, as `sync`, is
+   * done in the same task: in React, call both from `useLayoutEffect`, not `useEffect`, which may
+   * run after the page is painted.
    */
   update(): void;
   detach(): void;
@@ -58,18 +63,17 @@ export interface NavigationRailDomHandle {
 
 const ACTION = `.${NAVIGATION_RAIL_CLASS.action}`;
 const MODAL = `:scope > .${NAVIGATION_RAIL_CLASS.modal}`;
-const MENU_BUTTON = `.${NAVIGATION_RAIL_CLASS.menu} button`;
+/** The content, in the rail's place or in the modal */
 const PANEL = `.${NAVIGATION_RAIL_CLASS.panel}`;
-
-/** Settles once the animations have ended, or been canceled */
-const ended = (animations: Animation[]) =>
-  Promise.all(animations.map((animation) => animation.finished.catch(() => undefined)));
+/** The content in the rail's place, from the root: the modal's comes first in the document. */
+const IN_PLACE_PANEL = `:scope > ${PANEL}`;
+const MENU_BUTTON = `${IN_PLACE_PANEL} .${NAVIGATION_RAIL_CLASS.menu} button`;
 
 /**
  * `root` is the rail's root, with its parts inside, as `createNavigationRail` renders them. It
- * finds the destinations, the modal's `<dialog>`, the menu button, and the content by their
- * classes, and moves the content with the Web Animations API. Call `capture()` before each render
- * and `update()` after it, and `sync()` as `modalOpen` changes.
+ * finds the destinations, the modal's `<dialog>`, the menu button, and the content in the rail's
+ * place by their classes, and moves that content with the Web Animations API. Call `capture()`
+ * before each render and `update()` after it, and `sync()` as `modalOpen` changes.
  */
 export function attachNavigationRail(
   root: HTMLElement,
@@ -101,32 +105,20 @@ export function attachNavigationRail(
     handle = attachModal(element, {
       onClose: () => options.onExpandedChange(false),
       onClosed: () => options.onModalClosed?.(),
-      // After the modal's own closing motion, the content's, which starts once the render is
-      // through: `update`, called by then, has set `started`, even when the modal itself doesn't
-      // move, as under reduced motion.
-      settle: () => started.then(() => ended(motion)),
     });
   };
 
-  /** The element in the content that had the focus as the modal closed, to give it back */
-  let returning: HTMLElement | null = null;
-
-  // The content moved out of the modal and back, which loses the focus, unless it went elsewhere,
-  // as back to the app's own button that expanded a rail that hides.
-  const giveFocusBack = () => {
-    const element = returning;
-    if (!element || modal?.contains(element)) return;
-    returning = null;
-    if (!focusIsNowhere(document)) return;
-    if (element.isConnected && isVisible(element)) element.focus();
-    else root.querySelector<HTMLElement>(MENU_BUTTON)?.focus();
-  };
+  // The `<dialog>` gave the focus back to what opened it as it closed, unless it had nothing to
+  // give it to, or that has gone or hidden since: the focus is then nowhere, or still in the
+  // closing modal, or in one taken out of the page.
+  const focusLost = (closed: HTMLDialogElement) =>
+    focusIsNowhere(document) || closed.contains(document.activeElement);
+  // A rail that hides doesn't show it, so it doesn't take the focus.
+  const focusMenuButton = () => root.querySelector<HTMLElement>(MENU_BUTTON)?.focus();
 
   // The motion between the layouts
   let snapshot: RailSnapshot | undefined;
   let motion: Animation[] = [];
-  /** Settles once the motion of the last render has started, if it has any */
-  let started: Promise<void> = Promise.resolve();
   let detached = false;
 
   root.addEventListener('keydown', onKeydown);
@@ -135,10 +127,14 @@ export function attachNavigationRail(
     sync(open) {
       const element = root.querySelector<HTMLDialogElement>(MODAL);
       if (!open) {
-        if (!modal) return;
-        const focused = document.activeElement;
-        if (focused instanceof HTMLElement && modal.contains(focused)) returning = focused;
+        // No modal has shown, as for a rail collapsed before its modal could: nothing closes.
+        if (!modal) {
+          options.onModalClosed?.();
+          return;
+        }
+        const closing = modal;
         handle?.hide();
+        if (focusLost(closing)) focusMenuButton();
         // The rail isn't modal anymore: its `<dialog>` is gone, and its closing still reports.
         if (!element) modal = null;
         return;
@@ -146,32 +142,23 @@ export function attachNavigationRail(
       if (!element) return;
       take(element);
       if (element.open) return;
-      returning = null;
       handle!.show();
     },
     capture(expanded) {
-      const panel = root.querySelector<HTMLElement>(PANEL);
+      const panel = root.querySelector<HTMLElement>(IN_PLACE_PANEL);
       snapshot =
         panel && panel.hasAttribute('data-expanded') !== expanded ? captureRail(panel) : undefined;
     },
     update() {
-      giveFocusBack();
       const before = snapshot;
       snapshot = undefined;
       if (!before) return;
-      // Once the render is through, the modal's opening included, which the adapter may do after
+      // Once the render is through, the adapter's work after it included, which it may do after
       // this call
-      started = new Promise((resolve) =>
-        queueMicrotask(() => {
-          // Settles whatever happens, so a closing modal still hands its content back.
-          try {
-            const panel = detached ? null : root.querySelector<HTMLElement>(PANEL);
-            if (panel) motion = playRail(panel, before, motion);
-          } finally {
-            resolve();
-          }
-        }),
-      );
+      queueMicrotask(() => {
+        const panel = detached ? null : root.querySelector<HTMLElement>(IN_PLACE_PANEL);
+        if (panel) motion = playRail(panel, before, motion);
+      });
     },
     detach() {
       detached = true;

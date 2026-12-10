@@ -3,7 +3,8 @@
  * 220px to 360px wide, each icon beside its label. `createNavigationRail` from `@rio-m3e/core` sets
  * `data-expanded` on the root while the rail takes its expanded room, and on the panel while its
  * content is laid out expanded, `data-hidden` on the root while it takes no room, and `data-align`.
- * A modal rail's content moves into `__modal`, a `<dialog>` in the top layer, while it shows.
+ * A modal rail's `__modal`, a `<dialog>` in the top layer, holds its own content while it shows,
+ * laid out expanded, while the rail's own stays collapsed.
  *
  * Values come from the spec's tokens (`md.comp.nav-rail.*`) and its measurements: 44px above the
  * header; a 56px row for the menu button, the FAB 4px under it, and 40px under the header;
@@ -79,8 +80,9 @@
   }
 
   /*
-   * Expanded, the content takes its room at once, as wide as its widest destination, and the rail,
-   * or the modal, uncovers it as it widens: the destinations move to where they end up.
+   * Expanded, the content takes its room at once, as wide as its widest destination, and the rail
+   * uncovers it as it widens: the destinations move to where they end up. The modal holds it so
+   * from the start.
    */
   .rio-navigation-rail__panel[data-expanded] {
     inline-size: max-content;
@@ -148,8 +150,46 @@
     list-style: none;
   }
 
-  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__items {
-    margin-block: auto;
+  /*
+   * Centered, the destinations sit in the middle of the rail's height, and never less than the
+   * spec's 40px under the header. The header above them, or without one a box at least 44px high,
+   * and a box after them grow from nothing by the same share. The header's 44px above and 40px
+   * under it are its first and last children's margins, so they count in its height but not, as
+   * padding would, in what it grows from. A flex item is never shorter than its content, so the
+   * header stops at its own height as the room runs short, and the box after gives way to nothing:
+   * the destinations stay 40px under the header, as top-aligned. A rail as high as its content has
+   * no room to share. The menu button and the FAB stay at the header's top.
+   */
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__panel {
+    padding-block-start: 0;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__panel::before,
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__panel::after {
+    content: '';
+    flex: 1 0 0;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__panel::before {
+    min-block-size: 44px;
+  }
+
+  .rio-navigation-rail[data-align='center']
+    .rio-navigation-rail__panel:has(> .rio-navigation-rail__header)::before {
+    display: none;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__header {
+    flex: 1 0 0;
+    margin-block-end: 0;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__header > :first-child {
+    margin-block-start: 44px;
+  }
+
+  .rio-navigation-rail[data-align='center'] .rio-navigation-rail__header > :last-child {
+    margin-block-end: 40px;
   }
 
   .rio-navigation-rail__panel[data-expanded]
@@ -383,9 +423,8 @@
   }
 
   /*
-   * The modal: in the top layer at the window's leading edge, over a scrim. It opens from the
-   * collapsed rail's width, and closes back to it; a rail that hides slides in from the edge
-   * instead, and out again.
+   * The modal: in the top layer at the window's leading edge, over a scrim, as wide as its content.
+   * It slides in from the edge, and out again, wherever the rail is in the layout.
    */
   .rio-navigation-rail__modal {
     box-sizing: border-box;
@@ -406,10 +445,7 @@
     background-color: var(--rio-color-surface-container);
     box-shadow: var(--rio-elevation-level2);
     color: var(--rio-color-on-surface-variant);
-    interpolate-size: allow-keywords;
     transition:
-      inline-size var(--rio-motion-fast-spatial),
-      min-inline-size var(--rio-motion-fast-spatial),
       translate var(--rio-motion-default-spatial),
       overlay var(--rio-motion-default-spatial) allow-discrete,
       display var(--rio-motion-default-spatial) allow-discrete;
@@ -420,27 +456,11 @@
   }
 
   .rio-navigation-rail__modal:not([open]) {
-    inline-size: 96px;
-    min-inline-size: 96px;
-  }
-
-  @starting-style {
-    .rio-navigation-rail__modal[open] {
-      inline-size: 96px;
-      min-inline-size: 96px;
-    }
-  }
-
-  .rio-navigation-rail[data-hidden] > .rio-navigation-rail__modal:not([open]) {
-    inline-size: fit-content;
-    min-inline-size: 220px;
     translate: calc(-100% * var(--rio-dir-sign)) 0;
   }
 
   @starting-style {
-    .rio-navigation-rail[data-hidden] > .rio-navigation-rail__modal[open] {
-      inline-size: fit-content;
-      min-inline-size: 220px;
+    .rio-navigation-rail__modal[open] {
       translate: calc(-100% * var(--rio-dir-sign)) 0;
     }
   }

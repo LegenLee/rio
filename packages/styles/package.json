@@ -1,6 +1,6 @@
 {
   "name": "@rio-m3e/styles",
-  "version": "0.11.0",
+  "version": "0.12.0",
   "description": "Framework-agnostic component styles for Rio",
   "keywords": [
     "cascade-layers",

@@ -6,6 +6,32 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.12.0] - 2026-12-10
+
+### Added
+
+- **Standard bottom sheets**: `RioBottomSheet` rises from a place at the bottom of the app's layout over the page's content, which stays in reach, a landmark complementary to it. The app puts it as it would an app bar: the last row of a flex column, below the main area that scrolls, which makes room for its preview, or `position: fixed` or `absolute` at the bottom of the window or of an element. It rests at two heights: its preview, with `previewHeight` px of it showing, 56 by default, as Compose's public `BottomSheetDefaults.SheetPeekHeight`, and expanded, as high as its content up to the top of what holds it, or, where it is fixed, of the window or the ancestor that holds fixed elements; what it covers keeps its size, and what of it hangs below its place gives nothing more to scroll. The drag handle toggles the two, "Expand bottom sheet" and "Collapse bottom sheet", and a drag moves it between them, but never closes it: the app closes it with `open`. Expanded to the top of its room, its full height, its top corners square off, the drag handle fades out of reach, and a collapse button before the headline takes it back to its preview, as the spec's "collapse icon in an app bar". The focus from the keyboard on what its preview hides raises it, and the focus moving on to an element outside lowers it again, unless something moved it since. Closing with the focus in it gives the focus back to the element outside that had it last. `modal` can change while it is open, and the focus stays with it.
+- **A bottom sheet's headline**: `headline` puts a title in a row of its own below the drag handle, on either sheet, which names the sheet and drags it too. The `bar` slot puts the app's own row there, given `fullHeight`, `collapsible`, and `collapse`; `collapse-icon` replaces the registered `collapse-sheet` icon.
+- In `@rio-m3e/core`: `modal` and `previewHeight` in `BottomSheetProps` and `bottomSheetDefaults`; `content` (`BottomSheetContent`) and `id` in `createBottomSheet`'s options; its `surface`, `bar`, `collapse`, `headline`, and `customBar` parts; `bottomSheetModalSkeleton`; `modal()`, `skeleton()`, `fullHeight()`, `collapsible()`, `showsBar()`, `showsCollapse()`, `showsHeadline()`, `showsCustomBar()`, `handleCollapse`, and `collapseButton()` on its API; `room` and `full` in `BottomSheetLayout`; `previewHeight` and `from` in `attachBottomSheet`'s options; `collapse` in `SheetMessages`; the `collapse-sheet` icon alias. In `@rio-m3e/styles`: the standard sheet in `sheet.css`.
+- `cubicsShape`, from `@rio-m3e/vue` and `@rio-m3e/core`, writes cubics as a CSS `shape()`, in percentages of the element's box, for a `clip-path` that scales with the element: `cubicsShape(materialShape('cookie-9-sided').cubics)`. Between a morph's two ends, `cubicsShape(morph.cubics(0))` and `cubicsShape(morph.cubics(1))`, a CSS transition morphs the shape, with no script while it runs, where the browser has `shape()`.
+- The docs have a Shape library guide: drawing the Material shapes, clipping a picture to one, shapes of your own, and morphs, animated with CSS or JavaScript.
+
+### Changed
+
+- A modal `RioNavigationRail`'s dialog renders the rail's content again, laid out expanded from the start, and slides in from the window's leading edge and out again, wherever the rail is in the layout, while the rail stays collapsed in its place under the scrim. The content moved from the rail into the dialog and back before, and the dialog of a rail that doesn't hide opened from the collapsed rail's width, as the spec has it: its slide is a deviation from the spec, noted on the rail's page. While the dialog shows, the content is there twice: an `id` the app gives in it finds the dialog's, and the app's template refs stay on the rail's own. Closing, the dialog gives the focus back to what opened it, or else to the menu button in the rail's place.
+- **BREAKING** for adapters: `navigationRailSkeleton` has the rail's content in its place, and again in the modal while that shows (`showsModalContent()`), as the `modalPanel` part; `navigationRailModalSkeleton`, `inModal()`, and `skeleton()` are gone. `expandedIn(inModal)` tells whether either content counts as expanded, for its menu button's icon and `aria-expanded` and its FAB's `expanded`. `menuButton(inModal)` and `menuIcon(inModal)` give either one's menu button. `attachNavigationRail` moves only the content of a rail beside the page, and gives the focus to the menu button in the rail's place when the dialog has nothing to give it back to; `onModalClosed` comes too as `sync(false)` finds no modal shown.
+- A `RioNavigationRail` with `align="center"` centers its destinations in its whole height, as Compose's KDoc has it, where it centered them in the room under the menu and the FAB. With too little room, they stay 40px under the menu and the FAB, as when top-aligned.
+- **BREAKING**: `RioBottomSheet` is a standard bottom sheet by default; `modal` gives the modal one, a `<dialog>` over a scrim, as it was. Add `modal` to each sheet that should stay modal.
+- **BREAKING** for adapters: `createBottomSheet` takes an `id`, and `bottomSheetSkeleton` is the standard sheet's, a `<div>`; the modal one's is `bottomSheetModalSkeleton`, whose root renders `data-modal` (`skeleton()` gives the one that shows). Both hold their header and content in a `surface` part, which renders while `showsContent()`, in place of the content alone. `BottomSheetLayout` gives `offset`, how far the lower height sits below expanded, in place of `partialOffset`, and the root renders it as `--rio-bottom-sheet-offset`, in place of `--rio-bottom-sheet-partial`. `BottomSheetDetent` adds `'preview'`. `attachBottomSheet` takes the root as an `HTMLElement`, a `<dialog>` for a modal sheet, and writes `--rio-bottom-sheet-drag` on the element a drag moves: a modal sheet's `<dialog>`, or a standard one's surface.
+- `attachDrag` calls `onStart` before it marks the element `data-dragging`, so what `onStart` measures is still where a transition took it, which a stylesheet that stops the transition while dragging would end.
+
+### Fixed
+
+- A `RioNavigationRail` rendered on a server has its content, where it had none until the page ran. A modal one closes once the page has taken over the server's HTML, where closing threw and took the rail away.
+- A modal `RioNavigationRail` collapsed as it mounts expanded, before its dialog shows, keeps nothing in the dialog, where its content stayed there, hidden, until it opened and closed again.
+- A modal `RioBottomSheet` caught by a drag while it rises or settles is dragged from where it shows, where it jumped to the height it was going to first.
+- A `RioSideSheet` turned modal while open, with the focus in it, gives the focus back to the element that opened it as it closes, where it dropped the focus to the page.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added
@@ -499,3 +525,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.10.1]: https://github.com/LegenLee/rio/releases/tag/v0.10.1
 [0.10.2]: https://github.com/LegenLee/rio/releases/tag/v0.10.2
 [0.11.0]: https://github.com/LegenLee/rio/releases/tag/v0.11.0
+[0.12.0]: https://github.com/LegenLee/rio/releases/tag/v0.12.0
