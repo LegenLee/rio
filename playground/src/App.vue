@@ -1478,14 +1478,14 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           <RioButton variant="outlined" @click="sheets.modal = false">Cancel</RioButton>
         </template>
       </RioSideSheet>
-      <RioBottomSheet v-model:open="sheets.share" label="Share">
+      <RioBottomSheet v-model:open="sheets.share" modal label="Share">
         <RioList>
           <RioListItem v-for="app in SHARE_APPS" :key="app" @click="sheets.share = false">
             {{ app }}
           </RioListItem>
         </RioList>
       </RioBottomSheet>
-      <RioBottomSheet v-model:open="sheets.tall" label="All apps">
+      <RioBottomSheet v-model:open="sheets.tall" modal label="All apps">
         <RioList>
           <RioListItem v-for="n in 30" :key="n" @click="sheets.tall = false"
             >App {{ n }}</RioListItem

@@ -32,7 +32,7 @@ const move = (to: string) => {
 <template>
   <RioButton variant="tonal" @click="open = true">Move to</RioButton>
   <!-- Taller than half the window, it opens with half the window showing. -->
-  <RioBottomSheet v-model:open="open" label="Move to">
+  <RioBottomSheet v-model:open="open" modal label="Move to">
     <RioList>
       <RioListItem v-for="each in FOLDERS" :key="each" @click="move(each)">
         <template #leading><RioIcon :icon="{ type: 'svg', path: mdiFolderOutline }" /></template>

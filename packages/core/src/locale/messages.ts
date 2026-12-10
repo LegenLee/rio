@@ -146,7 +146,10 @@ export interface SearchMessages {
   results: string;
 }
 
-/** The sheets' names and buttons: a bottom sheet's drag handle, a side sheet's back and close */
+/**
+ * The sheets' names and buttons: a bottom sheet's drag handle and collapse button, a side sheet's
+ * back and close
+ */
 export interface SheetMessages {
   /** Names a bottom sheet the app gives no label */
   bottomSheet: string;
@@ -156,6 +159,11 @@ export interface SheetMessages {
   expand: string;
   /** Names the drag handle while pressing it closes the sheet */
   dismiss: string;
+  /**
+   * Names a standard bottom sheet's drag handle while pressing it lowers the sheet to its preview,
+   * and the collapse button at its full height
+   */
+  collapse: string;
   back: string;
   close: string;
 }

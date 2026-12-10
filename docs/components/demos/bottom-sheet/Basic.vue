@@ -19,7 +19,7 @@ const share = (way: string) => {
 
 <template>
   <RioButton variant="tonal" @click="open = true">Share</RioButton>
-  <RioBottomSheet v-model:open="open" label="Share to">
+  <RioBottomSheet v-model:open="open" modal label="Share to">
     <!-- An action closes the sheet: the app sets `open`. -->
     <RioList>
       <RioListItem v-for="way in WAYS" :key="way.name" @click="share(way.name)">

@@ -56,6 +56,15 @@ describe('attachDrag', () => {
     expect('dragging' in el.dataset).toBe(false);
   });
 
+  test('starts before the element is marked, so what shows is still where its motion took it', () => {
+    const marked: boolean[] = [];
+    setup({ onStart: () => marked.push('dragging' in el.dataset) });
+    pointer('pointerdown', 100);
+    pointer('pointermove', 130);
+    expect(marked).toEqual([false]);
+    expect(el.dataset.dragging).toBe('');
+  });
+
   test("under a CSS zoom, reports in the element's own px, past the page's threshold", () => {
     const { onStart, onMove, onEnd } = setup();
     el.style.zoom = '2';

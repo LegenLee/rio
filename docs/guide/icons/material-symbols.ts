@@ -31,6 +31,7 @@ export const icons: RioIcons = {
     search: 'search',
     back: 'arrow_back',
     reorder: 'drag_handle',
+    'collapse-sheet': 'keyboard_arrow_down',
   },
   resolve: (name) => ({ type: 'ligature', name, className: 'material-symbols-outlined' }),
 };

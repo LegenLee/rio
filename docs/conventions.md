@@ -58,8 +58,10 @@ packages/
         drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, carousel, and swipe
         swallow-click.ts    swallowing the click that follows a drag, for drag and the list's reorder (not exported)
       focus/
-        focus.ts            tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for side sheet, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
+        focus.ts            tabbablesIn: what Tab stops at, for dialog, focus-return, bottom sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for focus-return, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
         focus.test.ts       with utils' FOCUSABLE_SELECTOR and TEXT_ENTRY_SELECTOR, which match elements
+      focus-return/
+        focus-return.ts     the focus given back to the element outside that had it last, as an element goes out of reach with the focus in it, and handed over as a sheet's element changes with `modal`, for the sheets (not exported)
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
       frame-loop/
@@ -70,7 +72,7 @@ packages/
         scroll-lock.ts      the page's scroll, locked while a modal is open, for modal (not exported)
         tab-wrap.ts         Tab going round a modal overlay's elements, from them or from a region focused for reading, for modal (not exported)
       motion-end/
-        motion-end.ts       when a closing motion ends, the last one only, and not waiting for what never ends, for modal, snackbar, and side sheet (not exported)
+        motion-end.ts       when a closing motion ends, the last one only, and not waiting for what never ends, for modal, snackbar, and the sheets (not exported)
         motion-end.test.ts
       overflow/
         overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
@@ -140,9 +142,13 @@ packages/
       badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
       badged-name.test.ts
     bottom-sheet/
-      bottom-sheet.ts       the modal bottom sheet: props, parts, its two heights, and the drag handle's press
-      interaction.ts        the modal, measuring the heights, and the drags (DOM, tested through the Vue component)
+      bottom-sheet.ts       the bottom sheet, standard or modal: props, parts, its two heights, its full height, and the drag handle's and the collapse button's presses
+      settle.ts             the height a drag lets go at goes on to, for both
+      parts.ts              the parts both drag by, followed as they render, whether the content is scrolled from its top, and the elements each measures (DOM, tested through the Vue component)
+      interaction.ts        a modal sheet: the modal, measuring its heights, and its drags; attachBottomSheet picks this or standard.ts by the root, and hands the focus over as `modal` changes, from primitives/focus-return (DOM, tested through the Vue component)
+      standard.ts           a standard sheet: measuring its room and its heights, its drags, the focus that raises it and lowers it, and the focus as it closes (DOM, tested through the Vue component)
       bottom-sheet.test.ts
+      settle.test.ts
     button/                 component logic
       button.ts
       button.test.ts
@@ -257,7 +263,7 @@ packages/
       select.test.ts
     side-sheet/
       side-sheet.ts         the side sheet, standard or modal: props, parts, and the close button's press
-      interaction.ts        a modal side sheet, a standard one's focus as it closes, the end of either's closing motion, and the focus as `modal` changes (DOM, tested through the Vue component)
+      interaction.ts        a modal side sheet, a standard one's focus as it closes, from primitives/focus-return, the end of either's closing motion, and the focus as `modal` changes (DOM, tested through the Vue component)
       side-sheet.test.ts
     slider/
       slider.ts             the slider and the range slider: props, parts, and the values they take
@@ -359,7 +365,7 @@ packages/
     scroll-field.css
     search.css              the contained search bar, and its view, docked or full-screen
     select.css              the select, on text-field.css and menu.css: the field's value, the arrow, and the list
-    sheet.css               the modal bottom sheet, and the side sheet, standard or modal
+    sheet.css               the bottom sheet and the side sheet, standard or modal
     slider.css              the slider and the range slider
     snackbar.css            the snackbar, and its host at the bottom of the window
     split-button.css        layered on top of button.css
@@ -387,7 +393,7 @@ packages/
     badge/
       Badge.vue             the anchor around the default slot, or the badge on its own
     bottom-sheet/
-      BottomSheet.vue       a <dialog> shown modally at the bottom of the window (see bottom-sheet.md)
+      BottomSheet.vue       a place at the bottom of the app's layout that the sheet rises from, or a <dialog> shown modally at the bottom of the window (see bottom-sheet.md)
     button/
       Button.vue
     button-group/
@@ -688,7 +694,7 @@ How an adapter turns `core`'s API into components.
 - **Defaults live in `core`.** Adapters declare props without defaults, and `core` fills in whatever is still undefined. Every component with defaults (`switchDefaults`, `sliderDefaults`, ...) reads its props through `resolveProps` (`utils/object.ts`), which takes a prop passed as `undefined` as its default. Vue passes an absent string prop that way, and so does an adapter that hands on a prop the app left out, as a React one would. That leaves room for a button group to supply the size or shape a button didn't set. In Vue, list each prop twice (in the destructuring and in the getter passed to `core`) and end the getter with `satisfies Record<keyof ButtonProps, unknown>`, so a prop missing from the getter fails the build instead of silently disappearing. Components that share a composable, as the time pickers' `useTimePicker`, pass it their props whole, and the composable's getter ends with the `satisfies`.
   - A prop only a DOM behavior reads is in `*Props` too, though `create*` doesn't read it, so its type and its default are every adapter's: a model such as a dialog's `open`, which the adapter owns and hands to `attachDialog`'s `sync` (its default, `dialogDefaults.open`, is the model's), or the snackbar host's `shortcut`, which it passes to `attachSnackbarHost`.
   - One catch: Vue turns an absent boolean prop into `false`. That is harmless while every boolean default in `core` is `false`. A boolean whose default is `true` needs `= undefined` in the destructuring, which stops the cast and lets `core`'s default through.
-- **A Vue component attaches its DOM behaviors with `useAttached`** (`attach/attach.ts`): an `attach*` on an element of its template, attached once the element is in the page, again on another, as one a `v-if` swaps in, detached as it goes, with what each render asks of the handle (`afterRender`, as its `sync()` or `update()`), and a getter of the handle for the rest, as a `watch` of `open` that calls `sync(open)` after the render. A swap that hands the old handle to the new one, as a side sheet's between its standard and modal elements, a behavior that follows more than the component's renders, as the overflow host's items registering, and one on two elements, either of which may be replaced, as `useRipple`'s presses on one that ripple on another (`ripple/ripple.ts`), wire it themselves.
+- **A Vue component attaches its DOM behaviors with `useAttached`** (`attach/attach.ts`): an `attach*` on an element of its template, attached once the element is in the page, again on another, as one a `v-if` swaps in, detached as it goes, with what each render asks of the handle (`afterRender`, as its `sync()` or `update()`), and a getter of the handle for the rest, as a `watch` of `open` that calls `sync(open)` after the render. `attach` gets the handle of the element it replaces, detached, for a behavior that takes over from it, as a sheet's between its standard and modal elements (`from`). A behavior that follows more than the component's renders, as the overflow host's items registering, and one on two elements, either of which may be replaced, as `useRipple`'s presses on one that ripple on another (`ripple/ripple.ts`), wire it themselves.
 - **A Vue component binds its state with `v-model`**, by the rules in Vue models, below.
 - **A Vue component types the attributes it passes on**, for an app with `strictTemplates`. Rio builds with vue-tsc's `fallthroughAttributes`, so a component whose single root takes them has that element's in its declarations. One that passes them to an element inside, merging them with its parts' in `mergePartAttrs`, or whose root is one tag or another, adds `ElementAttrs`, `ActionAttrs`, `ControlAttrs`, or `FieldAttrs` (`attrs/attrs.ts`) to its props with `/* @vue-ignore */`, which keeps them out of its runtime props, so they still fall through, as `attrs/attrs.test.ts` checks. Vue's own element types are too large for TypeScript in a props type, so these are written out. `type-tests/attrs.vue` holds every component to it. One that passes them on to a component of its own binds them from `useAttrs()`, not `$attrs`: given `$attrs` in the template, vue-tsc types the inner component's props as attributes an app may give the outer one.
 - **Each adapter decides what belongs to its framework**: the framework versions it supports (its `peerDependencies`), how state and its callbacks are named in the framework's idiom (Vue's `v-model` and `v-model:open`; in React, a controlled `selected` with `onSelectedChange`), and its file names (see File naming). Within one adapter, every component follows the same naming.

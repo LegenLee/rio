@@ -190,6 +190,21 @@ describe('RioSideSheet', () => {
       await vi.waitFor(() => expect(sheet().children).toHaveLength(0));
     });
 
+    test('turned modal while open, the focus in it goes with it, and back where it came from as it closes', async () => {
+      const { state, sheet, button } = await setup();
+      button('Filter').focus();
+      state.open = true;
+      await vi.waitFor(() => expect(rect(sheet()).width).toBe(256));
+      await userEvent.tab();
+      expect(document.activeElement).toBe(button('Close'));
+      state.modal = true;
+      await vi.waitFor(() => expect(sheet().localName).toBe('dialog'));
+      await vi.waitFor(() => expect(document.activeElement).toBe(button('Close')));
+      await userEvent.keyboard('{Escape}');
+      await vi.waitFor(() => expect(state.open).toBe(false));
+      await vi.waitFor(() => expect(document.activeElement).toBe(button('Filter')));
+    });
+
     test('named by the app without a headline', async () => {
       const { sheet } = await setup({ headline: undefined, 'aria-label': 'Filters for flights' });
       expect(sheet().getAttribute('aria-label')).toBe('Filters for flights');

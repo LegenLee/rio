@@ -61,6 +61,7 @@ describe('the app’s icons', () => {
       'search',
       'back',
       'reorder',
+      'collapse-sheet',
     ]);
   });
 });
