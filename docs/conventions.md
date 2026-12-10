@@ -58,7 +58,7 @@ packages/
         drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, carousel, and swipe
         swallow-click.ts    swallowing the click that follows a drag, for drag and the list's reorder (not exported)
       focus/
-        focus.ts            tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for navigation rail, side sheet, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
+        focus.ts            tabbablesIn: what Tab stops at, for dialog, side sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for side sheet, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
         focus.test.ts       with utils' FOCUSABLE_SELECTOR and TEXT_ENTRY_SELECTOR, which match elements
       form-reset/
         form-reset.ts       tells when a form has put its controls back, for the components that show the adapter's state on them
@@ -228,7 +228,7 @@ packages/
       interaction.ts        its destinations' keys, from primitives/destination-keys, and hiding on scroll (DOM, tested through the Vue components)
       navigation-bar.test.ts
     navigation-rail/
-      navigation-rail.ts    the rail, its destinations, and its sections: props, parts, the active destination, where the content goes
+      navigation-rail.ts    the rail, its destinations, and its sections: props, parts, the active destination, where the content shows
       interaction.ts        the arrow keys, Space on a link, and the modal (DOM, tested through the Vue components)
       motion.ts             the destinations' motion between the two layouts, as the spec's video has it (DOM, tested through the Vue components)
       navigation-rail.test.ts
@@ -464,10 +464,14 @@ packages/
       NavigationBar.vrt.test.ts  screenshot test (see Visual regression)
       context.ts            what a bar provides to its destinations
     navigation-rail/
-      NavigationRail.vue    the rail, whose content moves into its modal and back (Teleport)
+      NavigationRail.vue    the rail: its content in its place, and again in its modal while that shows
+      NavigationRailPanel.vue  the content, a <nav>: the header, with the menu button and the FAB, then the destinations (internal)
+      without-refs.ts       WithoutRefs: the modal's content without the app's template refs, which stay on the rail's own (internal)
       NavigationRailItem.vue  class and style on the <li>, other attributes on the link or button
       NavigationRailSection.vue
       context.ts            what a rail provides to its destinations and sections
+      NavigationRail.test.ts  the rail, its modal, and its server render and hydration
+      NavigationRail.vrt.test.ts  screenshot test (see Visual regression)
     progress/
       LinearProgress.vue
       CircularProgress.vue
@@ -568,6 +572,7 @@ packages/
       focus-ring.ts         a focus ring drawn on another element than the focused one
       swipe.ts              a finger swiping across an element, for the components that swipe
       fontsource.d.ts       the types of the fonts' per-weight stylesheets
+      NavigationRailApp.vue an app's modal navigation rail from a template, its content with template refs and `v-memo`, for the rail's tests
     contract.test.ts        every component against core's skeletons (see Testing)
     exports.test.ts         what the index passes on from core and tokens, and the docs' examples importing from it alone
     exports.node.test.ts    the types the index passes on from core and tokens, as TypeScript reads the sources, in Node

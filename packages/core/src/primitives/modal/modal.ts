@@ -8,8 +8,8 @@
 // - The page behind doesn't scroll from opening until it closes (`scroll-lock.ts`).
 // - Tab and Shift+Tab go round its elements (`tab-wrap.ts`).
 // - `onClosed` reports the end of the closing motion (`motion-end.ts`): the transitions of the
-//   dialog, what it holds, and its scrim, which start as it closes, and then what `settle` waits
-//   for, as long as it has stayed closed.
+//   dialog, what it holds, and its scrim, which start as it closes, as long as it has stayed
+//   closed.
 
 import { createMotionEnd } from '../motion-end/motion-end';
 import { attachOverlay } from '../overlay/overlay';
@@ -28,8 +28,6 @@ export interface ModalOptions {
   onClose: (reason: ModalCloseReason) => void;
   /** The closing motion ended, and it hasn't opened again since. */
   onClosed?: () => void;
-  /** What else the closing waits for before `onClosed`, after the dialog's own motion */
-  settle?: () => Promise<unknown>;
 }
 
 export interface ModalHandle {
@@ -86,7 +84,7 @@ export function attachModal(dialog: HTMLDialogElement, options: ModalOptions): M
       unlock();
       closing.wait(() => {
         if (!dialog.open) options.onClosed?.();
-      }, options.settle);
+      });
     },
     covered: () => overlay.covered(),
     detach() {

@@ -4,8 +4,6 @@ import {
   createNavigationRail,
   createNavigationRailItem,
   createNavigationRailSection,
-  navigationRailModalSkeleton,
-  navigationRailSkeleton,
   type NavigationRailContext,
   type NavigationRailItemProps,
   type NavigationRailProps,
@@ -43,13 +41,13 @@ describe('createNavigationRail', () => {
       'data-expanded': undefined,
     });
     expect(rail.parts.items()).toEqual({ class: 'rio-navigation-rail__items', role: 'list' });
-    expect([rail.expanded(), rail.showsModal(), rail.modalOpen(), rail.inModal()]).toEqual([
-      false,
-      false,
-      false,
-      false,
-    ]);
-    expect(rail.skeleton()).toBe(navigationRailSkeleton);
+    expect([
+      rail.expanded(),
+      rail.showsModal(),
+      rail.modalOpen(),
+      rail.showsModalContent(),
+      rail.expandedIn(),
+    ]).toEqual([false, false, false, false, false]);
   });
 
   test('expanded beside the content: the rail takes its expanded room', () => {
@@ -57,24 +55,35 @@ describe('createNavigationRail', () => {
     expect(rail.parts.root()['data-expanded']).toBe('');
     expect(rail.parts.root()['data-align']).toBe('center');
     expect(rail.parts.panel()).toMatchObject({ 'aria-label': 'Main', 'data-expanded': '' });
-    expect(rail.modalOpen()).toBe(false);
+    expect([rail.modalOpen(), rail.showsModalContent(), rail.expandedIn()]).toEqual([
+      false,
+      false,
+      true,
+    ]);
   });
 
-  test('expanded modal: the content goes in the modal, and the rail keeps its collapsed room', () => {
-    const { rail } = setup({ expanded: true, modal: true });
-    expect(rail.showsModal()).toBe(true);
-    expect(rail.modalOpen()).toBe(true);
-    expect(rail.inModal()).toBe(true);
-    expect(rail.skeleton()).toBe(navigationRailModalSkeleton);
+  test('expanded modal: the modal holds the content laid out expanded, and the rail stays collapsed', () => {
+    const { rail } = setup({ expanded: true, modal: true, label: 'Main' });
+    expect([rail.showsModal(), rail.modalOpen(), rail.showsModalContent()]).toEqual([
+      true,
+      true,
+      true,
+    ]);
     expect(rail.parts.root()['data-expanded']).toBeUndefined();
-    expect(rail.parts.panel()['data-expanded']).toBe('');
+    expect(rail.parts.panel()['data-expanded']).toBeUndefined();
+    expect(rail.parts.modalPanel()).toEqual({
+      class: 'rio-navigation-rail__panel',
+      'aria-label': 'Main',
+      'data-expanded': '',
+    });
+    expect([rail.expandedIn(), rail.expandedIn(true)]).toEqual([false, true]);
   });
 
-  test('a collapsing modal keeps the content until its closing motion ends', () => {
-    expect(setup({ modal: true }, true).rail.inModal()).toBe(true);
-    const { rail } = setup({ modal: true }, false);
-    expect(rail.inModal()).toBe(false);
-    expect(rail.skeleton()).toBe(navigationRailSkeleton);
+  test('a collapsing modal keeps its content until its closing motion ends', () => {
+    expect(setup({ modal: true }, true).rail.showsModalContent()).toBe(true);
+    expect(setup({ modal: true }, false).rail.showsModalContent()).toBe(false);
+    // Not modal, it has no modal to hold it.
+    expect(setup({}, true).rail.showsModalContent()).toBe(false);
   });
 
   test("the modal's name: the rail's label, or the message", () => {
@@ -86,12 +95,12 @@ describe('createNavigationRail', () => {
     expect(setup({ modal: true, label: 'Main' }).rail.parts.modal()['aria-label']).toBe('Main');
   });
 
-  test('a rail that hides keeps its content expanded, as it never shows it collapsed', () => {
-    const closing = (props: NavigationRailProps) =>
-      setup({ modal: true, ...props }, true).rail.parts.panel()['data-expanded'];
-    expect(closing({ hideWhenCollapsed: true })).toBe('');
-    expect(closing({})).toBeUndefined();
+  test('a rail beside the content that hides keeps its content expanded, as it never shows it collapsed', () => {
     expect(setup({ hideWhenCollapsed: true }).rail.parts.panel()['data-expanded']).toBe('');
+    // A modal one's own content never shows, and the modal's is always expanded.
+    const modal = setup({ hideWhenCollapsed: true, modal: true, expanded: true }).rail;
+    expect(modal.parts.panel()['data-expanded']).toBeUndefined();
+    expect(modal.parts.modalPanel()['data-expanded']).toBe('');
   });
 
   test('hidden while collapsed: no room unless it is expanded beside the content', () => {
@@ -130,6 +139,21 @@ describe('createNavigationRail', () => {
     expect(expanded.rail.menuIcon()).toBe('collapse-rail');
     expanded.rail.toggle();
     expect(expanded.onExpandedChange).toHaveBeenCalledWith(false);
+  });
+
+  test("a modal rail's menu buttons: the rail's expands it, the modal's collapses it", () => {
+    const { rail, onExpandedChange } = setup({ menu: true, modal: true, expanded: true });
+    expect(rail.menuButton()).toMatchObject({
+      icon: 'expand-rail',
+      attrs: { 'aria-expanded': 'false' },
+    });
+    expect(rail.menuButton(true)).toMatchObject({
+      icon: 'collapse-rail',
+      attrs: { 'aria-expanded': 'true' },
+    });
+    expect([rail.menuIcon(), rail.menuIcon(true)]).toEqual(['expand-rail', 'collapse-rail']);
+    rail.toggle();
+    expect(onExpandedChange).toHaveBeenCalledWith(false);
   });
 
   test('a press on a destination asks for its value, unless it is active already', () => {

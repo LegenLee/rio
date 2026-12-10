@@ -12,8 +12,8 @@
 //
 // `captureRail` reads where everything is before the layout switches; `playRail` animates from
 // there once it has. A switch in the middle of the motion starts from where things are then.
-// Places are read from the content's box, which moves into a modal rail's `<dialog>` as it opens:
-// the modal, at the window's edge, starts from the collapsed layout there, wherever the rail is.
+// Each element moves from where it showed on the page to where it shows. A modal rail's content
+// doesn't switch layouts: the modal's is expanded, the rail's collapsed.
 
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { readSpringParams, solveSpring, type SpringParams } from '../primitives/spring/spring';
@@ -46,11 +46,6 @@ interface Seen {
 /** Where the rail's content was, and how it was laid out */
 export interface RailSnapshot {
   expanded: boolean;
-  /** The content's box, which places are read from */
-  origin: DOMRect;
-  /** Where the content was, in the rail or in its modal, and how far it was scrolled there */
-  container: Element | null;
-  scrollTop: number;
   seen: Map<HTMLElement, Seen>;
 }
 
@@ -63,13 +58,7 @@ export function captureRail(panel: HTMLElement): RailSnapshot {
       opacity: parseFloat(getComputedStyle(element).opacity),
     });
   }
-  return {
-    expanded: panel.hasAttribute('data-expanded'),
-    origin: panel.getBoundingClientRect(),
-    container: panel.parentElement,
-    scrollTop: panel.scrollTop,
-    seen,
-  };
+  return { expanded: panel.hasAttribute('data-expanded'), seen };
 }
 
 interface Timing {
@@ -132,15 +121,6 @@ export function playRail(
   const still = prefersReducedMotion();
   const rtl = isRtl(panel);
   const sign = rtl ? -1 : 1;
-  // How far the content's box moved, by its inline-start edge: into the modal, as it opens. Moved,
-  // it is scrolled back to the top, so places are compared in the content, wherever it was scrolled
-  // to; in place, as it was scrolled, which is what shows.
-  // The boxes are in the page's px, and the scroll in the content's own.
-  const origin = panel.getBoundingClientRect();
-  const moved = panel.parentElement !== before.container;
-  const scrolled = moved ? (before.scrollTop - panel.scrollTop) * zoomOf(panel) : 0;
-  const shiftX = rtl ? before.origin.right - origin.right : before.origin.left - origin.left;
-  const shiftY = before.origin.top - origin.top - scrolled;
 
   const motion: Animation[] = [];
   const play = (element: HTMLElement, keyframes: Keyframe[], timing: Timing, delay = 0): void => {
@@ -153,9 +133,9 @@ export function playRail(
     const appeared = was.rect.width === 0 && was.rect.height === 0;
     /** The page's px to the element's own, which it is drawn in */
     const zoom = zoomOf(element);
-    /** From its old place in the content's box, by its inline-start edge */
-    const dx = ((rtl ? was.rect.right - now.right : was.rect.left - now.left) - shiftX) / zoom;
-    const dy = (was.rect.top - now.top - shiftY) / zoom;
+    /** From where it showed, by its inline-start edge */
+    const dx = (rtl ? was.rect.right - now.right : was.rect.left - now.left) / zoom;
+    const dy = (was.rect.top - now.top) / zoom;
     const opacity = parseFloat(getComputedStyle(element).opacity);
 
     if (has(element, ICON)) {
@@ -171,8 +151,7 @@ export function playRail(
       if (still || appeared || was.rect.width === 0 || now.width === 0) continue;
       if (has(element, STATE) && !shows(element)) continue;
       // It sits at its box's inline-start edge and in the middle of it, as high as it is.
-      const dyMiddle =
-        (was.rect.top + was.rect.height / 2 - (now.top + now.height / 2) - shiftY) / zoom;
+      const dyMiddle = (was.rect.top + was.rect.height / 2 - (now.top + now.height / 2)) / zoom;
       play(
         element,
         [

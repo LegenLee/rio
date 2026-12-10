@@ -1,14 +1,17 @@
 // M3 Expressive navigation rails: the app's destinations in a column along the leading edge of the
 // window, collapsed (96px wide, each icon over its label) or expanded (220px to 360px, each icon
 // beside its label), with an optional menu button that switches between them and an optional FAB
-// above the destinations. Props, parts, the active destination, and where the content goes.
+// above the destinations. Props, parts, the active destination, and where the content shows.
 //
 // - The active destination is the item whose `value` is the rail's `active`. A press on another
 //   item asks for its value (`onChange`).
 // - An expanded rail is standard, beside the content, or modal (`modal`), over the content above a
-//   scrim. A modal rail's content moves into its `<dialog>` from expanding until the closing motion
-//   ends (`inModal`), while the rail keeps its collapsed room. A press on a destination collapses
-//   a modal rail.
+//   scrim. A modal rail's `<dialog>`, a sheet at the window's leading edge, holds the content
+//   again, laid out expanded, from expanding until the closing motion ends (`showsModalContent`),
+//   while the rail stays collapsed in its place. Nothing moves from one to the other, so the rail
+//   can sit anywhere in the layout, under a top app bar, in a pane, or in a box in a page, and
+//   each place renders its content where it is, on a server too. A press on a destination
+//   collapses a modal rail.
 // - With `hideWhenCollapsed`, a collapsed rail takes no room and shows nothing: something else, as
 //   a top app bar's menu button, expands it.
 // - Sections hold destinations only an expanded rail shows, under an optional header.
@@ -41,7 +44,10 @@ export interface NavigationRailProps {
   active?: NavigationRailValue;
   /** Whether the rail is expanded. Defaults to `false`. */
   expanded?: boolean;
-  /** Shows the expanded rail over the content, above a scrim, rather than beside it. */
+  /**
+   * Shows the expanded rail over the content, above a scrim, rather than beside it: a sheet slides
+   * in from the window's leading edge, while the rail stays collapsed.
+   */
   modal?: boolean;
   /** Makes the collapsed rail take no room and show nothing. */
   hideWhenCollapsed?: boolean;
@@ -81,7 +87,7 @@ export interface NavigationRailOptions {
   content?: () => NavigationRailContent;
   /**
    * Whether the modal still shows, from expanding until `attachNavigationRail`'s `onModalClosed`,
-   * which the adapter keeps: the content stays in it while it closes.
+   * which the adapter keeps: its content stays while it closes.
    */
   modalShown: () => boolean;
   messages: () => NavigationRailMessages;
@@ -111,10 +117,12 @@ export const NAVIGATION_RAIL_CLASS = {
 export interface NavigationRailParts {
   /** The rail in the layout: its room, collapsed or expanded, and its container */
   root: () => PartAttrs;
-  /** A modal rail's `<dialog>`, which holds the content while it shows */
+  /** A modal rail's `<dialog>`, which holds its own content while it shows */
   modal: () => PartAttrs;
-  /** The content, a `<nav>`: the header, then the destinations */
+  /** The content in the rail's place, a `<nav>`: the header, then the destinations */
   panel: () => PartAttrs;
+  /** The content again, in the modal while it shows, a `<nav>` laid out expanded */
+  modalPanel: () => PartAttrs;
   /** Holds the menu button and the FAB, above the destinations */
   header: () => PartAttrs;
   /** Holds the menu button the adapter renders (`menuButton()`, `menuIcon()`, `toggle()`) */
@@ -126,10 +134,18 @@ export interface NavigationRailParts {
 }
 
 type NavigationRailPart = keyof NavigationRailParts;
-type NavigationRailWhen = 'showsModal' | 'showsHeader' | 'showsMenu' | 'showsFab';
+type NavigationRailWhen =
+  | 'showsModal'
+  | 'showsModalContent'
+  | 'showsHeader'
+  | 'showsMenu'
+  | 'showsFab';
 
-const panelSkeleton: PartNode<NavigationRailPart, NavigationRailWhen> = {
-  part: 'panel',
+/** The content, in the rail's place or in the modal: the same parts inside */
+const contentSkeleton = (
+  panel: 'panel' | 'modalPanel',
+): Omit<PartNode<NavigationRailPart, NavigationRailWhen>, 'when'> => ({
+  part: panel,
   tag: 'nav',
   children: [
     {
@@ -143,20 +159,24 @@ const panelSkeleton: PartNode<NavigationRailPart, NavigationRailWhen> = {
     },
     { part: 'items', tag: 'ul', content: true },
   ],
-};
+});
 
-/** The rail with its content in place: a modal rail's `<dialog>` is empty. */
+/**
+ * The rail: a modal rail's `<dialog>`, with the content again while it shows, then the content in
+ * the rail's place. The modal's comes first, so an id the app gives in both is the modal's then.
+ */
 export const navigationRailSkeleton: PartNode<NavigationRailPart, NavigationRailWhen> = {
   part: 'root',
   tag: 'div',
-  children: [{ part: 'modal', tag: 'dialog', when: 'showsModal' }, panelSkeleton],
-};
-
-/** A modal rail while the modal shows: the content is in its `<dialog>`. */
-export const navigationRailModalSkeleton: PartNode<NavigationRailPart, NavigationRailWhen> = {
-  part: 'root',
-  tag: 'div',
-  children: [{ part: 'modal', tag: 'dialog', children: [panelSkeleton] }],
+  children: [
+    {
+      part: 'modal',
+      tag: 'dialog',
+      when: 'showsModal',
+      children: [{ ...contentSkeleton('modalPanel'), when: 'showsModalContent' }],
+    },
+    contentSkeleton('panel'),
+  ],
 };
 
 export interface NavigationRailApi extends Record<NavigationRailWhen, () => boolean> {
@@ -166,10 +186,14 @@ export interface NavigationRailApi extends Record<NavigationRailWhen, () => bool
    * Whether the modal is open: an expanded modal rail. Pass it to `attachNavigationRail`'s `sync`.
    */
   modalOpen: () => boolean;
-  /** Whether the content is in the modal, from expanding until the closing motion ends */
-  inModal: () => boolean;
-  /** `navigationRailModalSkeleton` or `navigationRailSkeleton`, as the content is placed */
-  skeleton: () => PartNode<NavigationRailPart, NavigationRailWhen>;
+  /** Whether the modal holds its content: from expanding until the closing motion ends */
+  showsModalContent: () => boolean;
+  /**
+   * Whether the content in the rail's place, or in the modal (`inModal`), counts as expanded, for
+   * its menu button's icon and `aria-expanded` and its FAB's `expanded`: the modal's always does,
+   * a modal rail's own never does, and a standard rail's does while the rail is expanded.
+   */
+  expandedIn: (inModal?: boolean) => boolean;
   /** Whether the item with this value is the active destination */
   isActive: (value: NavigationRailValue | undefined) => boolean;
   /**
@@ -180,12 +204,12 @@ export interface NavigationRailApi extends Record<NavigationRailWhen, () => bool
   /** The menu button's press: expands the rail, or collapses it. */
   toggle: () => void;
   /**
-   * The menu button the adapter renders in `menu`: its label, its icon (`menuIcon`),
-   * `aria-expanded`
+   * The menu button the adapter renders in `menu`, in the rail's place or in the modal
+   * (`inModal`): its label, its icon (`menuIcon`), `aria-expanded`
    */
-  menuButton: () => InnerButton<'standard'>;
+  menuButton: (inModal?: boolean) => InnerButton<'standard'>;
   /** The icon the menu button draws: to expand the rail, or to collapse it */
-  menuIcon: () => NavigationRailMenuIcon;
+  menuIcon: (inModal?: boolean) => NavigationRailMenuIcon;
 }
 
 const NO_CONTENT: NavigationRailContent = { fab: false };
@@ -197,7 +221,8 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
   const expanded = () => props().expanded;
   const showsModal = () => props().modal;
   const modalOpen = () => showsModal() && expanded();
-  const inModal = () => showsModal() && (modalOpen() || options.modalShown());
+  const showsModalContent = () => showsModal() && (modalOpen() || options.modalShown());
+  const expandedIn = (inModal = false) => inModal || (expanded() && !props().modal);
   const showsMenu = () => props().menu;
   const showsFab = () => content().fab;
   /** Whether the rail takes its expanded room in the layout: a standard expanded rail */
@@ -224,12 +249,20 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
         // Dialogs start from the theme's colors (`base/accent.css`); the rail's goes on.
         style: partStyle(accentVars(props().color)),
       }),
-      panel: () => ({
+      panel: () => {
+        const p = props();
+        return {
+          class: NAVIGATION_RAIL_CLASS.panel,
+          'aria-label': p.label,
+          // A modal rail stays collapsed in its place. One beside the content that hides never
+          // shows its content collapsed, so it keeps it expanded as it closes.
+          'data-expanded': !p.modal && (p.expanded || p.hideWhenCollapsed) ? '' : undefined,
+        };
+      },
+      modalPanel: () => ({
         class: NAVIGATION_RAIL_CLASS.panel,
         'aria-label': props().label,
-        // A rail that hides never shows its content collapsed, so it keeps it expanded, as the rail
-        // or its modal closes.
-        'data-expanded': expanded() || props().hideWhenCollapsed ? '' : undefined,
+        'data-expanded': '',
       }),
       header: () => ({ class: 'rio-navigation-rail__header' }),
       menu: () => ({ class: NAVIGATION_RAIL_CLASS.menu }),
@@ -237,26 +270,26 @@ export function createNavigationRail(options: NavigationRailOptions): Navigation
       items: () => ({ class: 'rio-navigation-rail__items', role: 'list' }),
     },
     showsModal,
+    showsModalContent,
     showsHeader: () => showsMenu() || showsFab(),
     showsMenu,
     showsFab,
     expanded,
     modalOpen,
-    inModal,
-    skeleton: () => (inModal() ? navigationRailModalSkeleton : navigationRailSkeleton),
+    expandedIn,
     isActive,
     choose(value) {
       if (value !== undefined && !isActive(value)) options.onChange(value);
       if (modalOpen()) options.onExpandedChange(false);
     },
     toggle: () => options.onExpandedChange(!expanded()),
-    menuButton: () => ({
+    menuButton: (inModal = false) => ({
       label: options.messages().menu,
       variant: 'standard',
-      icon: expanded() ? 'collapse-rail' : 'expand-rail',
-      attrs: { 'aria-expanded': String(expanded()) },
+      icon: expandedIn(inModal) ? 'collapse-rail' : 'expand-rail',
+      attrs: { 'aria-expanded': String(expandedIn(inModal)) },
     }),
-    menuIcon: () => (expanded() ? 'collapse-rail' : 'expand-rail'),
+    menuIcon: (inModal = false) => (expandedIn(inModal) ? 'collapse-rail' : 'expand-rail'),
   };
 }
 

@@ -65,28 +65,19 @@ describe('attachModal', () => {
     expect(document.activeElement).toBe(last);
   });
 
-  test('reports the end of the closing motion and of what it settles, if it stays closed', async () => {
-    let settled!: () => void;
+  test('reports the end of the closing motion, if it stays closed', async () => {
     const onClosed = vi.fn();
-    const { dialog, handle } = setup({
-      onClosed,
-      settle: () => new Promise<void>((resolve) => (settled = resolve)),
-    });
+    const { dialog, handle } = setup({ onClosed });
     dialog.style.transition = 'opacity 200ms';
     handle.show();
     dialog.style.opacity = '0';
     handle.hide();
-    await new Promise((resolve) => setTimeout(resolve, 300));
-    // Its own motion is over; what it settles isn't.
-    expect(onClosed).not.toHaveBeenCalled();
-    settled();
     await vi.waitFor(() => expect(onClosed).toHaveBeenCalledOnce());
     // Shown again before the end: no report
     onClosed.mockClear();
     dialog.style.opacity = '1';
     handle.hide();
     handle.show();
-    settled();
     await new Promise((resolve) => setTimeout(resolve, 50));
     expect(onClosed).not.toHaveBeenCalled();
   });

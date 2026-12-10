@@ -549,7 +549,6 @@ export {
   NAVIGATION_RAIL_ALIGNS,
   navigationRailDefaults,
   navigationRailItemSkeleton,
-  navigationRailModalSkeleton,
   navigationRailSectionSkeleton,
   navigationRailSkeleton,
   type NavigationRailAlign,

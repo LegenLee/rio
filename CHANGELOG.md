@@ -6,6 +6,16 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Changed
+
+- A modal `RioNavigationRail`'s dialog renders the rail's content again, laid out expanded from the start, and slides in from the window's leading edge and out again, wherever the rail is in the layout, while the rail stays collapsed in its place under the scrim. The content moved from the rail into the dialog and back before, and the dialog of a rail that doesn't hide opened from the collapsed rail's width, as the spec has it: its slide is a deviation from the spec, noted on the rail's page. While the dialog shows, the content is there twice: an `id` the app gives in it finds the dialog's, and the app's template refs stay on the rail's own. Closing, the dialog gives the focus back to what opened it, or else to the menu button in the rail's place.
+- **BREAKING** for adapters: `navigationRailSkeleton` has the rail's content in its place, and again in the modal while that shows (`showsModalContent()`), as the `modalPanel` part; `navigationRailModalSkeleton`, `inModal()`, and `skeleton()` are gone. `expandedIn(inModal)` tells whether either content counts as expanded, for its menu button's icon and `aria-expanded` and its FAB's `expanded`. `menuButton(inModal)` and `menuIcon(inModal)` give either one's menu button. `attachNavigationRail` moves only the content of a rail beside the page, and gives the focus to the menu button in the rail's place when the dialog has nothing to give it back to; `onModalClosed` comes too as `sync(false)` finds no modal shown.
+
+### Fixed
+
+- A `RioNavigationRail` rendered on a server has its content, where it had none until the page ran. A modal one closes once the page has taken over the server's HTML, where closing threw and took the rail away.
+- A modal `RioNavigationRail` collapsed as it mounts expanded, before its dialog shows, keeps nothing in the dialog, where its content stayed there, hidden, until it opened and closed again.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added

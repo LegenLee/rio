@@ -56,6 +56,7 @@ import {
   createNavigationRailSection,
   navigationRailItemSkeleton,
   navigationRailSectionSkeleton,
+  navigationRailSkeleton,
   type NavigationRailItemProps,
   type NavigationRailProps,
   createDateRangePickerDialog,
@@ -2601,12 +2602,12 @@ describe('RioNavigationRail', () => {
     });
     expectSkeleton(
       rootOf(screen),
-      api({ active, expanded, ...props }, fab, false).skeleton(),
+      navigationRailSkeleton,
       api({ active, expanded, ...props }, fab, false),
     );
   });
 
-  test('modal, expanded: the content in its modal', async () => {
+  test('modal, expanded: its own content in its modal, before the rail’s', async () => {
     const props: Pick<NavigationRailProps, 'modal' | 'menu' | 'expanded'> = {
       modal: true,
       menu: true,
@@ -2620,8 +2621,8 @@ describe('RioNavigationRail', () => {
       .poll(() => root.querySelector('.rio-navigation-rail__modal')?.matches(':modal'))
       .toBe(true);
     const rail = api({ ...props, expanded: true }, true, true);
-    expect(rail.inModal()).toBe(true);
-    expectSkeleton(root, rail.skeleton(), rail);
+    expect(rail.showsModalContent()).toBe(true);
+    expectSkeleton(root, navigationRailSkeleton, rail);
   });
 });
 

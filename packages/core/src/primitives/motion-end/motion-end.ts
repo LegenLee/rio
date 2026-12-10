@@ -6,10 +6,10 @@
 
 export interface MotionEnd {
   /**
-   * Waits for the motion running now to end, and then for `settle`'s, if any: then calls `then`,
-   * unless `wait` or `cancel` came since.
+   * Waits for the motion running now to end, then calls `then`, unless `wait` or `cancel` came
+   * since.
    */
-  wait(then: () => void, settle?: () => Promise<unknown>): void;
+  wait(then: () => void): void;
   /** Stops waiting, as the element opens again or goes. */
   cancel(): void;
   /** Whether a wait is on, till it calls its `then` or is cancelled */
@@ -22,20 +22,18 @@ export function createMotionEnd(element: Element, options: { subtree?: boolean }
   let waits = 0;
   let waiting = false;
   return {
-    wait(then, settle) {
+    wait(then) {
       const current = ++waits;
       waiting = true;
       const motion = element
         .getAnimations({ subtree: options.subtree })
         .filter((animation) => animation.effect?.getComputedTiming().endTime !== Infinity)
         .map((animation) => animation.finished.catch(() => undefined));
-      void Promise.all(motion)
-        .then(() => settle?.())
-        .then(() => {
-          if (current !== waits) return;
-          waiting = false;
-          then();
-        });
+      void Promise.all(motion).then(() => {
+        if (current !== waits) return;
+        waiting = false;
+        then();
+      });
     },
     cancel() {
       waits++;
