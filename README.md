@@ -1,9 +1,8 @@
 # Rio
 
 Rio is a Vue implementation of Material 3 Expressive.  
-It's the UI library that will replace Vuetify in the [Nozomi](https://github.com/LegenLee/nozomi) project.  
-You can see the document page in [here](https://legenlee.github.io/rio/).  
-The npm package is [@rio-m3e/vue](https://www.npmjs.com/package/@rio-m3e/vue).
+It's the UI library I'm writing to replace the Vuetify framework in the [Nozomi](https://github.com/LegenLee/nozomi) project.  
+See the docs site [here](https://legenlee.github.io/rio/).
 
 ## Disclaimer
 
@@ -94,20 +93,53 @@ Development status: early. Before 1.0, any minor version may break the API.
 ### Later version (Maybe)
 
 - [ ] Do something
-- [ ] Listup unimplemented M3E components I missing
+- [ ] Implement whatever I forgot
 
-## Usage
+## Installation
+
+### pnpm
 
 ```sh
 pnpm add @rio-m3e/vue
 ```
 
-Without a bundler, as from a CDN, load the browser build instead: see [Without a bundler](https://legenlee.github.io/rio/guide/without-a-bundler).
+### npm
 
-`createRio` sets the theme, as CSS variables on the page, and the language of Rio's components. Install it **BEFORE** mounting the app.
+```sh
+npm install @rio-m3e/vue
+```
 
-```ts
-// main.ts
+### CDN
+
+```html
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{version}/dist/browser/rio-vue.css"
+/>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{version}/dist/browser/rio-vue.global.js"></script>
+
+<div id="app">
+  <rio-button @click="count++">Pressed {{ count }}</rio-button>
+</div>
+
+<script>
+  const { createApp, ref } = Vue;
+  const { createRio, RioComponents } = RioVue;
+
+  createApp({ setup: () => ({ count: ref(0) }) })
+    .use(createRio({ theme: { sourceColor: '#6750a4' } }))
+    .use(RioComponents)
+    .mount('#app');
+</script>
+```
+
+## Registering the Vue plugin
+
+Set Rio up with `createRio()`, then register it as a Vue plugin.
+
+```js
+// main.js
 import { createRio } from '@rio-m3e/vue';
 import { createApp } from 'vue';
 import App from './App.vue';
@@ -120,10 +152,93 @@ const rio = createRio({
 createApp(App).use(rio).mount('#app');
 ```
 
-Each component brings its own styles. Rio ships no icons, so bring your own: this example draws [Material Design Icons](https://pictogrammers.com/library/mdi/) from `@mdi/js` with [`RioIcon`](https://legenlee.github.io/rio/components/icon).
+## Fonts
+
+Rio's default font is **Roboto**. Install **Roboto** so the components look as they should.
+
+```sh
+pnpm add @fontsource/roboto
+```
+
+Then add the following where you create the Vue app.
+
+```js
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/700.css';
+```
+
+## Icons
+
+Rio ships no icons.  
+It officially supports `Material Design Icons` and `Material Symbols`, as below.
+
+### Material Design Icons (SVG)
+
+Install the icons with this command.
+
+```sh
+pnpm add @mdi/js
+```
+
+Then register them with the plugin as below.
+
+```js
+import {
+  mdiArrowLeft,
+  mdiCalendar,
+  mdiCheck,
+  mdiChevronDown,
+  mdiChevronLeft,
+  mdiChevronRight,
+  mdiClockOutline,
+  mdiClose,
+  mdiDotsVertical,
+  mdiDragHorizontalVariant,
+  mdiGestureSwipeVertical,
+  mdiKeyboardOutline,
+  mdiMenu,
+  mdiMenuDown,
+  mdiMenuOpen,
+  mdiMagnify,
+  mdiMenuRight,
+  mdiPencil,
+} from '@mdi/js';
+import { createRio } from '@rio-m3e/vue';
+
+const svg = (path) => ({ type: 'svg', path });
+const icons = {
+  aliases: {
+    dropdown: svg(mdiMenuDown),
+    previous: svg(mdiChevronLeft),
+    next: svg(mdiChevronRight),
+    edit: svg(mdiPencil),
+    calendar: svg(mdiCalendar),
+    keyboard: svg(mdiKeyboardOutline),
+    clock: svg(mdiClockOutline),
+    swipe: svg(mdiGestureSwipeVertical),
+    remove: svg(mdiClose),
+    menu: svg(mdiChevronDown),
+    check: svg(mdiCheck),
+    submenu: svg(mdiMenuRight),
+    close: svg(mdiClose),
+    'expand-rail': svg(mdiMenu),
+    'collapse-rail': svg(mdiMenuOpen),
+    more: svg(mdiDotsVertical),
+    search: svg(mdiMagnify),
+    back: svg(mdiArrowLeft),
+    reorder: svg(mdiDragHorizontalVariant),
+  },
+};
+
+app.use(createRio({ icons })).mount('#app');
+```
+
+To draw an icon yourself, write it in a Vue SFC as below.  
+To draw the icon registered for an alias, give the alias to the `alias` prop, as in `<RioIcon alias="check" />`.
 
 ```vue
-<script setup lang="ts">
+<script setup>
 import { mdiHeart, mdiHeartOutline } from '@mdi/js';
 import { RioButton, RioIcon, RioIconButton, RioSwitch } from '@rio-m3e/vue';
 import { ref } from 'vue';
@@ -146,7 +261,94 @@ const wifi = ref(true);
 </template>
 ```
 
-Each component has a page in [docs/components](/docs/components).
+### Material Symbols
+
+Add the following to the `head` of `index.html`.
+
+```html
+<!-- All icons -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1&display=block"
+/>
+
+<!-- Only the icons you use -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1&icon_names=arrow_back,arrow_drop_down,arrow_right,calendar_today,check,chevron_left,chevron_right,close,drag_handle,edit,favorite,keyboard,keyboard_arrow_down,menu,menu_open,more_vert,schedule,search,swipe_vertical&display=block"
+/>
+```
+
+Register the icons with the plugin as below.
+
+```js
+const icons = {
+  aliases: {
+    dropdown: 'arrow_drop_down',
+    previous: 'chevron_left',
+    next: 'chevron_right',
+    edit: 'edit',
+    calendar: 'calendar_today',
+    keyboard: 'keyboard',
+    clock: 'schedule',
+    swipe: 'swipe_vertical',
+    remove: 'close',
+    menu: 'keyboard_arrow_down',
+    check: 'check',
+    submenu: 'arrow_right',
+    close: 'close',
+    'expand-rail': 'menu',
+    'collapse-rail': 'menu_open',
+    more: 'more_vert',
+    search: 'search',
+    back: 'arrow_back',
+    reorder: 'drag_handle',
+  },
+  resolve: (name) => ({ type: 'ligature', name, className: 'material-symbols-outlined' }),
+};
+
+app.use(createRio({ icons })).mount('#app');
+```
+
+Add the following to your global stylesheet.
+
+```css
+.material-symbols-outlined.filled {
+  font-variation-settings: 'FILL' 1;
+}
+```
+
+To draw an icon yourself, write it in a Vue SFC as below.  
+`resolve` turns a name in the `icon` prop into the icon of that name, as in `<RioIcon icon="favorite" />`. To draw the icon registered for an alias, give the alias to the `alias` prop instead.
+
+```vue
+<script setup>
+import { RioButton, RioIcon, RioIconButton, RioSwitch } from '@rio-m3e/vue';
+import { ref } from 'vue';
+
+const favorite = ref(false);
+const wifi = ref(true);
+</script>
+
+<template>
+  <RioButton variant="tonal">Save</RioButton>
+
+  <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
+    <RioIcon icon="favorite" />
+    <template #selected-icon>
+      <RioIcon
+        :icon="{
+          type: 'ligature',
+          name: 'favorite',
+          className: 'material-symbols-outlined filled',
+        }"
+      />
+    </template>
+  </RioIconButton>
+
+  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
+</template>
+```
 
 ## Development
 
