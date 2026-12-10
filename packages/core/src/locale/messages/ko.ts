@@ -63,6 +63,7 @@ export const ko: RioMessages = {
     sideSheet: '측면 시트',
     expand: '하단 시트 펼치기',
     dismiss: '하단 시트 닫기',
+    collapse: '하단 시트 접기',
     back: '뒤로',
     close: '닫기',
   },

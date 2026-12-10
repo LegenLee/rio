@@ -36,6 +36,10 @@ export interface DragOptions {
   axis?: 'x' | 'y';
   /** Whether the element takes no drags now, besides being disabled itself */
   disabled?: () => boolean;
+  /**
+   * The drag starts, before the element has `data-dragging`: where things show is still where a
+   * transition took them, which a stylesheet that stops it while dragging would end.
+   */
   onStart?: () => void;
   onMove: (info: DragInfo) => void;
   onEnd: (info: DragInfo) => void;
@@ -156,8 +160,8 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
       } catch {
         // Not an active pointer any more (or a synthetic event). The drag works without capture.
       }
-      element.dataset.dragging = '';
       options.onStart?.();
+      element.dataset.dragging = '';
     }
     options.onMove(info(event));
   };

@@ -48,6 +48,7 @@ export const ICON_ALIASES = [
   'search',
   'back',
   'reorder',
+  'collapse-sheet',
 ] as const;
 export type IconAlias = (typeof ICON_ALIASES)[number];
 

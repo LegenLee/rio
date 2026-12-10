@@ -6,6 +6,23 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- **Standard bottom sheets**: `RioBottomSheet` rises from a place at the bottom of the app's layout over the page's content, which stays in reach, a landmark complementary to it. The app puts it as it would an app bar: the last row of a flex column, below the main area that scrolls, which makes room for its preview, or `position: fixed` or `absolute` at the bottom of the window or of an element. It rests at two heights: its preview, with `previewHeight` px of it showing, 56 by default, as Compose's public `BottomSheetDefaults.SheetPeekHeight`, and expanded, as high as its content up to the top of what holds it, or, where it is fixed, of the window or the ancestor that holds fixed elements; what it covers keeps its size, and what of it hangs below its place gives nothing more to scroll. The drag handle toggles the two, "Expand bottom sheet" and "Collapse bottom sheet", and a drag moves it between them, but never closes it: the app closes it with `open`. Expanded to the top of its room, its full height, its top corners square off, the drag handle fades out of reach, and a collapse button before the headline takes it back to its preview, as the spec's "collapse icon in an app bar". The focus from the keyboard on what its preview hides raises it, and the focus moving on to an element outside lowers it again, unless something moved it since. Closing with the focus in it gives the focus back to the element outside that had it last. `modal` can change while it is open, and the focus stays with it.
+- **A bottom sheet's headline**: `headline` puts a title in a row of its own below the drag handle, on either sheet, which names the sheet and drags it too. The `bar` slot puts the app's own row there, given `fullHeight`, `collapsible`, and `collapse`; `collapse-icon` replaces the registered `collapse-sheet` icon.
+- In `@rio-m3e/core`: `modal` and `previewHeight` in `BottomSheetProps` and `bottomSheetDefaults`; `content` (`BottomSheetContent`) and `id` in `createBottomSheet`'s options; its `surface`, `bar`, `collapse`, `headline`, and `customBar` parts; `bottomSheetModalSkeleton`; `modal()`, `skeleton()`, `fullHeight()`, `collapsible()`, `showsBar()`, `showsCollapse()`, `showsHeadline()`, `showsCustomBar()`, `handleCollapse`, and `collapseButton()` on its API; `room` and `full` in `BottomSheetLayout`; `previewHeight` and `from` in `attachBottomSheet`'s options; `collapse` in `SheetMessages`; the `collapse-sheet` icon alias. In `@rio-m3e/styles`: the standard sheet in `sheet.css`.
+
+### Changed
+
+- **BREAKING**: `RioBottomSheet` is a standard bottom sheet by default; `modal` gives the modal one, a `<dialog>` over a scrim, as it was. Add `modal` to each sheet that should stay modal.
+- **BREAKING** for adapters: `createBottomSheet` takes an `id`, and `bottomSheetSkeleton` is the standard sheet's, a `<div>`; the modal one's is `bottomSheetModalSkeleton`, whose root renders `data-modal` (`skeleton()` gives the one that shows). Both hold their header and content in a `surface` part, which renders while `showsContent()`, in place of the content alone. `BottomSheetLayout` gives `offset`, how far the lower height sits below expanded, in place of `partialOffset`, and the root renders it as `--rio-bottom-sheet-offset`, in place of `--rio-bottom-sheet-partial`. `BottomSheetDetent` adds `'preview'`. `attachBottomSheet` takes the root as an `HTMLElement`, a `<dialog>` for a modal sheet, and writes `--rio-bottom-sheet-drag` on the element a drag moves: a modal sheet's `<dialog>`, or a standard one's surface.
+- `attachDrag` calls `onStart` before it marks the element `data-dragging`, so what `onStart` measures is still where a transition took it, which a stylesheet that stops the transition while dragging would end.
+
+### Fixed
+
+- A modal `RioBottomSheet` caught by a drag while it rises or settles is dragged from where it shows, where it jumped to the height it was going to first.
+- A `RioSideSheet` turned modal while open, with the focus in it, gives the focus back to the element that opened it as it closes, where it dropped the focus to the page.
+
 ## [0.11.0] - 2026-12-10
 
 ### Added

@@ -38,9 +38,11 @@ export {
 } from './badge/badge';
 export {
   bottomSheetDefaults,
+  bottomSheetModalSkeleton,
   bottomSheetSkeleton,
   createBottomSheet,
   type BottomSheetApi,
+  type BottomSheetContent,
   type BottomSheetDetent,
   type BottomSheetLayout,
   type BottomSheetOptions,

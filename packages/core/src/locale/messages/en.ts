@@ -63,6 +63,7 @@ export const en: RioMessages = {
     sideSheet: 'Side sheet',
     expand: 'Expand bottom sheet',
     dismiss: 'Dismiss bottom sheet',
+    collapse: 'Collapse bottom sheet',
     back: 'Back',
     close: 'Close',
   },

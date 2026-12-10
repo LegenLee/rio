@@ -10,7 +10,8 @@ import {
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/sheet.css';
-import { onBeforeUnmount, useId, useTemplateRef, watch } from 'vue';
+import { useId, useTemplateRef, watch } from 'vue';
+import { useAttached } from '../attach/attach';
 import IconButton from '../icon-button/IconButton.vue';
 import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
@@ -70,27 +71,19 @@ const sheet = createSideSheet({
 });
 
 const root = useTemplateRef<HTMLElement>('root');
-let handle: SideSheetDomHandle | undefined;
-// A modal sheet is a `<dialog>`, a new element as `modal` changes.
-watch(
-  root,
-  (element) => {
-    const before = handle;
-    handle = element
-      ? attachSideSheet(element, {
-          onOpenChange: (next) => (open.value = next),
-          onClosed: panel.closed,
-          from: before,
-        })
-      : undefined;
-    before?.detach();
-    handle?.sync(open.value);
-  },
-  { flush: 'post' },
-);
+// A modal sheet is a `<dialog>`, a new element as `modal` changes, which takes over from the one
+// before.
+const handle = useAttached(root, (element, before: SideSheetDomHandle | undefined) => {
+  const dom = attachSideSheet(element, {
+    onOpenChange: (next) => (open.value = next),
+    onClosed: panel.closed,
+    from: before,
+  });
+  dom.sync(open.value);
+  return dom;
+});
 // After the render, so the content is there when the sheet opens.
-watch(open, (next) => handle?.sync(next), { flush: 'post' });
-onBeforeUnmount(() => handle?.detach());
+watch(open, (next) => handle()?.sync(next), { flush: 'post' });
 </script>
 
 <template>

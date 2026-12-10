@@ -45,5 +45,6 @@ export const icons: RioIcons = {
     search: svg(mdiMagnify),
     back: svg(mdiArrowLeft),
     reorder: svg(mdiDragHorizontalVariant),
+    'collapse-sheet': svg(mdiChevronDown),
   },
 };

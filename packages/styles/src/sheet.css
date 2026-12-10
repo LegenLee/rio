@@ -1,8 +1,9 @@
 /*
- * M3 sheets: the modal bottom sheet (`.rio-bottom-sheet`), and the side sheet (`.rio-side-sheet`),
- * standard or modal. A modal sheet is a `<dialog>` shown with `showModal()`, in the top layer above
- * its scrim (`attachBottomSheet`, `attachSideSheet` from `@rio-m3e/core`). A side sheet slides from
- * the end edge by `--rio-dir-sign` (`base/direction.css`).
+ * M3 sheets: the bottom sheet (`.rio-bottom-sheet`) and the side sheet (`.rio-side-sheet`), each
+ * standard or modal (`[data-modal]`). A modal sheet is a `<dialog>` shown with `showModal()`, in the
+ * top layer above its scrim (`attachBottomSheet`, `attachSideSheet` from `@rio-m3e/core`). A
+ * standard bottom sheet rises from its place at the bottom of what holds it. A side sheet slides
+ * from the end edge by `--rio-dir-sign` (`base/direction.css`).
  *
  * Values come from the spec's sheet tokens (`md.comp.sheet.bottom.*`, `md.comp.sheet.side.*`) and
  * measurements. The scrim is 32% of the scrim color, as a dialog's.
@@ -15,7 +16,7 @@
    * A side sheet's header buttons lay out for icon buttons at their default size: a density set
    * around them stays outside (`base/density.css`). The rule adds no specificity.
    */
-  :where(.rio-side-sheet__header) {
+  :where(.rio-side-sheet__header, .rio-bottom-sheet__bar) {
     --rio-density: 0;
   }
 
@@ -23,7 +24,7 @@
    * A modal sheet's scrim fades in as it opens, and out as it closes. Closing, the sheet stays in
    * the top layer until both its motion and the fade are over, which reduced motion keeps.
    */
-  .rio-bottom-sheet::backdrop,
+  .rio-bottom-sheet[data-modal]::backdrop,
   .rio-side-sheet[data-modal]::backdrop {
     background-color: color-mix(in srgb, var(--rio-color-scrim) 32%, transparent);
     transition:
@@ -34,7 +35,7 @@
         allow-discrete;
   }
 
-  .rio-bottom-sheet[open]::backdrop,
+  .rio-bottom-sheet[data-modal][open]::backdrop,
   .rio-side-sheet[data-modal][open]::backdrop {
     transition:
       opacity var(--rio-motion-default-effects),
@@ -44,13 +45,13 @@
         allow-discrete;
   }
 
-  .rio-bottom-sheet:not([open])::backdrop,
+  .rio-bottom-sheet[data-modal]:not([open])::backdrop,
   .rio-side-sheet[data-modal]:not([open])::backdrop {
     opacity: 0;
   }
 
   @starting-style {
-    .rio-bottom-sheet[open]::backdrop,
+    .rio-bottom-sheet[data-modal][open]::backdrop,
     .rio-side-sheet[data-modal][open]::backdrop {
       opacity: 0;
     }
@@ -62,12 +63,12 @@
    * 640px, on surface container low with its top corners extra large (28px), at level 1. It rises
    * from below the window as it opens, and goes back down as it closes.
    *
-   * `createBottomSheet` sets `data-detent`: partly expanded, it sits `--rio-bottom-sheet-partial`
+   * `createBottomSheet` sets `data-detent`: partly expanded, it sits `--rio-bottom-sheet-offset`
    * below its full height, which `attachBottomSheet` measures, so half the window's height shows.
    * A drag moves it by `--rio-bottom-sheet-drag` without a transition; let go, it moves on from
-   * there.
+   * there. Its surface lays out as the `<dialog>` itself.
    */
-  .rio-bottom-sheet {
+  .rio-bottom-sheet[data-modal] {
     --_offset: 0px;
 
     box-sizing: border-box;
@@ -103,12 +104,16 @@
 
   /* In a window wider than the sheet's 640px, 56px of it is left above. */
   @media (width > 640px) {
-    .rio-bottom-sheet {
+    .rio-bottom-sheet[data-modal] {
       max-block-size: calc(100% - 56px);
     }
   }
 
-  .rio-bottom-sheet[open] {
+  .rio-bottom-sheet[data-modal] > .rio-bottom-sheet__surface {
+    display: contents;
+  }
+
+  .rio-bottom-sheet[data-modal][open] {
     display: flex;
     transition:
       translate var(--rio-motion-default-spatial),
@@ -118,23 +123,107 @@
         allow-discrete;
   }
 
-  .rio-bottom-sheet[data-detent='partial'] {
-    --_offset: var(--rio-bottom-sheet-partial, 0px);
+  .rio-bottom-sheet[data-modal][data-detent='partial'] {
+    --_offset: var(--rio-bottom-sheet-offset, 0px);
   }
 
-  .rio-bottom-sheet:not([open]) {
+  .rio-bottom-sheet[data-modal]:not([open]) {
     translate: 0 100%;
   }
 
   @starting-style {
-    .rio-bottom-sheet[open] {
+    .rio-bottom-sheet[data-modal][open] {
       translate: 0 100%;
     }
   }
 
   /* Following the pointer as it drags, while it is open */
-  .rio-bottom-sheet[open]:has(> [data-dragging]) {
+  .rio-bottom-sheet[data-modal][open]:has(> .rio-bottom-sheet__surface > [data-dragging]) {
     transition: none;
+  }
+
+  /*
+   * Standard: the root is the sheet's place at the bottom of what holds it, in the page's flow as a
+   * row of the app's layout, or where the app's `position: fixed` or `absolute` puts it. It is as
+   * high as the preview while open, and of no height closed, opening and closing on
+   * `default-spatial` as what is above makes room or takes it back. Closed, it hides once it has.
+   * What of the surface is below the root's bottom doesn't show, and, the root's layout contained,
+   * gives what holds it nothing more to scroll.
+   */
+  .rio-bottom-sheet:not([data-modal]) {
+    position: relative;
+    display: block;
+    flex: none;
+    block-size: 0;
+    contain: layout;
+    clip-path: inset(-100vmax -100vmax 0);
+    visibility: hidden;
+    transition:
+      block-size var(--rio-motion-default-spatial),
+      visibility 0s linear var(--rio-motion-default-spatial-duration);
+  }
+
+  .rio-bottom-sheet[data-open]:not([data-modal]) {
+    block-size: var(--rio-bottom-sheet-preview, 56px);
+    visibility: visible;
+    transition:
+      block-size var(--rio-motion-default-spatial),
+      visibility 0s;
+  }
+
+  /*
+   * The surface rises from the root's bottom over what is above, as wide as the root up to 640px
+   * and centered, as high as its content up to its room (`--rio-bottom-sheet-room`, up to the top
+   * of the root's parent), on surface container low with its top corners extra large (28px), at
+   * level 1. At its preview it sits `--rio-bottom-sheet-offset` below its expanded height. It moves
+   * on `default-spatial`, and closed, it is below the root.
+   */
+  .rio-bottom-sheet:not([data-modal]) > .rio-bottom-sheet__surface {
+    --_offset: 0px;
+
+    position: absolute;
+    inset-block-end: 0;
+    inset-inline: 0;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    inline-size: 100%;
+    max-inline-size: 640px;
+    max-block-size: var(--rio-bottom-sheet-room, none);
+    margin-inline: auto;
+    border-start-start-radius: var(--rio-shape-corner-extra-large);
+    border-start-end-radius: var(--rio-shape-corner-extra-large);
+    overflow: hidden;
+    background-color: var(--rio-color-surface-container-low);
+    /* Its container goes on below it, so a spring that rises past its place leaves no gap above
+       the root's bottom, which hides the rest. */
+    box-shadow:
+      0 64px var(--rio-color-surface-container-low),
+      var(--rio-elevation-level1);
+    color: var(--rio-color-on-surface);
+    translate: 0 calc(var(--_offset) + var(--rio-bottom-sheet-drag, 0px));
+    transition:
+      translate var(--rio-motion-default-spatial),
+      border-radius var(--rio-motion-default-spatial);
+  }
+
+  .rio-bottom-sheet[data-detent='preview']:not([data-modal]) > .rio-bottom-sheet__surface {
+    --_offset: var(--rio-bottom-sheet-offset, 0px);
+  }
+
+  .rio-bottom-sheet:not([data-modal], [data-open]) > .rio-bottom-sheet__surface {
+    translate: 0 100%;
+  }
+
+  /* Following the pointer as it drags */
+  .rio-bottom-sheet:not([data-modal]) > .rio-bottom-sheet__surface:has(> [data-dragging]) {
+    transition: none;
+  }
+
+  /* At its full height, up to the top of its room, its top corners are square. */
+  .rio-bottom-sheet[data-full] > .rio-bottom-sheet__surface {
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
   }
 
   /* The top 48px drags the sheet, with the drag handle in the middle. */
@@ -165,6 +254,7 @@
     border-radius: var(--rio-shape-corner-full);
     background-color: var(--rio-color-on-surface-variant);
     cursor: pointer;
+    transition: opacity var(--rio-motion-default-effects);
   }
 
   .rio-bottom-sheet__handle::after {
@@ -173,9 +263,70 @@
     inset: -22px -8px;
   }
 
+  /* A standard sheet's handle with nowhere to take it, at one height */
+  .rio-bottom-sheet__handle:disabled {
+    cursor: default;
+  }
+
+  /* At a standard sheet's full height, it fades out, and the collapse button takes over. */
+  .rio-bottom-sheet[data-full]
+    > .rio-bottom-sheet__surface
+    > .rio-bottom-sheet__header
+    > .rio-bottom-sheet__handle {
+    opacity: 0;
+  }
+
+  /*
+   * The headline's row, below the top, which drags the sheet too: the headline title large, 16px
+   * from the sides, the row 48px high. At a standard sheet's full height, the collapse button goes
+   * before it, its icon 16px from the start, as a side sheet's back button's. The app's own row in
+   * its place takes the space as the app lays it out.
+   */
+  .rio-bottom-sheet__bar {
+    display: flex;
+    flex: none;
+    align-items: center;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .rio-bottom-sheet__bar:has(> .rio-bottom-sheet__headline, > .rio-bottom-sheet__collapse) {
+    /* What the 40px icon button holds around its 24px icon, which the measurements reach */
+    --_inset: 8px;
+
+    gap: calc(12px - var(--_inset));
+    box-sizing: border-box;
+    min-block-size: 48px;
+    padding-inline: 16px;
+  }
+
+  .rio-bottom-sheet__bar:has(> .rio-bottom-sheet__collapse) {
+    padding-inline-start: calc(16px - var(--_inset));
+  }
+
+  .rio-bottom-sheet__bar[data-dragging] {
+    cursor: grabbing;
+  }
+
+  .rio-bottom-sheet__collapse {
+    display: flex;
+    flex: none;
+    cursor: default;
+  }
+
+  .rio-bottom-sheet__headline {
+    flex: 1;
+    min-inline-size: 0;
+    margin: 0;
+    font: var(--rio-typescale-title-large);
+    letter-spacing: var(--rio-typescale-title-large-tracking);
+    overflow-wrap: break-word;
+  }
+
   /*
    * The content scrolls when the sheet reaches its most height. A touch that moves the sheet isn't
-   * the browser's: partly expanded, any way up or down; expanded, down from the content's top.
+   * the browser's: at the lower height, any way up or down; expanded, down from the content's top.
    */
   .rio-bottom-sheet__content {
     flex: 1 1 auto;
@@ -185,11 +336,15 @@
     overscroll-behavior: contain;
   }
 
-  .rio-bottom-sheet[data-detent='partial'] > .rio-bottom-sheet__content {
+  .rio-bottom-sheet:is([data-detent='partial'], [data-detent='preview'])
+    > .rio-bottom-sheet__surface
+    > .rio-bottom-sheet__content {
     touch-action: pan-x;
   }
 
-  .rio-bottom-sheet[data-detent='expanded'] > .rio-bottom-sheet__content:not([data-scrolled]) {
+  .rio-bottom-sheet[data-detent='expanded']
+    > .rio-bottom-sheet__surface
+    > .rio-bottom-sheet__content:not([data-scrolled]) {
     touch-action: pan-x pan-down;
   }
 
@@ -361,8 +516,8 @@
    * would keep it showing in the page as it closes. So it closes at once there.
    */
   @supports not (overlay: auto) {
-    .rio-bottom-sheet:not([open]),
-    .rio-bottom-sheet:not([open])::backdrop,
+    .rio-bottom-sheet[data-modal]:not([open]),
+    .rio-bottom-sheet[data-modal]:not([open])::backdrop,
     .rio-side-sheet[data-modal]:not([open]),
     .rio-side-sheet[data-modal]:not([open])::backdrop {
       transition: none;
@@ -370,7 +525,8 @@
   }
 
   @media (forced-colors: active) {
-    .rio-bottom-sheet,
+    .rio-bottom-sheet[data-modal],
+    .rio-bottom-sheet:not([data-modal]) > .rio-bottom-sheet__surface,
     .rio-side-sheet[data-modal] {
       border: 1px solid CanvasText;
     }

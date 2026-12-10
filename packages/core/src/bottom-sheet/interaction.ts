@@ -1,48 +1,64 @@
-// The modal bottom sheet's behavior in the DOM. The sheet is a `<dialog>` shown with `showModal()`
-// (`primitives/modal`): it sits in the top layer above a scrim, the rest of the page is inert and
-// doesn't scroll, and Tab goes round its elements. Escape, or a click on the scrim, asks to close.
+// The bottom sheet's behavior in the DOM: a modal sheet's here, a standard one's in `standard.ts`,
+// and the parts both drag by in `parts.ts`.
+//
+// A modal sheet is a `<dialog>` shown with `showModal()` (`primitives/modal`): it sits in the top
+// layer above a scrim, the rest of the page is inert and doesn't scroll, and Tab goes round its
+// elements. Escape, or a click on the scrim, asks to close.
 //
 // - Opening starts the content at its top, and measures the sheet (`onLayoutChange`): how far a
 //   partly expanded sheet sits below its full height, where it is taller than half the window. It
 //   opens at that height if it has it (`onDetentChange`), and expanded otherwise. It measures again
 //   as the sheet or the window changes size.
-// - The top of the sheet drags it, with any pointer, and so does the content by touch: while the
-//   sheet is partly expanded, any way up or down; while it is expanded, down from the content's
-//   top, which `onScrolledChange` reports, for the content's part to leave that way to the drag.
-//   Caught on its way, it is dragged from where it is. It follows the pointer, no higher than
-//   expanded, through `--rio-bottom-sheet-drag`, written on the root's style each move. Let go,
-//   it goes to the next height the way it was flung, or down past the last one to ask to close;
-//   let go slowly, it goes to the height nearest where it is, past 56px from where it started,
-//   and back otherwise. A closing the app turns down takes it back to its height.
+// - The top of the sheet, and the headline's row, drag it, with any pointer, and so does the
+//   content by touch: while the sheet is partly expanded, any way up or down; while it is
+//   expanded, down from the content's top, which `onScrolledChange` reports, for the content's
+//   part to leave that way to the drag. Caught on its way, it is dragged from where it is. It
+//   follows the pointer, no higher than expanded, through `--rio-bottom-sheet-drag`, written on
+//   the root's style each move. Let go, it goes to a height as `settleHeight` picks it, or down
+//   past the last one to ask to close. A closing the app turns down takes it back to its height.
+// - As `modal` changes, the sheet is a new element, a standard sheet's or a modal one's, which
+//   takes over from the one before (`from`): the element to give the focus back to as it closes,
+//   and the focus, which the element before lost as it went, for the new one's first element. A
+//   modal sheet that took over the focus gives it back to that element as it closes, where its
+//   `<dialog>` would give it to nowhere.
 
-import { attachDrag, type DragHandle, type DragInfo } from '../primitives/drag/drag';
+import type { DragInfo } from '../primitives/drag/drag';
+import { attachFocusReturn, type FocusReturnHandle } from '../primitives/focus-return/focus-return';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { attachModal } from '../primitives/modal/modal';
-import { BOTTOM_SHEET_CLASS, type BottomSheetDetent, type BottomSheetLayout } from './bottom-sheet';
+import type { BottomSheetDetent, BottomSheetLayout } from './bottom-sheet';
+import { attachSheetParts, DRAG } from './parts';
+import { settleHeight } from './settle';
+import { attachStandardSheet } from './standard';
 
 export interface BottomSheetDomOptions {
-  /** Escape, a click on the scrim, or a drag down past the last height asks to close. */
+  /** Escape, a click on the scrim, or a drag down past the last height asks to close a modal one. */
   onOpenChange: (open: boolean) => void;
   /**
-   * The height the sheet moves to, as it opens or a drag ends, for `createBottomSheet`'s `detent`
+   * The height the sheet moves to, as it opens, as a drag ends, or as the focus raises a standard
+   * one, for `createBottomSheet`'s `detent`
    */
   onDetentChange: (detent: BottomSheetDetent) => void;
   /**
-   * What it measured, as it opens and as the sheet or the window changes size; none once
-   * detached
+   * What it measured, as it opens and as the sheet, what holds it, or the window changes size;
+   * none once detached
    */
   onLayoutChange: (layout: BottomSheetLayout | undefined) => void;
   /** Whether the content is scrolled from its top, as it changes, for `createBottomSheet` */
   onScrolledChange?: (scrolled: boolean) => void;
   /**
-   * The closing motion ended, and the sheet hasn't opened again since. The adapter renders the
-   * content from opening until then.
+   * The closing motion ended, and the sheet hasn't opened again since. The adapter renders a modal
+   * sheet's parts from opening until then.
    */
   onClosed?: () => void;
   /** The height it is at now (`createBottomSheet`'s `detent`) */
   detent: () => BottomSheetDetent;
   /** Whether it shows the drag handle, without which it has only the expanded height */
   dragHandle: () => boolean;
+  /** How much of a standard sheet its preview shows, in px (`previewHeight`). Defaults to 56. */
+  previewHeight?: () => number | undefined;
+  /** The handle of the sheet's element before, as `modal` changes: this one takes over from it. */
+  from?: BottomSheetDomHandle;
 }
 
 export interface BottomSheetDomHandle {
@@ -53,24 +69,34 @@ export interface BottomSheetDomHandle {
   detach(): void;
 }
 
-/** A fling faster than this, in px per second, goes on to the next height that way. */
-const VELOCITY_THRESHOLD = 125;
-/** A slow drag goes on to the next height once this far, in px, from where it started. */
-const POSITIONAL_THRESHOLD = 56;
-
-const HEADER = `:scope > .${BOTTOM_SHEET_CLASS.header}`;
-const CONTENT = `:scope > .${BOTTOM_SHEET_CLASS.content}`;
-const DRAG = '--rio-bottom-sheet-drag';
-
 /**
- * `root` is the sheet's `<dialog>`, which it shows with `showModal()`. It drags the sheet by its
- * children with the classes `rio-bottom-sheet__header` and `rio-bottom-sheet__content`, as the
- * parts write them, and writes `--rio-bottom-sheet-drag` on the root's style while a drag moves
- * it. Call `sync(open)` once attached and as `open` changes, and `update()` after each render.
+ * `root` is the sheet's root, as `createBottomSheet` renders it: a `<dialog>` for a modal sheet,
+ * which it shows with `showModal()`, and else a standard sheet's place, which the app lays out.
+ * It drags the sheet by the children of its surface with the classes `rio-bottom-sheet__header`,
+ * `rio-bottom-sheet__bar`, and `rio-bottom-sheet__content`, as the parts write them, and writes
+ * `--rio-bottom-sheet-drag` on the element that moves, the `<dialog>` or the surface, while a
+ * drag moves it. Call `sync(open)` once attached and as `open` changes, and `update()` after each
+ * render. As `modal` changes, the root is a new element: attach to it, with the handle before as
+ * `from`.
  */
 export function attachBottomSheet(
+  root: HTMLElement,
+  options: BottomSheetDomOptions,
+): BottomSheetDomHandle {
+  const view = root.ownerDocument.defaultView!;
+  const focus = attachFocusReturn(root, { from: options.from });
+  const handle =
+    root instanceof view.HTMLDialogElement
+      ? attachModalSheet(root, options, focus)
+      : attachStandardSheet(root, options, focus);
+  focus.keep(handle);
+  return handle;
+}
+
+function attachModalSheet(
   root: HTMLDialogElement,
   options: BottomSheetDomOptions,
+  focus: FocusReturnHandle,
 ): BottomSheetDomHandle {
   const view = root.ownerDocument.defaultView!;
   const modal = attachModal(root, {
@@ -82,7 +108,7 @@ export function attachBottomSheet(
 
   let layout: BottomSheetLayout | undefined;
   const reportLayout = (next: BottomSheetLayout | undefined) => {
-    if (next?.partialOffset === layout?.partialOffset && !!next === !!layout) return;
+    if (next?.offset === layout?.offset && !!next === !!layout) return;
     layout = next;
     options.onLayoutChange(next);
   };
@@ -92,19 +118,8 @@ export function attachBottomSheet(
     const height = root.getBoundingClientRect().height;
     const half = view.innerHeight / 2;
     const partial = options.dragHandle() && height > half + 0.5;
-    reportLayout({ partialOffset: partial ? (height - half) / zoomOf(root) : undefined });
+    reportLayout({ offset: partial ? (height - half) / zoomOf(root) : undefined });
   };
-  const resizes = new ResizeObserver(measure);
-
-  // Scrolling
-
-  let scrolled = false;
-  const reportScrolled = (next: boolean) => {
-    if (next === scrolled) return;
-    scrolled = next;
-    options.onScrolledChange?.(next);
-  };
-  const onScroll = (event: Event) => reportScrolled((event.target as HTMLElement).scrollTop > 0);
 
   // Dragging
 
@@ -116,7 +131,7 @@ export function attachBottomSheet(
   let dragging = false;
   const clearDrag = () => root.style.removeProperty(DRAG);
   const offsetOf = (detent: BottomSheetDetent) =>
-    detent === 'partial' ? (layout?.partialOffset ?? 0) : 0;
+    detent === 'partial' ? (layout?.offset ?? 0) : 0;
   const start = () => {
     // Not while it closes
     dragging = root.open;
@@ -135,24 +150,10 @@ export function attachBottomSheet(
     dragging = false;
     const at = Math.max(0, from + dy);
     const hidden = root.getBoundingClientRect().height / zoomOf(root);
-    const heights = [0, layout?.partialOffset, hidden].filter(
+    const heights = [0, layout?.offset, hidden].filter(
       (each): each is number => each !== undefined,
     );
-    let target: number;
-    if (Math.abs(velocityY) > VELOCITY_THRESHOLD) {
-      target =
-        velocityY > 0
-          ? (heights.find((each) => each > at + 0.5) ?? hidden)
-          : (heights.filter((each) => each < at - 0.5).at(-1) ?? 0);
-    } else if (Math.abs(at - base) <= POSITIONAL_THRESHOLD) {
-      target = base;
-    } else {
-      // Of the heights past where it started, the way it went, the nearest
-      const ahead = heights.filter((each) => (at > base ? each > base : each < base));
-      target = ahead.reduce((best, each) =>
-        Math.abs(each - at) < Math.abs(best - at) ? each : best,
-      );
-    }
+    const target = settleHeight({ heights, base, at, velocity: velocityY });
     if (target === hidden) {
       // Closing goes on from where it is, which `sync` lets go of; turned down, it goes back.
       options.onOpenChange(false);
@@ -169,75 +170,48 @@ export function attachBottomSheet(
     dragging = false;
     clearDrag();
   };
-  const onStart = start;
-  // The content's touch, once scrolled from its top while expanded, is the browser's.
-  const onContentStart = () => {
-    if (scrolled && options.detent() === 'expanded') return;
-    start();
-  };
 
-  let header: HTMLElement | null = null;
-  let content: HTMLElement | null = null;
-  let drags: DragHandle[] = [];
   /** Follows the parts, which render while the sheet shows */
-  const watchParts = () => {
-    const nextHeader = root.querySelector<HTMLElement>(HEADER);
-    const nextContent = root.querySelector<HTMLElement>(CONTENT);
-    if (nextHeader === header && nextContent === content) return;
-    for (const drag of drags) drag.detach();
-    content?.removeEventListener('scroll', onScroll);
-    resizes.disconnect();
-    header = nextHeader;
-    content = nextContent;
-    const callbacks = { onMove: move, onEnd: end, onCancel: cancel };
-    drags = [
-      ...(header
-        ? [attachDrag(header, { pointerTypes: ['mouse', 'touch', 'pen'], onStart, ...callbacks })]
-        : []),
-      ...(content
-        ? [
-            attachDrag(content, {
-              pointerTypes: ['touch', 'pen'],
-              onStart: onContentStart,
-              ...callbacks,
-            }),
-          ]
-        : []),
-    ];
-    content?.addEventListener('scroll', onScroll, { passive: true });
-    reportScrolled((content?.scrollTop ?? 0) > 0);
-    resizes.observe(root);
-    if (content) resizes.observe(content);
-  };
+  const sheet = attachSheetParts(root, {
+    onStart: start,
+    onMove: move,
+    onEnd: end,
+    onCancel: cancel,
+    detent: options.detent,
+    onScrolledChange: options.onScrolledChange,
+    // What it measures is the root's height: the content grows it, or the room holds it.
+    sized: () => [root],
+    onResize: measure,
+  });
 
   return {
     sync(open) {
       if (open && !root.open) {
         clearDrag();
-        modal.show();
-        watchParts();
-        if (content) content.scrollTop = 0;
-        reportScrolled(false);
+        // The focus the element before lost comes in as it shows.
+        if (focus.handOver()) focus.take(() => modal.show());
+        else modal.show();
+        sheet.watch();
+        sheet.toTop();
         measure();
-        options.onDetentChange(layout?.partialOffset !== undefined ? 'partial' : 'expanded');
+        options.onDetentChange(layout?.offset !== undefined ? 'partial' : 'expanded');
         view.addEventListener('resize', measure);
       } else if (!open) {
         view.removeEventListener('resize', measure);
         modal.hide();
         clearDrag();
+        focus.giveBack();
       }
     },
     update() {
       if (!root.open) return;
-      watchParts();
+      sheet.watch();
       measure();
     },
     detach() {
       view.removeEventListener('resize', measure);
-      for (const drag of drags) drag.detach();
-      drags = [];
-      content?.removeEventListener('scroll', onScroll);
-      resizes.disconnect();
+      sheet.detach();
+      focus.detach();
       modal.detach();
       clearDrag();
       reportLayout(undefined);

@@ -34,7 +34,7 @@ interface Setup {
   zoom?: number;
 }
 
-/** A button that opens a sheet, as an app would write it */
+/** A button that opens a modal sheet, as an app would write it */
 const setup = async ({
   content = 200,
   props = {},
@@ -52,6 +52,7 @@ const setup = async ({
             BottomSheet,
             {
               label: 'Share to',
+              modal: true,
               ...props,
               open: state.open,
               'onUpdate:open': (next: boolean) => {
@@ -81,6 +82,15 @@ const setup = async ({
 };
 
 const rect = (element: Element) => element.getBoundingClientRect();
+
+/** The errors the window reports from now on, as a ResizeObserver's loop */
+const windowErrors = () => {
+  const errors: string[] = [];
+  const onError = (event: ErrorEvent) => errors.push(event.message);
+  window.addEventListener('error', onError);
+  onTestFinished(() => window.removeEventListener('error', onError));
+  return errors;
+};
 const height = () => window.innerHeight;
 const width = () => document.documentElement.clientWidth;
 
@@ -117,7 +127,7 @@ const drag = async (
   send(cancel ? 'pointercancel' : 'pointerup', y + dy);
 };
 
-describe('RioBottomSheet', () => {
+describe('RioBottomSheet, modal', () => {
   test('a modal dialog at the bottom, named by its label, the drag handle focused', async () => {
     const { sheet, part, opened } = await setup();
     await opened();
@@ -293,6 +303,24 @@ describe('RioBottomSheet', () => {
     expect(rect(sheet).top).toBe(56);
   });
 
+  test('caught on its way up, it is dragged from where it shows', async () => {
+    const slow = {
+      ...INSTANT,
+      '--rio-motion-default-spatial': '1000ms linear',
+      '--rio-motion-default-spatial-duration': '1000ms',
+    };
+    const { screen, sheet, part } = await setup({ motion: slow });
+    await userEvent.click(screen.getByRole('button', { name: 'Share' }));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const top = rect(sheet).top;
+    expect(top).toBeGreaterThan(height() - 248 + 20);
+    expect(top).toBeLessThan(height() - 20);
+    const pointer = press(part('header'));
+    pointer.move(-20);
+    expect(Math.abs(rect(sheet).top - (top - 20))).toBeLessThan(1.5);
+    pointer.up(-20);
+  });
+
   test('in a window up to 640px wide, as wide as it, and 72px of it left above', async () => {
     await page.viewport(412, 720);
     onTestFinished(() => page.viewport(1280, 720));
@@ -343,6 +371,21 @@ describe('RioBottomSheet', () => {
     expect(getComputedStyle(part('content')).touchAction).toBe('pan-x pan-down');
   });
 
+  test('expanded, its content scrolled from its top, a touch on the content doesn’t drag it', async () => {
+    const { state, sheet, part, opened, settled } = await setup({
+      content: 1000,
+      props: { dragHandle: false },
+    });
+    await opened();
+    part('content').scrollTop = 300;
+    await vi.waitFor(() => expect(part('content').hasAttribute('data-scrolled')).toBe(true));
+    const top = rect(sheet).top;
+    await drag(part('content'), 200, { type: 'touch' });
+    await settled();
+    expect(state.open).toBe(true);
+    expect(rect(sheet).top).toBe(top);
+  });
+
   test('measures again as the window changes size', async () => {
     const { sheet, opened, settled } = await setup({ content: 1000 });
     await opened();
@@ -351,6 +394,25 @@ describe('RioBottomSheet', () => {
     onTestFinished(() => page.viewport(1280, 720));
     await vi.waitFor(() => expect(rect(sheet).top).toBe(450), { timeout: 3000 });
     await settled();
+  });
+
+  test('its content grown past half the window, it has a partial height to go down to', async () => {
+    const { state, sheet, part, opened, settled } = await setup();
+    await opened();
+    expect(sheet.dataset.detent).toBe('expanded');
+    // Grown as an image that loads would, with no render
+    const more = document.createElement('div');
+    more.style.blockSize = '1000px';
+    part('content').append(more);
+    await vi.waitFor(() =>
+      expect(sheet.style.getPropertyValue('--rio-bottom-sheet-offset')).not.toBe(''),
+    );
+    // Dragged slowly well down, it goes down to that height, where it would have closed.
+    await drag(part('header'), 100);
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('partial'));
+    await settled();
+    expect(state.open).toBe(true);
+    expect(rect(sheet).top).toBe(height() / 2);
   });
 
   test('56px of the window left above it only past 640px', async () => {
@@ -376,5 +438,706 @@ describe('RioBottomSheet', () => {
     expect(sheet.querySelector('.rio-bottom-sheet__header')).toBeNull();
     expect(sheet.dataset.detent).toBe('expanded');
     expect(rect(sheet).top).toBe(56);
+  });
+});
+
+interface StandardSetup {
+  /** The content's height, in px */
+  content?: number;
+  props?: Record<string, unknown>;
+  /** The app's style on the sheet, which places it */
+  place?: Record<string, string>;
+  /** The app's own row, in the `bar` slot */
+  bar?: boolean;
+  /** The column's own style, over its 600px */
+  column?: Record<string, string>;
+  /** A 40px footer after the sheet, in the column */
+  footer?: boolean;
+  /** In place of no motion */
+  motion?: Record<string, string>;
+}
+
+/**
+ * A column 600px high, as an app might lay it out: its app bar, its main area, which scrolls, and
+ * the sheet as a row at the bottom, opened by a button in the main area. `state.props` change
+ * the sheet's props as it shows, and `state.content` its content's height.
+ */
+const setupStandard = async ({
+  content = 200,
+  props = {},
+  place,
+  bar = false,
+  column: columnStyle,
+  footer = false,
+  motion = INSTANT,
+}: StandardSetup = {}) => {
+  const state = reactive({ open: false, props: { ...props }, content });
+  const screen = await render(
+    defineComponent(
+      () => () =>
+        h(
+          'div',
+          {
+            class: 'column',
+            style: {
+              ...theme,
+              ...motion,
+              position: 'relative',
+              display: 'flex',
+              flexDirection: 'column',
+              blockSize: '600px',
+              ...columnStyle,
+            },
+          },
+          [
+            h('header', { style: { flex: 'none', blockSize: '64px' } }, 'App bar'),
+            h('main', { style: { flex: '1', minBlockSize: '0', overflowY: 'auto' } }, [
+              h('button', { onClick: () => (state.open = true) }, 'Share'),
+            ]),
+            h(
+              BottomSheet,
+              {
+                label: 'Share to',
+                ...state.props,
+                style: place,
+                open: state.open,
+                'onUpdate:open': (next: boolean) => (state.open = next),
+              },
+              {
+                default: () =>
+                  h('div', { class: 'body', style: { blockSize: `${state.content}px` } }, [
+                    h('button', null, 'Email'),
+                  ]),
+                ...(bar
+                  ? {
+                      bar: (row: {
+                        fullHeight: boolean;
+                        collapsible: boolean;
+                        collapse: () => void;
+                      }) =>
+                        h(
+                          'button',
+                          { onClick: row.collapse },
+                          ['Done', row.fullHeight && 'full', row.collapsible && 'collapsible']
+                            .filter(Boolean)
+                            .join(', '),
+                        ),
+                    }
+                  : {}),
+              },
+            ),
+            footer ? h('footer', { style: { flex: 'none', blockSize: '40px' } }, 'Footer') : null,
+          ],
+        ),
+    ),
+  );
+  const column = document.querySelector<HTMLElement>('.column')!;
+  const main = column.querySelector('main')!;
+  const sheet = column.querySelector<HTMLElement>('.rio-bottom-sheet')!;
+  const part = (name: string) => sheet.querySelector<HTMLElement>(`.rio-bottom-sheet__${name}`)!;
+  const settled = () =>
+    vi.waitFor(() => expect(sheet.getAnimations({ subtree: true })).toHaveLength(0), {
+      timeout: 3000,
+    });
+  const share = () => screen.getByRole('button', { name: 'Share' }).element();
+  const opened = async () => {
+    await userEvent.click(share());
+    await vi.waitFor(() => expect(sheet.hasAttribute('data-open')).toBe(true));
+    await settled();
+  };
+  return { screen, state, column, main, sheet, part, share, opened, settled };
+};
+
+/** Presses `element` 10px into it, to move and let go of by hand */
+const press = (element: HTMLElement) => {
+  const x = rect(element).left + 10;
+  const y = rect(element).top + 10;
+  const send = (kind: string, dy: number) =>
+    element.dispatchEvent(
+      new PointerEvent(kind, {
+        bubbles: true,
+        isPrimary: true,
+        pointerId: 3,
+        pointerType: 'mouse',
+        buttons: kind === 'pointerup' ? 0 : 1,
+        clientX: x,
+        clientY: y + dy,
+      }),
+    );
+  send('pointerdown', 0);
+  return {
+    move: (dy: number) => send('pointermove', dy),
+    up: (dy: number) => send('pointerup', dy),
+  };
+};
+
+describe('RioBottomSheet, standard', () => {
+  test('a row at the bottom of the column, its preview showing, the focus left where it was', async () => {
+    const { column, main, sheet, part, share, opened } = await setupStandard();
+    // Closed, of no height, and out of reach
+    expect(rect(sheet).height).toBe(0);
+    expect(sheet.inert).toBe(true);
+    expect(rect(main).height).toBe(536);
+    await opened();
+    expect(sheet.getAttribute('role')).toBe('complementary');
+    expect(sheet.getAttribute('aria-label')).toBe('Share to');
+    expect(sheet.inert).toBe(false);
+    // The main area makes room for its 56px.
+    expect(rect(sheet).height).toBe(56);
+    expect(rect(sheet).bottom).toBe(rect(column).bottom);
+    expect(rect(main).height).toBe(480);
+    // The top of the sheet shows, the rest below the column.
+    expect(sheet.dataset.detent).toBe('preview');
+    expect(rect(part('surface')).top).toBe(rect(sheet).top);
+    expect(part('handle').getAttribute('aria-label')).toBe('Expand bottom sheet');
+    expect(document.activeElement).toBe(share());
+  });
+
+  test('the spec’s measurements: up to 640px wide, centered, its top corners 28px', async () => {
+    const { column, part, opened } = await setupStandard();
+    await opened();
+    const surface = rect(part('surface'));
+    expect(surface.width).toBe(640);
+    expect(surface.left - rect(column).left).toBe((rect(column).width - 640) / 2);
+    const style = getComputedStyle(part('surface'));
+    expect(style.backgroundColor).toBe(rgb(scheme.surfaceContainerLow));
+    expect([style.borderTopLeftRadius, style.borderBottomLeftRadius]).toEqual(['28px', '0px']);
+    const handle = rect(part('handle'));
+    expect([handle.width, handle.height]).toEqual([32, 4]);
+    expect(handle.top - surface.top).toBe(22);
+  });
+
+  test('the drag handle raises it over the main area, which keeps its size, and lowers it', async () => {
+    const { column, main, sheet, part, opened, settled } = await setupStandard();
+    await opened();
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    // As high as its content and the 48px row of the handle
+    expect(rect(part('surface')).height).toBe(248);
+    expect(rect(part('surface')).bottom).toBe(rect(column).bottom);
+    expect(rect(main).height).toBe(480);
+    expect(sheet.hasAttribute('data-full')).toBe(false);
+    expect(part('handle').getAttribute('aria-label')).toBe('Collapse bottom sheet');
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    await settled();
+    expect(rect(part('surface')).top).toBe(rect(sheet).top);
+  });
+
+  test('taller than its room, it rises to the top of the column, where a collapse button takes over', async () => {
+    const { column, sheet, part, opened, settled } = await setupStandard({
+      content: 1000,
+      props: { headline: 'Share' },
+    });
+    await opened();
+    // The headline names it, at its preview too.
+    expect(sheet.getAttribute('aria-labelledby')).toBe(part('headline').id);
+    expect(sheet.hasAttribute('aria-label')).toBe(false);
+    // What of it is below the column gives nothing more to scroll.
+    column.style.overflowY = 'auto';
+    expect(column.scrollHeight).toBe(column.clientHeight);
+    column.style.overflowY = '';
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await settled();
+    expect(rect(part('surface')).top).toBe(rect(column).top);
+    expect(rect(part('surface')).height).toBe(600);
+    expect(getComputedStyle(part('surface')).borderTopLeftRadius).toBe('0px');
+    // The drag handle fades out of reach; the collapse button goes before the headline.
+    expect(getComputedStyle(part('handle')).opacity).toBe('0');
+    expect(part('handle').inert).toBe(true);
+    const collapse = part('collapse').querySelector('button')!;
+    expect(collapse.getAttribute('aria-label')).toBe('Collapse bottom sheet');
+    expect(rect(collapse).right).toBeLessThanOrEqual(rect(part('headline')).left);
+    expect(rect(collapse).left - rect(part('surface')).left).toBe(8);
+    await userEvent.click(collapse);
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    expect(sheet.hasAttribute('data-full')).toBe(false);
+    expect(part('collapse')).toBeNull();
+  });
+
+  test('the focus on the drag handle goes to the collapse button at the full height, and back', async () => {
+    const { sheet, part, opened } = await setupStandard({
+      content: 1000,
+      props: { headline: 'Share' },
+    });
+    await opened();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(part('handle'));
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await vi.waitFor(() =>
+      expect(document.activeElement).toBe(part('collapse').querySelector('button')),
+    );
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    await vi.waitFor(() => expect(document.activeElement).toBe(part('handle')));
+  });
+
+  test('the focus outside stays there as the sheet comes to its full height', async () => {
+    const { state, sheet, part, share, opened } = await setupStandard();
+    await opened();
+    await userEvent.tab();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    share().focus();
+    state.content = 1000;
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(document.activeElement).toBe(share());
+    expect(part('collapse')).not.toBeNull();
+  });
+
+  test('a drag follows the pointer between its two heights, no further, and never closes it', async () => {
+    const { state, sheet, part, opened, settled } = await setupStandard({ content: 400 });
+    await opened();
+    const top = rect(sheet).top;
+    const pointer = press(part('header'));
+    pointer.move(40);
+    expect(rect(part('surface')).top).toBe(top);
+    pointer.move(-100);
+    expect(rect(part('surface')).top).toBe(top - 100);
+    pointer.move(-1000);
+    expect(rect(part('surface')).top).toBe(rect(sheet).bottom - 448);
+    // Let go slowly 100px up: past 56px, on to expanded
+    pointer.move(-100);
+    await new Promise((resolve) => setTimeout(resolve, 150));
+    pointer.up(-100);
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    expect(part('surface').style.getPropertyValue('--rio-bottom-sheet-drag')).toBe('');
+    await drag(part('header'), 150);
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    await settled();
+    // Flung down from its preview, it stays.
+    await drag(part('header'), 100, { fling: true });
+    await settled();
+    expect(state.open).toBe(true);
+    expect(sheet.dataset.detent).toBe('preview');
+    expect(rect(part('surface')).top).toBe(top);
+  });
+
+  test('caught on its way up, it is dragged from where it shows', async () => {
+    const slow = {
+      ...INSTANT,
+      '--rio-motion-default-spatial': '1000ms linear',
+      '--rio-motion-default-spatial-duration': '1000ms',
+    };
+    const { sheet, part, opened } = await setupStandard({ content: 400, motion: slow });
+    await opened();
+    await userEvent.click(part('handle'));
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    const top = rect(part('surface')).top;
+    expect(top).toBeLessThan(rect(sheet).top - 20);
+    expect(top).toBeGreaterThan(rect(sheet).bottom - 448 + 20);
+    const pointer = press(part('header'));
+    pointer.move(-20);
+    expect(Math.abs(rect(part('surface')).top - (top - 20))).toBeLessThan(1.5);
+    pointer.up(-20);
+  });
+
+  test('by touch, the content drags it at its preview, and expanded, down from its top', async () => {
+    const { sheet, part, opened, settled } = await setupStandard({ content: 1000 });
+    await opened();
+    expect(getComputedStyle(part('content')).touchAction).toBe('pan-x');
+    await drag(part('content'), -200, { type: 'touch' });
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    expect(getComputedStyle(part('content')).touchAction).toBe('pan-x pan-down');
+  });
+
+  test('expanded, its content scrolled from its top, a touch on the content doesn’t drag it', async () => {
+    const { sheet, part, opened, settled } = await setupStandard({ content: 1000 });
+    await opened();
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await settled();
+    part('content').scrollTop = 300;
+    await vi.waitFor(() => expect(part('content').hasAttribute('data-scrolled')).toBe(true));
+    await drag(part('content'), 200, { type: 'touch' });
+    await settled();
+    expect(sheet.dataset.detent).toBe('expanded');
+  });
+
+  test('the focus from the keyboard on what the preview hides raises it, and leaving lowers it', async () => {
+    const { sheet, part, opened, settled } = await setupStandard();
+    await opened();
+    // The drag handle shows at the preview.
+    await userEvent.tab();
+    expect(document.activeElement).toBe(part('handle'));
+    expect(sheet.dataset.detent).toBe('preview');
+    // The content's button doesn't.
+    await userEvent.tab();
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    // Still in the sheet
+    await userEvent.tab({ shift: true });
+    expect(sheet.dataset.detent).toBe('expanded');
+    await userEvent.tab({ shift: true });
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    await settled();
+    // Raised again, and dragged since: it stays as the focus leaves.
+    await userEvent.tab();
+    await userEvent.tab();
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    await drag(part('header'), -10);
+    await settled();
+    await userEvent.tab({ shift: true });
+    await userEvent.tab({ shift: true });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sheet.dataset.detent).toBe('expanded');
+  });
+
+  test('raised by the focus, and moved by the drag handle since, it stays as the focus leaves', async () => {
+    const { sheet, part, share, opened, settled } = await setupStandard();
+    await opened();
+    await userEvent.tab();
+    await userEvent.tab();
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    await settled();
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    await userEvent.tab({ shift: true });
+    expect(document.activeElement).toBe(share());
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sheet.dataset.detent).toBe('expanded');
+  });
+
+  test('raised by the focus, it lowers as the focus comes back from nowhere to an element outside', async () => {
+    const { sheet, share, opened, settled } = await setupStandard();
+    await opened();
+    await userEvent.tab();
+    await userEvent.tab();
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    // Gone nowhere, as to the browser's own UI, and back into the sheet: it stays.
+    const email = sheet.querySelector<HTMLElement>('.body button')!;
+    email.blur();
+    email.focus();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sheet.dataset.detent).toBe('expanded');
+    // Nowhere again, then outside
+    email.blur();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sheet.dataset.detent).toBe('expanded');
+    share().focus();
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+  });
+
+  test('the focus from a click, or from a script after one, doesn’t raise it', async () => {
+    const { sheet, opened } = await setupStandard();
+    // The Share button's click
+    await opened();
+    sheet.querySelector<HTMLElement>('.body button')!.focus();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sheet.dataset.detent).toBe('preview');
+  });
+
+  test('closed by the app, it goes to no height, out of reach, and gives the focus back', async () => {
+    const { state, main, sheet, share, opened, settled } = await setupStandard();
+    await opened();
+    await userEvent.tab();
+    await userEvent.tab();
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    state.open = false;
+    await vi.waitFor(() => expect(sheet.hasAttribute('data-open')).toBe(false));
+    await settled();
+    expect(rect(sheet).height).toBe(0);
+    expect(rect(main).height).toBe(536);
+    expect(sheet.inert).toBe(true);
+    expect(getComputedStyle(sheet).visibility).toBe('hidden');
+    expect(document.activeElement).toBe(share());
+    // Opened again, at its preview
+    await opened();
+    expect(sheet.dataset.detent).toBe('preview');
+  });
+
+  test('opened again after its content scrolled, the content starts at its top', async () => {
+    const { state, sheet, part, opened, settled } = await setupStandard({ content: 1000 });
+    await opened();
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    part('content').scrollTop = 300;
+    await vi.waitFor(() => expect(part('content').hasAttribute('data-scrolled')).toBe(true));
+    state.open = false;
+    await vi.waitFor(() => expect(sheet.hasAttribute('data-open')).toBe(false));
+    await settled();
+    await opened();
+    expect(part('content').scrollTop).toBe(0);
+    expect(part('content').hasAttribute('data-scrolled')).toBe(false);
+    expect(sheet.dataset.detent).toBe('preview');
+  });
+
+  test('turned modal as it closes, it is a closed dialog with nothing in it', async () => {
+    const slow = {
+      ...INSTANT,
+      '--rio-motion-default-spatial': '1000ms linear',
+      '--rio-motion-default-spatial-duration': '1000ms',
+    };
+    const { state, column, opened } = await setupStandard({ motion: slow });
+    await opened();
+    state.open = false;
+    await nextTick();
+    state.props.modal = true;
+    await vi.waitFor(() => expect(column.querySelector('dialog.rio-bottom-sheet')).not.toBeNull());
+    const dialog = column.querySelector<HTMLDialogElement>('dialog.rio-bottom-sheet')!;
+    // Long before the standard sheet's closing would have ended
+    await vi.waitFor(() => expect(dialog.children).toHaveLength(0), { timeout: 500 });
+    expect(dialog.open).toBe(false);
+  });
+
+  test('turned modal while open, it is a modal sheet, measured as one', async () => {
+    const { state, column, opened } = await setupStandard({ content: 1000 });
+    await opened();
+    state.props.modal = true;
+    await vi.waitFor(() => expect(column.querySelector('dialog.rio-bottom-sheet')).not.toBeNull());
+    const dialog = column.querySelector<HTMLDialogElement>('dialog.rio-bottom-sheet')!;
+    await vi.waitFor(() => expect(dialog.open).toBe(true));
+    // Past the frame that reports the standard sheet's root gone, which it no longer measures
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(dialog.dataset.detent).toBe('partial');
+    expect(rect(dialog).top).toBe(height() / 2);
+  });
+
+  test('turned modal while open, the focus in it goes with it, and back where it came from as it closes', async () => {
+    const { state, column, part, share, opened } = await setupStandard();
+    await opened();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(part('handle'));
+    state.props.modal = true;
+    await vi.waitFor(() => expect(column.querySelector('dialog.rio-bottom-sheet')).not.toBeNull());
+    const dialog = column.querySelector<HTMLDialogElement>('dialog.rio-bottom-sheet')!;
+    await vi.waitFor(() => expect(document.activeElement).toBe(dialog.querySelector('button')));
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(state.open).toBe(false));
+    await vi.waitFor(() => expect(document.activeElement).toBe(share()));
+  });
+
+  test('turned standard while open, the focus in it stays with it, and goes back as it closes', async () => {
+    const { state, column, share } = await setupStandard({ props: { modal: true } });
+    const root = () => column.querySelector<HTMLElement>('.rio-bottom-sheet')!;
+    const handle = () => root().querySelector<HTMLElement>('.rio-bottom-sheet__handle')!;
+    await userEvent.click(share());
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(true));
+    expect(document.activeElement).toBe(handle());
+    state.props.modal = false;
+    await vi.waitFor(() => expect(root().localName).toBe('div'));
+    await vi.waitFor(() => expect(document.activeElement).toBe(handle()));
+    state.open = false;
+    await vi.waitFor(() => expect(document.activeElement).toBe(share()));
+  });
+
+  test('turned standard while open, then opened again with the focus nowhere, it leaves it there', async () => {
+    const { state, column, share } = await setupStandard({ props: { modal: true } });
+    const root = () => column.querySelector<HTMLElement>('.rio-bottom-sheet')!;
+    await userEvent.click(share());
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(true));
+    state.props.modal = false;
+    await vi.waitFor(() => expect(root().localName).toBe('div'));
+    await vi.waitFor(() => expect(root().contains(document.activeElement)).toBe(true));
+    state.open = false;
+    await vi.waitFor(() => expect(document.activeElement).toBe(share()));
+    share().blur();
+    // The focus it took over has come and gone: opening doesn't move the focus, nor do the renders
+    // after it.
+    state.open = true;
+    await vi.waitFor(() => expect(root().hasAttribute('data-open')).toBe(true));
+    state.content = 300;
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test('without the drag handle, at its full height, it has no collapse button', async () => {
+    const { sheet, part, opened } = await setupStandard({
+      content: 1000,
+      props: { dragHandle: false, headline: 'Share' },
+    });
+    await opened();
+    expect(sheet.dataset.full).toBe('');
+    expect(part('collapse')).toBeNull();
+    expect(rect(part('headline')).left - rect(part('surface')).left).toBe(16);
+  });
+
+  test('what of it is below its place takes no presses', async () => {
+    const { sheet, part, opened } = await setupStandard({ content: 400, footer: true });
+    await opened();
+    const x = rect(part('surface')).left + 20;
+    // The surface goes on 392px below its preview, over the footer.
+    expect(rect(part('surface')).bottom).toBeGreaterThan(rect(sheet).bottom + 40);
+    const below = document.elementFromPoint(x, rect(sheet).bottom + 10);
+    expect(below?.closest('footer')).not.toBeNull();
+  });
+
+  test('under a CSS zoom, its preview and its room keep to the zoom', async () => {
+    const { column, sheet, part, opened, settled } = await setupStandard({
+      content: 1000,
+      column: { zoom: '2', blockSize: '300px' },
+    });
+    await opened();
+    expect(rect(sheet).height).toBeCloseTo(112, 0);
+    expect(rect(part('surface')).top).toBeCloseTo(rect(sheet).top, 0);
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await settled();
+    expect(rect(part('surface')).top).toBeCloseTo(rect(column).top, 0);
+    expect(rect(part('surface')).height).toBeCloseTo(600, 0);
+  });
+
+  test('previewHeight sets how much of it the preview shows', async () => {
+    const { main, sheet, part, opened } = await setupStandard({ props: { previewHeight: 120 } });
+    await opened();
+    expect(rect(sheet).height).toBe(120);
+    expect(rect(main).height).toBe(416);
+    expect(rect(part('surface')).top).toBe(rect(sheet).top);
+  });
+
+  test('with no more than its preview to show, or without the drag handle, it has one height', async () => {
+    // The handle's 48px row and 8px of content, all of it in the preview
+    const short = await setupStandard({ content: 8 });
+    await short.opened();
+    expect(short.sheet.dataset.detent).toBe('expanded');
+    expect(short.part('handle').hasAttribute('disabled')).toBe(true);
+    expect(rect(short.part('surface')).top).toBe(rect(short.sheet).top);
+    short.screen.unmount();
+    const bare = await setupStandard({ props: { dragHandle: false } });
+    await bare.opened();
+    expect(bare.part('header')).toBeNull();
+    expect(bare.sheet.dataset.detent).toBe('expanded');
+    expect(rect(bare.part('surface')).height).toBe(200);
+    expect(rect(bare.part('surface')).bottom).toBe(rect(bare.sheet).bottom);
+  });
+
+  test('fixed at the bottom of the window, it rises to the window’s top', async () => {
+    const { main, sheet, part, opened, settled } = await setupStandard({
+      content: 1000,
+      // Its parent's top isn't the window's, and a margin above it takes nothing from its room.
+      column: { marginBlockStart: '60px' },
+      place: { position: 'fixed', insetInline: '0', insetBlockEnd: '0', marginBlockStart: '10px' },
+    });
+    await opened();
+    // Out of the column: the main area keeps its height.
+    expect(rect(main).height).toBe(536);
+    expect(rect(sheet).bottom).toBe(height());
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await settled();
+    expect(rect(part('surface')).top).toBe(0);
+    expect(rect(part('surface')).height).toBe(height());
+  });
+
+  test('fixed in an ancestor that holds fixed elements, as one with a transform, it rises to that one’s top', async () => {
+    const { column, sheet, part, opened, settled } = await setupStandard({
+      content: 1000,
+      column: { marginBlockStart: '60px', transform: 'translateZ(0)' },
+      place: { position: 'fixed', insetInline: '0', insetBlockEnd: '0' },
+    });
+    await opened();
+    expect(rect(sheet).bottom).toBe(rect(column).bottom);
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await settled();
+    expect(rect(part('surface')).top).toBe(rect(column).top);
+    expect(rect(part('surface')).height).toBe(600);
+  });
+
+  test('fixed under a CSS zoom, it rises to the window’s top', async () => {
+    const { sheet, part, opened, settled } = await setupStandard({
+      content: 1000,
+      column: { zoom: '2', blockSize: '300px' },
+      place: { position: 'fixed', insetInline: '0', insetBlockEnd: '0' },
+    });
+    await opened();
+    expect(rect(sheet).bottom).toBeCloseTo(height(), 0);
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await settled();
+    expect(rect(part('surface')).top).toBeCloseTo(0, 0);
+    expect(rect(part('surface')).height).toBeCloseTo(height(), 0);
+  });
+
+  test('fixed, as what holds it stops showing, it has no room', async () => {
+    const { column, sheet, opened } = await setupStandard({
+      content: 1000,
+      place: { position: 'fixed', insetInline: '0', insetBlockEnd: '0' },
+    });
+    await opened();
+    column.style.display = 'none';
+    await vi.waitFor(() =>
+      expect(sheet.style.getPropertyValue('--rio-bottom-sheet-room')).toBe('0px'),
+    );
+  });
+
+  test('absolute at the bottom of what holds it, it rises to that’s top', async () => {
+    const { column, main, sheet, part, opened, settled } = await setupStandard({
+      content: 1000,
+      place: { position: 'absolute', insetInline: '0', insetBlockEnd: '0' },
+    });
+    await opened();
+    expect(rect(main).height).toBe(536);
+    expect(rect(sheet).bottom).toBe(rect(column).bottom);
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await settled();
+    expect(rect(part('surface')).top).toBe(rect(column).top);
+  });
+
+  test('grown to its full height, it stays there as the column changes height, measured again', async () => {
+    const { state, column, sheet, part, opened, settled } = await setupStandard();
+    await opened();
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    // Observing again what it measures, as the row at its full height comes, would be an error.
+    const errors = windowErrors();
+    state.content = 1000;
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    await settled();
+    // Shrinking, then growing past the room it was held to: its full height never goes.
+    const marks: MutationRecord[] = [];
+    const full = new MutationObserver((records) => marks.push(...records));
+    full.observe(sheet, { attributeFilter: ['data-full'] });
+    for (const size of [500, 400, 600]) {
+      column.style.blockSize = `${size}px`;
+      await vi.waitFor(() => expect(rect(part('surface')).height).toBe(size));
+      await settled();
+      expect(rect(part('surface')).top).toBe(rect(column).top);
+    }
+    full.disconnect();
+    expect(marks).toHaveLength(0);
+    expect(errors).toEqual([]);
+  });
+
+  test('the app’s own row takes the headline’s place, told of the full height, to collapse it', async () => {
+    const { screen, sheet, part, opened } = await setupStandard({
+      content: 1000,
+      bar: true,
+      props: { headline: 'Share' },
+    });
+    await opened();
+    expect(part('headline')).toBeNull();
+    expect(sheet.getAttribute('aria-label')).toBe('Share to');
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.full).toBe(''));
+    expect(part('collapse')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Done, full, collapsible' }));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    expect(screen.getByRole('button', { name: 'Done' }).element()).toBeTruthy();
+  });
+
+  test('the app’s own row, at the full height of a sheet with one height, has nothing to collapse', async () => {
+    const { screen, sheet, opened } = await setupStandard({
+      content: 1000,
+      bar: true,
+      props: { dragHandle: false },
+    });
+    await opened();
+    expect(sheet.dataset.full).toBe('');
+    expect(screen.getByRole('button', { name: 'Done, full' }).element()).toBeTruthy();
   });
 });
