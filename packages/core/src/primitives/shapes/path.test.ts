@@ -138,7 +138,7 @@ describe('cubicsShape', () => {
       expect(element.getAnimations()).toHaveLength(0);
     });
 
-    test('pairs the cubics of two shapes of the same number in order, unlike a morph', () => {
+    test('pairs the cubics of two shapes of the same number in order, which a morph splits', () => {
       const circle = materialShape('circle').cubics;
       const pentagon = materialShape('pentagon').cubics;
       expect(circle.length).toBe(pentagon.length);
@@ -148,14 +148,9 @@ describe('cubicsShape', () => {
       animation!.currentTime = 500;
       const halfway = cubicsShape(circle.map((c, i) => interpolateCubic(c, pentagon[i]!, 0.5)));
       expectShape(getComputedStyle(element).clipPath, halfway);
-      // The morph's halfway shape is another.
-      const morphed = numbers(
-        cubicsShape(createMorph(materialShape('circle'), materialShape('pentagon')).cubics(0.5)),
-      );
-      const drawn = numbers(halfway);
-      expect(
-        morphed.length !== drawn.length || morphed.some((n, i) => Math.abs(n - drawn[i]!) > 1),
-      ).toBe(true);
+      // A morph splits cubics to pair them, so it passes through other shapes.
+      const paired = createMorph(materialShape('circle'), materialShape('pentagon'));
+      expect(paired.cubics(0.5)).not.toHaveLength(circle.length);
     });
   });
 });
