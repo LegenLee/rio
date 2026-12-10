@@ -14,9 +14,9 @@
 //   the pointer between its two heights, no further, through `--rio-bottom-sheet-drag`, written on
 //   the surface's style each move. Let go, it goes to a height as `settleHeight` picks it: dragged
 //   down, it never closes.
-// - The focus from the keyboard on what the preview doesn't show raises the sheet to expanded, and
-//   the focus moving on to an element outside takes it back to its preview, unless something moved
-//   it since.
+// - The focus from the keyboard on what the preview doesn't show, and a scroll of the content down,
+//   raise the sheet to expanded (`parts.ts`). The focus moving on to an element outside takes it
+//   back to its preview, if the focus raised it and nothing has moved it since.
 // - At its full height, the drag handle gives way to the collapse button: the focus on one moves
 //   to the other as they swap.
 // - The page stays in reach: it takes no keys, and doesn't move the focus as it opens. Closing with
@@ -118,11 +118,6 @@ export function attachStandardSheet(
     const collapse = root.querySelector(COLLAPSE);
     if (target === root.querySelector(HANDLE)) control = 'handle';
     else control = collapse?.contains(target) ? 'collapse' : undefined;
-    // The focus from the keyboard on what the preview doesn't show raises the sheet.
-    if (options.detent() !== 'preview' || !target.matches(':focus-visible')) return;
-    if (target.getBoundingClientRect().bottom <= root.getBoundingClientRect().bottom + 0.5) return;
-    raised = true;
-    options.onDetentChange('expanded');
   };
   // On an element outside, whenever it comes there: the focus that left for the browser's own UI
   // comes back later, and the focus lost as the window lost it, or as its element went, comes to
@@ -194,6 +189,13 @@ export function attachStandardSheet(
     onCancel: cancel,
     detent: options.detent,
     onScrolledChange: options.onScrolledChange,
+    onExpand(by) {
+      if (!opened) return;
+      if (by === 'focus') raised = true;
+      options.onDetentChange('expanded');
+    },
+    // What of the surface is below the root doesn't show.
+    visibleBottom: () => root.getBoundingClientRect().bottom,
     sized: ({ surface, content }) => [root, surface, content, root.parentElement],
     onResize: measure,
   });

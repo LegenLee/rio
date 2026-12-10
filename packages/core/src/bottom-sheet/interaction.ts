@@ -16,6 +16,8 @@
 //   follows the pointer, no higher than expanded, through `--rio-bottom-sheet-drag`, written on
 //   the root's style each move. Let go, it goes to a height as `settleHeight` picks it, or down
 //   past the last one to ask to close. A closing the app turns down takes it back to its height.
+// - Partly expanded, a scroll of the content down, and the keyboard's focus below the window's
+//   edge, raise it to expanded (`parts.ts`), but not while it closes.
 // - As `modal` changes, the sheet is a new element, a standard sheet's or a modal one's, which
 //   takes over from the one before (`from`): the element to give the focus back to as it closes,
 //   and the focus, which the element before lost as it went, for the new one's first element. A
@@ -32,7 +34,9 @@ import { settleHeight } from './settle';
 import { attachStandardSheet } from './standard';
 
 export interface BottomSheetDomOptions {
-  /** Escape, a click on the scrim, or a drag down past the last height asks to close a modal one. */
+  /**
+   * Escape, a click on the scrim, or a drag down past the last height asks to close a modal one.
+   */
   onOpenChange: (open: boolean) => void;
   /**
    * The height the sheet moves to, as it opens, as a drag ends, or as the focus raises a standard
@@ -179,6 +183,11 @@ function attachModalSheet(
     onCancel: cancel,
     detent: options.detent,
     onScrolledChange: options.onScrolledChange,
+    onExpand() {
+      if (root.open) options.onDetentChange('expanded');
+    },
+    // Partly expanded, the sheet goes on below the window's edge.
+    visibleBottom: () => view.innerHeight,
     // What it measures is the root's height: the content grows it, or the room holds it.
     sized: () => [root],
     onResize: measure,

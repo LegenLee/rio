@@ -415,6 +415,91 @@ describe('RioBottomSheet, modal', () => {
     expect(rect(sheet).top).toBe(height() / 2);
   });
 
+  test('partly expanded, a wheel down raises it in place of scrolling; expanded, it scrolls to the end', async () => {
+    const { sheet, part, opened, settled } = await setup({ content: 1000 });
+    await opened();
+    expect(sheet.dataset.detent).toBe('partial');
+    // Up, it stays.
+    await userEvent.wheel(part('content'), { delta: { y: -100 } });
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sheet.dataset.detent).toBe('partial');
+    await userEvent.wheel(part('content'), { delta: { y: 100 } });
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await settled();
+    expect(part('content').scrollTop).toBe(0);
+    await userEvent.wheel(part('content'), { delta: { y: 2000 } });
+    const end = sheet.querySelector('.body')!;
+    await vi.waitFor(() => expect(rect(end).bottom).toBeLessThanOrEqual(height()));
+  });
+
+  test('partly expanded, a wheel an element took, or with a modifier key, leaves it', async () => {
+    const { sheet, part, opened } = await setup({ content: 1000 });
+    await opened();
+    const body = sheet.querySelector('.body')!;
+    const take = (event: Event) => event.preventDefault();
+    body.addEventListener('wheel', take);
+    await userEvent.wheel(part('content'), { delta: { y: 100 } });
+    body.removeEventListener('wheel', take);
+    for (const key of ['ctrlKey', 'shiftKey', 'altKey', 'metaKey']) {
+      const wheel = new WheelEvent('wheel', {
+        deltaY: 100,
+        [key]: true,
+        bubbles: true,
+        cancelable: true,
+      });
+      body.dispatchEvent(wheel);
+      expect(wheel.defaultPrevented).toBe(false);
+    }
+    // Mostly sideways
+    body.dispatchEvent(
+      new WheelEvent('wheel', { deltaX: 100, deltaY: 50, bubbles: true, cancelable: true }),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sheet.dataset.detent).toBe('partial');
+  });
+
+  test('partly expanded, a scroll of the content down from a script raises it', async () => {
+    const { sheet, part, opened } = await setup({ content: 1000 });
+    await opened();
+    part('content').scrollTop = 100;
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+  });
+
+  test('partly expanded, the focus from the keyboard below the window’s edge raises it', async () => {
+    const { sheet, part, opened, settled } = await setup({ content: 320 });
+    await opened();
+    const below = document.createElement('button');
+    below.textContent = 'Copy link';
+    part('content').append(below);
+    await vi.waitFor(() => expect(rect(below).bottom).toBeGreaterThan(height()));
+    await settled();
+    expect(sheet.dataset.detent).toBe('partial');
+    // The content's first button shows.
+    await userEvent.tab();
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    expect(sheet.dataset.detent).toBe('partial');
+    await userEvent.tab();
+    expect(document.activeElement).toBe(below);
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    // Its content had nothing to scroll.
+    expect(part('content').scrollTop).toBe(0);
+  });
+
+  test('opened from the keyboard, the drag handle focused as it rises doesn’t raise it', async () => {
+    const slow = {
+      ...INSTANT,
+      '--rio-motion-default-spatial': '300ms linear',
+      '--rio-motion-default-spatial-duration': '300ms',
+    };
+    const { screen, sheet, part, settled } = await setup({ content: 1000, motion: slow });
+    screen.getByRole('button', { name: 'Share' }).element().focus();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(sheet.open).toBe(true));
+    expect(document.activeElement).toBe(part('handle'));
+    await settled();
+    expect(sheet.dataset.detent).toBe('partial');
+  });
+
   test('56px of the window left above it only past 640px', async () => {
     onTestFinished(() => page.viewport(1280, 720));
     for (const [width, gap] of [
@@ -758,6 +843,22 @@ describe('RioBottomSheet, standard', () => {
     await drag(part('content'), 200, { type: 'touch' });
     await settled();
     expect(sheet.dataset.detent).toBe('expanded');
+  });
+
+  test('at its preview, a wheel down raises it in place of scrolling', async () => {
+    const { sheet, opened } = await setupStandard({ content: 1000 });
+    await opened();
+    const wheel = new WheelEvent('wheel', { deltaY: 100, bubbles: true, cancelable: true });
+    sheet.querySelector('.body')!.dispatchEvent(wheel);
+    expect(wheel.defaultPrevented).toBe(true);
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+  });
+
+  test('at its preview, a scroll of the content down from a script raises it', async () => {
+    const { sheet, part, opened } = await setupStandard({ content: 1000 });
+    await opened();
+    part('content').scrollTop = 100;
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
   });
 
   test('the focus from the keyboard on what the preview hides raises it, and leaving lowers it', async () => {

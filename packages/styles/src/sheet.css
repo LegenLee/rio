@@ -1,7 +1,7 @@
 /*
  * M3 sheets: the bottom sheet (`.rio-bottom-sheet`) and the side sheet (`.rio-side-sheet`), each
- * standard or modal (`[data-modal]`). A modal sheet is a `<dialog>` shown with `showModal()`, in the
- * top layer above its scrim (`attachBottomSheet`, `attachSideSheet` from `@rio-m3e/core`). A
+ * standard or modal (`[data-modal]`). A modal sheet is a `<dialog>` shown with `showModal()`, in
+ * the top layer above its scrim (`attachBottomSheet`, `attachSideSheet` from `@rio-m3e/core`). A
  * standard bottom sheet rises from its place at the bottom of what holds it. A side sheet slides
  * from the end edge by `--rio-dir-sign` (`base/direction.css`).
  *
@@ -327,6 +327,8 @@
   /*
    * The content scrolls when the sheet reaches its most height. A touch that moves the sheet isn't
    * the browser's: at the lower height, any way up or down; expanded, down from the content's top.
+   * At the lower height, the browser doesn't scroll the content to keep what shows in place as
+   * the content above it changes, which would raise the sheet.
    */
   .rio-bottom-sheet__content {
     flex: 1 1 auto;
@@ -340,6 +342,7 @@
     > .rio-bottom-sheet__surface
     > .rio-bottom-sheet__content {
     touch-action: pan-x;
+    overflow-anchor: none;
   }
 
   .rio-bottom-sheet[data-detent='expanded']

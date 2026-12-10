@@ -6,6 +6,10 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Fixed
+
+- A `RioBottomSheet` at its lower height, a modal one partly expanded or a standard one at its preview, rises to expanded as a wheel, the keyboard, or whatever else scrolls its content down, and as the keyboard's focus goes to an element below what shows, where its content scrolled under the window's edge, or under the standard sheet's place, and its end stayed out of sight. A wheel down raises it in place of scrolling.
+
 ## [0.12.0] - 2026-12-10
 
 ### Added

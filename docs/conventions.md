@@ -144,9 +144,9 @@ packages/
     bottom-sheet/
       bottom-sheet.ts       the bottom sheet, standard or modal: props, parts, its two heights, its full height, and the drag handle's and the collapse button's presses
       settle.ts             the height a drag lets go at goes on to, for both
-      parts.ts              the parts both drag by, followed as they render, whether the content is scrolled from its top, and the elements each measures (DOM, tested through the Vue component)
+      parts.ts              the parts both drag by, followed as they render, whether the content is scrolled from its top, what raises the sheet from its lower height (a scroll of the content down, a wheel, and the keyboard's focus), and the elements each measures (DOM, tested through the Vue component)
       interaction.ts        a modal sheet: the modal, measuring its heights, and its drags; attachBottomSheet picks this or standard.ts by the root, and hands the focus over as `modal` changes, from primitives/focus-return (DOM, tested through the Vue component)
-      standard.ts           a standard sheet: measuring its room and its heights, its drags, the focus that raises it and lowers it, and the focus as it closes (DOM, tested through the Vue component)
+      standard.ts           a standard sheet: measuring its room and its heights, its drags, the focus that lowers it again, and the focus as it closes (DOM, tested through the Vue component)
       bottom-sheet.test.ts
       settle.test.ts
     button/                 component logic

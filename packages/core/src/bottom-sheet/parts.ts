@@ -5,10 +5,16 @@
 // - The top of the sheet and the headline's row, or the app's own row, drag it with any pointer.
 //   The content drags it by touch or pen, unless the sheet is expanded with the content scrolled
 //   from its top: that touch is the browser's, for scrolling.
+// - At the lower height, the content goes on below what shows of the sheet, where scrolling it
+//   wouldn't bring its end into sight. A scroll of the content down, by whatever scrolls it, and
+//   the keyboard's focus on an element below what shows, raise the sheet to expanded (`onExpand`).
+//   A wheel down raises it in place of scrolling the content, unless an element in the content
+//   took the wheel, or a modifier key, Shift included, makes it another gesture.
 // - Each behavior moves the sheet as the drag reports, and measures it as the elements it names
 //   change size.
 
 import { attachDrag, type DragHandle, type DragInfo } from '../primitives/drag/drag';
+import { hasModifier } from '../utils/keyboard';
 import { BOTTOM_SHEET_CLASS, type BottomSheetDetent } from './bottom-sheet';
 
 /** The custom property a drag moves the sheet by, written on the element that moves */
@@ -36,6 +42,13 @@ export interface SheetPartsOptions {
   detent: () => BottomSheetDetent;
   /** Whether the content is scrolled from its top, as it changes */
   onScrolledChange?: (scrolled: boolean) => void;
+  /**
+   * At the lower height, the content scrolled down, or a wheel would have scrolled it (`scroll`),
+   * or the keyboard's focus went to an element below what shows (`focus`)
+   */
+  onExpand: (by: 'scroll' | 'focus') => void;
+  /** Where what shows of the sheet ends, in the page's px */
+  visibleBottom: () => number;
   /** The elements the sheet measures, of its parts and around it */
   sized: (parts: SheetParts) => (Element | null)[];
   /** One of them changed size. */
@@ -68,21 +81,45 @@ export function attachSheetParts(root: HTMLElement, options: SheetPartsOptions):
     observed = next;
   };
 
+  const view = root.ownerDocument.defaultView!;
+  const lower = () => options.detent() !== 'expanded';
   let scrolled = false;
   const reportScrolled = (next: boolean) => {
     if (next === scrolled) return;
     scrolled = next;
     options.onScrolledChange?.(next);
   };
-  const onScroll = (event: Event) => reportScrolled((event.target as HTMLElement).scrollTop > 0);
+  /** The content's scroll as of its last scroll, which tells a scroll down from one up */
+  let lastTop = 0;
+  const onScroll = (event: Event) => {
+    const top = (event.target as HTMLElement).scrollTop;
+    const down = top > lastTop;
+    lastTop = top;
+    reportScrolled(top > 0);
+    if (down && lower()) options.onExpand('scroll');
+  };
+  const onWheel = (event: WheelEvent) => {
+    if (event.defaultPrevented || hasModifier(event) || event.shiftKey || !lower()) return;
+    if (event.deltaY <= 0 || Math.abs(event.deltaY) <= Math.abs(event.deltaX)) return;
+    event.preventDefault();
+    options.onExpand('scroll');
+  };
+  const onFocusIn = (event: FocusEvent) => {
+    const target = event.target;
+    if (!lower() || !(target instanceof view.Element) || !target.matches(':focus-visible')) return;
+    if (target.getBoundingClientRect().bottom <= options.visibleBottom() + 0.5) return;
+    options.onExpand('focus');
+  };
+  root.addEventListener('focusin', onFocusIn);
   const onContentStart = () => {
-    if (scrolled && options.detent() === 'expanded') return;
+    if (scrolled && !lower()) return;
     options.onStart();
   };
   const release = () => {
     for (const drag of drags) drag.detach();
     drags = [];
     parts.content?.removeEventListener('scroll', onScroll);
+    parts.content?.removeEventListener('wheel', onWheel);
   };
 
   return {
@@ -124,18 +161,22 @@ export function attachSheetParts(root: HTMLElement, options: SheetPartsOptions):
             }),
           );
           content.addEventListener('scroll', onScroll, { passive: true });
+          content.addEventListener('wheel', onWheel, { passive: false });
         }
-        reportScrolled((content?.scrollTop ?? 0) > 0);
+        lastTop = content?.scrollTop ?? 0;
+        reportScrolled(lastTop > 0);
       }
       // What the sheet measures around it may have changed without its parts.
       observe();
     },
     toTop() {
       if (parts.content) parts.content.scrollTop = 0;
+      lastTop = 0;
       reportScrolled(false);
     },
     detach() {
       release();
+      root.removeEventListener('focusin', onFocusIn);
       resizes.disconnect();
       observed = [];
     },
