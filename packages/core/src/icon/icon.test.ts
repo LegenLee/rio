@@ -124,6 +124,17 @@ describe('createIcon', () => {
     expect([icon.parts.path(), icon.parts.glyph()]).toEqual([{}, {}]);
   });
 
+  test('its own size: marked, in px on the root, for any icon; without one, no key at all', () => {
+    const props = { size: 32 as number | undefined };
+    for (const source of [check, ligature('home'), undefined]) {
+      const root = createIcon({ source: () => source, props: () => props }).parts.root();
+      expect([root['data-sized'], root.style]).toEqual(['', '--rio-icon-size: 32px']);
+    }
+    props.size = undefined;
+    const root = createIcon({ source: () => check, props: () => props }).parts.root();
+    expect(['data-sized', 'style'].filter((key) => key in root)).toEqual([]);
+  });
+
   test('SVG paths: an svg in a 24 by 24 view box, hidden from assistive technology', () => {
     const icon = createIcon({ source: () => check });
     expect(icon.skeleton()).toBe(iconSvgSkeleton);

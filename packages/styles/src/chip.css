@@ -266,6 +266,14 @@
     object-fit: cover;
   }
 
+  /* The box fits an icon given its own size. */
+  :is(.rio-chip__icon, .rio-chip__trailing, .rio-chip__remove-icon, .rio-chip__avatar):has(
+    > .rio-icon[data-sized]
+  ) {
+    inline-size: auto;
+    block-size: auto;
+  }
+
   /* The action of an input chip, or of a removable filter chip, holds the start of the chip, so a
      press there reaches it. With an action of its own, the chip is at least 88px wide, so the
      remove button's 48px target leaves it room. */

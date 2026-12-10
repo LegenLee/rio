@@ -360,6 +360,7 @@ export {
   type IconApi,
   type IconOptions,
   type IconParts,
+  type IconProps,
   type IconRegistry,
   type IconSource,
 } from './icon/icon';

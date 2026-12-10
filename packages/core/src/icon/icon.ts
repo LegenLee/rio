@@ -6,6 +6,8 @@
 // - An icon is SVG path data in a view box, an icon font's ligature (Material Symbols), or a class
 //   an icon font's stylesheet draws (the Material Design Icons webfont). A string the app
 //   registers is a name its `resolve` turns into one, as an icon font takes any of its names.
+// - An icon is as large as the place it sits in makes it, 24px elsewhere. Its own `size` wins over
+//   that (`data-sized`, and `--rio-icon-size` on its root), and the place fits itself to the icon.
 // - Icons are drawn for their look: assistive technology doesn't see them, and the components
 //   name what they do. A ligature's name isn't text in the page, so it is neither read, selected,
 //   nor found.
@@ -14,6 +16,7 @@
 //   are drawn as the app gives them.
 
 import type { PartAttrs, PartNode } from '../parts';
+import { partStyle, px } from '../utils/style';
 
 /**
  * What Rio's components draw an icon for on their own, by what it does: the arrow that opens a
@@ -122,10 +125,18 @@ export function iconOf<Value>(
   return typeof request.icon === 'string' ? iconOfName(icons, request.icon) : request.icon;
 }
 
+export interface IconProps {
+  /**
+   * The icon's size, in px, over the one the place it sits in gives it: the place fits itself to
+   * the icon. Without it, the icon is the place's size, or 24px.
+   */
+  size?: number;
+}
+
 export interface IconParts {
   /**
    * An `<svg>` for SVG paths, a `<span>` for an icon font, or the root of an icon the adapter
-   * draws itself, sized by the place it sits in
+   * draws itself, sized by the place it sits in, or by its own `size`
    */
   root: () => PartAttrs;
   /** The `<path>` inside an `<svg>` */
@@ -161,6 +172,8 @@ export interface IconOptions {
   source: () => IconSource | undefined;
   /** The alias the icon is drawn for, if it is one */
   alias?: () => IconAlias | undefined;
+  /** The icon's props */
+  props?: () => IconProps;
 }
 
 /** An icon: its parts, as an SVG or an icon font draws it */
@@ -179,6 +192,7 @@ export function createIcon(options: IconOptions): IconApi {
     parts: {
       root() {
         const s = source();
+        const size = options.props?.().size;
         // Only the attributes that apply, with no key left `undefined`: an adapter passes them on
         // to an icon component's root too, where `undefined` would take off the component's own
         // attribute, as its `viewBox`.
@@ -188,6 +202,9 @@ export function createIcon(options: IconOptions): IconApi {
           'aria-hidden': 'true',
           'data-type': s?.type ?? 'component',
           ...(mirrored() ? { 'data-mirrored': '' } : {}),
+          ...(size !== undefined
+            ? { 'data-sized': '', style: partStyle({ '--rio-icon-size': px(size) }) }
+            : {}),
         };
       },
       path() {

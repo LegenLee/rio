@@ -6,6 +6,14 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- `RioIcon`'s `size` gives an icon a size of its own, in px, over the one the place it sits in gives it, as a component's slot: the slot's box fits the icon in turn, and the component lays out around it, though one whose height is fixed, as a button, keeps it. A slider's inset icon moves to the inactive track by the length of its box, and stays centered across the track. In `@rio-m3e/core`: `IconProps`, and `props` in `createIcon`'s options; the icon's root renders `data-sized` and `--rio-icon-size`.
+
+### Changed
+
+- **BREAKING** for adapters: `attachSlider` measures the inset icon's box (`.rio-slider__icon`) and reads `--rio-slider-icon-padding`, the room at either side of it, in place of `--rio-slider-icon-room`.
+
 ### Fixed
 
 - A `RioBottomSheet` at its lower height, a modal one partly expanded or a standard one at its preview, rises to expanded as a wheel, the keyboard, or whatever else scrolls its content down, and as the keyboard's focus goes to an element below what shows, where its content scrolled under the window's edge, or under the standard sheet's place, and its end stayed out of sight. A wheel down raises it in place of scrolling.

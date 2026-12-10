@@ -117,6 +117,12 @@
     block-size: 100%;
   }
 
+  /* The box fits an icon given its own size. */
+  .rio-date-picker__dropdown-icon:has(> .rio-icon[data-sized]) {
+    inline-size: auto;
+    block-size: auto;
+  }
+
   .rio-date-picker__menu-button[aria-expanded='true'] .rio-date-picker__dropdown-icon {
     rotate: 180deg;
   }

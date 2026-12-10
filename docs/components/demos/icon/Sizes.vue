@@ -9,7 +9,7 @@ const sizes = [20, 24, 40, 48];
 
 <template>
   <figure v-for="size in sizes" :key="size" class="size">
-    <RioIcon :icon="star" :style="{ '--rio-icon-size': `${size}px` }" />
+    <RioIcon :icon="star" :size="size" />
     <figcaption>{{ size }}px</figcaption>
   </figure>
 </template>

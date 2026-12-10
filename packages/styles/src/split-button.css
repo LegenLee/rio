@@ -179,4 +179,10 @@
     inline-size: 100%;
     block-size: 100%;
   }
+
+  /* The box fits an icon given its own size. */
+  .rio-split-button__menu-icon:has(> .rio-icon[data-sized]) {
+    inline-size: auto;
+    block-size: auto;
+  }
 }
