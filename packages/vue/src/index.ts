@@ -138,6 +138,7 @@ export {
   circlePolygon,
   createMorph,
   cubicsPath,
+  cubicsShape,
   featuresFromSvgPath,
   materialShape,
   normalizePolygon,

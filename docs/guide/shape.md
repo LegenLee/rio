@@ -1,6 +1,6 @@
 # Shape
 
-The theme writes the M3 corner radius scale as CSS variables on the page's root: ten steps, from none to full. Corners set with them follow the theme's `shapes`, as Rio's components do. [Foundations](../foundations.md#_4-shape-corners-with-a-radius-scale) has the spec's scale and where Rio's values come from.
+The theme writes the M3 corner radius scale as CSS variables on the page's root: ten steps, from none to full. Corners set with them follow the theme's `shapes`, as Rio's components do. [Foundations](../foundations.md#_4-shape-corners-with-a-radius-scale) has the spec's scale and where Rio's values come from. For shapes beyond rounded corners, or morphs between them, see the [Shape library](./shape-library.md).
 
 <script setup>
 import Corners from './demos/shape/Corners.vue';

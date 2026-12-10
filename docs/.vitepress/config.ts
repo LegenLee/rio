@@ -35,6 +35,7 @@ export default defineConfig({
           { text: 'Typography', link: '/guide/typography' },
           { text: 'Elevation', link: '/guide/elevation' },
           { text: 'Shape', link: '/guide/shape' },
+          { text: 'Shape library', link: '/guide/shape-library' },
         ],
       },
       {
