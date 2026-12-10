@@ -289,6 +289,8 @@ const wifi = ref(true);
 아래와 같이 플러그인에 아이콘을 등록합니다.
 
 ```js
+const FILLED = '-filled';
+
 const icons = {
   aliases: {
     dropdown: 'arrow_drop_down',
@@ -312,7 +314,16 @@ const icons = {
     reorder: 'drag_handle',
     'collapse-sheet': 'keyboard_arrow_down',
   },
-  resolve: (name) => ({ type: 'ligature', name, className: 'material-symbols-outlined' }),
+  resolve: (name) => {
+    const filled = name.endsWith(FILLED);
+    return {
+      type: 'ligature',
+      name: filled ? name.slice(0, -FILLED.length) : name,
+      className: filled
+        ? 'material-symbols-outlined material-symbols-filled'
+        : 'material-symbols-outlined',
+    };
+  },
 };
 
 app.use(createRio({ icons })).mount('#app');
@@ -321,13 +332,13 @@ app.use(createRio({ icons })).mount('#app');
 전역 스타일시트에 아래의 내용을 추가합니다.
 
 ```css
-.material-symbols-outlined.filled {
+.material-symbols-outlined.material-symbols-filled {
   font-variation-settings: 'FILL' 1;
 }
 ```
 
 아이콘을 직접 그릴 경우 Vue SFC에서 아래와 같이 작성합니다.  
-`icon` prop에 이름을 넣으면 `resolve`가 그 이름의 아이콘을 그립니다(`<RioIcon icon="favorite" />`). 별칭으로 등록한 아이콘은 `alias` prop으로 그립니다.
+`icon` prop에 이름을 넣으면 `resolve`가 그 이름의 아이콘을 그리고(`<RioIcon icon="favorite" />`), 이름 뒤에 `-filled`를 붙이면 채운 아이콘을 그립니다(`<RioIcon icon="favorite-filled" />`). 별칭으로 등록한 아이콘은 `alias` prop으로 그립니다.
 
 ```vue
 <script setup>
@@ -344,13 +355,7 @@ const wifi = ref(true);
   <RioIconButton v-model="favorite" label="즐겨찾기에 추가" toggle variant="standard">
     <RioIcon icon="favorite" />
     <template #selected-icon>
-      <RioIcon
-        :icon="{
-          type: 'ligature',
-          name: 'favorite',
-          className: 'material-symbols-outlined filled',
-        }"
-      />
+      <RioIcon icon="favorite-filled" />
     </template>
   </RioIconButton>
 

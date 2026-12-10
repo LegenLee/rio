@@ -283,6 +283,8 @@ Add the following to the `head` of `index.html`.
 Register the icons with the plugin as below.
 
 ```js
+const FILLED = '-filled';
+
 const icons = {
   aliases: {
     dropdown: 'arrow_drop_down',
@@ -306,7 +308,16 @@ const icons = {
     reorder: 'drag_handle',
     'collapse-sheet': 'keyboard_arrow_down',
   },
-  resolve: (name) => ({ type: 'ligature', name, className: 'material-symbols-outlined' }),
+  resolve: (name) => {
+    const filled = name.endsWith(FILLED);
+    return {
+      type: 'ligature',
+      name: filled ? name.slice(0, -FILLED.length) : name,
+      className: filled
+        ? 'material-symbols-outlined material-symbols-filled'
+        : 'material-symbols-outlined',
+    };
+  },
 };
 
 app.use(createRio({ icons })).mount('#app');
@@ -315,13 +326,13 @@ app.use(createRio({ icons })).mount('#app');
 Add the following to your global stylesheet.
 
 ```css
-.material-symbols-outlined.filled {
+.material-symbols-outlined.material-symbols-filled {
   font-variation-settings: 'FILL' 1;
 }
 ```
 
 To draw an icon yourself, write it in a Vue SFC as below.  
-`resolve` turns a name in the `icon` prop into the icon of that name, as in `<RioIcon icon="favorite" />`. To draw the icon registered for an alias, give the alias to the `alias` prop instead.
+`resolve` turns a name in the `icon` prop into the icon of that name, as in `<RioIcon icon="favorite" />`, and `-filled` after a name draws it filled, as in `<RioIcon icon="favorite-filled" />`. To draw the icon registered for an alias, give the alias to the `alias` prop instead.
 
 ```vue
 <script setup>
@@ -338,13 +349,7 @@ const wifi = ref(true);
   <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
     <RioIcon icon="favorite" />
     <template #selected-icon>
-      <RioIcon
-        :icon="{
-          type: 'ligature',
-          name: 'favorite',
-          className: 'material-symbols-outlined filled',
-        }"
-      />
+      <RioIcon icon="favorite-filled" />
     </template>
   </RioIconButton>
 
