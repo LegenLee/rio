@@ -1,40 +1,164 @@
-# @rio-m3e/vue
+# Rio
 
-Vue components for [Rio](https://github.com/LegenLee/rio), a Material 3 Expressive implementation.
+Rio is a Vue implementation of Material 3 Expressive.  
+It's the UI library I'm writing to replace the Vuetify framework in the [Nozomi](https://github.com/LegenLee/nozomi) project.  
+See the docs site [here](https://legenlee.github.io/rio/).
 
-Rio is in early development. Before 1.0, any minor version may break the API.
+Development status: early. Before 1.0, any minor version may break the API.
 
-## Install
+## Disclaimer
+
+Material Design and Material 3 are trademarks of Google LLC. This project is not affiliated with,
+endorsed by, or connected to Google in any way.
+
+## Installation
+
+Rio supports **Vue 3.5 or later**.  
+Installing `@rio-m3e/vue` installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` as its dependencies, and `@rio-m3e/vue` re-exports the tokens and core functions an app can use, such as `createMorph` or `colorVar`.
+
+### pnpm
 
 ```sh
 pnpm add @rio-m3e/vue
 ```
 
-It needs Vue 3.5 or later, and installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` for you. Import everything from `@rio-m3e/vue`: it passes on what an app uses of the other two, such as a prop's values (`FAB_VARIANTS`), the theme's variables (`colorVar`), and source colors from an image (`sourceColorsFromImage`). Rio loads no fonts: load Roboto yourself, as with `@fontsource/roboto`.
+### npm
 
-## Set up
+```sh
+npm install @rio-m3e/vue
+```
 
-Install `createRio` before mounting the app. It writes the theme as `--rio-*` CSS variables and, with `locale`, sets the language for the whole app; without one, components follow the page's `<html lang>`, then the browser's language:
+### CDN
 
-```ts
-// main.ts
+```html
+<link
+  rel="stylesheet"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{version}/dist/browser/rio-vue.css"
+/>
+<script src="https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.global.prod.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{version}/dist/browser/rio-vue.global.js"></script>
+
+<div id="app">
+  <rio-button @click="count++">Pressed {{ count }}</rio-button>
+</div>
+
+<script>
+  const { createApp, ref } = Vue;
+  const { createRio, RioComponents } = RioVue;
+
+  createApp({ setup: () => ({ count: ref(0) }) })
+    .use(createRio({ theme: { sourceColor: '#6750a4' } }))
+    .use(RioComponents)
+    .mount('#app');
+</script>
+```
+
+## Registering the Vue plugin
+
+Set Rio up with `createRio()`, then register it as a Vue plugin.
+
+```js
+// main.js
 import { createRio } from '@rio-m3e/vue';
 import { createApp } from 'vue';
 import App from './App.vue';
 
-createApp(App)
-  .use(createRio({ theme: { sourceColor: '#6750a4' } }))
-  .mount('#app');
+const rio = createRio({
+  theme: { sourceColor: '#6750a4' }, // follows the system's light or dark mode
+  locale: 'en', // only to fix one: otherwise the page's <html lang>, then the browser's
+});
+
+createApp(App).use(rio).mount('#app');
 ```
 
-Rio ships no icons. Give them in a component's slot, or once to `createRio`'s `icons` for the icons the components draw on their own, such as a select's arrow ([Icons](https://legenlee.github.io/rio/guide/icons)).
+## Fonts
 
-## Use
+Rio's default font is **Roboto**. Install **Roboto** so the components look as they should.
 
-Each component imports its own styles.
+```sh
+pnpm add @fontsource/roboto
+```
+
+Then add the following where you create the Vue app.
+
+```js
+import '@fontsource/roboto/400.css';
+import '@fontsource/roboto/500.css';
+import '@fontsource/roboto/700.css';
+```
+
+## Icons
+
+Rio ships no icons.  
+It officially supports `Material Design Icons` and `Material Symbols`, as below.
+
+### Material Design Icons (SVG)
+
+Install the icons with this command.
+
+```sh
+pnpm add @mdi/js
+```
+
+Then register them with the plugin as below.
+
+```js
+import {
+  mdiArrowLeft,
+  mdiCalendar,
+  mdiCheck,
+  mdiChevronDown,
+  mdiChevronLeft,
+  mdiChevronRight,
+  mdiClockOutline,
+  mdiClose,
+  mdiDotsVertical,
+  mdiDragHorizontalVariant,
+  mdiGestureSwipeVertical,
+  mdiKeyboardOutline,
+  mdiMenu,
+  mdiMenuDown,
+  mdiMenuOpen,
+  mdiMagnify,
+  mdiMenuRight,
+  mdiPencil,
+} from '@mdi/js';
+import { createRio } from '@rio-m3e/vue';
+
+const svg = (path) => ({ type: 'svg', path });
+const icons = {
+  aliases: {
+    dropdown: svg(mdiMenuDown),
+    previous: svg(mdiChevronLeft),
+    next: svg(mdiChevronRight),
+    edit: svg(mdiPencil),
+    calendar: svg(mdiCalendar),
+    keyboard: svg(mdiKeyboardOutline),
+    clock: svg(mdiClockOutline),
+    swipe: svg(mdiGestureSwipeVertical),
+    remove: svg(mdiClose),
+    menu: svg(mdiChevronDown),
+    check: svg(mdiCheck),
+    submenu: svg(mdiMenuRight),
+    close: svg(mdiClose),
+    'expand-rail': svg(mdiMenu),
+    'collapse-rail': svg(mdiMenuOpen),
+    more: svg(mdiDotsVertical),
+    search: svg(mdiMagnify),
+    back: svg(mdiArrowLeft),
+    reorder: svg(mdiDragHorizontalVariant),
+    'collapse-sheet': svg(mdiChevronDown),
+  },
+};
+
+app.use(createRio({ icons })).mount('#app');
+```
+
+To draw an icon yourself, write it in a Vue SFC as below.  
+To draw the icon registered for an alias, give the alias to the `alias` prop, as in `<RioIcon alias="check" />`.
 
 ```vue
-<script setup lang="ts">
+<script setup>
 import { mdiHeart, mdiHeartOutline } from '@mdi/js';
 import { RioButton, RioIcon, RioIconButton, RioSwitch } from '@rio-m3e/vue';
 import { ref } from 'vue';
@@ -57,62 +181,186 @@ const wifi = ref(true);
 </template>
 ```
 
-## Rio's CSS and the app's
+### Material Symbols
 
-Rio's styles are in cascade layers under `rio`, so the app's own styles outside any layer win over them, whatever their specificity. A CSS reset outside any layer wins too: put it in a layer declared before Rio's, in a `<style>` at the start of `index.html`'s `<head>`, as `@layer reset, rio;`. With Tailwind CSS 4, declare `@layer theme, base, rio, components, utilities;` there, and import Rio's theme before Tailwind, so its utilities, as `bg-primary` or `text-body-large`, read Rio's theme ([Rio's CSS and the app's](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s)):
+Add the following to the `head` of `index.html`.
+
+```html
+<!-- All icons -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1&display=block"
+/>
+
+<!-- Only the icons you use -->
+<link
+  rel="stylesheet"
+  href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:FILL@0..1&icon_names=arrow_back,arrow_drop_down,arrow_right,calendar_today,check,chevron_left,chevron_right,close,drag_handle,edit,favorite,keyboard,keyboard_arrow_down,menu,menu_open,more_vert,schedule,search,swipe_vertical&display=block"
+/>
+```
+
+Register the icons with the plugin as below.
+
+```js
+const FILLED = '-filled';
+
+const icons = {
+  aliases: {
+    dropdown: 'arrow_drop_down',
+    previous: 'chevron_left',
+    next: 'chevron_right',
+    edit: 'edit',
+    calendar: 'calendar_today',
+    keyboard: 'keyboard',
+    clock: 'schedule',
+    swipe: 'swipe_vertical',
+    remove: 'close',
+    menu: 'keyboard_arrow_down',
+    check: 'check',
+    submenu: 'arrow_right',
+    close: 'close',
+    'expand-rail': 'menu',
+    'collapse-rail': 'menu_open',
+    more: 'more_vert',
+    search: 'search',
+    back: 'arrow_back',
+    reorder: 'drag_handle',
+    'collapse-sheet': 'keyboard_arrow_down',
+  },
+  resolve: (name) => {
+    const filled = name.endsWith(FILLED);
+    return {
+      type: 'ligature',
+      name: filled ? name.slice(0, -FILLED.length) : name,
+      className: filled
+        ? 'material-symbols-outlined material-symbols-filled'
+        : 'material-symbols-outlined',
+    };
+  },
+};
+
+app.use(createRio({ icons })).mount('#app');
+```
+
+Add the following to your global stylesheet.
 
 ```css
+.material-symbols-outlined.material-symbols-filled {
+  font-variation-settings: 'FILL' 1;
+}
+```
+
+To draw an icon yourself, write it in a Vue SFC as below.  
+`resolve` turns a name in the `icon` prop into the icon of that name, as in `<RioIcon icon="favorite" />`, and `-filled` after a name draws it filled, as in `<RioIcon icon="favorite-filled" />`. To draw the icon registered for an alias, give the alias to the `alias` prop instead.
+
+```vue
+<script setup>
+import { RioButton, RioIcon, RioIconButton, RioSwitch } from '@rio-m3e/vue';
+import { ref } from 'vue';
+
+const favorite = ref(false);
+const wifi = ref(true);
+</script>
+
+<template>
+  <RioButton variant="tonal">Save</RioButton>
+
+  <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
+    <RioIcon icon="favorite" />
+    <template #selected-icon>
+      <RioIcon icon="favorite-filled" />
+    </template>
+  </RioIconButton>
+
+  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
+</template>
+```
+
+## CSS cascade layers
+
+Rio's styles are in cascade layers under `rio`, so styles outside any layer can override Rio's.  
+To keep a global stylesheet such as `reset.css` from overriding Rio's styles, wrap it in a layer and put that layer before Rio's.  
+See [here](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s) for details.
+
+```css
+/* style.css */
+@layer reset {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+```
+
+Declaring the order in a `style` at the top of `index.html`'s `head`, as below, is recommended.
+
+```html
+<head>
+  <style>
+    @layer reset, rio;
+  </style>
+</head>
+```
+
+### Tailwind CSS 4.3 integration
+
+Rio provides a stylesheet for integrating with Tailwind CSS 4.3.  
+As in the example below, add `@rio-m3e/vue/tailwind.css` to the stylesheet you import globally to bring in Rio's theme tokens.  
+Moving the global stylesheets you already use into a layer, as in [the example above](#css-cascade-layers), is recommended: here into the `base` layer, as in the example below.
+
+```css
+/* style.css */
 @import '@rio-m3e/vue/tailwind.css';
 @import 'tailwindcss';
+
+/* Your reset styles, if you had any, go here */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+```
+
+Write the CSS layers at the top of `index.html`'s `head`, as below.
+
+```html
+<head>
+  <style>
+    @layer theme, base, rio, components, utilities;
+  </style>
+</head>
 ```
 
 ## Components
 
-Each page has live examples, the API, and how the component follows the spec.
-
-- [App bar](https://legenlee.github.io/rio/components/app-bar): `RioAppBar`
-- [Badge](https://legenlee.github.io/rio/components/badge): `RioBadge`
-- [Bottom sheet](https://legenlee.github.io/rio/components/bottom-sheet): `RioBottomSheet`
-- [Button](https://legenlee.github.io/rio/components/button): `RioButton`
-- [Button group](https://legenlee.github.io/rio/components/button-group): `RioButtonGroup`
-- [Card](https://legenlee.github.io/rio/components/card): `RioCard`, `RioCardMedia`, `RioCardHeader`, `RioCardContent`, `RioCardActions`
-- [Carousel](https://legenlee.github.io/rio/components/carousel): `RioCarousel`, `RioCarouselItem`
-- [Checkbox](https://legenlee.github.io/rio/components/checkbox): `RioCheckbox`
-- [Chips](https://legenlee.github.io/rio/components/chip): `RioChipSet`, `RioAssistChip`, `RioFilterChip`, `RioInputChip`, `RioSuggestionChip`
-- [Date picker](https://legenlee.github.io/rio/components/date-picker): `RioDatePicker`, `RioDatePickerDialog`, `RioDateRangePickerDialog`
-- [Dialog](https://legenlee.github.io/rio/components/dialog): `RioDialog`
-- [Divider](https://legenlee.github.io/rio/components/divider): `RioDivider`
-- [FAB](https://legenlee.github.io/rio/components/fab): `RioFab`
-- [FAB menu](https://legenlee.github.io/rio/components/fab-menu): `RioFabMenu`, `RioFabMenuItem`
-- [Icon](https://legenlee.github.io/rio/components/icon): `RioIcon`
-- [Icon button](https://legenlee.github.io/rio/components/icon-button): `RioIconButton`
-- [Lists](https://legenlee.github.io/rio/components/list): `RioList`, `RioListItem`
-- [Loading indicator](https://legenlee.github.io/rio/components/loading-indicator): `RioLoadingIndicator`
-- [Menu](https://legenlee.github.io/rio/components/menu): `RioMenu`, `RioMenuItem`, `RioMenuGroup`, `RioMenuDivider`, `RioSubMenu`
-- [Navigation bar](https://legenlee.github.io/rio/components/navigation-bar): `RioNavigationBar`, `RioNavigationBarItem`
-- [Navigation rail](https://legenlee.github.io/rio/components/navigation-rail): `RioNavigationRail`, `RioNavigationRailItem`, `RioNavigationRailSection`
-- [Progress indicators](https://legenlee.github.io/rio/components/progress-indicator): `RioLinearProgress`, `RioCircularProgress`
-- [Radio button](https://legenlee.github.io/rio/components/radio-button): `RioRadioGroup`, `RioRadio`
-- [Scroll fields](https://legenlee.github.io/rio/components/scroll-field): `RioScrollField`
-- [Search](https://legenlee.github.io/rio/components/search): `RioSearch`
-- [Select](https://legenlee.github.io/rio/components/select): `RioSelect`, `RioSelectOption`
-- [Side sheet](https://legenlee.github.io/rio/components/side-sheet): `RioSideSheet`
-- [Slider](https://legenlee.github.io/rio/components/slider): `RioSlider`, `RioRangeSlider`
-- [Snackbar](https://legenlee.github.io/rio/components/snackbar): `RioSnackbarHost`, `useSnackbar`, `RioSnackbar`
-- [Split button](https://legenlee.github.io/rio/components/split-button): `RioSplitButton`
-- [Switch](https://legenlee.github.io/rio/components/switch): `RioSwitch`
-- [Tabs](https://legenlee.github.io/rio/components/tabs): `RioTabGroup`, `RioTabs`, `RioTab`, `RioTabPanels`, `RioTabPanel`
-- [Text field](https://legenlee.github.io/rio/components/text-field): `RioTextField`
-- [Time picker](https://legenlee.github.io/rio/components/time-picker): `RioTimePickerDialog`, `RioTimeInput`, `RioTimeScroll`
-- [Toolbar](https://legenlee.github.io/rio/components/toolbar): `RioToolbar`
-- [Tooltip](https://legenlee.github.io/rio/components/tooltip): `RioTooltip`
-
-`RioOverflowItem` puts content of your own into an overflow menu: in an app bar's trailing buttons, a toolbar, or a button group ([Overflow menu](https://legenlee.github.io/rio/components/toolbar#overflow-menu)).
-
-`RioThemeProvider` gives part of a page a theme of its own, over the page's ([A theme for a part of the page](https://legenlee.github.io/rio/guide/getting-started#a-theme-for-a-part-of-the-page)), `RioLocaleProvider` sets the language for part of a page ([Languages](https://legenlee.github.io/rio/guide/languages)), and the `v-ripple` directive draws the press ripple on an element of your own.
-
-The [docs](https://legenlee.github.io/rio/) start with [Getting started](https://legenlee.github.io/rio/guide/getting-started).
+For live examples of the components, their API, and their specs, see [here](https://legenlee.github.io/rio/components/button).
 
 ## License
 
-Licensed under the Apache License 2.0.
+    Copyright © 2026 LegenLee
+
+    Licensed under the Apache License, Version 2.0 (the "License");
+    you may not use this file except in compliance with the License.
+    You may obtain a copy of the License at
+
+        http://www.apache.org/licenses/LICENSE-2.0
+
+    Unless required by applicable law or agreed to in writing, software
+    distributed under the License is distributed on an "AS IS" BASIS,
+    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+    See the License for the specific language governing permissions and
+    limitations under the License.
+
+`@rio-m3e/tokens` bundles [material-color-utilities](https://github.com/material-foundation/material-color-utilities)
+by Google LLC, also under the Apache License 2.0. See [NOTICE](https://github.com/LegenLee/rio/blob/main/NOTICE).

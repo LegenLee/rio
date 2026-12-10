@@ -820,6 +820,7 @@ Where the spec has no web version and Google's implementation is open source, Ri
 - **Formatting**: oxfmt with single quotes, semicolons, and a 100-column line width (`.oxfmtrc.json`). Run `pnpm fmt` to format and `pnpm fmt:check` to check.
 - **Linting**: oxlint with the eslint, typescript, unicorn, oxc, and vue plugins (`.oxlintrc.json`). Run `pnpm lint`. Vue templates aren't linted yet; ESLint may be added for them later if template mistakes become common.
 - **Language**: write code comments, everything under `docs/`, `README.md`, and the package READMEs in English. Localized READMEs live in `i18n/`, such as `i18n/README.ko.md`.
+- **The package README**: `packages/vue/README.md`, the page npm shows, is the root `README.md` without its Roadmap, Development, and README Translations sections. Change the two together. A line the npm page needs stays outside those sections.
 - **Comments, by their reader**:
   - A `/** */` comment says what something is, for whoever uses it, as an editor shows it there: what a function, a type, a member, or a variable is or holds. That goes for a variable inside a function, or in a Vue component's `<script setup>`, too.
   - A `//` comment says why, or what the code next to it does, for whoever reads the code: a reason, a catch, a step of a behavior, the original a port follows.

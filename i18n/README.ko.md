@@ -5,6 +5,8 @@ Material 3 Expressive의 Vue 구현체입니다.
 프레임워크를 대체하기 위해 작성하는 UI 라이브러리입니다.  
 문서 페이지는 [여기](https://legenlee.github.io/rio/)를 확인해주시기 바랍니다.
 
+현재 개발 중에 있는 프로젝트입니다. 1.0 출시 전까지는 마이너 버전이 올라갈 때마다 API가 깨질 수 있습니다.
+
 ## 목적
 
 > 염병할 구글이 Material Web을 다 만들지도 않고 유지보수 모드로 전환했다! 아, 통탄스럽구나! 구글 특유의 라이브러리 유기가 또 나왔다! 꼴 받아서 도저히 못 참겠다! 내가 만든다!
@@ -16,8 +18,6 @@ Material 3 Expressive의 Vue 구현체입니다.
 Material Design과 Material 3는 Google LLC의 상표입니다. 이 프로젝트는 Google과 아무 관계가 없고 Google이 보증하는 프로젝트도 아닙니다.
 
 ## 로드맵
-
-현재 개발 중에 있는 프로젝트입니다. 1.0 출시 전까지는 마이너 버전이 올라갈 때마다 API가 깨질 수 있습니다.
 
 ### v0.1
 
@@ -100,8 +100,12 @@ Material Design과 Material 3는 Google LLC의 상표입니다. 이 프로젝트
 
 - [ ] 뭔가 해야 함
 - [ ] 뭔가 까먹은 거 구현해야 함
+- [ ] React, Svelte 지원
 
 ## 설치
+
+Rio는 **Vue 3.5 이상**을 지원합니다.  
+`@rio-m3e/vue` 설치 시 `@rio-m3e/core`, `@rio-m3e/styles`, `@rio-m3e/tokens` 이 종속성으로 설치되어 `createMorph`나 `colorVar` 등 앱에서 사용할 수 있는 토큰 및 코어 함수를 re-export합니다.
 
 ### pnpm
 
@@ -363,6 +367,76 @@ const wifi = ref(true);
 </template>
 ```
 
+## CSS 종속 계층
+
+Rio의 스타일은 `rio` 아래의 종속 계층(Cascade layer)에 있습니다. 따라서 계층 바깥에 있는 스타일이 Rio의 스타일을 덮어쓸 수 있습니다.  
+`reset.css` 등 전역 스타일시트가 Rio의 스타일을 덮어쓰는 걸 방지하려면 해당 스타일시트를 계층으로 감싸 Rio의 계층보다 앞에 배치해야 합니다.  
+자세한 내용은 [여기](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s)를 확인해 주시기 바랍니다.
+
+```css
+/* style.css */
+@layer reset {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+```
+
+아래의 예시처럼 `index.html`의 `head` 블록 상단에 `style`로 선언하길 권장합니다.
+
+```html
+<head>
+  <style>
+    @layer reset, rio;
+  </style>
+</head>
+```
+
+### Tailwind CSS 4.3 통합
+
+Rio는 Tailwind CSS 4.3과 통합할 수 있는 스타일시트를 제공합니다.  
+아래의 예시처럼 전역으로 import 하는 스타일시트에 `@rio-m3e/vue/tailwind.css` 를 추가하여 테마 토큰을 통합할 수 있습니다.  
+[위의 예시](#css-종속-계층)처럼 기존에 사용하던 전역 스타일시트는 아래의 예시처럼 `base` 레이어로 옮겨두시길 권장합니다.
+
+```css
+/* style.css */
+@import '@rio-m3e/vue/tailwind.css';
+@import 'tailwindcss';
+
+/* 기존에 사용하던 reset 스타일이 있었다면 여기에 작성 */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+```
+
+CSS 계층은 `index.html`의 `head` 블록 상단에 아래처럼 작성합니다.
+
+```html
+<head>
+  <style>
+    @layer theme, base, rio, components, utilities;
+  </style>
+</head>
+```
+
+## 컴포넌트 목록
+
+실제 동작하는 컴포넌트 예시와 API, 사양 등을 확인하려면 [여기](https://legenlee.github.io/rio/components/button)를 확인해주세요.
+
 ## 개발
 
 ### 개발 환경 세팅
@@ -418,7 +492,7 @@ pnpm test --run
     See the License for the specific language governing permissions and
     limitations under the License.
 
-`@rio-m3e/tokens`에는 Google LLC의 [material-color-utilities](https://github.com/material-foundation/material-color-utilities)(Apache License 2.0)가 번들되어 있습니다. [NOTICE](/NOTICE)를 참고해주시기 바랍니다.
+`@rio-m3e/tokens`에는 Google LLC의 [material-color-utilities](https://github.com/material-foundation/material-color-utilities)(Apache License 2.0)가 번들되어 있습니다. [NOTICE](https://github.com/LegenLee/rio/blob/main/NOTICE)를 참고해주시기 바랍니다.
 
 ## README 번역
 

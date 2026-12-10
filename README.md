@@ -4,14 +4,14 @@ Rio is a Vue implementation of Material 3 Expressive.
 It's the UI library I'm writing to replace the Vuetify framework in the [Nozomi](https://github.com/LegenLee/nozomi) project.  
 See the docs site [here](https://legenlee.github.io/rio/).
 
+Development status: early. Before 1.0, any minor version may break the API.
+
 ## Disclaimer
 
 Material Design and Material 3 are trademarks of Google LLC. This project is not affiliated with,
 endorsed by, or connected to Google in any way.
 
 ## Roadmap
-
-Development status: early. Before 1.0, any minor version may break the API.
 
 ### v0.1
 
@@ -94,8 +94,12 @@ Development status: early. Before 1.0, any minor version may break the API.
 
 - [ ] Do something
 - [ ] Implement whatever I forgot
+- [ ] React and Svelte support
 
 ## Installation
+
+Rio supports **Vue 3.5 or later**.  
+Installing `@rio-m3e/vue` installs `@rio-m3e/core`, `@rio-m3e/styles`, and `@rio-m3e/tokens` as its dependencies, and `@rio-m3e/vue` re-exports the tokens and core functions an app can use, such as `createMorph` or `colorVar`.
 
 ### pnpm
 
@@ -357,6 +361,76 @@ const wifi = ref(true);
 </template>
 ```
 
+## CSS cascade layers
+
+Rio's styles are in cascade layers under `rio`, so styles outside any layer can override Rio's.  
+To keep a global stylesheet such as `reset.css` from overriding Rio's styles, wrap it in a layer and put that layer before Rio's.  
+See [here](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s) for details.
+
+```css
+/* style.css */
+@layer reset {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+```
+
+Declaring the order in a `style` at the top of `index.html`'s `head`, as below, is recommended.
+
+```html
+<head>
+  <style>
+    @layer reset, rio;
+  </style>
+</head>
+```
+
+### Tailwind CSS 4.3 integration
+
+Rio provides a stylesheet for integrating with Tailwind CSS 4.3.  
+As in the example below, add `@rio-m3e/vue/tailwind.css` to the stylesheet you import globally to bring in Rio's theme tokens.  
+Moving the global stylesheets you already use into a layer, as in [the example above](#css-cascade-layers), is recommended: here into the `base` layer, as in the example below.
+
+```css
+/* style.css */
+@import '@rio-m3e/vue/tailwind.css';
+@import 'tailwindcss';
+
+/* Your reset styles, if you had any, go here */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
+
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+```
+
+Write the CSS layers at the top of `index.html`'s `head`, as below.
+
+```html
+<head>
+  <style>
+    @layer theme, base, rio, components, utilities;
+  </style>
+</head>
+```
+
+## Components
+
+For live examples of the components, their API, and their specs, see [here](https://legenlee.github.io/rio/components/button).
+
 ## Development
 
 ### Development setup
@@ -400,7 +474,7 @@ The working branch is `dev`, and pull requests go to `dev`. The rules are in
     limitations under the License.
 
 `@rio-m3e/tokens` bundles [material-color-utilities](https://github.com/material-foundation/material-color-utilities)
-by Google LLC, also under the Apache License 2.0. See [NOTICE](/NOTICE).
+by Google LLC, also under the Apache License 2.0. See [NOTICE](https://github.com/LegenLee/rio/blob/main/NOTICE).
 
 ## README Translations
 
