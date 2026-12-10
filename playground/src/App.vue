@@ -2165,6 +2165,7 @@ main {
 }
 
 .shell {
+  isolation: isolate;
   position: relative;
   display: flex;
   flex-direction: column;
