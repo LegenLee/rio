@@ -290,11 +290,11 @@ import Switch from './switch/Switch.vue';
 import CircularProgress from './progress/CircularProgress.vue';
 import LinearProgress from './progress/LinearProgress.vue';
 import LoadingIndicator from './loading-indicator/LoadingIndicator.vue';
-import AssistChip from './chip/AssistChip.vue';
+import BaselineAssistChip from './chip/BaselineAssistChip.vue';
+import BaselineFilterChip from './chip/BaselineFilterChip.vue';
+import BaselineInputChip from './chip/BaselineInputChip.vue';
+import BaselineSuggestionChip from './chip/BaselineSuggestionChip.vue';
 import ChipSet from './chip/ChipSet.vue';
-import FilterChip from './chip/FilterChip.vue';
-import InputChip from './chip/InputChip.vue';
-import SuggestionChip from './chip/SuggestionChip.vue';
 import RangeSlider from './slider/RangeSlider.vue';
 import Slider from './slider/Slider.vue';
 import TextField from './text-field/TextField.vue';
@@ -665,8 +665,8 @@ describe('RioRangeSlider', () => {
 });
 
 describe.each([
-  ['RioAssistChip', AssistChip, createAssistChip],
-  ['RioSuggestionChip', SuggestionChip, createSuggestionChip],
+  ['RioBaselineAssistChip', BaselineAssistChip, createAssistChip],
+  ['RioBaselineSuggestionChip', BaselineSuggestionChip, createSuggestionChip],
 ] as const)('%s', (_, Chip, create) => {
   test.each<[string, AssistChipProps, ActionChipContent]>([
     ['plain', {}, { icon: false }],
@@ -688,7 +688,7 @@ describe.each([
   });
 });
 
-describe('RioFilterChip', () => {
+describe('RioBaselineFilterChip', () => {
   const all = { icon: true, selectedIcon: true, dropdownIcon: true };
   const none = { icon: false, selectedIcon: false, dropdownIcon: false };
 
@@ -701,7 +701,7 @@ describe('RioFilterChip', () => {
     ['soft-disabled, with a value', { softDisabled: true, value: 'a' }, all],
     ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
-    const screen = await render(FilterChip, {
+    const screen = await render(BaselineFilterChip, {
       props: toggleProps(props),
       slots: {
         default: () => 'Wi-Fi',
@@ -717,6 +717,7 @@ describe('RioFilterChip', () => {
       onClick: noop,
       onChange: noop,
       onOpenChange: noop,
+      baseline: true,
     });
     expectSkeleton(rootOf(screen), filterChipSkeleton, api);
     // Which icon fills the icon part is core's call too.
@@ -731,7 +732,7 @@ describe('RioFilterChip', () => {
     ['removable, a menu chip, which keeps its arrow', { removable: true, menu: true }, all],
   ])('%s', async (name, props, content) => {
     const locale = name.includes('Korean') ? 'ko' : 'en';
-    const screen = await render(FilterChip, {
+    const screen = await render(BaselineFilterChip, {
       props: { ...toggleProps(props), locale },
       slots: {
         default: () => 'Wi-Fi',
@@ -754,6 +755,7 @@ describe('RioFilterChip', () => {
       messages: () => messagesFor(locale).chip,
       id,
       onRemove: noop,
+      baseline: true,
     });
     expect(api.skeleton()).toBe(api.removable() ? filterChipRemovableSkeleton : filterChipSkeleton);
     expectSkeleton(root, api.skeleton(), api);
@@ -766,7 +768,7 @@ describe('RioFilterChip', () => {
   });
 });
 
-describe('RioInputChip', () => {
+describe('RioBaselineInputChip', () => {
   test.each<[string, InputChipProps & { locale?: string }, InputChipContent]>([
     ['plain', {}, { icon: false, avatar: false }],
     ['with an avatar over its icon', {}, { icon: true, avatar: true }],
@@ -776,7 +778,7 @@ describe('RioInputChip', () => {
     ['soft-disabled', { softDisabled: true }, { icon: true, avatar: false }],
     ['dense', { density: -2 }, { icon: false, avatar: false }],
   ])('%s', async (_, { locale = 'en', ...props }, content) => {
-    const screen = await render(InputChip, {
+    const screen = await render(BaselineInputChip, {
       props: { ...props, locale },
       slots: {
         default: () => 'Ada',
@@ -796,6 +798,7 @@ describe('RioInputChip', () => {
       id,
       onClick: noop,
       onRemove: noop,
+      baseline: true,
     });
     expect(api.skeleton()).toBe(api.isAction() ? inputChipSkeleton : inputChipRemoveOnlySkeleton);
     expectSkeleton(root, api.skeleton(), api);
@@ -817,7 +820,7 @@ describe('RioChipSet', () => {
   ])('%s', async (_, props) => {
     const screen = await render(ChipSet, {
       props,
-      slots: { default: () => h(AssistChip, null, () => 'One') },
+      slots: { default: () => h(BaselineAssistChip, null, () => 'One') },
     });
     const { modelValue, ...rest } = props as { modelValue?: string[] };
     const api = createChipSet({

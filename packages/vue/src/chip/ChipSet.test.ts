@@ -3,10 +3,10 @@ import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, ref, type VNode } from 'vue';
-import AssistChip from './AssistChip.vue';
+import BaselineAssistChip from './BaselineAssistChip.vue';
+import BaselineFilterChip from './BaselineFilterChip.vue';
+import BaselineInputChip from './BaselineInputChip.vue';
 import ChipSet from './ChipSet.vue';
-import FilterChip from './FilterChip.vue';
-import InputChip from './InputChip.vue';
 
 const svg = () => h('svg', { viewBox: '0 0 24 24' });
 
@@ -48,9 +48,9 @@ const setup = async (
 };
 
 const three = () => [
-  h(AssistChip, null, () => 'One'),
-  h(AssistChip, null, () => 'Two'),
-  h(AssistChip, null, () => 'Three'),
+  h(BaselineAssistChip, null, () => 'One'),
+  h(BaselineAssistChip, null, () => 'Two'),
+  h(BaselineAssistChip, null, () => 'Three'),
 ];
 
 describe('RioChipSet', () => {
@@ -113,8 +113,13 @@ describe('RioChipSet', () => {
   test('when the tab stop’s chip turns disabled on its own, the first chip takes the tab stop', async () => {
     // The chip re-renders without the set: only the chip's own state changes.
     const off = ref(false);
-    const Two = defineComponent(() => () => h(AssistChip, { disabled: off.value }, () => 'Two'));
-    const { button, tabStops } = await setup(() => [h(AssistChip, null, () => 'One'), h(Two)]);
+    const Two = defineComponent(
+      () => () => h(BaselineAssistChip, { disabled: off.value }, () => 'Two'),
+    );
+    const { button, tabStops } = await setup(() => [
+      h(BaselineAssistChip, null, () => 'One'),
+      h(Two),
+    ]);
     button('Two').focus();
     button('Before').focus();
     await vi.waitFor(() => expect(tabStops()).toEqual(['Two']));
@@ -124,9 +129,9 @@ describe('RioChipSet', () => {
 
   test('the arrow keys pass a disabled chip and stop at a soft-disabled one', async () => {
     const { button } = await setup(() => [
-      h(AssistChip, null, () => 'One'),
-      h(AssistChip, { disabled: true }, () => 'Two'),
-      h(AssistChip, { softDisabled: true }, () => 'Three'),
+      h(BaselineAssistChip, null, () => 'One'),
+      h(BaselineAssistChip, { disabled: true }, () => 'Two'),
+      h(BaselineAssistChip, { softDisabled: true }, () => 'Three'),
     ]);
     button('One').focus();
     await userEvent.keyboard('{ArrowRight}');
@@ -135,8 +140,8 @@ describe('RioChipSet', () => {
 
   test('the arrow keys reach an input chip’s remove button', async () => {
     const { button, screen } = await setup(() => [
-      h(InputChip, null, { default: () => 'Ada', 'remove-icon': svg }),
-      h(AssistChip, null, () => 'Two'),
+      h(BaselineInputChip, null, { default: () => 'Ada', 'remove-icon': svg }),
+      h(BaselineAssistChip, null, () => 'Two'),
     ]);
     const remove = screen.getByRole('button', { name: 'Remove Ada' }).element() as HTMLElement;
     expect(remove.tabIndex).toBe(-1);
@@ -149,8 +154,8 @@ describe('RioChipSet', () => {
 
   test('the arrow keys reach a removable filter chip’s remove button too', async () => {
     const { button, screen } = await setup(() => [
-      h(FilterChip, { removable: true }, { default: () => 'Vegan', 'remove-icon': svg }),
-      h(AssistChip, null, () => 'Two'),
+      h(BaselineFilterChip, { removable: true }, { default: () => 'Vegan', 'remove-icon': svg }),
+      h(BaselineAssistChip, null, () => 'Two'),
     ]);
     const remove = screen.getByRole('button', { name: 'Remove Vegan' }).element() as HTMLElement;
     expect(remove.tabIndex).toBe(-1);
@@ -167,7 +172,7 @@ describe('RioChipSet', () => {
       const result = await setup(() =>
         list.map((name) =>
           h(
-            InputChip,
+            BaselineInputChip,
             { key: name, onRemove: () => list.splice(list.indexOf(name), 1) },
             { default: () => name, 'remove-icon': svg },
           ),
@@ -189,7 +194,7 @@ describe('RioChipSet', () => {
       const { button } = await setup(() =>
         list.map((name) =>
           h(
-            FilterChip,
+            BaselineFilterChip,
             { key: name, removable: true, onRemove: () => list.splice(list.indexOf(name), 1) },
             { default: () => name, 'remove-icon': svg },
           ),
@@ -234,9 +239,9 @@ describe('RioChipSet', () => {
 
   describe('selection', () => {
     const sizes = () => [
-      h(FilterChip, { value: 's' }, () => 'Small'),
-      h(FilterChip, { value: 'm' }, () => 'Medium'),
-      h(FilterChip, null, () => 'On its own'),
+      h(BaselineFilterChip, { value: 's' }, () => 'Small'),
+      h(BaselineFilterChip, { value: 'm' }, () => 'Medium'),
+      h(BaselineFilterChip, null, () => 'On its own'),
     ];
 
     test('single: the set keeps one value, and selecting another turns the first off', async () => {
@@ -283,7 +288,7 @@ describe('RioChipSet', () => {
     test('without a selection, chips with a value keep their own selection too', async () => {
       const onSelected = vi.fn();
       const { button, state } = await setup(() => [
-        h(FilterChip, { value: 's', 'onUpdate:modelValue': onSelected }, () => 'Small'),
+        h(BaselineFilterChip, { value: 's', 'onUpdate:modelValue': onSelected }, () => 'Small'),
       ]);
       await userEvent.click(button('Small'));
       expect(onSelected).toHaveBeenCalledWith(true);
@@ -293,7 +298,7 @@ describe('RioChipSet', () => {
     test('a chip without a value keeps its own selection', async () => {
       const onSelected = vi.fn();
       const { button, state } = await setup(
-        () => [h(FilterChip, { 'onUpdate:modelValue': onSelected }, () => 'On its own')],
+        () => [h(BaselineFilterChip, { 'onUpdate:modelValue': onSelected }, () => 'On its own')],
         { selection: 'single' },
       );
       await userEvent.click(button('On its own'));

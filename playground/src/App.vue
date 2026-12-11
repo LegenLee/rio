@@ -83,7 +83,7 @@ import {
   RioCardContent,
   RioCardHeader,
   RioCardMedia,
-  RioAssistChip,
+  RioBaselineAssistChip,
   RioCheckbox,
   RioChipSet,
   RioCircularProgress,
@@ -93,10 +93,10 @@ import {
   RioDialog,
   RioDivider,
   RioFab,
-  RioFilterChip,
+  RioBaselineFilterChip,
   RioIcon,
   RioIconButton,
-  RioInputChip,
+  RioBaselineInputChip,
   RioLinearProgress,
   RioList,
   RioListItem,
@@ -120,7 +120,7 @@ import {
   RioSlider,
   RioSnackbarHost,
   RioSplitButton,
-  RioSuggestionChip,
+  RioBaselineSuggestionChip,
   RioSubMenu,
   RioSwitch,
   RioTextField,
@@ -1726,29 +1726,37 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
     <section class="chips">
       <RioChipSet aria-label="Assist and suggestion chips">
-        <RioAssistChip @click="chips.last = 'Add to calendar'">
+        <RioBaselineAssistChip @click="chips.last = 'Add to calendar'">
           <template #icon>
             <RioIcon :icon="{ type: 'svg', path: mdiCalendar }" />
           </template>
           Add to calendar
-        </RioAssistChip>
-        <RioAssistChip elevated @click="chips.last = 'Elevated'">Elevated</RioAssistChip>
-        <RioAssistChip disabled>Disabled</RioAssistChip>
-        <RioSuggestionChip @click="chips.last = 'Sounds good'">Sounds good</RioSuggestionChip>
-        <RioSuggestionChip soft-disabled>Soft-disabled</RioSuggestionChip>
+        </RioBaselineAssistChip>
+        <RioBaselineAssistChip elevated @click="chips.last = 'Elevated'"
+          >Elevated</RioBaselineAssistChip
+        >
+        <RioBaselineAssistChip disabled>Disabled</RioBaselineAssistChip>
+        <RioBaselineSuggestionChip @click="chips.last = 'Sounds good'"
+          >Sounds good</RioBaselineSuggestionChip
+        >
+        <RioBaselineSuggestionChip soft-disabled>Soft-disabled</RioBaselineSuggestionChip>
       </RioChipSet>
       <RioChipSet v-model="chips.filters" selection="multiple" aria-label="Filter chips">
-        <RioFilterChip v-for="name in ['wifi', 'bluetooth', 'nfc']" :key="name" :value="name">
+        <RioBaselineFilterChip
+          v-for="name in ['wifi', 'bluetooth', 'nfc']"
+          :key="name"
+          :value="name"
+        >
           {{ name }}
-        </RioFilterChip>
-        <RioFilterChip
+        </RioBaselineFilterChip>
+        <RioBaselineFilterChip
           ref="sizeChip"
           v-model:open="chips.menuOpen"
           menu
           :model-value="chips.size !== undefined"
         >
           {{ chips.size ?? 'Size' }}
-        </RioFilterChip>
+        </RioBaselineFilterChip>
       </RioChipSet>
       <RioMenu
         v-model:open="chips.menuOpen"
@@ -1762,14 +1770,14 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         </RioMenuItem>
       </RioMenu>
       <RioChipSet scroll aria-label="Input chips">
-        <RioInputChip
+        <RioBaselineInputChip
           v-for="person in chips.people"
           :key="person"
           @click="chips.last = person"
           @remove="chips.people = chips.people.filter((p) => p !== person)"
         >
           {{ person }}
-        </RioInputChip>
+        </RioBaselineInputChip>
       </RioChipSet>
       <code>chips={{ chips }}</code>
     </section>

@@ -5,8 +5,8 @@ import type { Density } from '@rio-m3e/core';
 import { describe, expect, test } from 'vitest';
 import { h, type VNode } from 'vue';
 import Checkbox from './checkbox/Checkbox.vue';
-import AssistChip from './chip/AssistChip.vue';
-import InputChip from './chip/InputChip.vue';
+import BaselineAssistChip from './chip/BaselineAssistChip.vue';
+import BaselineInputChip from './chip/BaselineInputChip.vue';
 import IconButton from './icon-button/IconButton.vue';
 import Radio from './radio/Radio.vue';
 import RadioGroup from './radio/RadioGroup.vue';
@@ -24,8 +24,8 @@ const row = (density: Density): VNode[] => [
     h(Radio, { value: 's', 'aria-label': 'S' }),
   ),
   h(Switch, { density, modelValue: true, 'aria-label': 'Wi-Fi' }),
-  h(AssistChip, { density }, { default: () => 'Share', icon: () => icon(mdiShareVariant) }),
-  h(InputChip, { density }, { default: () => 'Ada', 'remove-icon': () => icon(mdiClose) }),
+  h(BaselineAssistChip, { density }, { default: () => 'Share', icon: () => icon(mdiShareVariant) }),
+  h(BaselineInputChip, { density }, { default: () => 'Ada', 'remove-icon': () => icon(mdiClose) }),
   h(IconButton, { density, variant: 'filled', label: 'Like' }, () => icon(mdiHeart)),
   h(TextField, {
     density,

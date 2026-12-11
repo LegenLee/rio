@@ -1,6 +1,6 @@
 # Chips
 
-`RioAssistChip`, `RioFilterChip`, `RioInputChip`, `RioSuggestionChip`, and `RioChipSet` from `@rio-m3e/vue`, built on `createAssistChip`, `createFilterChip`, `createInputChip`, `createSuggestionChip`, `createChipSet`, and `attachChipSet` from `@rio-m3e/core` and `@rio-m3e/styles/chip.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
+`RioBaselineAssistChip`, `RioBaselineFilterChip`, `RioBaselineInputChip`, `RioBaselineSuggestionChip`, and `RioChipSet` from `@rio-m3e/vue`, built on `createAssistChip`, `createFilterChip`, `createInputChip`, `createSuggestionChip`, `createChipSet`, and `attachChipSet` from `@rio-m3e/core` and `@rio-m3e/styles/chip.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
 > Last verified: 2026-12-12.
 
@@ -183,21 +183,22 @@ The soft-disabled chip stays focusable.
 
 ```vue
 <RioChipSet v-model="sizes" selection="multiple" aria-label="Size">
-  <RioFilterChip value="s">
+  <RioBaselineFilterChip value="s">
     <template #selected-icon><RioIcon :icon="{ type: 'svg', path: mdiCheck }" /></template>
     Small
-  </RioFilterChip>
+  </RioBaselineFilterChip>
 </RioChipSet>
 ```
 
-| Component           | Props                                                                                                                                                             | Events                                                | Slots                                                                    |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
-| `RioAssistChip`     | `elevated`, `href`, `disabled`, `softDisabled`, `color`, `density`                                                                                                | `click`                                               | default (label), `icon`                                                  |
-| `RioSuggestionChip` | `elevated`, `href`, `disabled`, `softDisabled`, `color`, `density`                                                                                                | `click`                                               | default (label), `icon`                                                  |
-| `RioFilterChip`     | `modelValue` (`v-model`), `value`, `elevated`, `menu`, `open` (`v-model:open`), `removable`, `disabled`, `softDisabled`, `locale`, `messages`, `color`, `density` | `click`, `update:modelValue`, `update:open`, `remove` | default (label), `icon`, `selected-icon`, `dropdown-icon`, `remove-icon` |
-| `RioInputChip`      | `removeOnly`, `disabled`, `softDisabled`, `locale`, `messages`, `color`, `density`                                                                                | `click`, `remove`                                     | default (label), `icon`, `avatar`, `remove-icon`                         |
-| `RioChipSet`        | `selection` (`'none' \| 'single' \| 'multiple'`), `required`, `modelValue` (`v-model`), `scroll`, `color`, `density`                                              | `update:modelValue`                                   | default (the chips)                                                      |
+| Component                   | Props                                                                                                                                                             | Events                                                | Slots                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| `RioBaselineAssistChip`     | `elevated`, `href`, `disabled`, `softDisabled`, `color`, `density`                                                                                                | `click`                                               | default (label), `icon`                                                  |
+| `RioBaselineSuggestionChip` | `elevated`, `href`, `disabled`, `softDisabled`, `color`, `density`                                                                                                | `click`                                               | default (label), `icon`                                                  |
+| `RioBaselineFilterChip`     | `modelValue` (`v-model`), `value`, `elevated`, `menu`, `open` (`v-model:open`), `removable`, `disabled`, `softDisabled`, `locale`, `messages`, `color`, `density` | `click`, `update:modelValue`, `update:open`, `remove` | default (label), `icon`, `selected-icon`, `dropdown-icon`, `remove-icon` |
+| `RioBaselineInputChip`      | `removeOnly`, `disabled`, `softDisabled`, `locale`, `messages`, `color`, `density`                                                                                | `click`, `remove`                                     | default (label), `icon`, `avatar`, `remove-icon`                         |
+| `RioChipSet`                | `selection` (`'none' \| 'single' \| 'multiple'`), `required`, `modelValue` (`v-model`), `scroll`, `color`, `density`                                              | `update:modelValue`                                   | default (the chips)                                                      |
 
+- **These are the baseline chips**, M3's from before the expressive update, which the spec keeps "still available to use", without the update's colors and corner shapes. Assist and suggestion chips come in the baseline only: in expressive, the guidelines replace them with extra-small buttons. Each chip's root carries `data-baseline`.
 - **`color` takes a color of the theme in place of primary and secondary container: an assist or suggestion chip's icon, and a selected filter chip's container and content** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioChipSet` it reaches every chip inside, and a chip's own `color` comes before it.
 - **`density` takes 4px off a chip's height per step**, from 32px to 24px, at `-2`, where it stops (Rio's choice; section 9 of [foundations.md](../foundations.md)). An input chip with an avatar stops at 28px, `-1`, so the 24px avatar fits inside the border. Text and icons keep their sizes, and the 48px targets stay, in a scrolling set too, which leaves room for them above and below. On `RioChipSet` it reaches every chip inside, and a chip's own `density` comes before it; without either, a chip takes `--rio-density` from around it.
 

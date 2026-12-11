@@ -14,8 +14,8 @@ import { render } from 'vitest-browser-vue';
 import { defineComponent, h, onMounted, ref, type Component, type VNode } from 'vue';
 import { icons as symbols } from '../../../../docs/guide/icons/material-symbols';
 import { icons as mdi } from '../../../../docs/guide/icons/mdi';
-import FilterChip from '../chip/FilterChip.vue';
-import InputChip from '../chip/InputChip.vue';
+import BaselineFilterChip from '../chip/BaselineFilterChip.vue';
+import BaselineInputChip from '../chip/BaselineInputChip.vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import DatePickerDialog from '../date-picker/DatePickerDialog.vue';
 import DateRangePickerDialog from '../date-picker/DateRangePickerDialog.vue';
@@ -116,19 +116,19 @@ const cases: [string, () => VNode, string, string[]][] = [
   ],
   [
     'a menu chip’s arrow',
-    () => h(FilterChip, { menu: true }, () => 'Sort'),
+    () => h(BaselineFilterChip, { menu: true }, () => 'Sort'),
     '.rio-chip__trailing',
     [CHIP_ICON.dropdown],
   ],
   [
     'a selected filter chip’s checkmark',
-    () => h(FilterChip, { modelValue: true }, () => 'Shoes'),
+    () => h(BaselineFilterChip, { modelValue: true }, () => 'Shoes'),
     '.rio-chip__icon',
     [CHIP_ICON.selected],
   ],
   [
     'an input chip’s remove button',
-    () => h(InputChip, null, () => 'Ann'),
+    () => h(BaselineInputChip, null, () => 'Ann'),
     '.rio-chip__remove-icon',
     [CHIP_ICON.remove],
   ],

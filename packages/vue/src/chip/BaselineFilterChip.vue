@@ -128,6 +128,7 @@ const chip = createFilterChip({
   messages: () => text.value,
   id,
   onRemove: () => emit('remove'),
+  baseline: true,
 });
 
 // Presses ripple from the toggle: the chip, or a `removable` chip's action.

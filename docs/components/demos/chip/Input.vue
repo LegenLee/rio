@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiClose } from '@mdi/js';
-import { RioChipSet, RioIcon, RioInputChip } from '@rio-m3e/vue';
+import { RioBaselineInputChip, RioChipSet, RioIcon } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const people = ref([
@@ -14,7 +14,7 @@ const remove = (name: string) => (people.value = people.value.filter((p) => p.na
 
 <template>
   <RioChipSet aria-label="Recipients">
-    <RioInputChip
+    <RioBaselineInputChip
       v-for="person in people"
       :key="person.name"
       @click="opened = person.name"
@@ -27,7 +27,7 @@ const remove = (name: string) => (people.value = people.value.filter((p) => p.na
       <template #remove-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiClose }" />
       </template>
-    </RioInputChip>
+    </RioBaselineInputChip>
   </RioChipSet>
   <p v-if="opened">Opened {{ opened }}</p>
 </template>

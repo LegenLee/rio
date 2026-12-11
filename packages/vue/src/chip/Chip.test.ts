@@ -5,10 +5,10 @@ import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, ref, type Component } from 'vue';
 import RioMenu from '../menu/Menu.vue';
 import RioMenuItem from '../menu/MenuItem.vue';
-import AssistChip from './AssistChip.vue';
-import FilterChip from './FilterChip.vue';
-import InputChip from './InputChip.vue';
-import SuggestionChip from './SuggestionChip.vue';
+import BaselineAssistChip from './BaselineAssistChip.vue';
+import BaselineFilterChip from './BaselineFilterChip.vue';
+import BaselineInputChip from './BaselineInputChip.vue';
+import BaselineSuggestionChip from './BaselineSuggestionChip.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
 
 const svg = () => h('svg', { viewBox: '0 0 24 24' });
@@ -39,8 +39,8 @@ const offsets = (root: Element, part: string) => {
 };
 
 describe.each([
-  ['RioAssistChip', AssistChip],
-  ['RioSuggestionChip', SuggestionChip],
+  ['RioBaselineAssistChip', BaselineAssistChip],
+  ['RioBaselineSuggestionChip', BaselineSuggestionChip],
 ] as [string, Component][])('%s', (_, Chip) => {
   test('a button named by its label, 32px tall with a 48px target', async () => {
     const onClick = vi.fn();
@@ -132,7 +132,7 @@ describe.each([
   });
 });
 
-describe('RioFilterChip', () => {
+describe('RioBaselineFilterChip', () => {
   const check = { 'selected-icon': svg };
 
   /** A filter chip whose selection the app keeps */
@@ -142,7 +142,7 @@ describe('RioFilterChip', () => {
       defineComponent(
         () => () =>
           h(
-            FilterChip,
+            BaselineFilterChip,
             {
               ...props,
               modelValue: state.selected,
@@ -175,7 +175,7 @@ describe('RioFilterChip', () => {
   });
 
   test('without v-model, it keeps its state, and reports each change', async () => {
-    const screen = await render(FilterChip, { slots: { default: () => 'Wi-Fi' } });
+    const screen = await render(BaselineFilterChip, { slots: { default: () => 'Wi-Fi' } });
     const button = screen.getByRole('button', { name: 'Wi-Fi' });
     await button.click();
     await expect.element(button).toHaveAttribute('aria-pressed', 'true');
@@ -207,8 +207,8 @@ describe('RioFilterChip', () => {
       defineComponent(
         () => () =>
           h('div', [
-            h(FilterChip, null, () => 'Off'),
-            h(FilterChip, { modelValue: true }, () => 'On'),
+            h(BaselineFilterChip, null, () => 'Off'),
+            h(BaselineFilterChip, { modelValue: true }, () => 'On'),
           ]),
       ),
     );
@@ -243,7 +243,7 @@ describe('RioFilterChip', () => {
         const chip = ref();
         return () => [
           h(
-            FilterChip,
+            BaselineFilterChip,
             {
               ref: chip,
               menu: true,
@@ -279,13 +279,13 @@ describe('RioFilterChip', () => {
   });
 });
 
-describe('RioInputChip', () => {
+describe('RioBaselineInputChip', () => {
   const remove = { 'remove-icon': svg };
 
   test('remove-only: with the keyboard focus on the remove button, the ring goes round the chip', async () => {
     withTheme();
     const screen = await tabInto(() =>
-      h(InputChip, { removeOnly: true }, { default: () => 'Ada', ...remove }),
+      h(BaselineInputChip, { removeOnly: true }, { default: () => 'Ada', ...remove }),
     );
     const chip = screen.container.querySelector('.rio-chip') as HTMLElement;
     const button = chip.querySelector('.rio-chip__remove') as HTMLElement;
@@ -297,7 +297,7 @@ describe('RioInputChip', () => {
   const setup = async (props: Record<string, unknown> = {}, slots = {}) => {
     const onRemove = vi.fn();
     const onClick = vi.fn();
-    const screen = await render(InputChip, {
+    const screen = await render(BaselineInputChip, {
       props,
       attrs: { onRemove, onClick },
       slots: { default: () => 'Ada', ...remove, ...slots },
@@ -407,10 +407,10 @@ describe('RioInputChip', () => {
   });
 
   test('with an action of its own, at least 88px wide; remove-only, as wide as it needs', async () => {
-    const short = await render(InputChip, { slots: { default: () => 'A', ...remove } });
+    const short = await render(BaselineInputChip, { slots: { default: () => 'A', ...remove } });
     expect(short.container.querySelector('.rio-chip')!.getBoundingClientRect().width).toBe(88);
     short.unmount();
-    const only = await render(InputChip, {
+    const only = await render(BaselineInputChip, {
       props: { removeOnly: true },
       slots: { default: () => 'A', ...remove },
     });
@@ -420,7 +420,7 @@ describe('RioInputChip', () => {
   });
 
   test('class and style dress the chip; every other attribute goes to the action', async () => {
-    const screen = await render(InputChip, {
+    const screen = await render(BaselineInputChip, {
       attrs: { class: 'mine', style: 'margin: 3px', 'aria-describedby': 'hint' },
       slots: { default: () => 'Ada' },
     });
@@ -432,12 +432,12 @@ describe('RioInputChip', () => {
   });
 });
 
-describe('RioFilterChip, removable', () => {
+describe('RioBaselineFilterChip, removable', () => {
   const remove = { 'remove-icon': svg };
   const setup = async (props: Record<string, unknown> = {}, slots = {}) => {
     const onRemove = vi.fn();
     const changes: boolean[] = [];
-    const screen = await render(FilterChip, {
+    const screen = await render(BaselineFilterChip, {
       props: { removable: true, ...props },
       attrs: { onRemove, 'onUpdate:modelValue': (next: boolean) => changes.push(next) },
       slots: { default: () => 'Vegan', ...remove, ...slots },
@@ -500,7 +500,11 @@ describe('RioFilterChip, removable', () => {
   test('removable turned on and off, the chip changes its shape', async () => {
     const own = reactive({ removable: false });
     const screen = await render(() =>
-      h(FilterChip, { removable: own.removable }, { default: () => 'Vegan', 'remove-icon': svg }),
+      h(
+        BaselineFilterChip,
+        { removable: own.removable },
+        { default: () => 'Vegan', 'remove-icon': svg },
+      ),
     );
     const root = () => screen.container.querySelector('.rio-chip')!;
     expect(root().tagName).toBe('BUTTON');
@@ -538,7 +542,7 @@ describe('RioFilterChip, removable', () => {
   });
 
   test('class and style dress the chip; every other attribute goes to the toggle', async () => {
-    const screen = await render(FilterChip, {
+    const screen = await render(BaselineFilterChip, {
       props: { removable: true },
       attrs: { class: 'mine', style: 'margin: 3px', 'aria-describedby': 'hint' },
       slots: { default: () => 'Vegan' },
@@ -550,12 +554,12 @@ describe('RioFilterChip, removable', () => {
   });
 });
 
-describe('RioInputChip and a removable RioFilterChip, the focus ring', () => {
+describe('RioBaselineInputChip and a removable RioBaselineFilterChip, the focus ring', () => {
   test('goes round a removable filter chip while its toggle has keyboard focus', async () => {
     withTheme();
     const screen = await render(() =>
       h('div', { style: { padding: '40px' } }, [
-        h(FilterChip, { removable: true }, { default: () => 'Vegan', 'remove-icon': svg }),
+        h(BaselineFilterChip, { removable: true }, { default: () => 'Vegan', 'remove-icon': svg }),
       ]),
     );
     const container = screen.container as HTMLElement;
@@ -568,7 +572,7 @@ describe('RioInputChip and a removable RioFilterChip, the focus ring', () => {
   test('goes round the chip while its action has keyboard focus', async () => {
     withTheme();
     const screen = await render(() =>
-      h('div', { style: { padding: '40px' } }, [h(InputChip, null, () => 'Chip')]),
+      h('div', { style: { padding: '40px' } }, [h(BaselineInputChip, null, () => 'Chip')]),
     );
     const container = screen.container as HTMLElement;
     await expectRingOnFocus(

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiCheck, mdiMenuDown } from '@mdi/js';
-import { RioChipSet, RioFilterChip, RioIcon, RioMenu, RioMenuItem } from '@rio-m3e/vue';
+import { RioBaselineFilterChip, RioChipSet, RioIcon, RioMenu, RioMenuItem } from '@rio-m3e/vue';
 import { ref, useTemplateRef } from 'vue';
 
 const open = ref(false);
@@ -11,18 +11,18 @@ const inStock = ref(false);
 
 <template>
   <RioChipSet aria-label="Filters">
-    <RioFilterChip ref="chip" v-model:open="open" menu :model-value="size !== undefined">
+    <RioBaselineFilterChip ref="chip" v-model:open="open" menu :model-value="size !== undefined">
       {{ size ?? 'Size' }}
       <template #dropdown-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
       </template>
-    </RioFilterChip>
-    <RioFilterChip v-model="inStock">
+    </RioBaselineFilterChip>
+    <RioBaselineFilterChip v-model="inStock">
       <template #selected-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiCheck }" />
       </template>
       In stock
-    </RioFilterChip>
+    </RioBaselineFilterChip>
   </RioChipSet>
   <RioMenu v-model:open="open" v-model="size" :anchor="chip" selection="single" label="Size">
     <RioMenuItem v-for="option in ['Small', 'Medium', 'Large']" :key="option" :value="option">

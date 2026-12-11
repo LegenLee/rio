@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { RioChipSet, RioSuggestionChip } from '@rio-m3e/vue';
+import { RioBaselineSuggestionChip, RioChipSet } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const reply = ref('');
@@ -7,13 +7,13 @@ const reply = ref('');
 
 <template>
   <RioChipSet aria-label="Suggested replies">
-    <RioSuggestionChip
+    <RioBaselineSuggestionChip
       v-for="text in ['Sounds good', 'See you then', 'Can we move it?']"
       :key="text"
       @click="reply = text"
     >
       {{ text }}
-    </RioSuggestionChip>
+    </RioBaselineSuggestionChip>
   </RioChipSet>
   <p v-if="reply">Reply: {{ reply }}</p>
 </template>

@@ -9,9 +9,9 @@ import Carousel from './carousel/Carousel.vue';
 import CarouselItem from './carousel/CarouselItem.vue';
 import Checkbox from './checkbox/Checkbox.vue';
 import Fab from './fab/Fab.vue';
-import FilterChip from './chip/FilterChip.vue';
+import BaselineFilterChip from './chip/BaselineFilterChip.vue';
 import IconButton from './icon-button/IconButton.vue';
-import InputChip from './chip/InputChip.vue';
+import BaselineInputChip from './chip/BaselineInputChip.vue';
 import List from './list/List.vue';
 import ListItem from './list/ListItem.vue';
 import Menu from './menu/Menu.vue';
@@ -95,28 +95,29 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioInputChip',
+    'RioBaselineInputChip',
     {
-      vnode: ({ on }) => h(InputChip, { ...app('aria-disabled'), softDisabled: on }, () => 'Ada'),
+      vnode: ({ on }) =>
+        h(BaselineInputChip, { ...app('aria-disabled'), softDisabled: on }, () => 'Ada'),
       target: '.rio-chip__action',
       set: ['aria-disabled', 'true'],
     },
   ],
   [
-    'RioFilterChip',
+    'RioBaselineFilterChip',
     {
       vnode: ({ on }) =>
-        h(FilterChip, { ...app('aria-disabled'), softDisabled: on }, () => 'Vegan'),
+        h(BaselineFilterChip, { ...app('aria-disabled'), softDisabled: on }, () => 'Vegan'),
       target: '.rio-chip',
       set: ['aria-disabled', 'true'],
     },
   ],
   [
-    'RioFilterChip, removable',
+    'RioBaselineFilterChip, removable',
     {
       vnode: ({ on }) =>
         h(
-          FilterChip,
+          BaselineFilterChip,
           { ...app('aria-disabled'), removable: true, softDisabled: on },
           () => 'Vegan',
         ),

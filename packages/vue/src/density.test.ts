@@ -23,9 +23,9 @@ import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
 import Checkbox from './checkbox/Checkbox.vue';
 import DatePicker from './date-picker/DatePicker.vue';
-import AssistChip from './chip/AssistChip.vue';
+import BaselineAssistChip from './chip/BaselineAssistChip.vue';
+import BaselineInputChip from './chip/BaselineInputChip.vue';
 import ChipSet from './chip/ChipSet.vue';
-import InputChip from './chip/InputChip.vue';
 import Dialog from './dialog/Dialog.vue';
 import IconButton from './icon-button/IconButton.vue';
 import Radio from './radio/Radio.vue';
@@ -140,9 +140,9 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioAssistChip: its height, down to 24px; its target stays',
+    'RioBaselineAssistChip: its height, down to 24px; its target stays',
     {
-      vnode: (density) => h(AssistChip, { density }, () => 'Share'),
+      vnode: (density) => h(BaselineAssistChip, { density }, () => 'Share'),
       measure: (c) => [size(c, '.rio-chip'), size(c, '.rio-chip__touch')],
       steps: [
         [32, 48],
@@ -153,10 +153,14 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioInputChip: its height, its remove circle as tall as the room inside the border',
+    'RioBaselineInputChip: its height, its remove circle as tall as the room inside the border',
     {
       vnode: (density) =>
-        h(InputChip, { density }, { default: () => 'Ada', 'remove-icon': () => icon(mdiClose) }),
+        h(
+          BaselineInputChip,
+          { density },
+          { default: () => 'Ada', 'remove-icon': () => icon(mdiClose) },
+        ),
       measure: (c) => [
         size(c, '.rio-chip'),
         getComputedStyle(c.querySelector('.rio-chip__remove')!, '::before').top,
@@ -170,11 +174,11 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioInputChip with an avatar: down to 28px',
+    'RioBaselineInputChip with an avatar: down to 28px',
     {
       vnode: (density) =>
         h(
-          InputChip,
+          BaselineInputChip,
           { density },
           { default: () => 'Ada', avatar: () => h('img', { alt: '' }), 'remove-icon': () => 'x' },
         ),
@@ -317,7 +321,7 @@ describe('the density around', () => {
 
   test('a chip set and a radio group give theirs to what is inside', async () => {
     const chips = await mount(() =>
-      h(ChipSet, { density: -2 }, () => h(AssistChip, () => 'Share')),
+      h(ChipSet, { density: -2 }, () => h(BaselineAssistChip, () => 'Share')),
     );
     expect(size(chips, '.rio-chip')).toBe(24);
     const radios = await mount(() =>
@@ -429,7 +433,7 @@ describe('the density around', () => {
   test('a scrolling chip set keeps its chips’ 48px targets, and doesn’t scroll down', async () => {
     const container = await mount(() =>
       h(ChipSet, { density: -2, scroll: true, 'aria-label': 'Filters' }, () =>
-        h(AssistChip, () => 'Share'),
+        h(BaselineAssistChip, () => 'Share'),
       ),
     );
     const set = container.querySelector<HTMLElement>('.rio-chip-set')!;

@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { mdiCheck, mdiClose } from '@mdi/js';
-import { RioChipSet, RioFilterChip, RioIcon } from '@rio-m3e/vue';
+import { RioBaselineFilterChip, RioChipSet, RioIcon } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const filters = ref([
@@ -19,7 +19,7 @@ const remove = (value: string) => {
 <template>
   <p id="saved-filters">Saved filters</p>
   <RioChipSet v-model="applied" selection="multiple" aria-labelledby="saved-filters">
-    <RioFilterChip
+    <RioBaselineFilterChip
       v-for="filter in filters"
       :key="filter.value"
       :value="filter.value"
@@ -33,7 +33,7 @@ const remove = (value: string) => {
       <template #remove-icon>
         <RioIcon :icon="{ type: 'svg', path: mdiClose }" />
       </template>
-    </RioFilterChip>
+    </RioBaselineFilterChip>
   </RioChipSet>
   <p>Applied: {{ applied.join(', ') || 'none' }}</p>
 </template>

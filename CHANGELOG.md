@@ -9,6 +9,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Added
 
 - **`--rio-target-size`** sets the target of `RioCheckbox`, `RioRadio`, and `RioSwitch`, 48px by default: the least room each lays out in, before density takes its steps off, and the least size of the input that takes its presses. At 0, where something around takes the presses, a checkbox or a radio button lays out in 24px and a switch at its track, with its input over it. Elements inherit it; buttons, icon buttons, and chips don't read it. In `@rio-m3e/styles`: `base/target-size.css`, which registers it as a length, so a value that isn't one is left out. For adapters: import it with `checkbox.css`, `radio.css`, and `switch.css`.
+- In `@rio-m3e/core`: `baseline` in `createFilterChip`'s and `createInputChip`'s options, for a chip in M3's baseline style, which marks the root with `data-baseline`. An assist or a suggestion chip's root always carries it.
 
 ### Changed
 
@@ -16,6 +17,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - **BREAKING**: A `RioSwitch` lays out at its 48px target, as a checkbox does, taking 8px more above and below its track: its root is the room, 52 × 48px, or less with density, down to 40px at -2, with the 52 × 32px track in the middle, `.rio-switch__track`. Stacked switches don't overlap their targets. `class` and `style` go to the room, so an app's margin goes round it. CSS that styled the track, its border, its background, or its size, through `.rio-switch` or the switch's `class`, now has to select `.rio-switch__track`; the root keeps `data-selected`, `data-icon`, and `data-disabled`, and the variables the track reads, as `.rio-switch[data-selected] .rio-switch__track`.
 - **BREAKING** for adapters: `switchSkeleton` puts a `track` part around the state and the handle. The track carries `aria-hidden`, in place of the state and the handle, and the focus ring (`rio-focus-ring-target`), in place of the root.
 - A `RioChipSet`'s wrapped rows are 16px apart, where they were 8px: the 48px targets of 32px chips meet, without overlapping, as the guidelines ask of chips' targets and show in their placement figure. With density, the rows keep their 16px. Chips in a row stay 8px apart.
+- **BREAKING**: The chips are named for M3's baseline style, which they have: `RioAssistChip` is now `RioBaselineAssistChip`, `RioFilterChip` `RioBaselineFilterChip`, `RioInputChip` `RioBaselineInputChip`, and `RioSuggestionChip` `RioBaselineSuggestionChip`. They look and work as before; their roots carry `data-baseline`.
 
 ### Fixed
 

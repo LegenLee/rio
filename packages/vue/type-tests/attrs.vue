@@ -7,8 +7,11 @@
 <script setup lang="ts">
 import {
   RioAppBar,
-  RioAssistChip,
   RioBadge,
+  RioBaselineAssistChip,
+  RioBaselineFilterChip,
+  RioBaselineInputChip,
+  RioBaselineSuggestionChip,
   RioBottomSheet,
   RioButton,
   RioButtonGroup,
@@ -30,10 +33,8 @@ import {
   RioFab,
   RioFabMenu,
   RioFabMenuItem,
-  RioFilterChip,
   RioIcon,
   RioIconButton,
-  RioInputChip,
   RioLinearProgress,
   RioList,
   RioListItem,
@@ -62,7 +63,6 @@ import {
   RioSnackbarHost,
   RioSplitButton,
   RioSubMenu,
-  RioSuggestionChip,
   RioSwitch,
   RioTab,
   RioTabGroup,
@@ -89,7 +89,7 @@ const onTouch = (event: TouchEvent) => event.touches;
 <template>
   <!-- Each component, with an id, a name, and a listener for its element -->
   <RioAppBar id="x" aria-label="x" @focus="onFocus" />
-  <RioAssistChip id="x" aria-label="x" @focus="onFocus" />
+  <RioBaselineAssistChip id="x" aria-label="x" @focus="onFocus" />
   <RioBadge id="x" aria-label="x" @focus="onFocus" />
   <RioBottomSheet id="x" aria-label="x" @focus="onFocus" />
   <RioButton id="x" aria-label="x" @focus="onFocus" />
@@ -112,10 +112,10 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioFab label="Add" id="x" aria-label="x" @focus="onFocus" />
   <RioFabMenu label="Add" id="x" aria-label="x" @focus="onFocus" />
   <RioFabMenuItem label="Add" id="x" aria-label="x" @focus="onFocus" />
-  <RioFilterChip id="x" aria-label="x" @focus="onFocus" />
+  <RioBaselineFilterChip id="x" aria-label="x" @focus="onFocus" />
   <RioIcon id="x" aria-label="x" @focus="onFocus" />
   <RioIconButton label="Add" id="x" aria-label="x" @focus="onFocus" />
-  <RioInputChip id="x" aria-label="x" @focus="onFocus" />
+  <RioBaselineInputChip id="x" aria-label="x" @focus="onFocus" />
   <RioLinearProgress id="x" aria-label="x" @focus="onFocus" />
   <RioList id="x" aria-label="x" @focus="onFocus" />
   <RioListItem id="x" aria-label="x" @focus="onFocus" />
@@ -143,7 +143,7 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioSnackbarHost id="x" aria-label="x" @focus="onFocus" />
   <RioSplitButton menu-label="More" id="x" aria-label="x" @focus="onFocus" />
   <RioSubMenu id="x" aria-label="x" @focus="onFocus" />
-  <RioSuggestionChip id="x" aria-label="x" @focus="onFocus" />
+  <RioBaselineSuggestionChip id="x" aria-label="x" @focus="onFocus" />
   <RioSwitch id="x" aria-label="x" @focus="onFocus" />
   <RioTab value="a" label="Flights" id="x" aria-label="x" @focus="onFocus" />
   <RioTabPanel value="a" id="x" aria-label="x" @focus="onFocus" />

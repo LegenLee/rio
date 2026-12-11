@@ -79,6 +79,7 @@ const chip = createInputChip({
   key: item.key,
   onClick: (event) => emit('click', event),
   onRemove: () => emit('remove'),
+  baseline: true,
 });
 
 useRipple(useTemplateRef<HTMLElement>('action'), useTemplateRef<HTMLElement>('state'));

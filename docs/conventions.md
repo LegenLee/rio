@@ -417,10 +417,10 @@ packages/
     checkbox/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/
-      AssistChip.vue
-      FilterChip.vue        class and style on the root, other attributes on the toggle
-      InputChip.vue         class and style on the root, other attributes on the chip's action
-      SuggestionChip.vue
+      BaselineAssistChip.vue
+      BaselineFilterChip.vue  class and style on the root, other attributes on the toggle
+      BaselineInputChip.vue  class and style on the root, other attributes on the chip's action
+      BaselineSuggestionChip.vue
       ChipSet.vue           holds the selection and the tab stop, and gives the chips their keys
       context.ts            the key under which the set provides itself, core's ChipSetContext; useChipSetItem, the set around a chip and its key among the set's chips
       Chip.vrt.test.ts      screenshot test (see Visual regression)
