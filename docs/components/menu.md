@@ -241,6 +241,7 @@ The active item is the one whose submenu is open; its state layer is the hovered
 - **Active and inactive shapes**: with a submenu open, the menu the pointer or the focus was last in keeps corner-large, and the other open menus take corner-small, on the `fast-spatial` curve as Rio's choice (`data-inactive`, which `attachMenu` reports and the menu's part renders). The active item, whose submenu is open, shows the hovered state layer, as the tokens say, where a menu button with its menu open shows the pressed one.
 - **Placement**: beside the item on the end side, 4px off the menu around it, with the submenu's first item lined up with the item (Rio's choice; the kit draws no open submenu). Without room, it opens on the start side, then follows the menu's fallbacks.
 - **A submenu keeps its own selection** (`selection`, `v-model`), as a menu does: choosing in a single-select one, or in one without a selection, closes the whole menu; a multi-select one stays open. Its color style, `instant`, and `density` come from the menu around it; its `layout` is its own, as its groups are.
+- **On compact screens, what takes a submenu's place is the app's** (Rio's choice): the spec leaves it to its adaptive guidance, and suggests a bottom sheet in place of a menu there, which the app picks by the window's size. Rio's submenus open the same way at every width.
 
 ### Badges
 
@@ -313,7 +314,6 @@ The active item is the one whose submenu is open; its state layer is the hovered
 
 ### Not yet
 
-- An alternative to submenus on compact screens, which the spec leaves to its adaptive guidance.
 - Horizontal menus, the baseline menu, and filtering.
 
 ## Sources
