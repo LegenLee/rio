@@ -11,8 +11,9 @@
 //   item takes the presses, and their text stays part of the option's name. Each option draws the
 //   list's selection control (`control`) in its position (`controlPosition`), unless the app has
 //   content there: a radio button with one, a checkbox with several.
-// - An item has one, two, or three lines: three with an overline and supporting text, or with
-//   supporting text that wraps (`attachListItem` reports it). Three lines align to the top.
+// - An item has one, two, or three lines: as many as its text takes, the overline, the label, and
+//   the supporting text together (`attachListItem` reports them), up to three, and a line for each
+//   at least. Three lines align to the top.
 // - A list can be `reorderable`: an item moves to another place by a drag, picked up by its
 //   handle (`handle`) or a long press, or by Alt and an arrow (`attachListReorder`). The app keeps
 //   the order, as it is told of each move.
@@ -322,8 +323,11 @@ export interface ListItemOptions<E extends CancelableEvent = MouseEvent> {
   /** The item's key among the list's items, unique in the list */
   key: string;
   content: () => ListItemContent;
-  /** Whether the supporting text runs over more than one line, as `attachListItem` reports it */
-  multiline: () => boolean;
+  /**
+   * The lines the text takes, the overline, the label, and the supporting text together, as
+   * `attachListItem` reports them; until then, a line for each
+   */
+  textLines?: () => number | undefined;
   /**
    * Where the text starts, in px from the item's start edge, as `attachListItem` reports it, for a
    * `'text-inset'` divider's end
@@ -347,6 +351,7 @@ export const LIST_ITEM_CLASS = {
   action: 'rio-list-item__action',
   leading: 'rio-list-item__leading',
   text: 'rio-list-item__text',
+  overline: 'rio-list-item__overline',
   label: 'rio-list-item__label',
   supporting: 'rio-list-item__supporting',
   trailing: 'rio-list-item__trailing',
@@ -547,8 +552,8 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
   };
   const lines = (): 1 | 2 | 3 => {
     const { overline, supporting } = options.content();
-    if ((overline && supporting) || (supporting && options.multiline())) return 3;
-    return overline || supporting ? 2 : 1;
+    const parts = 1 + Number(overline) + Number(supporting);
+    return Math.min(3, Math.max(parts, options.textLines?.() ?? 0)) as 1 | 2 | 3;
   };
   /** The element the keys move the focus to: the option, or the action */
   const focusable = () => {
@@ -628,7 +633,7 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
       },
       leading: () => ({ class: LIST_ITEM_CLASS.leading }),
       text: () => ({ class: LIST_ITEM_CLASS.text }),
-      overline: () => ({ class: 'rio-list-item__overline' }),
+      overline: () => ({ class: LIST_ITEM_CLASS.overline }),
       label: () => ({ class: LIST_ITEM_CLASS.label }),
       supporting: () => ({ class: LIST_ITEM_CLASS.supporting }),
       trailing: () => ({ class: LIST_ITEM_CLASS.trailing }),

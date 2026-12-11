@@ -555,11 +555,12 @@ describe('RioListItem', () => {
     expect(top(1)).toBeGreaterThan(10);
   });
 
-  test('a label too long for a line wraps in the text, and the item grows to hold it', async () => {
+  test('a label too long for its line wraps, a word longer than the line too, and the item grows to hold it', async () => {
     const { list } = await setup({}, () =>
       [
         'Inbox',
         'A label long enough to go on past the end of its line, and the next, and the one after that',
+        'https://example.com/an/address/with/no/spaces/in/it/that/runs/on/past/the/end/of/its/line/and/the/next',
       ].map((label) =>
         h(ListItem, null, {
           default: () => label,
@@ -568,22 +569,92 @@ describe('RioListItem', () => {
         }),
       ),
     );
-    const [short, long] = [...list.querySelectorAll<HTMLElement>('.rio-list-item')];
-    const label = long!.querySelector<HTMLElement>('.rio-list-item__label')!;
-    const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
-    expect(label.offsetHeight).toBeGreaterThanOrEqual(3 * lineHeight);
-    expect(label.scrollWidth).toBe(label.clientWidth);
-    // Its lines, and 10px above and below them
-    expect(long!.offsetHeight).toBeCloseTo(label.offsetHeight + 20, 0);
-    // The leading and trailing elements stay at the sides, as narrow as they were, and the text
-    // between them as wide as the short label's.
-    expect(long!.offsetWidth).toBe(short!.offsetWidth);
-    for (const part of ['leading', 'text', 'trailing']) {
-      const at = (item: HTMLElement) =>
-        item.querySelector(`.rio-list-item__${part}`)!.getBoundingClientRect();
-      expect(at(long!).left, part).toBeCloseTo(at(short!).left, 0);
-      expect(at(long!).right, part).toBeCloseTo(at(short!).right, 0);
+    const [short, ...long] = [...list.querySelectorAll<HTMLElement>('.rio-list-item')];
+    for (const item of long) {
+      const label = item.querySelector<HTMLElement>('.rio-list-item__label')!;
+      const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
+      expect(label.offsetHeight, label.textContent!).toBeGreaterThanOrEqual(3 * lineHeight);
+      expect(label.scrollWidth, label.textContent!).toBe(label.clientWidth);
+      // Its lines, and 10px above and below them
+      expect(item.offsetHeight).toBeCloseTo(label.offsetHeight + 20, 0);
+      // The leading and trailing elements stay at the sides, as narrow as they were, and the text
+      // between them as wide as the short label's.
+      expect(item.offsetWidth).toBe(short!.offsetWidth);
+      for (const part of ['leading', 'text', 'trailing']) {
+        const at = (each: HTMLElement) =>
+          each.querySelector(`.rio-list-item__${part}`)!.getBoundingClientRect();
+        expect(at(item).left, part).toBeCloseTo(at(short!).left, 0);
+        expect(at(item).right, part).toBeCloseTo(at(short!).right, 0);
+      }
     }
+  });
+
+  test('in a grid’s column, a list keeps its place, its label breaking a word longer than the line', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, display: 'grid', gap: '24px', inlineSize: '360px' } }, [
+            h(List, null, () => [
+              h(
+                ListItem,
+                null,
+                () =>
+                  'https://example.com/an/address/with/no/spaces/in/it/that/runs/on/past/the/end/of/its/line/and/the/next/and/the/one/after',
+              ),
+            ]),
+          ]),
+      ),
+    );
+    const list = screen.container.querySelector<HTMLElement>('.rio-list')!;
+    const item = list.querySelector<HTMLElement>('.rio-list-item')!;
+    const label = item.querySelector<HTMLElement>('.rio-list-item__label')!;
+    expect(list.offsetWidth).toBe(360);
+    expect(label.scrollWidth).toBe(label.clientWidth);
+    await vi.waitFor(() => expect(item.dataset.lines).toBe('3'));
+  });
+
+  test('a label that wraps takes its lines: two make 72px, and three, aligned to the top', async () => {
+    const twoLines = 'A label that runs on a little past the end of its first line';
+    const lead = () => h('i', 'L');
+    const { list } = await setup({}, () => [
+      h(ListItem, null, { default: () => twoLines, leading: lead }),
+      h(ListItem, null, { default: () => twoLines, supporting: () => 'Supporting', leading: lead }),
+    ]);
+    const [two, three] = [...list.querySelectorAll<HTMLElement>('.rio-list-item')];
+    const label = two!.querySelector<HTMLElement>('.rio-list-item__label')!;
+    expect(label.offsetHeight).toBe(2 * parseFloat(getComputedStyle(label).lineHeight));
+    await vi.waitFor(() => expect([two!.dataset.lines, three!.dataset.lines]).toEqual(['2', '3']));
+    expect([two!.offsetHeight, three!.offsetHeight]).toEqual([72, 88]);
+    // The leading element in the middle of two lines, and at the top of three
+    const leadTop = (item: HTMLElement) =>
+      item.querySelector('.rio-list-item__leading')!.getBoundingClientRect().top -
+      item.getBoundingClientRect().top;
+    expect(leadTop(three!)).toBe(10);
+    expect(leadTop(two!)).toBeGreaterThan(10);
+  });
+
+  test('narrowed, with no render, an item whose label wraps takes more lines', async () => {
+    const { list } = await setup({}, () => [
+      h(ListItem, null, () => 'A label that fits on its line in a wide list'),
+    ]);
+    const item = list.querySelector<HTMLElement>('.rio-list-item')!;
+    await vi.waitFor(() => expect(item.dataset.lines).toBe('1'));
+    list.parentElement!.style.inlineSize = '160px';
+    await vi.waitFor(() => expect(item.dataset.lines).toBe('3'));
+  });
+
+  test('a part of the text whose line height is `normal` counts a line', async () => {
+    const { list } = await setup({}, () => [
+      h(ListItem, null, { default: () => 'Inbox', supporting: () => 'Supporting' }),
+    ]);
+    const item = list.querySelector<HTMLElement>('.rio-list-item')!;
+    await vi.waitFor(() => expect(item.dataset.lines).toBe('2'));
+    item.querySelector<HTMLElement>('.rio-list-item__label')!.style.lineHeight = 'normal';
+    // Its height changes, and it is measured again before the next frame paints.
+    for (let frame = 0; frame < 2; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    expect(item.dataset.lines).toBe('2');
   });
 
   test('16px at the sides, 10px above and below, 12px between the parts', async () => {

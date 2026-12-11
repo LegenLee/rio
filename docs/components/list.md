@@ -108,6 +108,7 @@ Swipe a message toward the start to reveal its actions, and on past them to arch
 | Corners                    | unselected 4dp inside the list and 16dp at its ends; selected 16dp                        |
 
 - "The tallest element within a list item determines the list item's height." Elements are middle-aligned, and top-aligned "If a list is 88dp or larger, or contains three or more lines of text".
+- "List items can adapt to different lengths of text": label text "If the text doesn't fit on one line, it can wrap or be truncated"; with supporting text, "Both the label and supporting text can wrap or be truncated."
 - "When a list item is selected, the corner shape changes to highlight the active item": "Unselected corner radius: 4dp inner, 16dp outer. Selected corner radius: 16dp."
 - Gaps or dividers: "Use gaps for contained lists." "Limit dividers to uncontained or complex lists, only when a stronger visual separation is necessary."
 - The measurement table's dividers: "Padding above/below divider 0dp", "Divider full-width 100%", "Divider inset left padding 16dp", "Divider inset right padding 24dp". The 3-item list's measurement drawing shows no divider. The same table gives the trailing element 24dp of right padding, where the expressive list item's drawing gives 16dp. The [divider](divider.md)'s own table insets 16dp at the left and 0dp at the right.
@@ -131,7 +132,7 @@ Swipe a message toward the start to reveal its actions, and on past them to arch
 
 ## Recommendations
 
-- Order items logically, keep them short and scannable, and keep each element in the same place from item to item. Limit supporting text to one to three lines.
+- Order items logically, keep them short and scannable, and keep each element in the same place from item to item. Keep label text brief, and limit supporting text to one to three lines.
 - Anchor visuals to the leading edge. Use a leading icon that relates to the label; a trailing icon for a status or an action; trailing text for a price, a count, or a date.
 - Use checkboxes to select several items, switches to turn settings on or off, and radio buttons to select one.
 - Let lists run edge to edge in compact windows; at larger sizes, keep lines between 40 and 60 characters, show more per item, or swap the list for cards or a carousel.
@@ -207,7 +208,8 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 
 ### Layout and shape
 
-- **One, two, or three lines**: an item with supporting text or an overline is two lines; with both, or with supporting text that wraps, three, aligned to the top. The list measures the supporting text in the page to tell (Rio's choice: the spec's height rule, as Compose's list item reads it).
+- **One, two, or three lines, as many as its text takes**: the overline, the label, and the supporting text together, a line for each at least, up to three; three align to the top. A label that wraps onto a second line makes two lines, 72px, and with supporting text, three. The list measures the text in the page to tell (Rio's choice: the spec's heights and alignment, by the lines of text).
+- **A label or supporting text too long for its line wraps**, a word longer than the line too, as a link's address, and the item grows to hold it (Rio's choice: the spec lets it wrap or be truncated). A list that takes its width from its content, as in a grid's column, doesn't widen for a long word; one that a row narrows below a word breaks that word too.
 - **A press anywhere on a link or a button item acts**, the trailing element's empty space and text included; what takes the focus in the trailing element acts on its own.
 - **The corners spring** with the `fast-spatial` motion token, as the button's do: 4px, 12px under the pointer, 16px when focused, pressed, or selected. A segmented list's first item keeps 16px at the top and its last at the bottom. The hovered, focused, and pressed corners are Rio's choice, from Compose's tokens (`ListTokens.kt`): the spec page lists those shape tokens, but its table doesn't show their values.
 - The state layer and the ripple cover the whole item, and the focus ring sits 3px inside it.

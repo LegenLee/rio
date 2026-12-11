@@ -29,7 +29,7 @@ const row = (color?: string): VNode[] => [
   h(AssistChip, { color }, { default: () => 'Share', icon: () => icon(mdiShareVariant) }),
   h(
     List,
-    { selection: 'single', modelValue: 'a', label: 'Size', style: { inlineSize: '120px' } },
+    { selection: 'single', modelValue: 'a', label: 'Size', style: { inlineSize: '136px' } },
     () => [h(ListItem, { value: 'a', color }, () => 'Small')],
   ),
 ];

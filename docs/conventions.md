@@ -216,7 +216,7 @@ packages/
       icon-button.test.ts
     list/
       list.ts               the list and its items: props, parts, roles, the selection, the number of lines, the actions behind an item that swipes, and a reorderable list's handles and announcements
-      interaction.ts        the list's tab stop and keys, which reach the secondary actions; an item's wrapping text; (DOM, tested through the Vue components)
+      interaction.ts        the list's tab stop and keys, which reach the secondary actions; the lines of an item's text (DOM, tested through the Vue components)
       reorder.ts            moving a reorderable list's items down the column, by a drag or the keys (DOM, tested in vue/src/list/reorder.test.ts)
       list.test.ts
     loading-indicator/

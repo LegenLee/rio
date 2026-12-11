@@ -134,7 +134,8 @@ const attrs = useAttrs();
 const rest = useRestAttrs();
 
 const list = inject(listKey, undefined);
-const multiline = ref(false);
+/** The lines the text takes, as `attachListItem` measures them */
+const textLines = ref<number>();
 /** Where the text starts, as `attachListItem` measures it for a `'text-inset'` divider */
 const textStart = ref<number>();
 // The item swipes once it has actions behind it, and isn't an option. Whether a slot is given
@@ -172,7 +173,7 @@ const item = createListItem({
     swipeEnd: !!slots['swipe-end'],
     handle: !!slots.handle,
   }),
-  multiline: () => multiline.value,
+  textLines: () => textLines.value,
   textStart: () => textStart.value,
   swipeWidths: () => swiping.widths.value,
   onClick: (event) => onClick?.(event),
@@ -201,7 +202,7 @@ useAttached(
   root,
   (element) =>
     attachListItem(element, {
-      onMultilineChange: (next) => (multiline.value = next),
+      onTextLinesChange: (next) => (textLines.value = next),
       measuresTextStart: item.measuresTextStart,
       onTextStartChange: (next) => (textStart.value = next),
     }),
