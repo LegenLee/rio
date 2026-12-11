@@ -77,11 +77,13 @@ const rest = useRestAttrs();
       v-bind="mergePartAttrs(rest, sw.parts.input())"
       @keydown="sw.handleKeydown"
     />
-    <span ref="state" v-bind="sw.parts.state()" />
-    <span v-bind="sw.parts.handle()">
-      <span v-if="sw.showsIcon()" v-bind="sw.parts.icon()">
-        <slot v-if="sw.showsSelectedIcon()" name="selected-icon" />
-        <slot v-else name="unselected-icon" />
+    <span v-bind="sw.parts.track()">
+      <span ref="state" v-bind="sw.parts.state()" />
+      <span v-bind="sw.parts.handle()">
+        <span v-if="sw.showsIcon()" v-bind="sw.parts.icon()">
+          <slot v-if="sw.showsSelectedIcon()" name="selected-icon" />
+          <slot v-else name="unselected-icon" />
+        </span>
       </span>
     </span>
   </span>

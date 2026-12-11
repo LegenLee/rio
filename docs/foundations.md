@@ -561,7 +561,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
   | Component              | What shrinks                                                                                        | 0       | -3      |
   | ---------------------- | --------------------------------------------------------------------------------------------------- | ------- | ------- |
   | Checkbox, radio button | The room it lays out in, and the state circle                                                       | 48, 40  | 36, 28  |
-  | Switch                 | The state circle around the handle, down to 32px at -2; the 52 × 32 track stays                     | 40      | 32      |
+  | Switch                 | The room it lays out in, and the state circle, down to -2; the 52 × 32 track stays                  | 48, 40  | 40, 32  |
   | Chips                  | The height, down to 24px at -2; with an avatar, 28px at -1                                          | 32      | 24      |
   | Icon button            | The height and the width, down to 24px                                                              | 40 (S)  | 28 (S)  |
   | Tabs                   | The height; with the icon over the label, down to 56px at -2                                        | 48 (64) | 36 (56) |

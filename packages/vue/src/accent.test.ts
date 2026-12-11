@@ -154,7 +154,7 @@ const CASES: Case[] = [
     name: 'RioSwitch, on: the track and the handle',
     render: (color) => h(Switch, { modelValue: true, color, 'aria-label': 'Wi-Fi' }),
     read: (root) => [
-      background(root.querySelector('.rio-switch')),
+      background(root.querySelector('.rio-switch__track')),
       background(root.querySelector('.rio-switch__handle')),
     ],
     expected: (r) => [r.color, r.onColor],
@@ -360,7 +360,7 @@ describe('the states and groups around the color', () => {
   });
 
   test('an unselected switch keeps its neutral track, whatever its color', async () => {
-    const read = (root: HTMLElement) => [background(root.querySelector('.rio-switch'))];
+    const read = (root: HTMLElement) => [background(root.querySelector('.rio-switch__track'))];
     const off = (color?: string) => () => h(Switch, { color, 'aria-label': 'Wi-Fi' });
     expect(await paint(off('tertiary'), read)).toEqual(await paint(off(), read));
   });

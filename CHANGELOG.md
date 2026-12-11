@@ -6,6 +6,11 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING**: A `RioSwitch` lays out at its 48px target, as a checkbox does, taking 8px more above and below its track: its root is the room, 52 × 48px, or less with density, down to 40px at -2, with the 52 × 32px track in the middle, `.rio-switch__track`. Stacked switches don't overlap their targets. `class` and `style` go to the room, so an app's margin goes round it. CSS that styled the track, its border, its background, or its size, through `.rio-switch` or the switch's `class`, now has to select `.rio-switch__track`; the root keeps `data-selected`, `data-icon`, and `data-disabled`, and the variables the track reads, as `.rio-switch[data-selected] .rio-switch__track`.
+- **BREAKING** for adapters: `switchSkeleton` puts a `track` part around the state and the handle. The track carries `aria-hidden`, in place of the state and the handle, and the focus ring (`rio-focus-ring-target`), in place of the root.
+
 ## [0.14.0] - 2026-12-11
 
 ### Added

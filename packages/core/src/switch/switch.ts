@@ -15,8 +15,9 @@ export interface SwitchProps {
    */
   color?: AccentColor;
   /**
-   * Density, 0 to -3: each step takes 4px off the state circle around the handle; the track and the
-   * target keep their sizes. Without it, the density around it (`--rio-density`).
+   * Density, 0 to -3: each step takes 4px off the room it lays out in and the state circle around
+   * the handle, down to -2, while the track and the 48px target keep their sizes. Without it, the
+   * density around it (`--rio-density`).
    */
   density?: Density;
   /** Native disabled: not focusable and not pressable. This is the spec's behavior. */
@@ -56,13 +57,15 @@ export interface SwitchOptions {
  * The switch's markup, part by part. `switchSkeleton` says how the adapter nests them.
  */
 export interface SwitchParts {
-  /** The track */
+  /** Lays out at the 48px target, with the track in the middle. */
   root: () => PartAttrs;
   /**
-   * A native checkbox with the switch role, over the track and out to the 48px target. It takes
-   * the presses and the focus, and submits the switch with a form.
+   * A native checkbox with the switch role, invisible over the track and out to the 48px target.
+   * It takes the presses and the focus, and submits the switch with a form.
    */
   input: () => PartAttrs;
+  /** The 52 × 32px track, which the focus ring goes round */
+  track: () => PartAttrs;
   /** The circle around the handle where the state layer and the ripple draw */
   state: () => PartAttrs;
   handle: () => PartAttrs;
@@ -78,11 +81,17 @@ export const switchSkeleton: PartNode<keyof SwitchParts, 'showsIcon'> = {
   tag: 'span',
   children: [
     { part: 'input', tag: 'input' },
-    { part: 'state', tag: 'span' },
     {
-      part: 'handle',
+      part: 'track',
       tag: 'span',
-      children: [{ part: 'icon', tag: 'span', when: 'showsIcon', content: true }],
+      children: [
+        { part: 'state', tag: 'span' },
+        {
+          part: 'handle',
+          tag: 'span',
+          children: [{ part: 'icon', tag: 'span', when: 'showsIcon', content: true }],
+        },
+      ],
     },
   ],
 };
@@ -117,7 +126,7 @@ export function createSwitch(options: SwitchOptions): SwitchApi {
       root() {
         const p = props();
         return {
-          class: 'rio-switch rio-focus-ring-target',
+          class: 'rio-switch',
           'data-selected': p.selected ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
           'data-disabled': blocked() ? '' : undefined,
@@ -133,8 +142,9 @@ export function createSwitch(options: SwitchOptions): SwitchApi {
           ...disabledAttrs(p),
         };
       },
-      state: () => ({ class: 'rio-switch__state', 'aria-hidden': 'true' }),
-      handle: () => ({ class: 'rio-switch__handle', 'aria-hidden': 'true' }),
+      track: () => ({ class: 'rio-switch__track rio-focus-ring-target', 'aria-hidden': 'true' }),
+      state: () => ({ class: 'rio-switch__state' }),
+      handle: () => ({ class: 'rio-switch__handle' }),
       icon: () => ({ class: 'rio-switch__icon' }),
     },
     showsIcon,

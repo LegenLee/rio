@@ -122,19 +122,20 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioSwitch: its state circle, down to 32px; the track and the target stay',
+    'RioSwitch: its room and its state circle, down to -2; the track and the target stay',
     {
       vnode: (density) => h(Switch, { density, 'aria-label': 'Wi-Fi' }),
       measure: (c) => [
         size(c, '.rio-switch'),
+        size(c, '.rio-switch__track'),
         size(c, '.rio-switch__state'),
         size(c, '.rio-switch__input'),
       ],
       steps: [
-        [32, 40, 48],
-        [32, 36, 48],
-        [32, 32, 48],
-        [32, 32, 48],
+        [48, 32, 40, 48],
+        [44, 32, 36, 48],
+        [40, 32, 32, 48],
+        [40, 32, 32, 48],
       ],
     },
   ],
