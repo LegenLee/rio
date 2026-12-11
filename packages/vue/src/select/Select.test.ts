@@ -410,32 +410,88 @@ describe('RioSelect', () => {
     expect(isOpen()).toBe(false);
   });
 
-  test('disabling it closes the list', async () => {
-    const props = reactive({ disabled: false, open: false });
-    const screen = await render(
-      defineComponent(
-        () => () =>
-          h(
-            Select,
-            {
-              label: 'Size',
-              disabled: props.disabled,
-              open: props.open,
-              'onUpdate:open': (next: boolean) => (props.open = next),
-            },
-            sizes,
-          ),
-      ),
-    );
-    const listbox = (screen.container as HTMLElement).querySelector<HTMLElement>(
-      '[role="listbox"]',
-    )!;
-    await userEvent.click(screen.getByRole('combobox'));
-    await vi.waitFor(() => expect(listbox.matches(':popover-open')).toBe(true));
-    props.disabled = true;
-    await vi.waitFor(() => expect(listbox.matches(':popover-open')).toBe(false));
-    expect(props.open).toBe(false);
+  test('soft-disabled: Tab reaches it, and neither a press nor a key opens it', async () => {
+    const { screen, field, isOpen, root } = await setup({ softDisabled: true });
+    expect(field.getAttribute('tabindex')).toBe('0');
+    expect(field.getAttribute('aria-disabled')).toBe('true');
+    expect(root.hasAttribute('data-disabled')).toBe(true);
+    (screen.container as HTMLElement).querySelector('button')!.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(field);
+    for (const keys of ['{ArrowDown}', '{ArrowUp}', '{Enter}', '[Space]', '{Home}', 'm']) {
+      await userEvent.keyboard(keys);
+    }
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    field.blur();
+    const press = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 });
+    root.querySelector('.rio-select__arrow')!.dispatchEvent(press);
+    expect(document.activeElement).toBe(field);
+    await userEvent.click(root.querySelector('.rio-text-field__container')!, { force: true });
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(isOpen()).toBe(false);
+    await userEvent.tab();
+    expect(document.activeElement!.textContent).toBe('After');
   });
+
+  test('disabled, a press doesn’t take the focus', async () => {
+    const { root, field } = await setup({ disabled: true });
+    const press = new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 });
+    root.querySelector('.rio-select__arrow')!.dispatchEvent(press);
+    expect(document.activeElement).not.toBe(field);
+    expect(press.defaultPrevented).toBe(false);
+  });
+
+  test('soft-disabled, focused: the disabled look, the label resting, a ring for keys only', async () => {
+    const { screen, field, root } = await setup({ softDisabled: true });
+    const container = root.querySelector<HTMLElement>('.rio-text-field__container')!;
+    const look = () => {
+      const style = getComputedStyle(root);
+      return ['--_label', '--_line', '--_line-width', '--_trailing', '--_label-top'].map((name) =>
+        style.getPropertyValue(name),
+      );
+    };
+    const resting = look();
+    (screen.container as HTMLElement).querySelector('button')!.focus();
+    await userEvent.tab();
+    expect(document.activeElement).toBe(field);
+    expect(look()).toEqual(resting);
+    expect(getComputedStyle(container).outlineStyle).toBe('solid');
+    field.blur();
+    await userEvent.click(container, { force: true });
+    expect(document.activeElement).toBe(field);
+    expect(look()).toEqual(resting);
+    expect(getComputedStyle(container).outlineStyle).toBe('none');
+  });
+
+  test.each(['disabled', 'softDisabled'] as const)(
+    '%s while open, the list closes',
+    async (prop) => {
+      const props = reactive({ blocked: false, open: false });
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h(
+              Select,
+              {
+                label: 'Size',
+                [prop]: props.blocked,
+                open: props.open,
+                'onUpdate:open': (next: boolean) => (props.open = next),
+              },
+              sizes,
+            ),
+        ),
+      );
+      const listbox = (screen.container as HTMLElement).querySelector<HTMLElement>(
+        '[role="listbox"]',
+      )!;
+      await userEvent.click(screen.getByRole('combobox'));
+      await vi.waitFor(() => expect(listbox.matches(':popover-open')).toBe(true));
+      props.blocked = true;
+      await vi.waitFor(() => expect(listbox.matches(':popover-open')).toBe(false));
+      expect(props.open).toBe(false);
+    },
+  );
 
   test('supporting text describes the field; error text replaces it, as an alert', async () => {
     const { screen, field } = await setup({
@@ -487,6 +543,14 @@ describe('RioSelect', () => {
       await vi.waitFor(() => expect(new FormData(form).get('size')).toBe(''));
     });
 
+    test('disabled, the form leaves the selection out; soft-disabled, it submits it', async () => {
+      const disabled = await setup({ name: 'size', selected: 'medium', disabled: true });
+      expect(new FormData(disabled.form).has('size')).toBe(false);
+      disabled.screen.unmount();
+      const soft = await setup({ name: 'size', selected: 'medium', softDisabled: true });
+      expect(new FormData(soft.form).get('size')).toBe('medium');
+    });
+
     test('with multiple, every selected value', async () => {
       const { form } = await setup({ name: 'size', multiple: true, selected: ['small', 'large'] });
       expect(new FormData(form).getAll('size')).toEqual(['small', 'large']);
@@ -523,6 +587,18 @@ describe('RioSelect', () => {
       native.value = 'large';
       native.dispatchEvent(new Event('change', { bubbles: true }));
       expect(state.selected).toBe('large');
+    });
+
+    test('soft-disabled, such a change is put back, unreported', async () => {
+      const { state, native } = await setup({
+        name: 'size',
+        selected: 'small',
+        softDisabled: true,
+      });
+      native.value = 'large';
+      native.dispatchEvent(new Event('change', { bubbles: true }));
+      expect(native.value).toBe('small');
+      expect(state.selected).toBe('small');
     });
   });
 });

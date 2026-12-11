@@ -74,7 +74,7 @@ describe('detach reports the measurements gone', () => {
     const handle = attachSelect(
       { container, field, listbox, native },
       {
-        disabled: () => false,
+        blocked: () => false,
         selected: () => [],
         onOpenChange: () => {},
         onNativeChange: () => {},

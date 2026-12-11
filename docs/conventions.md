@@ -368,7 +368,7 @@ packages/
     radio.css               the radio buttons and their group
     scroll-field.css
     search.css              the contained search bar, and its view, docked or full-screen
-    select.css              the select, on text-field.css and menu.css: the field's value, the arrow, and the list
+    select.css              the select, on text-field.css and menu.css: the field's value, the arrow, the list, and a soft-disabled field's focus ring
     sheet.css               the bottom sheet and the side sheet, standard or modal
     slider.css              the slider and the range slider
     snackbar.css            the snackbar, and its host at the bottom of the window

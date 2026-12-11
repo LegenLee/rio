@@ -89,6 +89,17 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'RioSelect, soft-disabled',
+    {
+      vnode: ({ on }) =>
+        h(Select, { ...app('aria-disabled'), label: 'Size', softDisabled: on }, () =>
+          h(SelectOption, { value: 's' }, () => 'Small'),
+        ),
+      target: '[role="combobox"]',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
     'RioCheckbox',
     {
       vnode: ({ on }) => h(Checkbox, { ...app('aria-invalid'), error: on }),

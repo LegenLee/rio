@@ -462,7 +462,7 @@ There are six states: enabled, disabled, hover, focused, pressed, and dragged.
   - The ripple and the state layer are hidden under `forced-colors`, where backgrounds are replaced.
   - Elements without a ripple keep the flat pressed overlay (`:active` or `data-pressed`).
 - **Reduced motion**: see section 3. The ripple skips its growing wave and only fades.
-- **Disabled and focus**: pressable components get two props. `disabled` is native and not focusable, as the spec says. `softDisabled` uses `aria-disabled` and stays focusable, which deviates from the spec on purpose so keyboard and screen-reader users can find the control. See [components/button.md](components/button.md).
+- **Disabled and focus**: pressable components get two props. `disabled` is native and not focusable, as the spec says. `softDisabled` uses `aria-disabled` and stays focusable, which deviates from the spec on purpose so keyboard and screen-reader users can find the control. See [components/button.md](components/button.md). Menu items, list items, and a select's options have `disabled` alone, which already stays focusable: as the spec says of menu items, and by Rio's choice for list items, as for menu items.
 
 ## 7. Add colors to the scheme
 
