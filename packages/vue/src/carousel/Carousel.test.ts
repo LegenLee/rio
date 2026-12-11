@@ -158,9 +158,18 @@ describe('RioCarousel', () => {
 
   test('an image or a link in an item doesn’t start the browser’s own drag', async () => {
     const { items } = await setup();
-    const start = new DragEvent('dragstart', { bubbles: true, cancelable: true });
-    items()[0]!.querySelector('.rio-carousel-item')!.dispatchEvent(start);
-    expect(start.defaultPrevented).toBe(true);
+    const item = items()[0]!.querySelector('.rio-carousel-item')!;
+    const dragStart = () => {
+      const start = new DragEvent('dragstart', { bubbles: true, cancelable: true });
+      item.dispatchEvent(start);
+      return start.defaultPrevented;
+    };
+    // While a mouse presses it, which the drag tracks
+    const press = { bubbles: true, isPrimary: true, pointerId: 1, pointerType: 'mouse' };
+    item.dispatchEvent(new PointerEvent('pointerdown', { ...press, button: 0, buttons: 1 }));
+    expect(dragStart()).toBe(true);
+    item.dispatchEvent(new PointerEvent('pointerup', { ...press, button: 0, buttons: 0 }));
+    expect(dragStart()).toBe(false);
   });
 
   test('hero: one large item and a small one', async () => {

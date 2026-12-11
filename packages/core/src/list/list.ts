@@ -102,6 +102,11 @@ export interface ListProps {
    * anywhere on it after a long press, or by Alt and an arrow. Defaults to false.
    */
   reorderable?: boolean;
+  /**
+   * Whether a mouse's press and drag swipes its items too, a trackpad's included, as in a desktop
+   * app. An item's own `mouseSwipe` comes before it. Defaults to false.
+   */
+  mouseSwipe?: boolean;
   // The adapter resolves it.
   /** The language a move's announcement writes its numbers in */
   locale?: string;
@@ -113,8 +118,12 @@ export const listDefaults = {
   required: false,
   controlPosition: 'trailing',
   reorderable: false,
+  mouseSwipe: false,
 } satisfies Required<
-  Pick<ListProps, 'variant' | 'selection' | 'required' | 'controlPosition' | 'reorderable'>
+  Pick<
+    ListProps,
+    'variant' | 'selection' | 'required' | 'controlPosition' | 'reorderable' | 'mouseSwipe'
+  >
 >;
 
 export interface ListOptions {
@@ -154,6 +163,8 @@ export interface ListApi {
   isTabStop: (key: string) => boolean | undefined;
   /** Whether its items can be moved (`reorderable`) */
   reorderable: () => boolean;
+  /** Whether a mouse swipes its items, those without their own `mouseSwipe` */
+  mouseSwipe: () => boolean;
   /** What assistive technology hears after a move by the keys: the item's place, of all */
   movedText: (position: number, count: number) => string | undefined;
 }
@@ -195,6 +206,7 @@ export function createList(options: ListOptions): ListApi {
       return stop === undefined ? undefined : stop === key;
     },
     reorderable: () => props().reorderable,
+    mouseSwipe: () => props().mouseSwipe,
     movedText(position, count) {
       const messages = options.messages?.();
       if (!messages) return undefined;
@@ -252,6 +264,12 @@ export interface ListItemProps {
   /** The side whose actions are open: `'start'` or `'end'`. */
   revealed?: SwipeSide;
   /**
+   * Whether a mouse's press and drag swipes it too, a trackpad's included, as in a desktop app; on
+   * a page, it selects text. Touch, a pen, and a trackpad's sideways scroll always swipe. Without
+   * it, the list's `mouseSwipe`.
+   */
+  mouseSwipe?: boolean;
+  /**
    * In a `reorderable` list, a handle at the item's end that picks it up at once: the content given
    * for it, or the app's registered icon. Without it, a long press or a mouse's drag picks it up.
    */
@@ -282,6 +300,7 @@ export type ListContext = Pick<
   | 'toggle'
   | 'isTabStop'
   | 'reorderable'
+  | 'mouseSwipe'
 >;
 
 /** An item outside a list acts on its own: no selection, and its own tab stop. */
@@ -293,6 +312,7 @@ const LONE: ListContext = {
   toggle: () => {},
   isTabStop: () => true,
   reorderable: () => false,
+  mouseSwipe: () => false,
 };
 
 export interface ListItemOptions<E extends CancelableEvent = MouseEvent> {
@@ -469,6 +489,8 @@ export interface ListItemApi<E extends CancelableEvent = MouseEvent> extends Rec
   measuresTextStart: () => boolean;
   /** What swiping it does, when it `swipes` */
   swipe: () => SwipeMode;
+  /** Whether a mouse swipes it too: its own `mouseSwipe`, or the list's */
+  mouseSwipe: () => boolean;
   /**
    * The selection control to draw in the leading or the trailing element: the list's, in its
    * position, when the adapter has no content there. Draw it with the item's `selected` and
@@ -553,6 +575,7 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
     showsSwipeEnd: () => swipes() && content().swipeEnd,
     showsHandle: () => list().reorderable() && (!!props().handle || content().handle),
     swipe,
+    mouseSwipe: () => props().mouseSwipe ?? list().mouseSwipe(),
     kind,
     selected,
     controlIn,

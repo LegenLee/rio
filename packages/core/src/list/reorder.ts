@@ -5,7 +5,10 @@
 //
 // - A drag picks an item up: at once on its handle (`data-reorder-handle`), with any pointer;
 //   elsewhere on it, after a finger or a pen holds still for 400ms (Android's long-press timeout),
-//   so a scroll or a swipe that sets off at once stays one; or after a mouse moves 8px.
+//   so a scroll or a swipe that sets off at once stays one; or after a mouse moves 8px. What
+//   takes the press inside the item comes first (`primitives/drag/claim.ts`): a slider, or the
+//   item's swipe, so a mouse's drag that sets off sideways swipes an item that swipes with a
+//   mouse, and picks it up only as it sets off up or down.
 // - Picked up, it follows the pointer down the column, over the others (`data-reorder-dragged`),
 //   which make room for it: each slides out of its way once its middle passes theirs, on a
 //   critically damped spring of stiffness 400, Compose's `animateItem` default, which the spec's
@@ -23,10 +26,12 @@
 // What the drag changes every frame, the items' `transform`, it writes on them directly, and takes
 // off once the order it reported has rendered. The root has `data-reordering` while a drag goes on.
 
+import { trackPress, type PressClaim } from '../primitives/drag/claim';
 import { swallowNextClick } from '../primitives/drag/swallow-click';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
 import { createSpring, type Spring, type SpringParams } from '../primitives/spring/spring';
 import { zoomOf } from '../primitives/zoom/zoom';
+import { FIELD_SELECTOR } from '../utils/keyboard';
 import { clamp } from '../utils/number';
 import { LIST_ITEM_CLASS } from './list';
 
@@ -58,9 +63,6 @@ interface Place {
   start: number;
   end: number;
 }
-
-const isEditable = (element: Element) =>
-  !!element.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])');
 
 /** Moves a reorderable list's items (`ListProps`' `reorderable`). */
 export function attachListReorder(
@@ -146,6 +148,8 @@ export function attachListReorder(
     pressY: number;
     picked: boolean;
     timer?: ReturnType<typeof setTimeout>;
+    /** The press, among the behaviors inside the list that track it, as an item's swipe */
+    claim: PressClaim;
     /** Once picked up: the items, their places, and where the dragged one is */
     items?: HTMLElement[];
     places?: Place[];
@@ -168,6 +172,7 @@ export function attachListReorder(
     clearTimeout(drag.timer);
     if (drag.frame !== undefined) view.cancelAnimationFrame(drag.frame);
     document.removeEventListener('keydown', onEscape, true);
+    drag.claim.leave();
     drag = undefined;
   };
   /** Escape puts a drag back, wherever the focus is. */
@@ -205,6 +210,7 @@ export function attachListReorder(
       return;
     }
     clearTimeout(drag.timer);
+    drag.claim.take();
     const start = rootStart();
     const places = items.map((item) => placeOf(item.getBoundingClientRect(), start));
     const pointer = drag.pressY;
@@ -357,12 +363,16 @@ export function attachListReorder(
     const item = items.find((each) => each.contains(event.target as Node));
     if (!item || !movable(item)) return;
     const handle = (event.target as Element).closest('[data-reorder-handle]');
+    // What takes the press inside the item, as a slider, or its swipe, ends this one.
+    const claim = trackPress(event, root, end);
+    if (!claim) return;
     drag = {
       pointerId: event.pointerId,
       item,
       pressX: event.clientX,
       pressY: event.clientY,
       picked: false,
+      claim,
     };
     if (handle && item.contains(handle)) {
       // The handle picks up at once; its press selects no text.
@@ -389,6 +399,8 @@ export function attachListReorder(
         end();
         return;
       }
+      // An item that swipes with a mouse may still take a drag that sets off sideways.
+      if (drag.claim.waits(event)) return;
       pickUp();
     }
     drag.pointer = event.clientY;
@@ -423,7 +435,7 @@ export function attachListReorder(
     if (!event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (event.defaultPrevented || drag || lifted) return;
     const target = event.target as HTMLElement;
-    if (isEditable(target)) return;
+    if (target.closest(FIELD_SELECTOR)) return;
     const by = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0;
     if (!by) return;
     const items = itemsOf();

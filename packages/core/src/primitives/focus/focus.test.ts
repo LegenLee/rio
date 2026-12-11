@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { FOCUSABLE_SELECTOR } from '../../utils/focus';
-import { TEXT_ENTRY_SELECTOR } from '../../utils/keyboard';
+import { FIELD_SELECTOR, TEXT_ENTRY_SELECTOR } from '../../utils/keyboard';
 import { focusIsNowhere, hasBox, isRadio, isVisible, tabbablesIn } from './focus';
 
 let root: HTMLElement;
@@ -135,6 +135,36 @@ describe('TEXT_ENTRY_SELECTOR', () => {
       'select',
       'editable',
       'plaintext',
+    ]);
+  });
+});
+
+describe('FIELD_SELECTOR', () => {
+  test('fields of every kind, a box to check and a button input too, but not a button', () => {
+    mount(`
+      <input id="text">
+      <input id="range" type="range">
+      <textarea id="textarea"></textarea>
+      <select id="select"><option>A</option></select>
+      <div id="editable" contenteditable></div>
+      <div id="noneditable" contenteditable="false"></div>
+      <input id="checkbox" type="checkbox">
+      <input id="radio" type="radio">
+      <input id="submit" type="submit">
+      <button id="plain">A</button>
+    `);
+    const fields = [...root.querySelectorAll('[id]')]
+      .filter((element) => element.matches(FIELD_SELECTOR))
+      .map((element) => element.id);
+    expect(fields).toEqual([
+      'text',
+      'range',
+      'textarea',
+      'select',
+      'editable',
+      'checkbox',
+      'radio',
+      'submit',
     ]);
   });
 });

@@ -33,6 +33,7 @@ import { createBottomBarHide } from '../primitives/bar-placement/bar-placement';
 import { isRtl } from '../primitives/direction/direction';
 import { attachScrollFollow } from '../primitives/scroll-follow/scroll-follow';
 import { isRadio, tabbablesIn } from '../primitives/focus/focus';
+import { inOverlayWithin } from '../primitives/overlay/overlay';
 import { moveFocus } from '../primitives/roving-focus/roving-focus';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { ARROW_KEYS, TEXT_ENTRY_SELECTOR, hasModifier } from '../utils/keyboard';
@@ -91,11 +92,7 @@ export function attachToolbar(
   options: ToolbarDomOptions = {},
 ): ToolbarDomHandle {
   /** What Tab reaches, but not inside a menu, dialog, or other overlay open within the toolbar */
-  const items = () =>
-    tabbablesIn(root).filter((el) => {
-      const overlay = el.closest('[popover], dialog');
-      return !overlay || !root.contains(overlay) || overlay === root;
-    });
+  const items = () => tabbablesIn(root).filter((el) => !inOverlayWithin(el, root));
 
   const onKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || hasModifier(event) || event.shiftKey) return;

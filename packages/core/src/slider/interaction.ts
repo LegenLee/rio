@@ -17,6 +17,9 @@
 // - While blocked (soft-disabled), nothing changes: a press only focuses, and the keys do nothing.
 //   With Alt, Ctrl, or Meta, they go on to the browser, as its shortcuts; a change they make on an
 //   input doesn't stick.
+// - Inside what drags too, as a list item that swipes, the slider comes first: it takes the press
+//   as it starts to drag, at once with a mouse (`primitives/drag/claim.ts`). A behavior around it
+//   that takes the press before, as a list's reorder by a long press, ends its gesture.
 // - The input being pressed carries `data-pressed`, and while dragging `data-dragging`.
 // - With an inset icon, reports whether the active track is too short for it, so the icon moves to
 //   the inactive track: shorter than the icon's box, whatever size the icon gives it, and the room
@@ -25,6 +28,7 @@
 //   again. Resetting the values is the app's.
 
 import { isRtl } from '../primitives/direction/direction';
+import { trackPress, type PressClaim } from '../primitives/drag/claim';
 import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { parsePx } from '../utils/css';
@@ -88,6 +92,8 @@ interface Gesture {
   y: number;
   dragging: boolean;
   changed: boolean;
+  /** The press, among the drags around the slider that track it */
+  claim: PressClaim;
 }
 
 /**
@@ -172,8 +178,9 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
 
   const end = () => {
     if (!gesture) return;
-    const { index, changed, pointerId } = gesture;
+    const { index, changed, pointerId, claim } = gesture;
     gesture = undefined;
+    claim.leave();
     mark(undefined);
     for (const input of inputs) delete input.dataset.dragging;
     if (root.hasPointerCapture?.(pointerId)) root.releasePointerCapture(pointerId);
@@ -183,6 +190,8 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
   const startDragging = (event: PointerEvent) => {
     if (!gesture) return;
     gesture.dragging = true;
+    // A drag around the slider, as an item's swipe, gives the press up.
+    gesture.claim.take();
     try {
       // Keeps the pointer's events coming here even when it leaves the slider.
       root.setPointerCapture(event.pointerId);
@@ -195,6 +204,10 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
     if (!event.isPrimary || gesture) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     if (inputs.every((input) => input.disabled)) return;
+    // A behavior around the slider may take the press, as a list's reorder by a long press: the
+    // gesture is over then.
+    const claim = trackPress(event, root, end);
+    if (!claim) return;
     const mouse = event.pointerType === 'mouse';
     const value = valueAt(event);
     const index = pick(value);
@@ -202,6 +215,7 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
     // take the focus off the input. The page still scrolls by `touch-action`.
     event.preventDefault();
     if (options.blocked()) {
+      claim.leave();
       if (mouse) focus(index ?? 0);
       return;
     }
@@ -212,6 +226,7 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
       y: event.clientY,
       dragging: false,
       changed: false,
+      claim,
     };
     mark(index);
     if (!mouse) return;

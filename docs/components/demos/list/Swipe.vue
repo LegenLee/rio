@@ -46,7 +46,7 @@ const openMenu = (mail: Mail, event: MouseEvent) => {
 <template>
   <!-- Swiped toward the start, an item reveals its actions; swiped on past them, it archives,
        its outermost action. -->
-  <RioList variant="segmented" class="inbox">
+  <RioList variant="segmented" class="inbox" mouse-swipe>
     <RioListItem
       v-for="mail in inbox"
       :key="mail.id"

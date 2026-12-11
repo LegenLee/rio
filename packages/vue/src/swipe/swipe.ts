@@ -14,6 +14,8 @@ export function useSwipe(
     /** The side whose actions show, `v-model:revealed`'s */
     revealed: Ref<SwipeSide | undefined>;
     disabled: () => boolean;
+    /** Whether a mouse swipes it too */
+    mouse: () => boolean;
     onDismiss: (side: SwipeSide) => void;
   },
 ) {
@@ -28,6 +30,7 @@ export function useSwipe(
         onWidthsChange: (measured) => (widths.value = measured),
         onDismiss: options.onDismiss,
         disabled: options.disabled,
+        mouse: options.mouse,
       }),
     { afterRender: (dom) => dom.sync() },
   );

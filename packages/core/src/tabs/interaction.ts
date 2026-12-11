@@ -38,10 +38,11 @@
 import { handleDestinationKeys } from '../primitives/destination-keys/destination-keys';
 import { isRtl } from '../primitives/direction/direction';
 import { prefersReducedMotion } from '../primitives/reduced-motion/reduced-motion';
+import { inSidewaysScroller } from '../primitives/sideways-scroll/sideways-scroll';
 import { attachSnapScroll } from '../primitives/snap-scroll/snap-scroll';
 import { createSpring, readSpringParams } from '../primitives/spring/spring';
 import { zoomOf } from '../primitives/zoom/zoom';
-import { hasModifier } from '../utils/keyboard';
+import { FIELD_SELECTOR, hasModifier } from '../utils/keyboard';
 import { clamp } from '../utils/number';
 import { TAB_CLASS, type TabValue } from './tabs';
 
@@ -314,11 +315,6 @@ export interface TabPanelsDomHandle {
 /** A panel this many or more away comes from the one beside it. */
 const FAR = 3;
 
-/** Whether an element scrolls sideways, so the arrow keys move it */
-const scrollsSideways = (element: Element) =>
-  element.scrollWidth > element.clientWidth &&
-  /auto|scroll/.test(getComputedStyle(element).overflowX);
-
 /**
  * `root` is the panels' box, as `createTabPanels` renders it, with the panels as its children in
  * the order of `values`. It scrolls the box, and reports the selected panel's height
@@ -386,11 +382,7 @@ export function attachTabPanels(
     if (event.defaultPrevented || hasModifier(event)) return;
     if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
     const target = event.target as Element;
-    if (target.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"])'))
-      return;
-    for (let el: Element | null = target; el && el !== root; el = el.parentElement) {
-      if (scrollsSideways(el)) return;
-    }
+    if (target.closest(FIELD_SELECTOR) || inSidewaysScroller(target, root)) return;
     // The browser would scroll the panels: the tabs move between them.
     event.preventDefault();
   };

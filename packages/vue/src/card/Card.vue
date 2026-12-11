@@ -28,7 +28,7 @@ interface Props extends Omit<CardProps, 'revealed'> {
 }
 
 // No defaults here: core fills them in.
-const { variant, href, disabled, swipe, onClick } = defineProps<
+const { variant, href, disabled, swipe, mouseSwipe, onClick } = defineProps<
   Props & /* @vue-ignore */ ActionAttrs
 >();
 /** The side whose actions are open, with `v-model:revealed` */
@@ -55,12 +55,13 @@ const swiping = useSwipe(() => swipeRoot.value, {
   mode: () => card.swipe(),
   revealed,
   disabled: () => !!disabled,
+  mouse: () => card.mouseSwipe(),
   onDismiss: (side) => emit('dismiss', side),
 });
 const card = createCard({
   // `satisfies` fails the build if a prop added to CardProps is missing here.
   props: () =>
-    ({ variant, href, disabled, swipe, revealed: revealed.value }) satisfies Record<
+    ({ variant, href, disabled, swipe, revealed: revealed.value, mouseSwipe }) satisfies Record<
       keyof CardProps,
       unknown
     >,

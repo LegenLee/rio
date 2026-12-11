@@ -31,7 +31,18 @@ import { useAttached } from '../attach/attach';
 
 defineOptions({ inheritAttrs: false });
 
-const { value, href, onClick, disabled, color, divider, swipe, handle } = defineProps<
+const {
+  value,
+  href,
+  onClick,
+  disabled,
+  color,
+  divider,
+  swipe,
+  // Absent, Vue would make it false; then the list's goes.
+  mouseSwipe = undefined,
+  handle,
+} = defineProps<
   {
     /** Identifies the item in a list with `selection`. */
     value?: ListValue;
@@ -58,6 +69,12 @@ const { value, href, onClick, disabled, color, divider, swipe, handle } = define
      * option doesn't swipe.
      */
     swipe?: SwipeMode;
+    /**
+     * Whether a mouse's press and drag swipes it too, a trackpad's included, as in a desktop app;
+     * on a page, it selects text. Touch, a pen, and a trackpad's sideways scroll always swipe.
+     * Without it, the list's `mouse-swipe`.
+     */
+    mouseSwipe?: boolean;
     /**
      * In a `reorderable` list, a handle at the item's end that picks it up at once: the `handle`
      * slot, or the registered `reorder` icon. Without it, a long press or a mouse's drag picks the
@@ -126,6 +143,7 @@ const swiping = useSwipe(() => (item.swipes() ? root.value : null), {
   mode: () => item.swipe(),
   revealed,
   disabled: () => !!disabled,
+  mouse: () => item.mouseSwipe(),
   onDismiss: (side) => emit('dismiss', side),
 });
 const item = createListItem({
@@ -140,6 +158,7 @@ const item = createListItem({
       divider,
       swipe,
       revealed: revealed.value,
+      mouseSwipe,
       handle,
     }) satisfies Record<keyof ListItemProps, unknown>,
   list: () => list,

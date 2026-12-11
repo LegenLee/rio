@@ -55,6 +55,7 @@ packages/
       document-order/
         document-order.ts   inDocumentOrder: items in the order of their elements in the page, for overflow and search, and for the adapters, which order the children that register with tabs and selects by it
       drag/
+        claim.ts            which of the behaviors inside one another takes a press, for drag, slider, and the list's reorder (not exported)
         drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, carousel, and swipe
         swallow-click.ts    swallowing the click that follows a drag, for drag and the list's reorder (not exported)
       focus/
@@ -77,7 +78,7 @@ packages/
       overflow/
         overflow.ts         which trailing items fit in a row or a column, the rest going into a menu, for app bar, toolbar, and button group; it waits while the toolbar's length is held
       overlay/
-        overlay.ts          the top layer and the order of Rio's overlays (see Overlays)
+        overlay.ts          the top layer and the order of Rio's overlays (see Overlays); inOverlayWithin, whether an element is in an overlay inside another in the markup, for toolbar, overflow, and swipe (not exported)
       press-keys/
         press-keys.ts       a button's keys on an element with role="button", and a link's Space, for card and carousel items; followLinkOnSpace, a link's Space, for destination-keys and list too (not exported)
         press-keys.test.ts
@@ -97,6 +98,8 @@ packages/
         scroll-target.ts    what a component follows the scrolling of: the app's element, or the document, in the window or in the body, for scroll-follow and app bar (not exported)
         scroll-target.test.ts
       shapes/               the Material shape library and morphs, ported from androidx (see Ported code)
+      sideways-scroll/
+        sideways-scroll.ts  inSidewaysScroller: whether an element scrolls sideways, or one around it does, for tab panels and swipe (not exported)
         morph.ts            Morph.kt, and so on: one file for each of the original's
         material-shapes.ts  Compose Material3's MaterialShapes, by name
         path.ts             cubicsPath and cubicsShape: cubics as SVG path data and as CSS shape() (Rio's own)
@@ -110,7 +113,7 @@ packages/
       spring-property/
         spring-property.ts  springs a value toward a CSS target per state; inlineVar, an inline custom property for its value, for switch and split button
       swipe/
-        swipe.ts            swiping an item sideways to reveal the actions behind it or take it away, for card and list item; on top of drag and spring; SWIPE_SIDES and SWIPE_MODES, the sides and what a swipe does
+        swipe.ts            swiping an item sideways to reveal the actions behind it or take it away, by touch, a pen, a trackpad's sideways scroll, and a mouse if asked, for card and list item; on top of drag and spring; SWIPE_SIDES and SWIPE_MODES, the sides and what a swipe does
       typeahead/
         typeahead.ts        createTypeahead: moving by typing the start of a label, and which keys add to it, for list, menu, and select (not exported)
         typeahead.test.ts
@@ -315,8 +318,8 @@ packages/
       focus.ts              FOCUSABLE_SELECTOR: the elements that take the focus themselves, for text field, select, and list; rovingTabindex, the `tabindex` of a group's tab stop and of the rest, for chips and list items
       focus.test.ts         rovingTabindex; FOCUSABLE_SELECTOR matches elements, so its test is primitives/focus's, in the browser
       intl.ts               dateTimeFormat and numberFormat: one Intl format for each language and options; formatNumber, a number in a language's digits, for date pickers, time picker, and badge
-      keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too; TEXT_ENTRY_SELECTOR, the fields whose keys a component leaves alone, and ARROW_KEYS, for list and toolbar
-      keyboard.test.ts      hasModifier and ARROW_KEYS; TEXT_ENTRY_SELECTOR matches elements, so its test is primitives/focus's, in the browser
+      keyboard.ts           hasModifier: Alt, Ctrl, or Meta held, for the keys components leave to shortcuts; MODIFIER_KEYS, the three, for snackbar's shortcut too; TEXT_ENTRY_SELECTOR, the fields whose keys a component leaves alone, for list and toolbar, and whose presses a swipe leaves alone; ARROW_KEYS, for list and toolbar; FIELD_SELECTOR, fields of every kind, which keys taken from what is inside a component leave alone, for tab panels and the list's reorder
+      keyboard.test.ts      hasModifier and ARROW_KEYS; TEXT_ENTRY_SELECTOR and FIELD_SELECTOR match elements, so their test is primitives/focus's, in the browser
       link.ts               linkAttrs: an `<a>`'s attributes as a link, disabled or not, for buttons and chips
       number.ts             parseFloatStrict, a number as Kotlin reads it, for the shapes' parsers; addSteps, for slider and scroll field; clamp; zeroPad, for dates, times, and scroll fields
       object.ts             resolveProps, which every component with defaults reads its props through
@@ -576,7 +579,7 @@ packages/
       accent.ts             a theme with a static color, for the tests of a component's `color`
       events.ts             the events that leave an overlay, for the components that stop them
       focus-ring.ts         a focus ring drawn on another element than the focused one
-      swipe.ts              a finger swiping across an element, for the components that swipe
+      swipe.ts              a finger, or a mouse, swiping across an element, and a trackpad's sideways scroll over it, for the components that swipe
       fontsource.d.ts       the types of the fonts' per-weight stylesheets
       NavigationRailApp.vue an app's modal navigation rail from a template, its content with template refs and `v-memo`, for the rail's tests
     contract.test.ts        every component against core's skeletons (see Testing)
@@ -736,6 +739,7 @@ A primitive is a DOM behavior that several components share, such as the press r
 - **What a component is built from**, though no adapter attaches it: a floating element placed by an anchor (`attachAnchoredPosition`) and kept in the overlays' order (`attachOverlay`), a drag (`attachDrag`), a form putting its controls back (`attachFormReset`), springs (`attachSpringProperty`, `createSpring`, `solveSpring`, `readSpringParams`), the line's direction (`isRtl`), reduced motion (`prefersReducedMotion`), and the shape library. Public API too, for an app or a library that builds components of its own the way Rio does, as `foundations.md` presents them.
 - **What only `core`'s own DOM behaviors use**, as the modal, with the page's scroll lock, a click on its scrim, and Tab going round it, which live in `primitives/modal/`: not exported, so they can change with the behaviors that use them. A behavior only one component uses stays in that component's folder (see below).
 
+- **Behaviors inside one another settle which takes a press** (`drag/claim.ts`). Each that may take it enters it at `pointerdown`, which reaches the innermost first; one about to take it waits while one inside it, under the pointer, may still take it; and once one takes it, the others give it up. So what is inside an element comes before it, and it before what drags or scrolls around it. A behavior that tracks presses, and may sit inside or around another, enters them too.
 - **Only behaviors that need JavaScript.** If CSS alone can do it, it belongs in `styles/src/base/` instead. The state layer and the focus ring turned out to be CSS-only; the ripple needs the press position, and the spring needs per-frame math.
 - **Not every primitive attaches to an element.** `spring/` is math plus a value driver (`solveSpring`, `createSpring`), which element primitives such as `corner-morph/` build on. It still lives in `primitives/` because it exists to drive DOM animation. `shapes/` is math too: polygons and the morphs between them, which components draw. `typeahead/` is a search with a state of its own, the characters typed a moment ago, for the keys that move through a list, a menu, or a select's options.
 - **DOM behavior that belongs to one component** stays in that component's folder in `core` (for example `switch/handle.ts`), built from primitives. It moves into `primitives/` once a second component needs it, like a shared helper.

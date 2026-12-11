@@ -3,11 +3,19 @@
 // moves further along that axis than across it, so a press that sets off the other way, as to
 // scroll, is never a drag. The click that follows the end of a drag is swallowed, so dragging
 // doesn't also count as a click; a new press's click, however soon, is its own. A mouse drags with
-// its main button only.
+// its main button only: its drag lets go of the text its press began to select in the element,
+// and while the element tracks its press, an image or a link in it doesn't start the browser's own
+// drag.
+//
+// Drags inside one another settle which takes a press (`claim.ts`): one inside the element, as a
+// switch's handle in an item that swipes, comes first. Past its threshold, a drag waits while one
+// inside it, under the pointer, may still start, and gives the press up as another takes it, or
+// as a behavior inside has taken it already, as a slider pressed with a mouse.
 //
 // The threshold is the pointer's own distance, in the page's px. What the drag reports is in the
 // element's px, so a CSS zoom on it or around it doesn't scale the gesture (`primitives/zoom`).
 
+import { trackPress, type PressClaim } from './claim';
 import { swallowNextClick } from './swallow-click';
 import { zoomOf } from '../zoom/zoom';
 import { DISABLED_SELECTOR } from '../../utils/disabled';
@@ -36,6 +44,8 @@ export interface DragOptions {
   axis?: 'x' | 'y';
   /** Whether the element takes no drags now, besides being disabled itself */
   disabled?: () => boolean;
+  /** Whether it leaves a press of a pointer type it takes alone, as one in a text field */
+  skips?: (event: PointerEvent) => boolean;
   /**
    * The drag starts, before the element has `data-dragging`: where things show is still where a
    * transition took them, which a stylesheet that stops it while dragging would end.
@@ -63,11 +73,14 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
   const pointerTypes = options.pointerTypes ?? ['touch', 'pen'];
   const threshold = options.threshold ?? 8;
   let pointerId: number | undefined;
+  let pointerType = '';
   let start = { x: 0, y: 0 };
   /** The element's zoom as the press started: the page's px to its own */
   let zoom = 1;
   let samples: { t: number; x: number; y: number }[] = [];
   let dragging = false;
+  /** The press tracked, among the other behaviors that track it */
+  let claim: PressClaim | undefined;
   /** Takes off the swallowing of the click that follows the last drag */
   let stopSwallowing: (() => void) | undefined;
 
@@ -93,6 +106,8 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     samples = [];
     dragging = false;
     delete element.dataset.dragging;
+    claim?.leave();
+    claim = undefined;
   };
 
   /**
@@ -118,13 +133,18 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
       !event.isPrimary ||
       !pointerTypes.includes(event.pointerType) ||
       element.matches(DISABLED_SELECTOR) ||
-      options.disabled?.()
+      options.disabled?.() ||
+      options.skips?.(event)
     )
       return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     // A press whose up never reached the element is over.
     if (pointerId !== undefined) abandon();
+    // Another behavior takes this press: it is over too.
+    claim = trackPress(event, element, abandon);
+    if (!claim) return;
     pointerId = event.pointerId;
+    pointerType = event.pointerType;
     start = { x: event.clientX, y: event.clientY };
     zoom = zoomOf(element);
     samples = [];
@@ -153,12 +173,22 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
           return;
         }
       } else if (Math.hypot(dx, dy) < threshold) return;
+      // A drag inside this one may still start: it comes first.
+      if (claim?.waits(event)) return;
+      claim?.take();
       dragging = true;
       try {
         // Keeps the pointer's events coming here even if it leaves the element.
         element.setPointerCapture(event.pointerId);
       } catch {
         // Not an active pointer any more (or a synthetic event). The drag works without capture.
+      }
+      if (pointerType === 'mouse') {
+        // Text the press began to select is let go, as the drag takes its place.
+        const selection = element.ownerDocument.getSelection();
+        if (selection && !selection.isCollapsed && element.contains(selection.anchorNode)) {
+          selection.removeAllRanges();
+        }
       }
       options.onStart?.();
       element.dataset.dragging = '';
@@ -183,10 +213,16 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
     reset();
   };
 
+  // The browser's own drag would take the pointer, and end this one.
+  const onDragStart = (event: DragEvent) => {
+    if (pointerId !== undefined && pointerType === 'mouse') event.preventDefault();
+  };
+
   element.addEventListener('pointerdown', onPointerDown);
   element.addEventListener('pointermove', onPointerMove);
   element.addEventListener('pointerup', onPointerUp);
   element.addEventListener('pointercancel', onPointerCancel);
+  element.addEventListener('dragstart', onDragStart);
 
   return {
     detach() {
@@ -196,6 +232,7 @@ export function attachDrag(element: HTMLElement, options: DragOptions): DragHand
       element.removeEventListener('pointermove', onPointerMove);
       element.removeEventListener('pointerup', onPointerUp);
       element.removeEventListener('pointercancel', onPointerCancel);
+      element.removeEventListener('dragstart', onDragStart);
     },
   };
 }

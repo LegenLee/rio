@@ -59,7 +59,7 @@ Drag a stop by its handle, or on a touch screen, press and hold it, then drag. W
 
 ### Swiping
 
-On a touch screen, or in the browser's touch emulation: swipe a message toward the start to reveal its actions, and on past them to archive it. Each message's menu has the same actions, for a mouse, the keyboard, and assistive technology.
+Swipe a message toward the start to reveal its actions, and on past them to archive it: with a finger, a trackpad's two-finger sideways scroll, or a mouse, as this list has `mouse-swipe`. Each message's menu has the same actions, for the keyboard and assistive technology.
 
 <Demo><Swipe /></Demo>
 
@@ -165,6 +165,7 @@ On a touch screen, or in the browser's touch emulation: swipe a message toward t
 | `label`           | `string`: names the list; a list box's says what is chosen | —              |
 | `color`           | `AccentColor`: a color of the theme, below                 | —              |
 | `reorderable`     | `boolean`: its items move, below; `@reorder` tells of each | `false`        |
+| `mouseSwipe`      | `boolean`: a mouse swipes its items too, below             | `false`        |
 | `locale`          | `string`: the language a move is announced in              | the page's     |
 | `messages`        | `Partial<ListMessages>`: what a move's announcement says   | —              |
 
@@ -177,6 +178,7 @@ On a touch screen, or in the browser's touch emulation: swipe a message toward t
 | `divider`          | `boolean \| 'inset' \| 'text' \| 'text-inset' \| 'full'`: below         | —          |
 | `swipe`            | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`: below                      | `'reveal'` |
 | `revealed`         | `'start' \| 'end'`: the side whose actions are open, `v-model:revealed` | —          |
+| `mouseSwipe`       | `boolean`: a mouse swipes it too; without it, the list's                | —          |
 | `@click`           | listening makes the item a button                                       | —          |
 | `@dismiss`         | swiped away, with the side whose actions were behind it                 | —          |
 | `handle`           | `boolean`: in a reorderable list, a handle at its end, below            | `false`    |
@@ -226,7 +228,7 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 ```
 
 - **`reorderable` lets the person move an item to another place**, as the gestures page has it. **The app keeps the order**: `@reorder` tells of each move, `{ from, to }`, counted from 0 in the items' order, and the app moves the item in its data, so its next render puts it there. Render the items in that order, keyed by what they are, not by their place.
-- **A drag picks an item up**: at once by its handle, with any pointer; elsewhere on it, after a finger or a pen holds still for 400ms, Android's long press (Rio's choice: the spec gives no time), so a scroll, or a swipe of an item that swipes, that sets off at once stays one; or after a mouse moves 8px. A long press doesn't select a list item then, as the gestures page has one do in a list that selects.
+- **A drag picks an item up**: at once by its handle, with any pointer; elsewhere on it, after a finger or a pen holds still for 400ms, Android's long press (Rio's choice: the spec gives no time), so a scroll, or a swipe of an item that swipes, that sets off at once stays one; or after a mouse moves 8px, up or down on an item a mouse swipes, which a mouse's drag that sets off sideways swipes. A long press doesn't select a list item then, as the gestures page has one do in a list that selects.
 - **`handle` puts a handle at the item's end**, after the trailing element: the `handle` slot, or the registered `reorder` icon ([icons.md](../guide/icons.md)), 20px as the trailing element's, in a 48px target that reaches into the padding. It takes no focus and is hidden from assistive technology, as the keys move the item.
 - **Picked up, the item takes the dragged state**, as the spec's tokens give it: its state layer at 16%, the shadow of level 4, and 16px corners, as Compose's `ListTokens` (`ItemDraggedContainerExpressiveShape`). It follows the pointer along the list, over the others, without growing, as the spec's video shows, and **the others slide out of its way** once its middle passes theirs, on a critically damped spring of stiffness 400, Compose's `animateItem` default, which the spec's video measures. Let go, it glides into its place on the same spring, and `@reorder` follows once it is there; Escape puts everything back. Under reduced motion, they move at once.
 - **The page doesn't scroll under the finger that holds an item. Past the edge of what scrolls the list, the list scrolls**, faster the further the item reaches past the edge and the longer it stays there, up to 20px a frame after two seconds, as Android's `ItemTouchHelper` (Rio's choice).
@@ -252,7 +254,7 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 - **An option doesn't swipe** (Rio's choice): it holds no controls.
 - **The actions are the app's buttons**, icon buttons in the spec's image. Rio lays them out from the item's edge at their own sizes, 2px from the item and 2px apart, as a segmented list's gaps, centered across it: a `size="medium"` icon button is as tall as a one-line item. The outermost, the primary, shows first; put it last in `swipe-end`, as the spec has it, or first in `swipe-start`. Swiped on past the actions, it grows into the room, as MDC-Android's does, and the item fades out over the second half of the way.
 - **The item's container moves with it, and the page shows where it was.** While it is swiped, and while its actions are open, its corners spring to 16px, as Compose's `RevealListTokens` (`ItemContainerShape`, CornerLarge) have it; a swiped card keeps its own.
-- **The swipe itself is the card's** ([card.md](card.md#swiping)): touch and pen, not a mouse (Rio's choice); held to the row; let go, to the nearest stop, or the next its way faster than 125px a second; at most 16px past the actions, springing to them; under reduced motion, at once.
+- **The swipe itself is the card's** ([card.md](card.md#swiping)): touch, a pen, a trackpad's sideways scroll, and a mouse with `mouse-swipe`, the item's own or else the list's (Rio's choice); held to the row; what inside the item takes a press first; let go, to the nearest stop, or the next its way faster than 125px a second; at most 16px past the actions, springing to them; under reduced motion, at once.
 - **Give the actions another way in**, as the spec asks, "such as a more icon": the example's trailing icon button opens a menu with them. Rio doesn't draw it (Rio's choice). The actions take presses and the focus only while open, and the arrow keys pass them by: they aren't the item's secondary actions.
 - **`v-model:revealed` is the side whose actions are open**: set it to `undefined` to close the item after an action that keeps it, as a flag, as MDC-Android's documentation asks.
 
@@ -264,7 +266,6 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 
 - Expanding and collapsing items.
 - Moving an item to another list, and reordering in a list whose items wrap onto more rows.
-- Swiping with a mouse, or with a trackpad's sideways scroll.
 - The baseline list.
 
 ## Sources

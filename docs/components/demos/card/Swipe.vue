@@ -45,6 +45,7 @@ const openMenu = (trip: Trip, event: MouseEvent) => {
       :key="trip.id"
       variant="outlined"
       :swipe="trip.id === 2 ? 'reveal' : 'dismiss'"
+      mouse-swipe
       @dismiss="remove(trip)"
     >
       <RioCardHeader :headline="trip.name" :subhead="trip.place">

@@ -6,6 +6,8 @@
  * swipe also writes how far the item has faded on its way out, `--rio-swipe-fade`.
  *
  * - The root leaves moving up and down, and zooming, to the browser: the page scrolls.
+ * - While a pointer drags it (`data-dragging`), the cursor grabs, and a mouse's drag selects no
+ *   text.
  * - The part that moves is marked `data-swipe-surface`: the root itself, as a list item, or an
  *   element in it, as a card in the root around it.
  * - The actions (`data-swipe-actions`) sit behind it at their edge, as wide as the room it leaves
@@ -24,6 +26,13 @@
     position: relative;
     isolation: isolate;
     touch-action: pan-y pinch-zoom;
+  }
+
+  [data-swipe][data-dragging],
+  [data-swipe][data-dragging] * {
+    cursor: grabbing;
+    user-select: none;
+    -webkit-user-select: none;
   }
 
   [data-swipe-surface] {
