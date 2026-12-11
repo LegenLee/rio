@@ -1,14 +1,16 @@
 /*
- * Chips (M3): assist, filter, input, and suggestion, and the chip set. Values come from the spec's
- * token tables and measurements, which Material Web's component tokens (`_md-comp-*-chip.scss`,
- * Material 3 v34.0.21) match.
+ * Chips (M3): assist, filter, input, and suggestion, and the chip set. Filter and input chips come
+ * in the expressive style, whose values come from the spec's measurements and Compose Material3's
+ * `ChipsTokens`, or in the baseline one, with `data-baseline`, as assist and suggestion chips only
+ * come. The baseline values come from the spec's token tables and measurements, which Material
+ * Web's component tokens (`_md-comp-*-chip.scss`, Material 3 v34.0.21) match.
  *
- * The root carries `data-type`, plus `data-selected`, `data-elevated`, `data-icon`, `data-avatar`,
- * `data-trailing`, `data-removable`, `data-remove-only`, and `data-disabled`, as core's chip parts
- * set them. A removable filter chip lays out as an input chip: its toggle, then its remove button.
- * The state part draws the state layer and the ripple over the whole chip in its own color, so a
- * press can show the color it leads to. Type and state rules sit inside `:where()`, so the disabled
- * rules always win.
+ * The root carries `data-type`, plus `data-baseline`, `data-selected`, `data-elevated`,
+ * `data-icon`, `data-avatar`, `data-trailing`, `data-removable`, `data-remove-only`, and
+ * `data-disabled`, as core's chip parts set them. A removable filter chip lays out as an input
+ * chip: its toggle, then its remove button. The state part draws the state layer and the ripple
+ * over the whole chip in its own color, so a press can show the color it leads to. Type and state
+ * rules sit inside `:where()`, so the disabled rules always win.
  *
  * Colors: primary and secondary container, and on-secondary container, go through the accent
  * variables (`base/accent.css`), which a `color` prop sets on the chip or its set, with the spec's
@@ -23,7 +25,7 @@
     --_outline: var(--rio-color-outline-variant);
     --_focus-outline: var(--rio-color-on-surface-variant);
     --_label: var(--rio-color-on-surface-variant);
-    --_leading: var(--rio-accent, var(--rio-color-primary));
+    --_leading: var(--rio-color-on-surface-variant);
     --_trailing: var(--rio-color-on-surface-variant);
     --_state: var(--_label);
     --_pressed: var(--_state);
@@ -35,12 +37,19 @@
     /* Density (`base/density.css`): 4px less height per step, down to 24px */
     --_density: clamp(-2, var(--rio-density, 0), 0);
     --_height: calc(32px + 4px * var(--_density));
+    /* Corners: 12px, fully rounded while selected, and 8px while pressed */
+    --_shape: var(--rio-shape-corner-medium);
+    --_selected-shape: calc(var(--_height) / 2);
+    --_pressed-shape: var(--rio-shape-corner-small);
+    /* Between the icons, or the avatar, and the label */
+    --_gap: 4px;
+    --_disabled-outline: 10%;
 
     position: relative;
     isolation: isolate;
     display: inline-flex;
     align-items: center;
-    gap: 8px;
+    gap: var(--_gap);
     box-sizing: border-box;
     block-size: var(--_height);
     margin: 0;
@@ -50,7 +59,15 @@
     border-width: 1px;
     border-style: solid;
     border-color: var(--_outline);
-    border-radius: var(--rio-shape-corner-small);
+    /* On an expressive chip, the corner-morph primitive springs the inline radii toward these
+       targets, as on a button. */
+    --rio-corner-morph-target: var(--_shape);
+    --rio-corner-morph-start-target: var(--rio-corner-morph-target);
+    --rio-corner-morph-end-target: var(--rio-corner-morph-target);
+    border-start-start-radius: var(--rio-corner-morph-start-target);
+    border-end-start-radius: var(--rio-corner-morph-start-target);
+    border-start-end-radius: var(--rio-corner-morph-end-target);
+    border-end-end-radius: var(--rio-corner-morph-end-target);
     background-color: var(--_container);
     box-shadow: var(--_elevation);
     color: var(--_label);
@@ -62,11 +79,26 @@
     cursor: pointer;
     user-select: none;
     -webkit-tap-highlight-color: transparent;
+    /* No border-radius transition: the spring moves the corners (see button.css). */
+    --rio-spring-targets:
+      --rio-corner-morph-start-target 1ms step-end, --rio-corner-morph-end-target 1ms step-end;
     transition:
       background-color var(--rio-motion-fast-effects),
       border-color var(--rio-motion-fast-effects),
       color var(--rio-motion-fast-effects),
-      box-shadow var(--rio-motion-fast-effects);
+      box-shadow var(--rio-motion-fast-effects),
+      var(--rio-spring-targets);
+  }
+
+  /* The baseline style: 8px corners in every state, 8px between the icons and the label, a primary
+     leading icon, and the disabled outline at 12% */
+  .rio-chip:where([data-baseline]) {
+    --_leading: var(--rio-accent, var(--rio-color-primary));
+    --_shape: var(--rio-shape-corner-small);
+    --_selected-shape: var(--_shape);
+    --_pressed-shape: var(--_shape);
+    --_gap: 8px;
+    --_disabled-outline: 12%;
   }
 
   /* Types */
@@ -102,7 +134,7 @@
     --_start: 4px;
     /* The 24px avatar keeps 1px around it, inside the border: it stops at -1. */
     --_density: clamp(-1, var(--rio-density, 0), 0);
-    border-radius: calc(var(--_height) / 2);
+    --_shape: calc(var(--_height) / 2);
   }
 
   .rio-chip:where([data-trailing]) {
@@ -126,6 +158,7 @@
     --_trailing: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
     --_pressed: var(--rio-color-on-surface-variant);
     --_hover-elevation: var(--rio-elevation-level1);
+    --rio-corner-morph-target: var(--_selected-shape);
   }
 
   .rio-chip:where([data-type='filter'][data-selected][data-elevated]) {
@@ -150,6 +183,10 @@
 
   .rio-chip:is(:focus-visible, :has(> .rio-chip__action:focus-visible)) > .rio-chip__state::before {
     opacity: var(--rio-state-focus-state-layer-opacity);
+  }
+
+  .rio-chip:has(> .rio-chip__state[data-pressed]) {
+    --rio-corner-morph-target: var(--_pressed-shape);
   }
 
   /* A menu chip stays pressed while its menu is open. */
@@ -178,7 +215,11 @@
     );
     --_leading: var(--_label);
     --_trailing: var(--_label);
-    --_outline: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
+    --_outline: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) var(--_disabled-outline),
+      transparent
+    );
     --_focus-outline: var(--_outline);
     --_elevation: none;
     --_hover-elevation: none;
@@ -294,7 +335,7 @@
     flex: 1 0 auto;
     align-items: center;
     align-self: stretch;
-    gap: 8px;
+    gap: var(--_gap);
     margin: 0;
     padding: 0;
     padding-inline-start: calc(var(--_start) - 1px);

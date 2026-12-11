@@ -94,9 +94,11 @@ import {
   RioDivider,
   RioFab,
   RioBaselineFilterChip,
+  RioFilterChip,
   RioIcon,
   RioIconButton,
   RioBaselineInputChip,
+  RioInputChip,
   RioLinearProgress,
   RioList,
   RioListItem,
@@ -1742,21 +1744,17 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioBaselineSuggestionChip soft-disabled>Soft-disabled</RioBaselineSuggestionChip>
       </RioChipSet>
       <RioChipSet v-model="chips.filters" selection="multiple" aria-label="Filter chips">
-        <RioBaselineFilterChip
-          v-for="name in ['wifi', 'bluetooth', 'nfc']"
-          :key="name"
-          :value="name"
-        >
+        <RioFilterChip v-for="name in ['wifi', 'bluetooth', 'nfc']" :key="name" :value="name">
           {{ name }}
-        </RioBaselineFilterChip>
-        <RioBaselineFilterChip
+        </RioFilterChip>
+        <RioFilterChip
           ref="sizeChip"
           v-model:open="chips.menuOpen"
           menu
           :model-value="chips.size !== undefined"
         >
           {{ chips.size ?? 'Size' }}
-        </RioBaselineFilterChip>
+        </RioFilterChip>
       </RioChipSet>
       <RioMenu
         v-model:open="chips.menuOpen"
@@ -1770,14 +1768,19 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         </RioMenuItem>
       </RioMenu>
       <RioChipSet scroll aria-label="Input chips">
-        <RioBaselineInputChip
+        <RioInputChip
           v-for="person in chips.people"
           :key="person"
           @click="chips.last = person"
           @remove="chips.people = chips.people.filter((p) => p !== person)"
         >
           {{ person }}
-        </RioBaselineInputChip>
+        </RioInputChip>
+      </RioChipSet>
+      <RioChipSet aria-label="Baseline filter and input chips">
+        <RioBaselineFilterChip>Baseline</RioBaselineFilterChip>
+        <RioBaselineFilterChip :model-value="true">Baseline, on</RioBaselineFilterChip>
+        <RioBaselineInputChip @click="chips.last = 'Baseline'">Baseline</RioBaselineInputChip>
       </RioChipSet>
       <code>chips={{ chips }}</code>
     </section>

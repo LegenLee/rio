@@ -8,6 +8,8 @@ import BaselineFilterChip from './BaselineFilterChip.vue';
 import BaselineInputChip from './BaselineInputChip.vue';
 import BaselineSuggestionChip from './BaselineSuggestionChip.vue';
 import ChipSet from './ChipSet.vue';
+import FilterChip from './FilterChip.vue';
+import InputChip from './InputChip.vue';
 
 const calendar = { icon: () => icon(mdiCalendar) };
 const check = { 'selected-icon': () => icon(mdiCheck) };
@@ -101,6 +103,50 @@ describe('chips', () => {
       ],
     ]);
     await expect.element(gallery).toMatchScreenshot(`chips-removable-${scheme}`);
+  });
+
+  test.each(SCHEMES)('expressive filter and input chips, %s', async (scheme) => {
+    const gallery = await renderGallery(scheme, () => [
+      [
+        h(FilterChip, null, label('Filter')),
+        h(FilterChip, null, { ...calendar, ...check, ...label('Icon') }),
+        h(FilterChip, { modelValue: true }, { ...check, ...label('Selected') }),
+        h(FilterChip, { elevated: true }, { ...check, ...label('Elevated') }),
+        h(FilterChip, { elevated: true, modelValue: true }, { ...check, ...label('Elevated, on') }),
+      ],
+      [
+        h(FilterChip, { menu: true }, { ...calendar, ...dropdown, ...label('Menu') }),
+        h(
+          FilterChip,
+          { menu: true, open: true, modelValue: true },
+          { ...dropdown, ...label('Open') },
+        ),
+        h(FilterChip, { disabled: true }, { ...calendar, ...label('Disabled') }),
+        h(FilterChip, { disabled: true, modelValue: true }, { ...check, ...label('Disabled, on') }),
+      ],
+      [
+        h(FilterChip, { removable: true }, { ...check, ...close, ...label('Vegan') }),
+        h(
+          FilterChip,
+          { removable: true, modelValue: true },
+          { ...check, ...close, ...label('Selected') },
+        ),
+        h(
+          FilterChip,
+          { removable: true, modelValue: true, color: 'tertiary' },
+          { ...check, ...close, ...label('Tertiary') },
+        ),
+        h(FilterChip, { color: 'tertiary' }, { ...calendar, ...label('Tertiary, off') }),
+      ],
+      [
+        h(InputChip, null, { ...close, ...label('Input') }),
+        h(InputChip, null, { ...close, ...avatar, ...label('Avatar') }),
+        h(InputChip, null, { ...close, icon: () => icon(mdiAccount), ...label('Icon') }),
+        h(InputChip, { removeOnly: true }, { ...close, ...label('Remove only') }),
+        h(InputChip, { disabled: true }, { ...close, ...avatar, ...label('Disabled') }),
+      ],
+    ]);
+    await expect.element(gallery).toMatchScreenshot(`chips-expressive-${scheme}`);
   });
 
   test('keyboard focus on a chip and on a remove button, and hover', async () => {

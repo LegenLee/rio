@@ -16,6 +16,8 @@ import { icons as symbols } from '../../../../docs/guide/icons/material-symbols'
 import { icons as mdi } from '../../../../docs/guide/icons/mdi';
 import BaselineFilterChip from '../chip/BaselineFilterChip.vue';
 import BaselineInputChip from '../chip/BaselineInputChip.vue';
+import FilterChip from '../chip/FilterChip.vue';
+import InputChip from '../chip/InputChip.vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import DatePickerDialog from '../date-picker/DatePickerDialog.vue';
 import DateRangePickerDialog from '../date-picker/DateRangePickerDialog.vue';
@@ -116,18 +118,36 @@ const cases: [string, () => VNode, string, string[]][] = [
   ],
   [
     'a menu chip’s arrow',
-    () => h(BaselineFilterChip, { menu: true }, () => 'Sort'),
+    () => h(FilterChip, { menu: true }, () => 'Sort'),
     '.rio-chip__trailing',
     [CHIP_ICON.dropdown],
   ],
   [
     'a selected filter chip’s checkmark',
-    () => h(BaselineFilterChip, { modelValue: true }, () => 'Shoes'),
+    () => h(FilterChip, { modelValue: true }, () => 'Shoes'),
     '.rio-chip__icon',
     [CHIP_ICON.selected],
   ],
   [
     'an input chip’s remove button',
+    () => h(InputChip, null, () => 'Ann'),
+    '.rio-chip__remove-icon',
+    [CHIP_ICON.remove],
+  ],
+  [
+    'a baseline menu chip’s arrow',
+    () => h(BaselineFilterChip, { menu: true }, () => 'Sort'),
+    '.rio-chip__trailing',
+    [CHIP_ICON.dropdown],
+  ],
+  [
+    'a baseline selected filter chip’s checkmark',
+    () => h(BaselineFilterChip, { modelValue: true }, () => 'Shoes'),
+    '.rio-chip__icon',
+    [CHIP_ICON.selected],
+  ],
+  [
+    'a baseline input chip’s remove button',
     () => h(BaselineInputChip, null, () => 'Ann'),
     '.rio-chip__remove-icon',
     [CHIP_ICON.remove],

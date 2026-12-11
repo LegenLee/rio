@@ -10,6 +10,8 @@ import BaselineAssistChip from '../chip/BaselineAssistChip.vue';
 import BaselineFilterChip from '../chip/BaselineFilterChip.vue';
 import BaselineInputChip from '../chip/BaselineInputChip.vue';
 import BaselineSuggestionChip from '../chip/BaselineSuggestionChip.vue';
+import FilterChip from '../chip/FilterChip.vue';
+import InputChip from '../chip/InputChip.vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import Fab from '../fab/Fab.vue';
 import IconButton from '../icon-button/IconButton.vue';
@@ -40,8 +42,10 @@ const COMPONENTS = {
   BaselineSuggestionChip,
   DatePicker,
   Fab,
+  FilterChip,
   IconButton,
   Icon,
+  InputChip,
   ListItem,
   SubMenu,
   NavigationBarItem,

@@ -16,6 +16,8 @@ export { default as RioBaselineFilterChip } from './chip/BaselineFilterChip.vue'
 export { default as RioBaselineInputChip } from './chip/BaselineInputChip.vue';
 export { default as RioBaselineSuggestionChip } from './chip/BaselineSuggestionChip.vue';
 export { default as RioChipSet } from './chip/ChipSet.vue';
+export { default as RioFilterChip } from './chip/FilterChip.vue';
+export { default as RioInputChip } from './chip/InputChip.vue';
 export { default as RioDatePicker } from './date-picker/DatePicker.vue';
 export { default as RioDatePickerDialog } from './date-picker/DatePickerDialog.vue';
 export { default as RioDateRangePickerDialog } from './date-picker/DateRangePickerDialog.vue';

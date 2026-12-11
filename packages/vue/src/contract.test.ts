@@ -295,6 +295,8 @@ import BaselineFilterChip from './chip/BaselineFilterChip.vue';
 import BaselineInputChip from './chip/BaselineInputChip.vue';
 import BaselineSuggestionChip from './chip/BaselineSuggestionChip.vue';
 import ChipSet from './chip/ChipSet.vue';
+import FilterChip from './chip/FilterChip.vue';
+import InputChip from './chip/InputChip.vue';
 import RangeSlider from './slider/RangeSlider.vue';
 import Slider from './slider/Slider.vue';
 import TextField from './text-field/TextField.vue';
@@ -688,7 +690,10 @@ describe.each([
   });
 });
 
-describe('RioBaselineFilterChip', () => {
+describe.each([
+  ['RioFilterChip', FilterChip, false],
+  ['RioBaselineFilterChip', BaselineFilterChip, true],
+] as [string, Component, boolean][])('%s', (_, Chip, baseline) => {
   const all = { icon: true, selectedIcon: true, dropdownIcon: true };
   const none = { icon: false, selectedIcon: false, dropdownIcon: false };
 
@@ -701,7 +706,7 @@ describe('RioBaselineFilterChip', () => {
     ['soft-disabled, with a value', { softDisabled: true, value: 'a' }, all],
     ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
-    const screen = await render(BaselineFilterChip, {
+    const screen = await render(Chip, {
       props: toggleProps(props),
       slots: {
         default: () => 'Wi-Fi',
@@ -717,7 +722,7 @@ describe('RioBaselineFilterChip', () => {
       onClick: noop,
       onChange: noop,
       onOpenChange: noop,
-      baseline: true,
+      baseline,
     });
     expectSkeleton(rootOf(screen), filterChipSkeleton, api);
     // Which icon fills the icon part is core's call too.
@@ -732,7 +737,7 @@ describe('RioBaselineFilterChip', () => {
     ['removable, a menu chip, which keeps its arrow', { removable: true, menu: true }, all],
   ])('%s', async (name, props, content) => {
     const locale = name.includes('Korean') ? 'ko' : 'en';
-    const screen = await render(BaselineFilterChip, {
+    const screen = await render(Chip, {
       props: { ...toggleProps(props), locale },
       slots: {
         default: () => 'Wi-Fi',
@@ -755,7 +760,7 @@ describe('RioBaselineFilterChip', () => {
       messages: () => messagesFor(locale).chip,
       id,
       onRemove: noop,
-      baseline: true,
+      baseline,
     });
     expect(api.skeleton()).toBe(api.removable() ? filterChipRemovableSkeleton : filterChipSkeleton);
     expectSkeleton(root, api.skeleton(), api);
@@ -768,7 +773,10 @@ describe('RioBaselineFilterChip', () => {
   });
 });
 
-describe('RioBaselineInputChip', () => {
+describe.each([
+  ['RioInputChip', InputChip, false],
+  ['RioBaselineInputChip', BaselineInputChip, true],
+] as [string, Component, boolean][])('%s', (_, Chip, baseline) => {
   test.each<[string, InputChipProps & { locale?: string }, InputChipContent]>([
     ['plain', {}, { icon: false, avatar: false }],
     ['with an avatar over its icon', {}, { icon: true, avatar: true }],
@@ -778,7 +786,7 @@ describe('RioBaselineInputChip', () => {
     ['soft-disabled', { softDisabled: true }, { icon: true, avatar: false }],
     ['dense', { density: -2 }, { icon: false, avatar: false }],
   ])('%s', async (_, { locale = 'en', ...props }, content) => {
-    const screen = await render(BaselineInputChip, {
+    const screen = await render(Chip, {
       props: { ...props, locale },
       slots: {
         default: () => 'Ada',
@@ -798,7 +806,7 @@ describe('RioBaselineInputChip', () => {
       id,
       onClick: noop,
       onRemove: noop,
-      baseline: true,
+      baseline,
     });
     expect(api.skeleton()).toBe(api.isAction() ? inputChipSkeleton : inputChipRemoveOnlySkeleton);
     expectSkeleton(root, api.skeleton(), api);

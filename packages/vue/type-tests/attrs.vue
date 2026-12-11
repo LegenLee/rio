@@ -33,8 +33,10 @@ import {
   RioFab,
   RioFabMenu,
   RioFabMenuItem,
+  RioFilterChip,
   RioIcon,
   RioIconButton,
+  RioInputChip,
   RioLinearProgress,
   RioList,
   RioListItem,
@@ -113,9 +115,11 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioFabMenu label="Add" id="x" aria-label="x" @focus="onFocus" />
   <RioFabMenuItem label="Add" id="x" aria-label="x" @focus="onFocus" />
   <RioBaselineFilterChip id="x" aria-label="x" @focus="onFocus" />
+  <RioFilterChip id="x" aria-label="x" @focus="onFocus" />
   <RioIcon id="x" aria-label="x" @focus="onFocus" />
   <RioIconButton label="Add" id="x" aria-label="x" @focus="onFocus" />
   <RioBaselineInputChip id="x" aria-label="x" @focus="onFocus" />
+  <RioInputChip id="x" aria-label="x" @focus="onFocus" />
   <RioLinearProgress id="x" aria-label="x" @focus="onFocus" />
   <RioList id="x" aria-label="x" @focus="onFocus" />
   <RioListItem id="x" aria-label="x" @focus="onFocus" />
@@ -194,4 +198,8 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioNavigationBarItem label="Home" :item="undefined" />
   <!-- @vue-expect-error -->
   <RioNavigationRailItem label="Home" locale="en" />
+  <!-- @vue-expect-error -->
+  <RioFilterChip baseline />
+  <!-- @vue-expect-error -->
+  <RioInputChip baseline />
 </template>

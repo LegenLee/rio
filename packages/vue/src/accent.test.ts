@@ -8,6 +8,7 @@ import { defineComponent, h, onMounted, ref, type Component, type VNode } from '
 import BaselineAssistChip from './chip/BaselineAssistChip.vue';
 import BaselineFilterChip from './chip/BaselineFilterChip.vue';
 import ChipSet from './chip/ChipSet.vue';
+import FilterChip from './chip/FilterChip.vue';
 import ButtonGroup from './button-group/ButtonGroup.vue';
 import Checkbox from './checkbox/Checkbox.vue';
 import DatePicker from './date-picker/DatePicker.vue';
@@ -229,6 +230,16 @@ const CASES: Case[] = [
       return [getComputedStyle(root.querySelector('.rio-select__arrow')!).color];
     },
     expected: (r) => [r.color],
+  },
+  {
+    name: 'RioFilterChip, selected: the container and the label',
+    render: (color) => h(FilterChip, { modelValue: true, color }, () => 'Shoes'),
+    read: (root) => {
+      const chip = root.querySelector('.rio-chip')!;
+      return [background(chip), getComputedStyle(chip).color];
+    },
+    expected: (r) => [r.container, r.onContainer],
+    spec: [rgb(scheme.secondaryContainer), rgb(scheme.onSecondaryContainer)],
   },
   {
     name: 'RioBaselineFilterChip, selected: the container and the label',

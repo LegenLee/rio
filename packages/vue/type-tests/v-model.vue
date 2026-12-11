@@ -19,6 +19,7 @@ import {
   RioDialog,
   RioFabMenu,
   RioBaselineFilterChip,
+  RioFilterChip,
   RioIconButton,
   RioList,
   RioMenu,
@@ -89,6 +90,7 @@ const detent = ref<BottomSheetDetent>();
   <RioCheckbox v-model="off" />
   <RioButton v-model="off" toggle>Bold</RioButton>
   <RioIconButton v-model="off" toggle label="Bold" />
+  <RioFilterChip v-model="off">Vegetarian</RioFilterChip>
   <RioBaselineFilterChip v-model="off">Vegetarian</RioBaselineFilterChip>
 
   <!-- Every other state binds by its name, without `undefined` where it has a default. -->
@@ -103,6 +105,7 @@ const detent = ref<BottomSheetDetent>();
   <RioDatePicker v-model:open="off" />
   <RioTimePickerDialog v-model:open="off" />
   <RioSplitButton v-model:open="off" menu-label="More" />
+  <RioFilterChip v-model:open="off" menu>Sort</RioFilterChip>
   <RioBaselineFilterChip v-model:open="off" menu>Sort</RioBaselineFilterChip>
   <RioNavigationRail v-model:expanded="off" label="Main" />
   <RioScrollField v-model:editing="off" v-model:invalid="off" :options="['a', 'b']" label="Pick" />
