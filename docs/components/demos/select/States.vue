@@ -50,4 +50,10 @@ const plan = ref<SelectSelected>('free');
     </template>
     <RioSelectOption value="a" label="Fixed" />
   </RioSelect>
+  <RioSelect label="Soft-disabled" model-value="a" soft-disabled>
+    <template #dropdown-icon>
+      <RioIcon :icon="{ type: 'svg', path: mdiMenuDown }" />
+    </template>
+    <RioSelectOption value="a" label="Fixed" />
+  </RioSelect>
 </template>

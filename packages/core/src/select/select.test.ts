@@ -99,8 +99,10 @@ describe('createSelect', () => {
     expect(setup().select.parts.listbox()['aria-label']).toBeUndefined();
   });
 
-  test('disabled: out of the tab order, and it doesn’t open', () => {
+  test('disabled: out of the tab order and the form, and it doesn’t open', () => {
     const { select, onOpenChange } = setup({ disabled: true });
+    expect(select.blocked()).toBe(true);
+    expect(select.parts.root()['data-disabled']).toBe('');
     expect(select.parts.field().tabindex).toBeUndefined();
     expect(select.parts.field()['aria-disabled']).toBe('true');
     expect(select.parts.native().disabled).toBe('');
@@ -108,6 +110,29 @@ describe('createSelect', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     select.setOpen(false);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  test('soft-disabled: doesn’t open, but stays in the tab order and the form', () => {
+    const { select, onOpenChange } = setup({ softDisabled: true });
+    expect(select.blocked()).toBe(true);
+    expect(select.parts.root()['data-disabled']).toBe('');
+    expect(select.parts.field().tabindex).toBe('0');
+    expect(select.parts.field()['aria-disabled']).toBe('true');
+    expect(select.parts.native().disabled).toBeUndefined();
+    select.setOpen(true);
+    expect(onOpenChange).not.toHaveBeenCalled();
+    select.setOpen(false);
+    expect(onOpenChange).toHaveBeenCalledWith(false);
+    // Disabled as well, it is disabled.
+    expect(setup({ disabled: true, softDisabled: true }).select.parts.field().tabindex).toBe(
+      undefined,
+    );
+  });
+
+  test('the container carries the focus ring, which only a soft-disabled select shows', () => {
+    expect(setup().select.parts.container().class).toBe(
+      'rio-text-field__container rio-focus-ring-target',
+    );
   });
 
   test('shows the selected option’s label', () => {

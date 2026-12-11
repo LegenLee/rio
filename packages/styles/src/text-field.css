@@ -13,7 +13,8 @@
  * apply.
  * `data-focused` makes the field look focused while the focus is elsewhere, as a select's is while
  * its list is open. The label moves to the top while the field is populated or focused, and for
- * inputs that always show something, such as dates.
+ * inputs that always show something, such as dates. A disabled field that takes the focus, as a
+ * soft-disabled select's, keeps its disabled look, and its label rests.
  *
  * Colors: the caret, and the focused label and line, go through the accent variables
  * (`base/accent.css`), which a `color` prop sets, with primary as the fallback. Error keeps its
@@ -97,15 +98,14 @@
   }
 
   /*
-   * The label at the top: while populated, focused, or autofilled, and for inputs that always show
-   * something.
+   * The label at the top: while populated, focused but not disabled, or autofilled, and for inputs
+   * that always show something.
    */
   .rio-text-field:is(
     [data-populated],
-    [data-focused],
+    :not([data-disabled]):is([data-focused], :has(.rio-text-field__input:focus)),
     :has(
       .rio-text-field__input:is(
-        :focus,
         :autofill,
         [type='date'],
         [type='datetime-local'],
@@ -145,14 +145,17 @@
     }
   }
 
-  /* Focused */
-  .rio-text-field:is([data-focused], :has(.rio-text-field__input:focus)) {
+  /* Focused, but not disabled */
+  .rio-text-field:not([data-disabled]):is([data-focused], :has(.rio-text-field__input:focus)) {
     --_label: var(--rio-accent, var(--rio-color-primary));
     --_line: var(--rio-accent, var(--rio-color-primary));
     --_line-width: 2px;
   }
 
-  .rio-text-field[data-variant='outlined']:is([data-focused], :has(.rio-text-field__input:focus)) {
+  .rio-text-field[data-variant='outlined']:not([data-disabled]):is(
+      [data-focused],
+      :has(.rio-text-field__input:focus)
+    ) {
     --_line-width: 3px;
   }
 
@@ -173,7 +176,10 @@
     }
   }
 
-  .rio-text-field[data-error]:is([data-focused], :has(.rio-text-field__input:focus)) {
+  .rio-text-field[data-error]:not([data-disabled]):is(
+      [data-focused],
+      :has(.rio-text-field__input:focus)
+    ) {
     --_label: var(--rio-color-error);
     --_line: var(--rio-color-error);
     --_trailing: var(--rio-color-error);
@@ -522,7 +528,7 @@
       --_line: CanvasText;
     }
 
-    .rio-text-field:is([data-focused], :has(.rio-text-field__input:focus)) {
+    .rio-text-field:not([data-disabled]):is([data-focused], :has(.rio-text-field__input:focus)) {
       --_line: Highlight;
     }
 

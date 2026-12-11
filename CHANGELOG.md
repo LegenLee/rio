@@ -9,15 +9,18 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Added
 
 - **`--rio-target-size`** sets the target of `RioCheckbox`, `RioRadio`, and `RioSwitch`, 48px by default: the least room each lays out in, before density takes its steps off, and the least size of the input that takes its presses. At 0, where something around takes the presses, a checkbox or a radio button lays out in 24px and a switch at its track, with its input over it. Elements inherit it; buttons, icon buttons, and chips don't read it. In `@rio-m3e/styles`: `base/target-size.css`, which registers it as a length, so a value that isn't one is left out. For adapters: import it with `checkbox.css`, `radio.css`, and `switch.css`.
+- **`softDisabled` on `RioSelect`**, as on the button: the field stays focusable, from Tab or a press, with `aria-disabled`, while no press or key opens the list, and a form still submits the selection. Focused, it keeps the disabled look and an empty field's label rests; keyboard focus shows the focus ring around the container. A change the browser makes to the hidden select, as autofill, is put back.
 
 ### Changed
 
 - A list box's option with a checkbox, a radio button, or a switch is 56px tall on one line, as the spec has it, where it was 68px: the controls in its leading and trailing places, which take no presses, lay out at their own size, as `--rio-target-size` is 0 there. A leading checkbox's box sits 19px in from the item's edge, where it sat 31px in, and the text starts 24px nearer. A control that takes its own presses, as a switch in a link's trailing slot, keeps its 48px room.
 - **BREAKING**: A `RioSwitch` lays out at its 48px target, as a checkbox does, taking 8px more above and below its track: its root is the room, 52 × 48px, or less with density, down to 40px at -2, with the 52 × 32px track in the middle, `.rio-switch__track`. Stacked switches don't overlap their targets. `class` and `style` go to the room, so an app's margin goes round it. CSS that styled the track, its border, its background, or its size, through `.rio-switch` or the switch's `class`, now has to select `.rio-switch__track`; the root keeps `data-selected`, `data-icon`, and `data-disabled`, and the variables the track reads, as `.rio-switch[data-selected] .rio-switch__track`.
+- **BREAKING** for adapters: `attachSelect` takes `blocked` in place of `disabled`, true while the select is disabled or soft-disabled, as `createSelect`'s `blocked()` gives it. The select's container carries the focus ring (`rio-focus-ring-target`), which `select.css` shows only while soft-disabled.
 - **BREAKING** for adapters: `switchSkeleton` puts a `track` part around the state and the handle. The track carries `aria-hidden`, in place of the state and the handle, and the focus ring (`rio-focus-ring-target`), in place of the root.
 
 ### Fixed
 
+- A press on a `RioSelect` focuses its field without `:focus-visible`, as a click on a native select does, where it could show as keyboard focus.
 - An input chip's label starts 12px from its edge, as the spec measures it, where it started 16px in: a chip without an icon or an avatar is 4px narrower, unless its 88px minimum width holds it.
 - An input chip with an avatar, a person's, is fully rounded, as the spec has people chips, where its corners were 8px.
 

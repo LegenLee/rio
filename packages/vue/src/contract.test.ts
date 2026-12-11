@@ -1931,6 +1931,12 @@ describe('RioSelect', () => {
     ]
   >([
     ['filled, with its label only', { label: 'Size' }, plain, false],
+    [
+      'soft-disabled, one selected',
+      { label: 'Size', modelValue: 's', softDisabled: true },
+      plain,
+      false,
+    ],
     // Every prop away from its default, with every slot
     [
       'an outlined multi-select with everything',

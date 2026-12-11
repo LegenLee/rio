@@ -11,6 +11,7 @@ import {
 } from '../menu/menu';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { textFieldFrameParts, type TextFieldVariant } from '../text-field/text-field';
+import { isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
 import { nextSelection, selectedValues as valuesOf } from '../utils/selection';
 import type { IconAlias } from '../icon/icon';
@@ -55,7 +56,14 @@ export interface SelectProps {
   density?: Density;
   /** Asks for a selection; the label ends with an asterisk. */
   required?: boolean;
+  /** Native disabled: not focusable, and a form leaves the selection out. The spec's behavior. */
   disabled?: boolean;
+  /**
+   * Disabled but still focusable, so it stays discoverable, as on the button: the field takes the
+   * focus and opens nothing, and a form still submits the selection. Deviates from the spec, which
+   * says disabled components can't be focused.
+   */
+  softDisabled?: boolean;
   /** Submits the selection with a form, under this name. */
   name?: string;
   /** Lets the browser fill in the selection, such as `country`. */
@@ -73,6 +81,7 @@ export const selectDefaults = {
   error: false,
   required: false,
   disabled: false,
+  softDisabled: false,
   menuVariant: 'standard',
   instant: false,
 } satisfies Omit<
@@ -263,8 +272,10 @@ export interface SelectApi extends Record<SelectWhen, () => boolean> {
   nativeChanged: (values: readonly string[]) => void;
   /** An option's value in the native `<select>`, which takes only text */
   nativeValue: (value: SelectValue) => string;
-  /** Asks for the list to open or close. A disabled select doesn't open. */
+  /** Asks for the list to open or close. A disabled or soft-disabled select doesn't open. */
   setOpen: (open: boolean) => void;
+  /** Whether the person can't use it now: disabled, or soft-disabled */
+  blocked: () => boolean;
 }
 
 const NO_CONTENT: SelectContent = { leadingIcon: false };
@@ -300,8 +311,9 @@ export function createSelect(options: SelectOptions): SelectApi {
   const supportingTextNow = () =>
     showingError() ? props().errorText! : (props().supportingText ?? '');
   const showsSupporting = () => supportingTextNow() !== '';
+  const blocked = () => isBlocked(props());
   const setOpen = (open: boolean) => {
-    if (open && props().disabled) return;
+    if (open && blocked()) return;
     options.onOpenChange(open);
   };
 
@@ -320,12 +332,13 @@ export function createSelect(options: SelectOptions): SelectApi {
           'data-focused': p.open ? '' : undefined,
           'data-open': p.open ? '' : undefined,
           'data-error': p.error ? '' : undefined,
-          'data-disabled': p.disabled ? '' : undefined,
+          'data-disabled': blocked() ? '' : undefined,
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
       ...textFieldFrameParts,
-      container: () => ({ class: 'rio-text-field__container' }),
+      // The focus ring shows only while soft-disabled (`select.css`).
+      container: () => ({ class: 'rio-text-field__container rio-focus-ring-target' }),
       label: () => ({ class: 'rio-text-field__label', id: ids.label }),
       field() {
         const p = props();
@@ -333,6 +346,8 @@ export function createSelect(options: SelectOptions): SelectApi {
           class: 'rio-text-field__input rio-select__field',
           id: ids.field,
           role: 'combobox',
+          // A `div` takes no native `disabled`, so `disabledAttrs` doesn't fit: the field leaves
+          // the tab order only while disabled, and says so with `aria-disabled` either way.
           tabindex: p.disabled ? undefined : '0',
           'aria-labelledby': showsLabel() ? ids.label : undefined,
           'aria-haspopup': 'listbox',
@@ -340,7 +355,7 @@ export function createSelect(options: SelectOptions): SelectApi {
           'aria-controls': ids.listbox,
           'aria-required': p.required ? 'true' : undefined,
           'aria-invalid': p.error ? 'true' : undefined,
-          'aria-disabled': p.disabled ? 'true' : undefined,
+          'aria-disabled': blocked() ? 'true' : undefined,
           'aria-describedby': showsSupporting() ? ids.supportingText : undefined,
         };
       },
@@ -418,6 +433,7 @@ export function createSelect(options: SelectOptions): SelectApi {
     },
     nativeValue: (value) => String(value),
     setOpen,
+    blocked,
   };
 }
 

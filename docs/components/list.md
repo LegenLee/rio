@@ -204,7 +204,7 @@ Slots on `RioListItem`: the default slot is the label; `overline` and `supportin
 - **Typing moves to the next item whose label starts with what was typed** (Rio's choice, from the WAI-ARIA list box pattern), in a list of options or of links and buttons, as the select and the menu do: letters typed together find the label they start, the same letter again goes on to the next, and a space while letters are being typed is part of the search, not a choice. Secondary actions are passed over, and a field of the app's in an item keeps its keys.
 - **Space and Enter** choose an option and turn a chosen one off, as a press does. Enter follows a link, and Space does too, as the spec has every item activate with either. A button takes both itself.
 - The arrow keys don't choose (Rio's choice: the spec's Space and Enter "select a list item not yet selected").
-- **Disabled items stay focusable** among the items, as disabled menu items do, and nothing they do happens (Rio's choice). A disabled link keeps no `href`.
+- **Disabled items stay focusable** among the items, as disabled menu items do, and nothing they do happens (Rio's choice). A disabled link keeps no `href`. So an item has no `softDisabled`: its `disabled` already does what `softDisabled` does on the button.
 - Secondary actions are out of the tab order while the list holds them; the arrow keys reach them. When the item with the focus goes away, the focus goes to the one that takes its place.
 
 ### Layout and shape
