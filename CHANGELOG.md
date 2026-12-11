@@ -11,11 +11,23 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Added
 
 - **A `RioBottomSheet`'s height binds, with `v-model:detent`**: `'preview'` or `'expanded'` on a standard sheet, `'partial'` or `'expanded'` on a modal one (`BottomSheetDetent`, from `@rio-m3e/vue` too). Closed, it is the height the sheet opens at, and closing leaves it, so the sheet opens again where the person left it; turned modal or standard while open, it keeps its height, a preview becoming a partly expanded height and the other way round. A height the sheet can't take gives its lower one, or expanded where it has only that, which the sheet reports as it opens, and as the app sets such a height while it is open (`update:detent`); the other variant's is warned of in the console, with `[Rio]` first, in every build. A height lost while open, as the drag handle goes or the content shrinks, isn't reported, and the sheet goes back to it as it comes back. Without `detent`, the sheet opens at its lower height each time, as before.
-- In `@rio-m3e/core`: `detent` in `BottomSheetProps`; `asked` and `ownDetent` in `attachBottomSheet`'s options.
+- **A mouse swipes a card or a list item with `mouseSwipe`**, as in a desktop app: on `RioCard` and `RioListItem`, and on `RioList` for its items, an item's own coming first. A trackpad's press and drag is a mouse's. While a mouse drags it, the cursor grabs and no text is selected. A mouse's press in a field whose own drag selects text or sets a value, as a text field or a range, stays the field's. In a reorderable list, a mouse's drag that sets off sideways swipes an item a mouse swipes, and one that sets off up or down picks it up.
+- **A trackpad's two-finger sideways scroll swipes a card or a list item**, always. The item moves as the scroll would scroll the row, as far as the next stop each way; 100ms after the scroll stops coming, it goes to the nearest stop. A scroll that goes up or down, that has a modifier key, Shift included, or that goes on from a scroll elsewhere in the page is the page's.
+- In `@rio-m3e/core`: `detent` in `BottomSheetProps`; `asked` and `ownDetent` in `attachBottomSheet`'s options; `mouseSwipe` in `CardProps`, `ListProps`, and `ListItemProps`, and in the APIs `createCard`, `createList`, and `createListItem` return; `mouse` in `attachSwipe`'s options; `skips` in `attachDrag`'s options. A mouse's drag in `attachDrag` lets go of the text its press began to select in the element, and while it tracks a mouse's press, an image or a link in the element doesn't start the browser's own drag.
 
 ### Changed
 
 - **BREAKING** for adapters: `createBottomSheet` reads the height from its props' `detent`, and its `detent` option is gone; without a value, the sheet is at its lower height, where it was expanded. `attachBottomSheet` no longer reports the lower height as the sheet opens, but where the height is the sheet's own (`ownDetent`); as the sheet opens, and as the app asks for another height, it reports the one the sheet is at where it can't take the one asked for (`asked`).
+- **BREAKING** for adapters: `attachListItem` reports the lines an item's text takes, the overline, the label, and the supporting text together (`onTextLinesChange`), in place of whether its supporting text wraps (`onMultilineChange`), and `createListItem` reads them as `textLines`, in place of `multiline`. `LIST_ITEM_CLASS` has the overline's class too.
+- A carousel stops the browser's own drag of an image or a link in it only while a mouse presses it. A finger's or a pen's is the browser's, as elsewhere in the page: on a tablet, a long press and drag may start it.
+
+### Fixed
+
+- A switch's handle, or a slider, dragged by a finger or a pen in a list item or a card that swipes no longer swipes the item as well: what inside an element takes a press comes before the element, and the element before what drags or scrolls around it.
+- A finger's or a pen's press in a field in a list item or a card that swipes, as a text field or a range, no longer swipes the item: it stays the field's, as a mouse's does. A range moved with the item before.
+- A toolbar, a button group, or an app bar that is itself a popover or a dialog, as an app makes one, moves what doesn't fit into its overflow menu; it moved nothing.
+- A list item whose label wraps takes as many lines as its text, as the spec has them: two, 72px, or three, 88px and aligned to the top, where only its supporting text counted.
+- A list item's label or supporting text breaks a word too long for its line, as a link's address, where it ran past the item's end, and widened a list that takes its width from its content, as in a grid's column; a row that narrows a list below a word breaks the word now, where the list ran past the row.
 
 ## [0.13.0] - 2026-12-11
 
