@@ -4,9 +4,10 @@
  * it ended up (`data-side`, `data-align`) and how much room there is.
  *
  * Values come from Material Web's component tokens (`_md-comp-menus.scss`, `-standard`,
- * `-vibrant`, Material 3 v34.0.21). The spacing around the items comes from the M3 Design Kit: a
- * 48px row per item, with the 44px item inset 2px above and below and 4px at the sides, so items
- * sit 4px apart and 4px from the container's edges.
+ * `-vibrant`, Material 3 v34.0.21), the space inside an item too: 16px at its sides and 12px
+ * between its elements. The spacing around the items comes from the spec's measurements and the
+ * M3 Design Kit: a 48px row per item, with the 44px item inset 2px above and below and 4px at the
+ * sides, so items sit 4px apart and 4px from the container's edges.
  */
 
 @layer rio.theme, rio.base, rio.components;
@@ -24,6 +25,8 @@
     --_container: var(--rio-color-surface-container-low);
     --_content: var(--rio-color-on-surface);
     --_icon: var(--rio-color-on-surface-variant);
+    /* The icons of an item hovered, focused, pressed, or with its submenu open */
+    --_state-icon: var(--rio-color-on-surface-variant);
     --_supporting: var(--rio-color-on-surface-variant);
     --_selected-container: var(--rio-color-tertiary-container);
     --_selected-content: var(--rio-color-on-tertiary-container);
@@ -49,6 +52,7 @@
     --_container: var(--rio-color-tertiary-container);
     --_content: var(--rio-color-on-tertiary-container);
     --_icon: var(--rio-color-on-tertiary-container);
+    --_state-icon: var(--rio-color-tertiary);
     --_supporting: var(--rio-color-on-tertiary-container);
     --_selected-container: var(--rio-color-tertiary);
     --_selected-content: var(--rio-color-on-tertiary);
@@ -142,7 +146,7 @@
     inline-size: 100%;
     min-block-size: 44px;
     margin: 2px 0;
-    padding: 8px 12px;
+    padding: 8px 16px;
     border: 0;
     border-start-start-radius: var(--_corner-block-start);
     border-start-end-radius: var(--_corner-block-start);
@@ -190,12 +194,38 @@
     opacity: var(--rio-state-hover-state-layer-opacity);
   }
 
+  /*
+   * Hovered, focused, pressed, or with its submenu open, an item's icons take the state's color:
+   * tertiary in a vibrant menu. A selected item's keep the selected color.
+   */
+  @media (hover: hover) {
+    .rio-menu-item:not([data-selected='true'], [aria-disabled='true']):hover {
+      --_item-icon: var(--_state-icon);
+    }
+  }
+
+  .rio-menu-item:not([data-selected='true'], [aria-disabled='true']):is(
+      :focus-visible,
+      :active,
+      [data-pressed],
+      [aria-expanded='true']
+    ) {
+    --_item-icon: var(--_state-icon);
+  }
+
   .rio-menu-item[aria-disabled='true'] {
     cursor: default;
   }
 
-  .rio-menu-item[aria-disabled='true'] > :not(.rio-menu-item__touch) {
+  /* Its badge keeps its colors. */
+  .rio-menu-item[aria-disabled='true'] > :not(.rio-menu-item__touch, .rio-menu-item__badge) {
     opacity: var(--rio-state-disabled-state-layer-opacity);
+  }
+
+  /* Disabled, its icons and texts take the label's color; a selected one's keep the selected. */
+  .rio-menu-item[aria-disabled='true']:not([data-selected='true']) {
+    --_item-icon: var(--_content);
+    --_item-supporting: var(--_content);
   }
 
   .rio-menu-item[aria-disabled='true'][data-selected='true'] {
@@ -218,6 +248,7 @@
     inline-size: 20px;
     block-size: 20px;
     color: var(--_item-icon);
+    transition: color var(--rio-motion-fast-effects);
   }
 
   .rio-menu-item__icon > :is(svg, img, :where(.rio-icon)),
@@ -251,6 +282,12 @@
     letter-spacing: var(--rio-typescale-body-small-tracking);
   }
 
+  /* After the text, at the item's end, before its trailing text and icon */
+  .rio-menu-item__badge {
+    display: inline-flex;
+    flex: none;
+  }
+
   .rio-menu-item__trailing-text {
     flex: none;
     color: var(--_item-supporting);
@@ -267,18 +304,18 @@
     display: flex;
     align-items: center;
     min-block-size: 32px;
-    padding-inline: 12px;
+    padding-inline: 16px;
     color: var(--_supporting);
     font: var(--rio-typescale-label-large);
     letter-spacing: var(--rio-typescale-label-large-tracking);
   }
 
-  /* Not in the vertical menu's tokens: the baseline menu's divider, 1px of surface variant */
-  .rio-menu-divider {
-    flex: none;
-    block-size: 1px;
+  /*
+   * The divider's line and color come from `divider.css` (`rio-divider`). The space around it is
+   * the menu's, over the divider's own margin whichever stylesheet loads first.
+   */
+  .rio-menu .rio-menu-divider {
     margin: 4px 12px;
-    background-color: var(--rio-color-surface-variant);
   }
 
   @media (forced-colors: active) {

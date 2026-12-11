@@ -527,6 +527,27 @@ describe('RioNavigationRail, destinations', () => {
     expect(icon24.right - box(badge).left).toBe(12);
   });
 
+  test('a badge given as the badge’s own props: its max read, its color and variant painted', async () => {
+    const { screen, part } = await setup({
+      content: () => [
+        h(
+          NavigationRailItem,
+          {
+            value: 'inbox',
+            label: 'Inbox',
+            badge: { value: 120, max: 99, color: 'tertiary', variant: 'tonal' },
+          },
+          () => icon(),
+        ),
+      ],
+    });
+    await expect.element(screen.getByRole('button', { name: 'Inbox, 99+' })).toBeVisible();
+    const badge = part('Inbox', 'icon').querySelector<HTMLElement>('.rio-badge')!;
+    expect(badge.textContent).toBe('99+');
+    expect(getComputedStyle(badge).backgroundColor).toBe(rgb(scheme.tertiaryContainer));
+    expect(getComputedStyle(badge).color).toBe(rgb(scheme.onTertiaryContainer));
+  });
+
   test('the badge’s count and the small badge’s words, in the rail’s language', async () => {
     const { screen } = await setup({
       props: { locale: 'ar-EG' },

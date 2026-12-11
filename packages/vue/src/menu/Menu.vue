@@ -4,6 +4,7 @@ import {
   createMenu,
   menuDefaults,
   type MenuAnchorPoint,
+  type MenuMessages,
   type MenuProps,
   type MenuSelected,
 } from '@rio-m3e/core';
@@ -13,8 +14,9 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
 import { provide, ref, useId, useTemplateRef, watch } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
+import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
-import { menuKey } from './context';
+import { menuKey, menuTextKey } from './context';
 import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
@@ -29,11 +31,26 @@ export interface Props<T extends MenuSelected> extends Omit<MenuProps, 'selected
   modelValue?: T;
   /** The modifiers given to `v-model`, as `.trim` */
   modelModifiers?: ModelModifiers;
+  /** A language tag, for its items' badges' counts. Without it, the one provided, or the page's. */
+  locale?: string;
+  /** Replaces what a small badge on its items says. */
+  messages?: Partial<MenuMessages>;
 }
 
 // No defaults here: core fills them in.
-const { variant, selection, label, side, align, offset, instant, anchor, modelValue } =
-  defineProps<Props<T>>();
+const {
+  variant,
+  selection,
+  label,
+  side,
+  align,
+  offset,
+  instant,
+  anchor,
+  modelValue,
+  locale,
+  messages,
+} = defineProps<Props<T>>();
 defineEmits<{ 'update:modelValue': [selected: T] }>();
 const model = useValueModel(() => modelValue);
 /** Whether the menu is shown, with `v-model:open`. The menu keeps it when it isn't bound. */
@@ -68,6 +85,11 @@ const menu = createMenu({
 });
 
 provide(menuKey, menu);
+const resolvedLocale = useLocale(() => locale);
+provide(menuTextKey, {
+  locale: resolvedLocale,
+  messages: useMessages('menu', resolvedLocale, () => messages),
+});
 
 /** A component's root element, or the element or point itself */
 const anchorTarget = () =>

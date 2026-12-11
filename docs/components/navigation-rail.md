@@ -170,13 +170,13 @@ The measurements come from the tokens (`md.comp.nav-rail.*`): the containers' wi
 
 Slots on `RioNavigationRail`: the default slot holds the destinations and sections; `fab` holds a FAB, and gets `{ expanded }` for its `extended`; `expand-icon` and `collapse-icon` replace the menu button's icons.
 
-| `RioNavigationRailItem` prop | Type                                                                                        | Default |
-| ---------------------------- | ------------------------------------------------------------------------------------------- | ------- |
-| `label`                      | `string`: the destination's name                                                            | —       |
-| `value`                      | `string \| number`: the destination, in the rail's `v-model`                                | —       |
-| `href`                       | `string`: makes it a link                                                                   | —       |
-| `badge`                      | `boolean \| number \| string`: `true` for a small badge, a count or a label for a large one | —       |
-| `color`                      | `AccentColor`: a color of the theme, below                                                  | —       |
+| `RioNavigationRailItem` prop | Type                                                                                                                                                                     | Default |
+| ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| `label`                      | `string`: the destination's name                                                                                                                                         | —       |
+| `value`                      | `string \| number`: the destination, in the rail's `v-model`                                                                                                             | —       |
+| `href`                       | `string`: makes it a link                                                                                                                                                | —       |
+| `badge`                      | `boolean \| number \| string \| ItemBadgeProps`: `true` for a small badge, a count or a label for a large one, or the badge's own `value`, `max`, `color`, and `variant` | —       |
+| `color`                      | `AccentColor`: a color of the theme, below                                                                                                                               | —       |
 
 Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `active-icon`, filled, takes its place while the destination is active. Attributes and listeners go to the `<a>` or the `<button>`, `class` and `style` to the `<li>`. `RioNavigationRailSection` takes a `label`, its header, and its destinations in the default slot.
 
@@ -266,7 +266,7 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
 
 ### Badges
 
-- **`badge` puts one on the icon**: `true` for a small badge, a count or a short label for a large one, drawn by [the badge](badge.md), with its 999+ limit and the language's digits.
+- **`badge` puts one on the icon**: `true` for a small badge, a count or a short label for a large one, drawn by [the badge](badge.md), with its 999+ limit and the language's digits. Given as an object, it takes the badge's own `value`, `max`, `color`, and `variant`: `:badge="{ value: 120, max: 99 }"` shows `99+`; with another color, keep the badge guidelines' 3:1 contrast in mind.
 - **It stays on the icon in the expanded rail too**, where it doesn't move as the rail expands and collapses.
 
   > **Deviation from a recommendation.** The guidelines move the badge in an expanded rail: "In expanded nav rails, the badge should be placed next to the label text." Rio keeps it on the icon, as the spec's color and modal figures draw it in the expanded rail, and as Compose places it. A large badge then covers the start of the label, more so a long one, and an app has no way to put it next to the label instead.

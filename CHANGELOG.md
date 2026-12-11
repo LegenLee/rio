@@ -9,6 +9,10 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Added
 
 - **`--rio-target-size`** sets the target of `RioCheckbox`, `RioRadio`, and `RioSwitch`, 48px by default: the least room each lays out in, before density takes its steps off, and the least size of the input that takes its presses. At 0, where something around takes the presses, a checkbox or a radio button lays out in 24px and a switch at its track, with its input over it. Elements inherit it; buttons, icon buttons, and chips don't read it. In `@rio-m3e/styles`: `base/target-size.css`, which registers it as a length, so a value that isn't one is left out. For adapters: import it with `checkbox.css`, `radio.css`, and `switch.css`.
+- **`RioBadge` takes `variant`**: `'tonal'` puts the badge on its color's container, with the on-container color, error container and on-error container without a `color`, as the menus' anatomy draws a "New" badge on primary container; `'filled'`, the default, keeps the color itself. `BADGE_VARIANTS` and `BadgeVariant` list them, from `@rio-m3e/vue` too. The badge's root carries `data-variant`.
+- **A destination's or a tab's `badge` takes the badge's own props**: `{ value, max, color, variant }` on `RioNavigationBarItem`, `RioNavigationRailItem`, and `RioTab`, for another limit, as `99+`, or another color, which its name reads as the badge shows it. `true`, a count, or a label work as before. `ItemBadge` and `ItemBadgeProps` type it, from `@rio-m3e/vue` too.
+- **A menu item takes a `badge`**, after its text, at the item's end, as the menus' anatomy has it: `RioMenuItem`'s and `RioSubMenu`'s `badge`, as a destination's, its text read after the item's text and before its trailing text, as "Inbox 3 Ctrl+I". A disabled item's badge keeps its colors. `RioMenu` takes `locale` and `messages` for them, `MenuMessages`, from `@rio-m3e/vue` too, with `newNotification` in the message tables' new `menu` group.
+- In `@rio-m3e/core`: `badge` and `locale` in `MenuItemProps` and `SubMenuProps`; `messages` and `id` in `createMenuItem`'s options, and `messages` in `createSubMenu`'s; the `badge` and `badgeText` parts in `menuItemSkeleton`, a select option's too, which never shows them, with `showsBadge`, `badgeProps()`, and `badgeText()` on the item's API. With a badge and an id, the item's root is named by `aria-labelledby`, and its text and trailing text carry ids.
 - In `@rio-m3e/core`: `baseline` in `createFilterChip`'s and `createInputChip`'s options, for a chip in M3's baseline style, which marks the root with `data-baseline`. An assist or a suggestion chip's root always carries it.
 
 ### Changed
@@ -18,9 +22,15 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - **BREAKING** for adapters: `switchSkeleton` puts a `track` part around the state and the handle. The track carries `aria-hidden`, in place of the state and the handle, and the focus ring (`rio-focus-ring-target`), in place of the root.
 - A `RioChipSet`'s wrapped rows are 16px apart, where they were 8px: the 48px targets of 32px chips meet, without overlapping, as the guidelines ask of chips' targets and show in their placement figure. With density, the rows keep their 16px. Chips in a row stay 8px apart.
 - **BREAKING**: The chips are named for M3's baseline style, which they have: `RioAssistChip` is now `RioBaselineAssistChip`, `RioFilterChip` `RioBaselineFilterChip`, `RioInputChip` `RioBaselineInputChip`, and `RioSuggestionChip` `RioBaselineSuggestionChip`. They look and work as before; their roots carry `data-baseline`.
+- **BREAKING** for adapters: `createNavigationBarItem`, `createNavigationRailItem`, and `createTab` give `badgeProps()`, the props to bind to the badge, `{}` for a small one, in place of `badgeValue()`.
+- A menu item's content starts 16px into it, 20px into the menu, as the tokens have it, where it started 12px in: an item is 8px wider for the same content, unless the menu's 112px minimum width holds it, and a group's label moves with the items' text. A select's options keep 12px, so their text lines up with the field's.
+- **BREAKING** for adapters: `createMenuDivider`'s root carries `rio-divider` too, and takes its line and color from `divider.css`, which an adapter imports with `menu.css`.
 
 ### Fixed
 
+- In a vibrant menu, an item's icons turn tertiary while it is hovered, focused, or pressed, as the tokens have it, and while its submenu is open, where they kept on-tertiary-container. A selected item's keep the selected color.
+- A disabled item in a standard menu draws its icons, its supporting text, and its trailing text in on-surface at 38%, its label's color, as the tokens have it, where they were on-surface-variant at 38%.
+- A menu's divider is outline-variant, the divider component's color, where it was the baseline menu's deprecated surface-variant, and is drawn in the text color in forced colors mode, where it disappeared.
 - An input chip's label starts 12px from its edge, as the spec measures it, where it started 16px in: a chip without an icon or an avatar is 4px narrower, unless its 88px minimum width holds it.
 - An input chip with an avatar, a person's, is fully rounded, as the spec has people chips, where its corners were 8px.
 

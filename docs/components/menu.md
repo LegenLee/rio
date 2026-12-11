@@ -2,7 +2,7 @@
 
 `RioMenu`, `RioMenuItem`, `RioSubMenu`, `RioMenuGroup`, and `RioMenuDivider` from `@rio-m3e/vue`, built on `createMenu`, `createMenuItem`, `createSubMenu`, `createMenuGroup`, `createMenuDivider`, `attachMenu`, and `attachSubMenu` from `@rio-m3e/core` and `@rio-m3e/styles/menu.css`. The menu floats in the top layer next to what opened it (see "Overlays" in [conventions.md](../conventions.md)). Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-15.
+> Last verified: 2026-12-12.
 
 ## Examples
 
@@ -16,7 +16,7 @@ import Vibrant from './demos/menu/Vibrant.vue';
 
 ### Actions
 
-Icons, keyboard shortcuts, a disabled item, a divider, and a labeled group. Open it, then use the arrow keys, Home and End, or type a letter.
+Icons, keyboard shortcuts, a disabled item, a divider, a labeled group, and a badge. Open it, then use the arrow keys, Home and End, or type a letter.
 
 <Demo><Basic /></Demo>
 
@@ -71,7 +71,7 @@ Rest the pointer on an item with an arrow, or focus it and press Right. The menu
 | Layout | standard, grouped  | Grouped menus separate groups with gaps. "Gaps are not currently available on web."   |
 
 - "Use a menu to show a temporary set of actions. To show actions on screen at all times, use a toolbar instead."
-- Anatomy: menu items with an optional leading icon, label text, optional trailing icon, badge, or trailing text, and optional supporting text; the container; optional label text, gaps, and dividers.
+- Anatomy: menu items with an optional leading icon, label text, optional trailing icon, badge, or trailing text, and optional supporting text; the container; optional label text, gaps, and dividers. The figure's badge is a "New" on primary container, with corners less rounded than a badge's; the menu tokens have no badge.
 
 ### Measurements
 
@@ -93,19 +93,24 @@ Rest the pointer on an item with an arrow, or focus it and press Right. The menu
 | Focus indicator                          | secondary, 3dp, drawn inside (inner offset)                           |
 | Active and inactive container (submenus) | corner-large, corner-small                                            |
 
+- The measurements figure draws the same 44dp item in a 48dp row, inset 2dp above and below and 4dp at the sides, and a group's label text in a 32dp row. Inside an item, it draws 12dp at the sides and 8dp between the elements, as the M3 Design Kit does, where the tokens, which are the web's, have 16 and 12.
+
 ### Color
 
-| Role                    | Standard              | Vibrant                      |
-| ----------------------- | --------------------- | ---------------------------- |
-| Container               | surface-container-low | tertiary-container           |
-| Label text              | on-surface            | on-tertiary-container        |
-| Icons, supporting text  | on-surface-variant    | on-tertiary-container        |
-| Selected item container | tertiary-container    | tertiary                     |
-| Selected item content   | on-tertiary-container | on-tertiary                  |
-| Active item state layer | on-surface at 8%      | on-tertiary-container at 8%  |
-| Disabled content        | on-surface at 38%     | on-tertiary-container at 38% |
+| Role                                   | Standard              | Vibrant                      |
+| -------------------------------------- | --------------------- | ---------------------------- |
+| Container                              | surface-container-low | tertiary-container           |
+| Label text                             | on-surface            | on-tertiary-container        |
+| Icons, supporting text, trailing text  | on-surface-variant    | on-tertiary-container        |
+| Icons, hovered, focused, or pressed    | on-surface-variant    | tertiary                     |
+| A group's label text (`section-label`) | on-surface-variant    | on-tertiary-container        |
+| Selected item container                | tertiary-container    | tertiary                     |
+| Selected item content                  | on-tertiary-container | on-tertiary                  |
+| Active item state layer                | on-surface at 8%      | on-tertiary-container at 8%  |
+| Disabled label, icons, and other text  | on-surface at 38%     | on-tertiary-container at 38% |
+| Divider (`md.comp.divider.color`)      | outline-variant       | outline-variant              |
 
-The active item is the one whose submenu is open; its state layer is the hovered one's.
+The active item is the one whose submenu is open; its state layer is the hovered one's. The menu tokens have no divider: the anatomy's divider is the divider component's, whose color token replaces the baseline menu's own `md.comp.menu.divider.color` (surface-variant), now deprecated.
 
 ### Behavior
 
@@ -138,6 +143,7 @@ The active item is the one whose submenu is open; its state layer is the hovered
 - Group items with gaps or dividers. Limit gaps to one or two, don't change their size, and don't use them in scrolling menus. "On web, use a divider to separate menu items."
 - Slots can hold simple content such as images, progress indicators, or color swatches. Keep the item padding, keep targets at least 48 × 48dp, and don't put buttons, switches, or other actions inside an item.
 - On compact screens, consider a bottom sheet instead of a menu. Submenus suit large screens.
+- A menu that scrolls shows "a persistent scrollbar".
 
 ## In Rio
 
@@ -162,25 +168,28 @@ The active item is the one whose submenu is open; its state layer is the hovered
 
 `RioMenu`
 
-| Prop         | Type                                                                                                | Default      |
-| ------------ | --------------------------------------------------------------------------------------------------- | ------------ |
-| `open`       | `boolean`, with `v-model:open`                                                                      | `false`      |
-| `anchor`     | an element, a component (its template ref), or a point `{ x, y, element? }` in viewport coordinates | —            |
-| `variant`    | `'standard' \| 'vibrant'`                                                                           | `'standard'` |
-| `selection`  | `'none' \| 'single' \| 'multiple'`                                                                  | `'none'`     |
-| `modelValue` | a value (`single`), or an array of values (`multiple`), with `v-model`                              | —            |
-| `label`      | `string`: names the menu for assistive technology                                                   | —            |
-| `side`       | `'top' \| 'bottom' \| 'start' \| 'end'`                                                             | `'bottom'`   |
-| `align`      | `'start' \| 'center' \| 'end'`                                                                      | `'start'`    |
-| `offset`     | `number`, in px, between the anchor and the menu                                                    | `0`          |
-| `instant`    | `boolean`: opens and closes without the expanding motion                                            | `false`      |
+| Prop         | Type                                                                                                | Default                         |
+| ------------ | --------------------------------------------------------------------------------------------------- | ------------------------------- |
+| `open`       | `boolean`, with `v-model:open`                                                                      | `false`                         |
+| `anchor`     | an element, a component (its template ref), or a point `{ x, y, element? }` in viewport coordinates | —                               |
+| `variant`    | `'standard' \| 'vibrant'`                                                                           | `'standard'`                    |
+| `selection`  | `'none' \| 'single' \| 'multiple'`                                                                  | `'none'`                        |
+| `modelValue` | a value (`single`), or an array of values (`multiple`), with `v-model`                              | —                               |
+| `label`      | `string`: names the menu for assistive technology                                                   | —                               |
+| `side`       | `'top' \| 'bottom' \| 'start' \| 'end'`                                                             | `'bottom'`                      |
+| `align`      | `'start' \| 'center' \| 'end'`                                                                      | `'start'`                       |
+| `offset`     | `number`, in px, between the anchor and the menu                                                    | `0`                             |
+| `instant`    | `boolean`: opens and closes without the expanding motion                                            | `false`                         |
+| `locale`     | `string`: the language of its items' badges' counts                                                 | the provided one, or the page's |
+| `messages`   | `Partial<MenuMessages>`: replaces what a small badge on its items says                              | —                               |
 
 `RioMenuItem`
 
-| Prop       | Type                                                        | Default |
-| ---------- | ----------------------------------------------------------- | ------- |
-| `value`    | `string \| number`: makes it selectable in a selecting menu | —       |
-| `disabled` | `boolean`                                                   | `false` |
+| Prop       | Type                                                                                                                                                                     | Default |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| `value`    | `string \| number`: makes it selectable in a selecting menu                                                                                                              | —       |
+| `disabled` | `boolean`                                                                                                                                                                | `false` |
+| `badge`    | `boolean \| number \| string \| ItemBadgeProps`: `true` for a small badge, a count or a label for a large one, or the badge's own `value`, `max`, `color`, and `variant` | —       |
 
 `RioSubMenu`: the item that opens a submenu, and the submenu's items inside it.
 
@@ -188,6 +197,7 @@ The active item is the one whose submenu is open; its state layer is the hovered
 | ------------ | ---------------------------------------------------------------- | -------- |
 | `label`      | `string`: the item's label, which also names the submenu         | —        |
 | `disabled`   | `boolean`: the item stays focusable but doesn't open the submenu | `false`  |
+| `badge`      | as `RioMenuItem`'s, on its item                                  | —        |
 | `selection`  | `'none' \| 'single' \| 'multiple'`: the submenu's own            | `'none'` |
 | `modelValue` | the submenu's selection, with `v-model`                          | —        |
 
@@ -216,6 +226,13 @@ The active item is the one whose submenu is open; its state layer is the hovered
 - **Placement**: beside the item on the end side, 4px off the menu around it, with the submenu's first item lined up with the item (Rio's choice; the kit draws no open submenu). Without room, it opens on the start side, then follows the menu's fallbacks.
 - **A submenu keeps its own selection** (`selection`, `v-model`), as a menu does: choosing in a single-select one, or in one without a selection, closes the whole menu; a multi-select one stays open. Its color style and `instant` come from the menu around it.
 
+### Badges
+
+- **`badge` puts one after the item's text**, at its end, 12px before its trailing text or icon, as the anatomy places it: `true` for a small badge, a count or a short label for a large one, drawn by [the badge](badge.md), with its 999+ limit and the language's digits. Given as an object, it takes the badge's own `value`, `max`, `color`, and `variant`: `:badge="{ value: 'New', color: 'primary', variant: 'tonal' }"` gives the anatomy's colors. A select's options take none.
+- **It is the badge component's**, error and fully rounded by default, where the anatomy draws one on primary container with less rounded corners (Rio's choice: the menu tokens give no badge, and the badge's tokens do). With another color, keep the badge guidelines' 3:1 contrast in mind.
+- **Its text is read after the item's text, before its trailing text, in the order they show** (Rio's choice, as the badge spec reads a navigation destination's after its name): the item's `aria-labelledby` names it by its text, a hidden copy of the badge's text, and its trailing text, so "Inbox 3 Ctrl+I", or "Updates New notification Ctrl+U" for a small badge (`newNotification` in the messages, from `RioMenu`'s `messages` or the app's). The menu's `locale` writes the count. The names run on with spaces, where a destination's take a comma ("Inbox, 3"): the item's label is its slot's content, which only the browser reads.
+- **A disabled item's badge keeps its colors** (Rio's choice, as a disabled tab's: what it counts holds whether or not the item can be chosen, and the spec gives no disabled badge).
+
 ### Opening and closing
 
 - **The trigger is the app's.** It sets `aria-haspopup="menu"` and `aria-expanded` and toggles `open`, so a trigger that opens the menu on a click binds `v-model:open`: the menu keeps `open` without it, but then only opens from Down and Up on the trigger. **The menu does the rest for an anchor that says it is a menu button** (`aria-haspopup="menu"`): it takes Down and Up on it (see Keyboard and focus), and points it at the menu with `aria-controls`, the menu's `id`, unless the app has set an `aria-controls` of its own. Another anchor, as a context menu's element, gets neither. An anchor the menu no longer opens from loses them. While both say so, a Rio button shows the pressed state layer, as the spec recommends (`base/state-layer.css`). It takes `aria-haspopup`: a button that only expands something, such as an accordion's, keeps its look. A split button does all this itself.
@@ -243,11 +260,17 @@ The active item is the one whose submenu is open; its state layer is the hovered
 
 ### Shape and spacing
 
-- The M3 Design Kit lays out each item in a 48px row, with the 44px item inset 2px above and below and 4px at the sides. So items sit 4px apart and 4px from the container's edges, and the first item's corner-medium nests inside the container's corner-large. Each item keeps a 48px target over the space around it.
-- **Sources disagree on the space between an item's elements**: the kit draws 8px, while the tokens and the spec page say 12px. Rio uses the token.
-- Not in the vertical menu's tokens, so Rio takes them from the baseline menu: a minimum width of 112px and a maximum of 280px, and a 1px surface-variant divider. The group label is label-large in on-surface-variant, in a 32px row, as Rio's choice.
+- The spec's measurements figure and the M3 Design Kit lay out each item in a 48px row, with the 44px item inset 2px above and below and 4px at the sides. So items sit 4px apart and 4px from the container's edges, and the first item's corner-medium nests inside the container's corner-large. Each item keeps a 48px target over the space around it.
+- **Sources disagree on the space inside an item**: the figure and the kit draw 12px at its sides and 8px between its elements, while the tokens have 16px and 12px. Rio uses the tokens, which are the web's: an item's content starts 16px into it, 20px into the menu. Compose's `MenuDefaults.DropdownMenuSelectableItemContentPadding` starts it 16dp in with a precision pointer, and 12dp with touch, as the figure does. A [select](select.md)'s options keep 12px, so their text lines up with the field's.
+- Not in the vertical menu's tokens, so Rio takes them from the baseline menu: a minimum width of 112px and a maximum of 280px.
+- **The divider is the divider component's** (`md.comp.divider.*`), as `RioDivider` draws it: 1px of outline-variant, or the text color in forced colors mode. It sits 4px from the items above and below it and 16px in from the container's sides (Rio's choice).
+- **A group's label** takes the tokens' `section-label-text` color, in the figure's 32px row, with its text lined up with the items'. Its type, label-large, is Rio's choice: the tokens give it none.
+- **Hovered, focused, pressed, or with its submenu open, an item's icons take the state's color**: tertiary in a vibrant menu, as its tokens have it, and in a standard one on-surface-variant, as at rest. Its texts keep theirs, and a selected item's icons keep the selected content color. With the submenu open is Rio's choice: the tokens give the active item only the hovered state layer, and it takes the hovered icons with it.
 - Selecting changes an item's corners with the `fast-spatial` curve, in CSS. The item's top and bottom corners differ (first and last items), which the corner-morph primitive's start and end sides can't express.
 - **A density set around the menu stays outside it** (Rio's choice, as the spec's density guidance asks: "Don't increase density in UIs that involve focused tasks, such as selecting from a menu"; section 9 of [foundations.md](../foundations.md)): what an item holds, as a checkbox, keeps its size. The menu's own density, which its guidelines give on the web, is not yet in Rio.
+- A menu that scrolls shows the browser's scrollbar.
+
+  > **Deviation from a recommendation.** The guidelines' menus show "a persistent scrollbar". Where the platform hides scrollbars until something scrolls, as macOS's overlay scrollbars and mobile browsers do, a menu's is hidden too. Keeping it would take a scrollbar drawn by Rio, which Chromium and WebKit allow (`::-webkit-scrollbar`) and Firefox doesn't, against the one the person's platform draws everywhere else.
 
 ### Motion
 
@@ -265,7 +288,8 @@ The active item is the one whose submenu is open; its state layer is the hovered
 - [M3 Menus – Specs](https://m3.material.io/components/menus/specs)
 - [M3 Menus – Guidelines](https://m3.material.io/components/menus/guidelines)
 - [M3 Menus – Accessibility](https://m3.material.io/components/menus/accessibility)
-- [Material Web component tokens @ d872455](https://github.com/material-components/material-web/tree/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/latest/sass) (`_md-comp-menus.scss`, `_md-comp-menus-standard.scss`, `_md-comp-menus-vibrant.scss`, and the baseline `_md-comp-menu.scss`)
+- [Material Web component tokens @ d872455](https://github.com/material-components/material-web/tree/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/latest/sass) (`_md-comp-menus.scss`, `_md-comp-menus-standard.scss`, `_md-comp-menus-vibrant.scss`, the divider's `_md-comp-divider.scss`, and the baseline `_md-comp-menu.scss`)
+- Implementation reference, not spec: Compose Material3 @ androidx `23acf55`: [`MenuDefaults.kt`](https://github.com/androidx/androidx/blob/23acf55b06e89671e04bb7cd53c3c92bc76685d9/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/MenuDefaults.kt) (`DropdownMenuSelectableItemContentPadding`) and [`VibrantMenuTokens.kt`](https://github.com/androidx/androidx/blob/23acf55b06e89671e04bb7cd53c3c92bc76685d9/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/VibrantMenuTokens.kt), whose icon colors match the web's tokens
 - M3 Design Kit (Figma), Menu page: the vertical menu's item rows and insets, and the active item and its arrow
 - [WAI-ARIA Authoring Practices: Menu Button Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/menu-button/)
 - [Material Web `sub-menu.ts` @ 37aa14b](https://github.com/material-components/material-web/blob/37aa14b843dcaeb3a46f898679fa6fcd109b1905/menu/internal/submenu/sub-menu.ts): 400ms hover delays, and the keys

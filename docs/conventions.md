@@ -142,8 +142,8 @@ packages/
     badge/
       badge.ts              the badge's text, a count up to its max, and its own color variables
       badge.test.ts
-      badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
-      badged-name.test.ts
+      item-badge.ts         createItemBadge, createBadgedName: the badge a destination, a tab, or a menu item carries, its props and its text, and a name with that text read after it
+      item-badge.test.ts
     bottom-sheet/
       bottom-sheet.ts       the bottom sheet, standard or modal: props, parts, its two heights, its full height, and the drag handle's and the collapse button's presses
       settle.ts             the height a drag lets go at goes on to, for both
@@ -460,7 +460,7 @@ packages/
       inner-button.test.ts
     locale/
       LocaleProvider.vue    RioLocaleProvider: the language for the components inside
-      locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided
+      locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided; useItemText, an item's, from its container or its own
     list/
       List.vue              the list, which keeps the selection and the tab stop, and tells of a reorderable list's moves
       ListItem.vue          class and style on the <li>, other attributes on the link or button when there is one
@@ -599,7 +599,7 @@ packages/
       SubMenu.vue           an item and the submenu it opens
       MenuGroup.vue
       MenuDivider.vue
-      context.ts            the key under which a menu or submenu provides itself, core's MenuContext
+      context.ts            the key under which a menu or submenu provides itself, core's MenuContext; the menu's language and messages for its items' badges
     index.ts
     browser.ts              the browser build's entry: index.ts, and RioComponents (see Browser build)
   testing/src/              private, shared by the adapters' tests
@@ -808,7 +808,7 @@ A helper moves up only when a second caller actually needs it.
 - Nothing in `utils/` or `shared` touches the DOM or a framework: a helper that reads an element, or the page, is a DOM behavior, and goes in `primitives/`, as `tabbablesIn` (`primitives/focus/`). A selector, a string, stays a helper (`FOCUSABLE_SELECTOR`).
 - Helpers are pure functions: what they return depends on their arguments alone, and they change nothing, neither an event nor a state of their own.
 - A helper may keep what it made for the next call with the same arguments, as `utils/intl.ts` keeps `Intl` formats: what it returns stays the same, so it stays pure.
-- What isn't pure goes where it serves once a second file needs it. A DOM behavior, or a tool with a state of its own, goes in `primitives/` (see Primitives), as `createTypeahead`, which keeps the characters typed a moment ago. A part that several components share, as a navigation destination (`destination/`) or an element that acts as a whole (`actionable/`), gets a folder of its own under `src/`, or goes beside what it builds on, as `badge/badged-name.ts`. Such a part isn't a component: it has no skeleton, and no block in the contract test.
+- What isn't pure goes where it serves once a second file needs it. A DOM behavior, or a tool with a state of its own, goes in `primitives/` (see Primitives), as `createTypeahead`, which keeps the characters typed a moment ago. A part that several components share, as a navigation destination (`destination/`) or an element that acts as a whole (`actionable/`), gets a folder of its own under `src/`, or goes beside what it builds on, as `badge/item-badge.ts`. Such a part isn't a component: it has no skeleton, and no block in the contract test.
 - Helpers get tests, next to the source like everything else.
 
 ## Ported code

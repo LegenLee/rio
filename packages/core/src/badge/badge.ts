@@ -7,6 +7,13 @@ import { formatNumber } from '../utils/intl';
 import { resolveProps } from '../utils/object';
 import { partStyle } from '../utils/style';
 
+/**
+ * How the badge takes its color: `filled`, on the color itself, or `tonal`, on the color's
+ * container
+ */
+export const BADGE_VARIANTS = ['filled', 'tonal'] as const;
+export type BadgeVariant = (typeof BADGE_VARIANTS)[number];
+
 export interface BadgeProps {
   /**
    * What a large badge shows: a count, or a short label of up to four characters. Without it, a
@@ -23,11 +30,17 @@ export interface BadgeProps {
    * theme. Without it, error. Only its own: a color of a component around it doesn't reach it.
    */
   color?: AccentColor;
+  /**
+   * `'filled'` takes the color and its on-color, error and on-error without `color`; `'tonal'`
+   * takes its container and its on-container color. Defaults to `'filled'`.
+   */
+  variant?: BadgeVariant;
 }
 
 export const badgeDefaults = {
   max: 999,
-} satisfies Required<Pick<BadgeProps, 'max'>>;
+  variant: 'filled',
+} satisfies Required<Pick<BadgeProps, 'max' | 'variant'>>;
 
 /** What the adapter has to put around the badge, which only the adapter can see */
 export interface BadgeContent {
@@ -95,16 +108,19 @@ export function createBadge(options: BadgeOptions): BadgeApi {
     parts: {
       anchor: () => ({ class: 'rio-badge-anchor' }),
       root() {
-        const accent = accentVars(props().color);
+        const { color, variant } = props();
+        const accent = accentVars(color);
+        const tonal = variant === 'tonal';
         return {
           class: 'rio-badge',
           'aria-hidden': 'true',
           'data-size': large() ? 'large' : 'small',
+          'data-variant': variant,
           // Its own variables, on the badge itself: not the accent, which the elements inside a
           // colored component inherit.
           style: partStyle({
-            '--rio-badge-color': accent['--rio-accent'],
-            '--rio-badge-on-color': accent['--rio-on-accent'],
+            '--rio-badge-color': accent[tonal ? '--rio-accent-container' : '--rio-accent'],
+            '--rio-badge-on-color': accent[tonal ? '--rio-on-accent-container' : '--rio-on-accent'],
           }),
         };
       },

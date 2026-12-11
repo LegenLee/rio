@@ -1,4 +1,10 @@
-import type { AnchorPoint, MenuAnchorPoint, MenuProps, MenuSelected } from '@rio-m3e/core';
+import type {
+  AnchorPoint,
+  MenuAnchorPoint,
+  MenuMessages,
+  MenuProps,
+  MenuSelected,
+} from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -23,12 +29,18 @@ import Menu from './Menu.vue';
 import MenuDivider from './MenuDivider.vue';
 import MenuGroup from './MenuGroup.vue';
 import MenuItem from './MenuItem.vue';
+import SubMenu from './SubMenu.vue';
+import { rgb, scheme } from '../test/accent';
 import { eventsLeaving } from '../test/events';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
 interface Setup {
-  props?: Omit<MenuProps, 'open' | 'selected'> & { anchor?: AnchorPoint };
+  props?: Omit<MenuProps, 'open' | 'selected'> & {
+    anchor?: AnchorPoint;
+    locale?: string;
+    messages?: Partial<MenuMessages>;
+  };
   selected?: MenuSelected;
   /** Whether the app binds the selection with `v-model`. Without it, the menu keeps it. */
   bound?: boolean;
@@ -100,6 +112,12 @@ const plainItems = () => [
 ];
 const focusedText = () => document.activeElement?.textContent?.trim();
 const rect = (element: Element) => element.getBoundingClientRect();
+/** Where an element's text starts and ends on the screen */
+const textRect = (element: Element) => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect();
+};
 /**
  * Where the opacity of a menu's running fade starts: 0 for the opening motion from the start, more
  * for a closing turned back, and undefined with no fade running.
@@ -1173,6 +1191,165 @@ describe('RioMenu', () => {
     // Items in groups are part of the menu's arrow key order
     await userEvent.keyboard('{ArrowDown}');
     expect(focusedText()).toBe('Email');
+  });
+
+  describe('spacing and colors', () => {
+    const mark = () => h('svg', { viewBox: '0 0 20 20' });
+    const items = () => [
+      h(MenuItem, null, { default: () => 'Cut', icon: mark, 'trailing-text': () => 'Ctrl+X' }),
+      h(MenuItem, null, { default: () => 'Copy', icon: mark, 'trailing-icon': mark }),
+      h(
+        MenuItem,
+        { disabled: true },
+        {
+          default: () => 'Paste',
+          icon: mark,
+          'supporting-text': () => 'Nothing copied',
+          'trailing-text': () => 'Ctrl+V',
+        },
+      ),
+      h(MenuDivider),
+      h(MenuGroup, { label: 'Share' }, () => [h(MenuItem, () => 'Email')]),
+    ];
+    const part = (menu: HTMLElement, label: string, name: string) =>
+      [...menu.querySelectorAll('.rio-menu-item')]
+        .find((item) => item.querySelector('.rio-menu-item__label')!.textContent === label)!
+        .querySelector<HTMLElement>(`.rio-menu-item__${name}`)!;
+    const color = (element: Element) => getComputedStyle(element).color;
+
+    test('an item’s content is 16px in from its sides, 20px from the menu’s, as a group’s label', async () => {
+      const { menu, opened } = await setup({ items });
+      await opened();
+      const cut = part(menu(), 'Cut', 'icon').parentElement!;
+      expect(rect(part(menu(), 'Cut', 'icon')).left - rect(cut).left).toBe(16);
+      expect(rect(cut).left - rect(menu()).left).toBe(4);
+      expect(rect(cut).right - textRect(part(menu(), 'Cut', 'trailing-text')).right).toBe(16);
+      const share = menu().querySelector('.rio-menu-group__label')!;
+      expect(textRect(share).left).toBe(textRect(part(menu(), 'Email', 'label')).left);
+      expect(textRect(share).left - rect(menu()).left).toBe(20);
+    });
+
+    test('vibrant: an item’s icons turn tertiary while it is focused or hovered', async () => {
+      const { menu, opened } = await setup({ items, props: { variant: 'vibrant' } });
+      await opened();
+      const idle = rgb(scheme.onTertiaryContainer);
+      const active = rgb(scheme.tertiary);
+      expect(color(part(menu(), 'Copy', 'icon'))).toBe(idle);
+      await userEvent.keyboard('{ArrowDown}');
+      expect(focusedText()).toContain('Copy');
+      await vi.waitFor(() => {
+        expect(color(part(menu(), 'Copy', 'icon'))).toBe(active);
+        expect(color(part(menu(), 'Copy', 'trailing-icon'))).toBe(active);
+      });
+      await userEvent.hover(part(menu(), 'Cut', 'icon').parentElement!);
+      await vi.waitFor(() => expect(color(part(menu(), 'Cut', 'icon'))).toBe(active));
+      // Its texts keep their color.
+      expect(color(part(menu(), 'Cut', 'trailing-text'))).toBe(idle);
+      // A disabled item's icons keep theirs.
+      await userEvent.hover(part(menu(), 'Paste', 'icon').parentElement!);
+      expect(color(part(menu(), 'Paste', 'icon'))).toBe(idle);
+    });
+
+    test('standard: a disabled item’s icons and texts take the label’s color, at 38%', async () => {
+      const { menu, opened } = await setup({ items });
+      await opened();
+      const onSurface = rgb(scheme.onSurface);
+      for (const name of ['icon', 'label', 'supporting-text', 'trailing-text']) {
+        expect([name, color(part(menu(), 'Paste', name))]).toEqual([name, onSurface]);
+      }
+      expect(getComputedStyle(part(menu(), 'Paste', 'icon')).opacity).toBe(
+        theme['--rio-state-disabled-state-layer-opacity'],
+      );
+      // An enabled item's icon and trailing text are on surface variant.
+      expect(color(part(menu(), 'Cut', 'icon'))).toBe(rgb(scheme.onSurfaceVariant));
+      expect(color(part(menu(), 'Cut', 'trailing-text'))).toBe(rgb(scheme.onSurfaceVariant));
+    });
+
+    test('a divider is a 1px line of outline variant', async () => {
+      const { screen, opened } = await setup({ items });
+      await opened();
+      const divider = screen.getByRole('separator').element();
+      expect(getComputedStyle(divider).backgroundColor).toBe(rgb(scheme.outlineVariant));
+      expect(getComputedStyle(divider).height).toBe('1px');
+    });
+  });
+
+  describe('badges', () => {
+    const items = () => [
+      h(MenuItem, { badge: 3 }, { default: () => 'Inbox', 'trailing-text': () => 'Ctrl+I' }),
+      h(MenuItem, { badge: true }, { default: () => 'Updates', 'trailing-text': () => 'Ctrl+U' }),
+      h(MenuItem, { badge: { value: 'New', color: 'primary', variant: 'tonal' } }, () => 'Drafts'),
+      h(MenuItem, { badge: 3, disabled: true }, () => 'Spam'),
+      h(MenuItem, { badge: false }, () => 'Archive'),
+    ];
+    const item = (menu: HTMLElement, label: string) =>
+      [...menu.querySelectorAll<HTMLElement>('.rio-menu-item')].find(
+        (element) => element.querySelector('.rio-menu-item__label')!.textContent === label,
+      )!;
+
+    test('a badge after the text, at the end before the trailing text, read in that order', async () => {
+      const { screen, menu, opened } = await setup({ items });
+      await opened();
+      for (const name of [
+        'Inbox 3 Ctrl+I',
+        'Updates New notification Ctrl+U',
+        'Drafts New',
+        'Archive',
+      ]) {
+        await expect
+          .element(screen.getByRole('menuitem', { name, exact: true }))
+          .toBeInTheDocument();
+      }
+      const inbox = item(menu(), 'Inbox');
+      const badge = inbox.querySelector('.rio-menu-item__badge')!;
+      expect(badge.querySelector('.rio-badge')!.textContent).toBe('3');
+      expect(rect(inbox.querySelector('.rio-menu-item__trailing-text')!).left).toBe(
+        rect(badge).right + 12,
+      );
+      // Without trailing text, the badge ends 16px in from the item's end.
+      const drafts = item(menu(), 'Drafts');
+      expect(rect(drafts).right - rect(drafts.querySelector('.rio-badge')!).right).toBe(16);
+      expect(item(menu(), 'Archive').querySelector('.rio-menu-item__badge')).toBeNull();
+    });
+
+    test('its own color and variant; a disabled item’s keeps its colors', async () => {
+      const { menu, opened } = await setup({ items });
+      await opened();
+      const drafts = getComputedStyle(item(menu(), 'Drafts').querySelector('.rio-badge')!);
+      expect([drafts.backgroundColor, drafts.color]).toEqual([
+        rgb(scheme.primaryContainer),
+        rgb(scheme.onPrimaryContainer),
+      ]);
+      const spam = item(menu(), 'Spam');
+      expect(getComputedStyle(spam.querySelector('.rio-menu-item__badge')!).opacity).toBe('1');
+      expect(getComputedStyle(spam.querySelector('.rio-badge')!).backgroundColor).toBe(
+        rgb(scheme.error),
+      );
+      expect(getComputedStyle(spam.querySelector('.rio-menu-item__text')!).opacity).toBe(
+        theme['--rio-state-disabled-state-layer-opacity'],
+      );
+    });
+
+    test('the menu’s language and messages reach its items’ badges, a submenu’s too', async () => {
+      const { screen, opened } = await setup({
+        props: { locale: 'ar-EG', messages: { newNotification: 'Unread' } },
+        items: () => [
+          h(MenuItem, { badge: 12 }, () => 'Inbox'),
+          h(SubMenu, { label: 'Share', badge: true }, () => [
+            h(MenuItem, { badge: true }, () => 'Email'),
+          ]),
+        ],
+      });
+      await opened();
+      await expect
+        .element(screen.getByRole('menuitem', { name: 'Inbox ١٢', exact: true }))
+        .toBeInTheDocument();
+      await expect
+        .element(screen.getByRole('menuitem', { name: 'Share Unread', exact: true }))
+        .toBeInTheDocument();
+      const email = screen.container.ownerDocument.querySelector('[role="menu"] [role="menu"]')!;
+      expect(email.querySelector('.rio-menu-item__badge-text')!.textContent).toBe('Unread');
+    });
   });
 
   test.each([

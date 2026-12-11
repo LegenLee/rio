@@ -26,6 +26,7 @@ export {
   type AppBarDomOptions,
 } from './app-bar/interaction';
 export {
+  BADGE_VARIANTS,
   badgeAnchorSkeleton,
   badgeDefaults,
   badgeSkeleton,
@@ -35,7 +36,9 @@ export {
   type BadgeOptions,
   type BadgeParts,
   type BadgeProps,
+  type BadgeVariant,
 } from './badge/badge';
+export type { ItemBadge, ItemBadgeProps } from './badge/item-badge';
 export {
   bottomSheetDefaults,
   bottomSheetModalSkeleton,
@@ -439,6 +442,7 @@ export {
   type DatePickerMessages,
   type DialogMessages,
   type ListMessages,
+  type MenuMessages,
   type MessageOptions,
   type NavigationBarMessages,
   type NavigationRailMessages,

@@ -47,6 +47,9 @@ export const ko: RioMessages = {
   list: {
     moved: '{count}개 중 {position}번째로 옮김',
   },
+  menu: {
+    newNotification,
+  },
   navigationBar: {
     newNotification,
   },

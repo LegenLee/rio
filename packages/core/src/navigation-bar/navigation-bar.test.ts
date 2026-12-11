@@ -127,11 +127,12 @@ describe('createNavigationBarItem', () => {
   test('the badge: a small one for `true`, a large one with a count or a label', () => {
     const badge = (value: NavigationBarItemProps['badge']) => {
       const api = item({ badge: value });
-      return [api.showsBadge(), api.badgeValue()];
+      return [api.showsBadge(), api.badgeProps()];
     };
-    expect(badge(true)).toEqual([true, undefined]);
-    expect(badge(3)).toEqual([true, 3]);
-    expect(badge('New')).toEqual([true, 'New']);
+    expect(badge(true)).toEqual([true, {}]);
+    expect(badge(3)).toEqual([true, { value: 3 }]);
+    expect(badge('New')).toEqual([true, { value: 'New' }]);
+    expect(badge({ value: 3, color: 'tertiary' })).toEqual([true, { value: 3, color: 'tertiary' }]);
     expect(badge(false)).toEqual([false, undefined]);
   });
 

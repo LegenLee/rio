@@ -4,12 +4,14 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/state-layer.css';
 import '@rio-m3e/styles/menu.css';
-import { inject } from 'vue';
+import { inject, useId } from 'vue';
+import Badge from '../badge/Badge.vue';
+import { useItemText } from '../locale/locale';
 import { vRipple } from '../ripple/ripple';
-import { menuKey } from './context';
+import { menuKey, menuTextKey } from './context';
 
-// No defaults here: core fills them in.
-const { value, disabled } = defineProps<MenuItemProps>();
+// No defaults here: core fills them in. The language is the menu's.
+const { value, disabled, badge } = defineProps<Omit<MenuItemProps, 'locale'>>();
 const emit = defineEmits<{
   /** The item was chosen. A disabled item emits nothing. */
   click: [event: MouseEvent];
@@ -31,9 +33,15 @@ const slots = defineSlots<{
 }>();
 
 const menu = inject(menuKey, undefined);
+// The menu's language and messages; an item on its own resolves its own.
+const { locale, messages } = useItemText('menu', inject(menuTextKey, undefined));
 const item = createMenuItem({
   // `satisfies` fails the build if a prop added to MenuItemProps is missing here.
-  props: () => ({ value, disabled }) satisfies Record<keyof MenuItemProps, unknown>,
+  props: () =>
+    ({ value, disabled, badge, locale: locale.value }) satisfies Record<
+      keyof MenuItemProps,
+      unknown
+    >,
   content: () => ({
     icon: !!slots.icon,
     supportingText: !!slots['supporting-text'],
@@ -42,6 +50,8 @@ const item = createMenuItem({
   }),
   menu: () => menu,
   onClick: (event) => emit('click', event),
+  messages: () => messages.value,
+  id: useId(),
 });
 </script>
 
@@ -57,6 +67,10 @@ const item = createMenuItem({
         <slot name="supporting-text" />
       </span>
     </span>
+    <span v-if="item.showsBadge()" v-bind="item.parts.badge()">
+      <Badge v-bind="item.badgeProps()" :locale="locale" />
+    </span>
+    <span v-if="item.showsBadge()" v-bind="item.parts.badgeText()">{{ item.badgeText() }}</span>
     <span v-if="item.showsTrailingText()" v-bind="item.parts.trailingText()">
       <slot name="trailing-text" />
     </span>

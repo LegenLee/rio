@@ -442,8 +442,8 @@ describe('RioBadge', () => {
     ['a small badge on an icon', {}, true],
     // Every prop away from its default, on an icon
     [
-      'a large badge with a count over max, in a color',
-      { value: 120, max: 99, color: 'tertiary' },
+      'a large badge with a count over max, in a color, tonal',
+      { value: 120, max: 99, color: 'tertiary', variant: 'tonal' },
       true,
     ],
     ['a large badge on its own', { value: 'New' }, false],
@@ -1406,6 +1406,19 @@ describe('RioMenuItem', () => {
       none,
     ],
     ['without a value, in a selecting menu', {}, { selection: 'single' }, none],
+    ['a large badge, with every slot', { badge: 3 }, undefined, all],
+    [
+      'a small badge, disabled, with trailing text',
+      { badge: true, disabled: true },
+      undefined,
+      { ...none, trailingText: true },
+    ],
+    [
+      'a badge of its own props, selected',
+      { value: 'a', badge: { value: 'New', color: 'primary', variant: 'tonal' } },
+      { selection: 'single', selected: 'a' },
+      none,
+    ],
   ])('%s', async (_, props, menuProps, content) => {
     const slots = {
       default: () => 'Label',
@@ -1425,11 +1438,16 @@ describe('RioMenuItem', () => {
     const menu = menuProps
       ? createMenu({ props: () => menuProps, onChange: noop, onOpenChange: noop })
       : undefined;
+    // The id comes from Vue's `useId`, rendered on the text while the item has a badge.
+    const id = element.querySelector('.rio-menu-item__text')!.id.replace(/-text$/, '');
+    expect(!!id).toBe(props.badge !== undefined);
     const api = createMenuItem({
       props: () => props,
       content: () => content,
       menu: () => menu,
       onClick: noop,
+      messages: () => messagesFor('en').menu,
+      id: id || undefined,
     });
     expectSkeleton(element, menuItemSkeleton, api);
   });
@@ -1443,8 +1461,8 @@ describe('RioSubMenu', () => {
     ['a label', { label: 'Share' }, {}, none],
     // Every prop away from its default, with every slot, in a menu whose style carries over
     [
-      'disabled, selecting, with every slot, in a vibrant instant menu',
-      { label: 'Sort by', disabled: true, selection: 'single', selected: 'name' },
+      'disabled, selecting, with every slot and a badge, in a vibrant instant menu',
+      { label: 'Sort by', disabled: true, badge: 3, selection: 'single', selected: 'name' },
       { variant: 'vibrant', instant: true },
       all,
     ],
@@ -1472,6 +1490,7 @@ describe('RioSubMenu', () => {
       onChange: noop,
       onOpenChange: noop,
       id: menu!.id.replace(/-menu$/, ''),
+      messages: () => messagesFor('en').menu,
     });
     expect(menu!.id).not.toBe('');
     expectSkeleton(item!, menuItemSkeleton, api.item);

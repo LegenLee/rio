@@ -4,7 +4,7 @@ import '@rio-m3e/styles/badge.css';
 import { useLocale } from '../locale/locale';
 
 // No defaults here: core fills them in.
-const { value, max, locale, color } = defineProps<BadgeProps>();
+const { value, max, locale, color, variant } = defineProps<BadgeProps>();
 const slots = defineSlots<{
   /** What the badge marks, as an icon: the badge sits at its upper trailing corner. */
   default?: () => unknown;
@@ -14,7 +14,7 @@ const resolvedLocale = useLocale(() => locale);
 // `satisfies` fails the build if a prop added to BadgeProps is missing here.
 const badge = createBadge({
   props: () =>
-    ({ value, max, locale: resolvedLocale.value, color }) satisfies Record<
+    ({ value, max, locale: resolvedLocale.value, color, variant }) satisfies Record<
       keyof BadgeProps,
       unknown
     >,

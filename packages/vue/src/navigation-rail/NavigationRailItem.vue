@@ -7,7 +7,7 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-rail.css';
 import { inject, useAttrs } from 'vue';
 import DestinationItem from '../destination/DestinationItem.vue';
-import { useLocale, useMessages } from '../locale/locale';
+import { useItemText } from '../locale/locale';
 import { navigationRailKey } from './context';
 import type { ActionAttrs } from '../attrs/attrs';
 
@@ -32,8 +32,7 @@ const slots = defineSlots<{
 const attrs = useAttrs();
 const rail = inject(navigationRailKey, undefined);
 // The rail's language and messages; an item on its own resolves its own.
-const locale = rail?.locale ?? useLocale(() => undefined);
-const messages = rail?.messages ?? useMessages('navigationRail', locale, () => undefined);
+const { locale, messages } = useItemText('navigationRail', rail);
 const item = createNavigationRailItem({
   // `satisfies` fails the build if a prop added to NavigationRailItemProps is missing here.
   props: () =>

@@ -159,13 +159,13 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
 
 `RioTab`:
 
-| Prop           | Type                                                                 | Default |
-| -------------- | -------------------------------------------------------------------- | ------- |
-| `value`        | `string \| number`, required: identifies the tab and its panel       | —       |
-| `label`        | `string`, required: its label, and its name                          | —       |
-| `badge`        | `boolean \| number \| string`: a small badge, or a large one's count | —       |
-| `disabled`     | `boolean`: native, not focusable, passed over by the keys            | `false` |
-| `softDisabled` | `boolean`: `aria-disabled`, still reached by the keys                | `false` |
+| Prop           | Type                                                                                                                                           | Default |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
+| `value`        | `string \| number`, required: identifies the tab and its panel                                                                                 | —       |
+| `label`        | `string`, required: its label, and its name                                                                                                    | —       |
+| `badge`        | `boolean \| number \| string \| ItemBadgeProps`: a small badge, a large one's count, or the badge's own `value`, `max`, `color`, and `variant` | —       |
+| `disabled`     | `boolean`: native, not focusable, passed over by the keys                                                                                      | `false` |
+| `softDisabled` | `boolean`: `aria-disabled`, still reached by the keys                                                                                          | `false` |
 
 - The default slot is the icon. Events and attributes go to the tab, a `<button>`, inside a tooltip's trigger too. `click` is emitted only for a tab that isn't disabled or soft-disabled.
 
@@ -186,7 +186,7 @@ A container with a divider, and the tabs: a label, an optional icon, an optional
   > **Deviation from the spec.** The spec lets the Tab key move between the tabs too: "Users can also use arrow/tab to navigate through." Its first focus goes to the first tab: "On arrow/tab in a tab menu, the active indicator appears on the first interactive element". Rio keeps the WAI-ARIA tabs pattern's single stop instead: the Tab key lands on the selected tab, which is the first only when nothing else is selected, and goes from there to its panel, so the content is a key press away, however many tabs there are, and the arrow keys move between the tabs.
 
 - **A tab is a label, an icon over its label (primary), an icon beside it (secondary), or with `iconOnly`, an icon alone**, which its label names. Give every tab an icon, or none, as the guidelines ask.
-- **A badge goes after the label, 4px from it, or on an icon over its label or alone, 6px over it**, drawn by [the badge](badge.md), with its 999+ limit and the language's digits. Its text is read after the tab's name, as on a navigation bar's destination: "Flights, 3", or for a small badge, "Flights, New notification".
+- **A badge goes after the label, 4px from it, or on an icon over its label or alone, 6px over it**, drawn by [the badge](badge.md), with its 999+ limit and the language's digits. Given as an object, it takes the badge's own `value`, `max`, `color`, and `variant`: `:badge="{ value: 120, max: 99 }"` shows `99+`; with another color, keep the badge guidelines' 3:1 contrast in mind. Its text is read after the tab's name, as on a navigation bar's destination: "Flights, 3", or for a small badge, "Flights, New notification".
 - **Fixed tabs are equal parts of the row with `align="fill"`, the default**, as the spec's figures and Compose have them. With `align="center"` or `"start"`, each is as wide as the widest, together in the middle or at the start, as the guidelines put fixed tabs; the divider still spans the row. The tab keeps its 16px padding, and a label takes a second line, between its words, or inside a word too long for the room, past which it ends with an ellipsis (Rio's choice: Compose's and MDC Android's tabs break a word that doesn't fit, and MDC's, as the spec, stop at two lines).
 - **Scrollable tabs are as wide as their labels and 16px on either side, and at least 90px, the first 52px in**, with as much room after the last (Rio's choice: the guidelines give the 52dp only; the rest is Compose's). The row scrolls without a scrollbar, as the spec draws it. **Selecting a tab brings it to the middle of the row**, as far as the row scrolls, smoothly. As the row first shows, or as a row hidden at first, as in a closed dialog, gets its size, it goes there at once (Rio's choice, so a page doesn't open with its row scrolling: Compose's private `ScrollableTabData.onLaidOut` animates that first scroll too).
 - **Each tab draws its own indicator**, so a server-rendered page shows the selected one, and it stays in place as the row changes size. Primary: 3px, rounded at the top, as wide as the label, and a badge beside it, less 2px each side, at least 24px. Secondary: 2px across the tab.

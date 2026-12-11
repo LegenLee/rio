@@ -47,6 +47,9 @@ export const en: RioMessages = {
   list: {
     moved: 'Moved to position {position} of {count}',
   },
+  menu: {
+    newNotification,
+  },
   navigationBar: {
     newNotification,
   },

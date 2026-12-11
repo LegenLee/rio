@@ -130,6 +130,22 @@ describe('RioBadge', () => {
       expect(paint(badge)).toEqual([rgb(scheme.tertiary), rgb(scheme.onTertiary)]);
     });
 
+    test('tonal: the container and its on-container color, error’s without a color', async () => {
+      const plain = await show(() => h(Badge, { value: 'New', variant: 'tonal' }, icon));
+      expect(paint(plain.badge)).toEqual([
+        rgb(scheme.errorContainer),
+        rgb(scheme.onErrorContainer),
+      ]);
+      plain.screen.unmount();
+      const colored = await show(() =>
+        h(Badge, { value: 'New', variant: 'tonal', color: 'primary' }, icon),
+      );
+      expect(paint(colored.badge)).toEqual([
+        rgb(scheme.primaryContainer),
+        rgb(scheme.onPrimaryContainer),
+      ]);
+    });
+
     test("not the color of a component around it; a name the theme doesn't have keeps error", async () => {
       const grouped = await show(() =>
         h(ButtonGroup, { color: 'tertiary' }, () => [

@@ -97,7 +97,10 @@ const MENUS: [string, Shown][] = [
   ],
 ];
 
-/** A menu with its "Share" submenu open, which takes the active shape from the menu around it */
+/**
+ * A menu with its "Share" submenu open, which takes the active shape from the menu around it, and
+ * badges: a count, a small one on a disabled item, and a tonal "New" in primary
+ */
 const withSubmenu = (open: { value: boolean }) =>
   defineComponent(() => {
     const anchor = ref<HTMLElement>();
@@ -113,27 +116,31 @@ const withSubmenu = (open: { value: boolean }) =>
               icon: () => icon(mdiShareVariant),
               'trailing-icon': () => icon(mdiMenuRight),
               default: () => [
-                h(MenuItem, null, () => 'Email'),
+                h(MenuItem, { badge: 3 }, () => 'Email'),
                 h(MenuItem, null, () => 'Copy link'),
               ],
             },
           ),
           h(
             SubMenu,
-            { label: 'Export', disabled: true },
+            { label: 'Export', disabled: true, badge: true },
             {
               'trailing-icon': () => icon(mdiMenuRight),
               default: () => [h(MenuItem, null, () => 'PDF')],
             },
           ),
-          h(MenuItem, null, () => 'Settings'),
+          h(
+            MenuItem,
+            { badge: { value: 'New', color: 'primary', variant: 'tonal' } },
+            () => 'Settings',
+          ),
         ]),
       ]);
   });
 
 describe('RioMenu', () => {
   describe.each(SCHEMES)('%s', (scheme) => {
-    test('submenu', async () => {
+    test('submenu, and badges', async () => {
       const open = reactive({ value: false });
       const gallery = await renderGallery(scheme, () => [[h(withSubmenu(open))]]);
       open.value = true;
