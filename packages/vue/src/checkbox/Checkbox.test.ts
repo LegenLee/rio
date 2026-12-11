@@ -176,6 +176,23 @@ describe('RioCheckbox', () => {
     expect(state.left - box.left).toBe(4);
   });
 
+  test('a target size of 0 lays it out at 24px, its input over it; one that isn’t a length keeps 48px', async () => {
+    const sizes = [];
+    for (const size of ['0px', '12']) {
+      const screen = await render(() =>
+        h('div', { style: `--rio-target-size: ${size}` }, [h(Checkbox, { 'aria-label': 'Done' })]),
+      );
+      const root = screen.container.querySelector('.rio-checkbox')!.getBoundingClientRect();
+      const input = screen.container.querySelector('input')!.getBoundingClientRect();
+      sizes.push([root.width, root.height, input.width, input.height]);
+      screen.unmount();
+    }
+    expect(sizes).toEqual([
+      [24, 24, 24, 24],
+      [48, 48, 48, 48],
+    ]);
+  });
+
   test('checking draws the checkmark out, and unchecking takes it back', async () => {
     const { state, root } = await setup();
     const icon = root.querySelector('.rio-checkbox__icon')!;

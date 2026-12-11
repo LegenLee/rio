@@ -334,6 +334,23 @@ describe('RioSwitch', () => {
     expect(targets[0]!.bottom).toBeLessThanOrEqual(targets[1]!.top + 0.5);
   });
 
+  test('a target size of 0 lays it out at its track, its input over it; one that isn’t a length keeps 48px', async () => {
+    const sizes = [];
+    for (const size of ['0px', '12']) {
+      const screen = await render(() =>
+        h('div', { style: `--rio-target-size: ${size}` }, [h(Switch, { 'aria-label': 'Wi-Fi' })]),
+      );
+      const root = screen.container.querySelector('.rio-switch')!.getBoundingClientRect();
+      const input = screen.container.querySelector('input')!.getBoundingClientRect();
+      sizes.push([root.width, root.height, input.width, input.height]);
+      screen.unmount();
+    }
+    expect(sizes).toEqual([
+      [52, 32, 52, 32],
+      [52, 48, 52, 48],
+    ]);
+  });
+
   test("an app's margin goes round the room", async () => {
     const screen = await render(() =>
       h('div', { style: 'display: flex; flex-direction: column; align-items: flex-start' }, [

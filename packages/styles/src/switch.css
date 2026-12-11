@@ -7,12 +7,12 @@
  * `--_handle-size` toward them, which show the targets at rest. The targets get an instant
  * transition so the springs see them change. Without JavaScript the handle simply jumps.
  *
- * The root lays out at the 48px target, or in less room with density, with the track in the
- * middle. It carries `data-selected`, `data-icon` when the handle shows an icon, and
- * `data-disabled`, and the variables the track and the handle read. Over the track, a transparent
- * native checkbox takes the presses, the focus, and the form: it carries `data-pressed` (from the
- * ripple) and `data-dragging` (from the drag), which the root reads with `:has()`. State rules sit
- * inside `:where()` so the disabled rules always win.
+ * The root lays out at the target size (`base/target-size.css`), 48px by default, or in less room
+ * with density, but never under the track, which sits in the middle. It carries `data-selected`,
+ * `data-icon` when the handle shows an icon, and `data-disabled`, and the variables the track and
+ * the handle read. Over the track, a transparent native checkbox takes the presses, the focus, and
+ * the form: it carries `data-pressed` (from the ripple) and `data-dragging` (from the drag), which
+ * the root reads with `:has()`. State rules sit inside `:where()` so the disabled rules always win.
  *
  * Colors: the selected switch's primary roles go through the accent variables (`base/accent.css`),
  * which a `color` prop sets, with primary's roles as the fallbacks. Off, it keeps its neutral ones.
@@ -78,7 +78,7 @@
     flex: none;
     align-items: center;
     inline-size: var(--_track-width);
-    block-size: calc(48px + 4px * var(--_density));
+    block-size: max(var(--_track-height), calc(var(--rio-target-size) + 4px * var(--_density)));
     vertical-align: middle;
     /* Horizontal drags belong to the handle; vertical ones still scroll the page. On the root, as
        the input beside the track takes the touches. */
@@ -191,8 +191,8 @@
   /* Parts */
 
   /*
-   * The input, transparent, over the whole track and out to the spec's 48px target, centered, past
-   * the room a density leaves: the track is 32px tall. Physical, like `translate`: a logical start
+   * The input, transparent, over the whole track and out to the target size, centered, past the
+   * room a density leaves: the track is 32px tall. Physical, like `translate`: a logical start
    * would flip in right-to-left layouts and push the target off the switch.
    */
   .rio-switch__input {
@@ -200,8 +200,8 @@
     z-index: 1;
     top: 50%;
     left: 50%;
-    inline-size: max(var(--_track-width), 48px);
-    block-size: max(var(--_track-height), 48px);
+    inline-size: max(var(--_track-width), var(--rio-target-size));
+    block-size: max(var(--_track-height), var(--rio-target-size));
     margin: 0;
     translate: -50% -50%;
     opacity: 0;

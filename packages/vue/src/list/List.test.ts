@@ -462,6 +462,49 @@ describe('RioList, selection', () => {
     const { screen } = await setup({ selection: 'multiple' }, toppings);
     await expect.element(screen.getByRole('option', { name: 'Basil 2 left' })).toBeVisible();
   });
+
+  test('an option with a control is 56px: the control lays out at its own size, its input over it', async () => {
+    const lists = [
+      [{ selection: 'single', modelValue: 'a' }, '.rio-radio', [24, 24]],
+      [{ selection: 'multiple', modelValue: ['a'] }, '.rio-checkbox', [24, 24]],
+      [{ selection: 'multiple', control: 'switch', modelValue: ['a'] }, '.rio-switch', [52, 32]],
+    ] as const;
+    for (const [props, control, size] of lists) {
+      const { screen, container } = await setup(props, () => [
+        h(ListItem, { value: 'a' }, () => 'A'),
+        // The app's own control, in a slot
+        h(
+          ListItem,
+          { value: 'b' },
+          { default: () => 'B', leading: () => h(Checkbox, { modelValue: false }) },
+        ),
+      ]);
+      const items = [...container.querySelectorAll<HTMLElement>('.rio-list-item')];
+      expect(items.map((item) => item.offsetHeight)).toEqual([56, 56]);
+      const root = items[0]!.querySelector<HTMLElement>(control)!;
+      const box = root.getBoundingClientRect();
+      expect([box.width, box.height]).toEqual(size);
+      const input = root.querySelector('input')!.getBoundingClientRect();
+      expect([input.width, input.height]).toEqual(size);
+      const slot = items[1]!.querySelector('.rio-checkbox')!.getBoundingClientRect();
+      expect([slot.width, slot.height]).toEqual([24, 24]);
+      screen.unmount();
+    }
+  });
+
+  test('a switch that takes its own presses, in a link’s trailing place, keeps its 48px room', async () => {
+    const { container } = await setup({}, () => [
+      h(
+        ListItem,
+        { href: '#wifi' },
+        { default: () => 'Wi-Fi', trailing: () => h(Switch, { 'aria-label': 'Wi-Fi on' }) },
+      ),
+    ]);
+    const root = container.querySelector<HTMLElement>('.rio-switch')!;
+    const input = root.querySelector('input')!.getBoundingClientRect();
+    expect([root.offsetHeight, input.height]).toEqual([48, 48]);
+    expect(container.querySelector<HTMLElement>('.rio-list-item')!.offsetHeight).toBe(68);
+  });
 });
 
 describe('RioList, typing to find an item', () => {

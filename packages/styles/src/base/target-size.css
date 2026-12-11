@@ -1,0 +1,20 @@
+/*
+ * The target size variable, `--rio-target-size`: the least room a checkbox, a radio button, or a
+ * switch lays out in, and the least size of the input that takes its presses, 48px by default.
+ * Each lays out in more where it is bigger, as the switch's track is wider, and takes 4px a step
+ * off it with density. An element sets it for the controls inside, and they inherit it; at 0, each
+ * lays out at its own size, which its input covers, as a list's option does for the controls in
+ * its leading and trailing places, which take no presses. Registered as a length: a value that
+ * isn't one is left out, and the element keeps the size around it, 48px at the root.
+ *
+ * Only those three read it; buttons, icon buttons, and chips keep their 48px target
+ * (`touch-target.css`).
+ */
+
+@layer rio.theme, rio.base, rio.components;
+
+@property --rio-target-size {
+  syntax: '<length>';
+  inherits: true;
+  initial-value: 48px;
+}
