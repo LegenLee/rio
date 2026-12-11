@@ -28,7 +28,7 @@ const itemSetup = (
   props: ListItemProps = {},
   listProps: ListProps = {},
   content: Partial<ListItemContent> = {},
-  multiline = false,
+  textLines?: number,
 ) => {
   const { list, onChange } = listSetup(listProps, 'k1');
   const onClick = vi.fn();
@@ -37,7 +37,7 @@ const itemSetup = (
     list: () => list,
     key: 'k1',
     content: () => ({ ...none, ...content }),
-    multiline: () => multiline,
+    textLines: () => textLines,
     onClick,
   });
   return { item, onChange, onClick };
@@ -118,7 +118,6 @@ describe('createListItem', () => {
       props: () => ({ value: 'a', action: true }),
       key: 'k',
       content: () => none,
-      multiline: () => false,
     });
     expect(item.kind()).toBe('button');
     expect(item.selected()).toBe(false);
@@ -191,7 +190,6 @@ describe('createListItem', () => {
         list: () => list,
         key: 'k1',
         content: () => none,
-        multiline: () => false,
         textStart: () => start,
       });
     };
@@ -226,7 +224,6 @@ describe('createListItem', () => {
       list: () => list,
       key: 'k1',
       content: () => ({ ...none, swipeEnd: true }),
-      multiline: () => false,
       swipeWidths: () => ({ end: 100 }),
     });
     expect(measured.parts.root().style).toBe('--rio-swipe-rest: -100px');
@@ -254,7 +251,6 @@ describe('createListItem', () => {
         list: () => listSetup({ reorderable }).list,
         key: 'k1',
         content: () => ({ ...none, handle }),
-        multiline: () => false,
       });
     expect(item({ handle: true }, false).showsHandle()).toBe(true);
     expect(item({}, true).showsHandle()).toBe(true);
@@ -322,7 +318,6 @@ describe('createListItem', () => {
       list: () => list,
       key: 'k1',
       content: () => none,
-      multiline: () => false,
     });
     expect(item.parts.action().tabindex).toBeUndefined();
   });
@@ -353,13 +348,18 @@ describe('createListItem', () => {
     });
   });
 
-  test('one, two, or three lines', () => {
+  test('one, two, or three lines: as many as its text takes, a line for each part at least', () => {
+    // Unmeasured
     expect(itemSetup().item.lines()).toBe(1);
     expect(itemSetup({}, {}, { supporting: true }).item.lines()).toBe(2);
     expect(itemSetup({}, {}, { overline: true }).item.lines()).toBe(2);
     expect(itemSetup({}, {}, { overline: true, supporting: true }).item.lines()).toBe(3);
-    expect(itemSetup({}, {}, { supporting: true }, true).item.lines()).toBe(3);
-    expect(itemSetup({}, {}, { supporting: true }, true).item.parts.root()['data-lines']).toBe('3');
+    // Measured: a label or supporting text that wraps
+    expect(itemSetup({}, {}, {}, 2).item.lines()).toBe(2);
+    expect(itemSetup({}, {}, {}, 5).item.lines()).toBe(3);
+    expect(itemSetup({}, {}, { supporting: true }, 3).item.lines()).toBe(3);
+    expect(itemSetup({}, {}, { supporting: true }, 1).item.lines()).toBe(2);
+    expect(itemSetup({}, {}, { supporting: true }, 3).item.parts.root()['data-lines']).toBe('3');
   });
 
   test('a click chooses an option, reports an action’s, and does nothing on a disabled one', () => {

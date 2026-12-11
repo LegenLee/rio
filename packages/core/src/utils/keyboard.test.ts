@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { ARROW_KEYS, hasModifier, MODIFIER_KEYS } from './keyboard';
 
-// TEXT_ENTRY_SELECTOR matches elements, so its test runs in the browser, with primitives/focus's.
+// TEXT_ENTRY_SELECTOR and FIELD_SELECTOR match elements, so their test runs in the browser, with
+// primitives/focus's.
 
 const keys = { altKey: false, ctrlKey: false, metaKey: false };
 

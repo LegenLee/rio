@@ -5,9 +5,12 @@
 // - Opening starts the content at its top, and measures the sheet (`onLayoutChange`): its room,
 //   from the root's bottom up to the top of the root's parent, or, where the root is fixed, of the
 //   window or the ancestor that holds it; how far its preview sits below its expanded height, where
-//   it shows more than the preview; and whether, expanded, it fills its room. It opens at its
-//   preview if it has one, and expanded otherwise. It measures again as the sheet, its parent, or
-//   the window changes size.
+//   it shows more than the preview; and whether, expanded, it fills its room. It measures again as
+//   the sheet, its parent, or the window changes size. It opens at the height the app asks for
+//   (`asked`), or, where the height is the sheet's own (`ownDetent`), at its preview, where it has
+//   one, and expanded otherwise (`onDetentChange`). As it opens, and as the app asks for another
+//   height, where it can't take that one, it reports the one it is at (`createBottomSheet`'s
+//   `detent`, `createDetentReport`).
 // - The top of the sheet, and the headline's row, drag it, with any pointer, and so does the
 //   content by touch: at its preview, any way up or down; expanded, down from the content's top,
 //   which `onScrolledChange` reports. Caught on its way, it is dragged from where it is. It follows
@@ -31,7 +34,7 @@ import { createMotionEnd } from '../primitives/motion-end/motion-end';
 import { zoomOf } from '../primitives/zoom/zoom';
 import { BOTTOM_SHEET_CLASS, bottomSheetDefaults, type BottomSheetLayout } from './bottom-sheet';
 import type { BottomSheetDomHandle, BottomSheetDomOptions } from './interaction';
-import { attachSheetParts, DRAG, partSelector } from './parts';
+import { attachSheetParts, DRAG, partSelector, createDetentReport } from './parts';
 import { settleHeight } from './settle';
 
 const HANDLE = `${partSelector('header')} > .${BOTTOM_SHEET_CLASS.handle}`;
@@ -53,6 +56,7 @@ export function attachStandardSheet(
 
   // Measuring
 
+  const report = createDetentReport(options);
   let layout: BottomSheetLayout | undefined;
   const reportLayout = (next: BottomSheetLayout | undefined) => {
     const same =
@@ -97,6 +101,7 @@ export function attachStandardSheet(
       room,
       full: height >= room - 0.5,
     });
+    report.measured();
   };
 
   // Focus
@@ -125,7 +130,7 @@ export function attachStandardSheet(
   const onDocumentFocusIn = (event: FocusEvent) => {
     if (!raised || !(event.target instanceof view.Node) || root.contains(event.target)) return;
     raised = false;
-    if (options.detent() === 'expanded') options.onDetentChange('preview');
+    if (options.detent() === 'expanded') report.change('preview');
   };
   root.addEventListener('focusin', onFocusIn);
   document.addEventListener('focusin', onDocumentFocusIn);
@@ -172,7 +177,7 @@ export function attachStandardSheet(
     if (!dragged) return;
     const heights = layout?.offset === undefined ? [0] : [0, layout.offset];
     const target = settleHeight({ heights, base, at: position(dy), velocity: velocityY });
-    options.onDetentChange(target === 0 ? 'expanded' : 'preview');
+    report.change(target === 0 ? 'expanded' : 'preview');
     cancel();
   };
   /** Lets go of the surface, which moves on to its height from there */
@@ -192,7 +197,7 @@ export function attachStandardSheet(
     onExpand(by) {
       if (!opened) return;
       if (by === 'focus') raised = true;
-      options.onDetentChange('expanded');
+      report.change('expanded');
     },
     // What of the surface is below the root doesn't show.
     visibleBottom: () => root.getBoundingClientRect().bottom,
@@ -207,10 +212,13 @@ export function attachStandardSheet(
       opened = open;
       if (open) {
         closing.cancel();
+        report.open();
         sheet.watch();
         sheet.toTop();
         measure();
-        options.onDetentChange(layout?.offset !== undefined ? 'preview' : 'expanded');
+        if (options.ownDetent?.()) {
+          report.change(layout?.offset !== undefined ? 'preview' : 'expanded');
+        }
         view.addEventListener('resize', measure);
         if (focus.handOver()) handover = true;
       } else {

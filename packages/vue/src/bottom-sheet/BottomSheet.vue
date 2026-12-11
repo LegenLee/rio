@@ -13,7 +13,7 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/sheet.css';
-import { ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
+import { getCurrentInstance, ref, shallowRef, useId, useTemplateRef, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
@@ -23,7 +23,7 @@ import { useShownWhileOpen } from '../overlay/shown';
 import { useAttached } from '../attach/attach';
 import type { ElementAttrs } from '../attrs/attrs';
 
-interface Props extends Omit<BottomSheetProps, 'open'> {
+interface Props extends Omit<BottomSheetProps, 'open' | 'detent'> {
   /** The sheet's title, in a row of its own below the drag handle, which names the sheet */
   headline?: string;
   /** A language tag, for the buttons' names. Without it, the one provided, or the page's. */
@@ -45,6 +45,11 @@ const {
 } = defineProps<Props & /* @vue-ignore */ ElementAttrs>();
 /** Whether the sheet is shown, with `v-model:open`. */
 const open = defineModel<boolean>('open', { default: bottomSheetDefaults.open });
+/**
+ * The height it is at, and closed, the one it opens at, with `v-model:detent`. Without a value, its
+ * lower one.
+ */
+const detent = defineModel<BottomSheetDetent | undefined>('detent');
 const slots = defineSlots<{
   /** The content, which scrolls when it doesn't fit */
   default?: () => unknown;
@@ -65,8 +70,17 @@ const text = useMessages(
 );
 
 const id = useId();
-/** The height it is at, as `attachBottomSheet` and its buttons set it */
-const detent = ref<BottomSheetDetent>('expanded');
+const instance = getCurrentInstance()!;
+// Read from the props the app wrote, as `defineModel` reads them: unbound, the model's value is
+// the sheet's own, and tells nothing. By the prop alone, not by `defineModel`'s test of the prop
+// and its event, so the sheet opens at a prop given alone, as a prop alone sets a model's state.
+// The attach starts the height over as the sheet opens, where setting the model back would
+// report `undefined` first.
+/**
+ * Whether the height is the sheet's own, as the app gives no `detent`, bound or not: it opens at
+ * its lower one each time.
+ */
+const ownDetent = () => !(instance.vnode.props && 'detent' in instance.vnode.props);
 /** What `attachBottomSheet` measured */
 const layout = shallowRef<BottomSheetLayout>();
 /** Whether the content is scrolled from its top */
@@ -76,14 +90,17 @@ const content = useShownWhileOpen(() => open.value);
 const sheet = createBottomSheet({
   // `satisfies` fails the build if a prop added to BottomSheetProps is missing here.
   props: () =>
-    ({ open: open.value, modal, label, dragHandle, previewHeight }) satisfies Record<
-      keyof BottomSheetProps,
-      unknown
-    >,
+    ({
+      open: open.value,
+      detent: detent.value,
+      modal,
+      label,
+      dragHandle,
+      previewHeight,
+    }) satisfies Record<keyof BottomSheetProps, unknown>,
   content: () => ({ headline: !!headline, bar: !!slots.bar }),
   messages: () => text.value,
   id,
-  detent: () => detent.value,
   layout: () => layout.value,
   scrolled: () => scrolled.value,
   onDetentChange: (next) => (detent.value = next),
@@ -104,6 +121,8 @@ const handle = useAttached(
       onScrolledChange: (next) => (scrolled.value = next),
       onClosed: content.closed,
       detent: sheet.detent,
+      asked: () => detent.value,
+      ownDetent,
       dragHandle: sheet.showsHandle,
       previewHeight: () => previewHeight,
       from: before,

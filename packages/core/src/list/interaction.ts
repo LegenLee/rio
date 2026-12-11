@@ -19,9 +19,9 @@
 //   the one before it if it was the last.
 // - The tab stop and the arrows are `primitives/roving-focus`'s.
 //
-// An item (`attachListItem`) reports whether its supporting text wraps onto more lines, and, for a
-// divider that ends 24px from its end, where its text starts, as the leading element's size moves
-// it.
+// An item (`attachListItem`) reports the lines its text takes, the overline, the label, and the
+// supporting text together, as they wrap, and, for a divider that ends 24px from its end, where
+// its text starts, as the leading element's size moves it.
 //
 // A reorderable list's moves are `attachListReorder`'s, in `reorder.ts`.
 
@@ -205,8 +205,11 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
 }
 
 export interface ListItemDomOptions {
-  /** The supporting text wraps onto more lines, or no longer does, as once detached. */
-  onMultilineChange: (multiline: boolean) => void;
+  /**
+   * The lines the text takes, the overline, the label, and the supporting text together, as they
+   * change; none once detached.
+   */
+  onTextLinesChange: (lines: number | undefined) => void;
   /** Whether to measure where the text starts, from `createListItem`'s `measuresTextStart` */
   measuresTextStart?: () => boolean;
   /**
@@ -217,19 +220,22 @@ export interface ListItemDomOptions {
 }
 
 export interface ListItemDomHandle {
-  /** Measures the supporting text, and where the text starts, again. Call it after each render. */
+  /** Measures the text's lines, and where the text starts, again. Call it after each render. */
   sync(): void;
   detach(): void;
 }
 
+/** The parts of an item's text, each a line at least */
+const TEXT_PARTS = [LIST_ITEM_CLASS.overline, LIST_ITEM_CLASS.label, LIST_ITEM_CLASS.supporting];
+
 /**
  * `root` is the item's `<li>`, which the stylesheet positions, so it is its text's offset parent.
- * It finds the text and the supporting text by the classes the item's parts write
- * (`LIST_ITEM_CLASS`), and writes nothing. Call `sync()` after each render.
+ * It finds the text and its parts by the classes the item's parts write (`LIST_ITEM_CLASS`), and
+ * writes nothing. Call `sync()` after each render.
  */
 export function attachListItem(root: HTMLElement, options: ListItemDomOptions): ListItemDomHandle {
-  let multiline = false;
-  let observed: Element | null = null;
+  let textLines: number | undefined;
+  let observed: HTMLElement[] = [];
   let textStart: number | undefined;
   let observedText: Element | null = null;
   /** Where the text starts from the item's start edge, moving with the leading element's size */
@@ -251,24 +257,27 @@ export function attachListItem(root: HTMLElement, options: ListItemDomOptions): 
   };
   // The text takes the room the leading element leaves, so its size changes as that moves it.
   const texts = new ResizeObserver(measureText);
+  const partsOfText = () =>
+    TEXT_PARTS.flatMap((part) => root.querySelector<HTMLElement>(`.${part}`) ?? []);
   const measure = () => {
-    const supporting = root.querySelector<HTMLElement>(`.${LIST_ITEM_CLASS.supporting}`);
-    const lineHeight = supporting ? parseFloat(getComputedStyle(supporting).lineHeight) : NaN;
-    // More than one line: taller than a line and a half, in the layout's pixels, which a transform
-    // on the way, as a scale, doesn't change
-    const next =
-      !!supporting && Number.isFinite(lineHeight) && supporting.offsetHeight > lineHeight * 1.5;
-    if (next === multiline) return;
-    multiline = next;
-    options.onMultilineChange(next);
+    let next = 0;
+    for (const part of partsOfText()) {
+      // Its height over its line height, to the nearest line, in the layout's pixels, which a
+      // transform on the way, as a scale, doesn't change
+      const lineHeight = parseFloat(getComputedStyle(part).lineHeight);
+      next += lineHeight > 0 ? Math.max(1, Math.round(part.offsetHeight / lineHeight)) : 1;
+    }
+    if (next === textLines) return;
+    textLines = next;
+    options.onTextLinesChange(next);
   };
   const resize = new ResizeObserver(measure);
   const sync = () => {
-    const supporting = root.querySelector(`.${LIST_ITEM_CLASS.supporting}`);
-    if (supporting !== observed) {
-      if (observed) resize.unobserve(observed);
-      if (supporting) resize.observe(supporting);
-      observed = supporting;
+    const parts = partsOfText();
+    if (parts.length !== observed.length || parts.some((part, i) => part !== observed[i])) {
+      for (const part of observed) resize.unobserve(part);
+      for (const part of parts) resize.observe(part);
+      observed = parts;
     }
     measure();
     const text = options.measuresTextStart?.()
@@ -287,10 +296,10 @@ export function attachListItem(root: HTMLElement, options: ListItemDomOptions): 
     detach() {
       resize.disconnect();
       texts.disconnect();
-      // Unmeasured, it is one line, and its text starts where the stylesheet puts it.
-      if (multiline) {
-        multiline = false;
-        options.onMultilineChange(false);
+      // Unmeasured, its text takes a line for each part, and starts where the stylesheet puts it.
+      if (textLines !== undefined) {
+        textLines = undefined;
+        options.onTextLinesChange(undefined);
       }
       if (textStart !== undefined) options.onTextStartChange?.(undefined);
     },

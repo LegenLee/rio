@@ -819,6 +819,29 @@ describe('RioTabPanels', () => {
     expect(selected.value).toBe('flights');
   });
 
+  test('the arrow keys in a field, or in what scrolls sideways in a panel, are theirs', async () => {
+    await setup({ box: {} });
+    const [flights] = panelsOf();
+    const field = flights!.appendChild(document.createElement('input'));
+    const scroller = flights!.appendChild(document.createElement('div'));
+    scroller.style.cssText = 'overflow-x: auto; inline-size: 50px;';
+    const wide = scroller.appendChild(document.createElement('div'));
+    wide.style.cssText = 'inline-size: 200px; block-size: 10px;';
+    /** Whether the panels took an arrow key on `target`, which would scroll them */
+    const takes = (target: Element) => {
+      const event = new KeyboardEvent('keydown', {
+        key: 'ArrowRight',
+        bubbles: true,
+        cancelable: true,
+      });
+      target.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    expect(takes(flights!)).toBe(true);
+    expect(takes(field)).toBe(false);
+    expect(takes(wide)).toBe(false);
+  });
+
   test('a panel three or more away comes from the one beside it', async () => {
     const selected = ref<TabValue>('a');
     const values = ['a', 'b', 'c', 'd', 'e'];

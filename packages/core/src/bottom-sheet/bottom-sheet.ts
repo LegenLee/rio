@@ -15,6 +15,12 @@
 //   the expanded one, and so does one without the drag handle. `attachBottomSheet` measures how far
 //   the lower height sits below the expanded one (`BottomSheetLayout`), and reports the height it
 //   moves to.
+// - `detent` is the height it is at, and closed, the one it opens at. A height it can't take, the
+//   other variant's or one it lacks, gives its lower height, or expanded where it has only that:
+//   as it opens, and as the app asks for that height, `attachBottomSheet` reports the one it is at
+//   in its place. A height it loses while open, it doesn't: it goes back to `detent` as that comes
+//   back. The other variant's is warned of in the console as the value comes; the one it lacks
+//   depends on its content and the window.
 // - The drag handle is a button at the top of the sheet. Pressing it expands a sheet at its lower
 //   height; expanded, it lowers a standard sheet to its preview, and closes a modal one. Its name
 //   says which. A standard sheet expanded to the top of its room is at its full height: the drag
@@ -27,6 +33,12 @@ import type { InnerButton, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
 
+/**
+ * The sheet's heights: a standard sheet's preview, a modal sheet's partly expanded, with half the
+ * window showing, or expanded
+ */
+export type BottomSheetDetent = 'preview' | 'partial' | 'expanded';
+
 export interface BottomSheetProps {
   /** Whether the sheet is shown. */
   open?: boolean;
@@ -38,6 +50,11 @@ export interface BottomSheetProps {
   dragHandle?: boolean;
   /** How much of a standard sheet its preview shows, in px. Defaults to 56. */
   previewHeight?: number;
+  /**
+   * The height it is at, and closed, the one it opens at: expanded, or else its lower one, which
+   * it is at without a value too. Where it has only the expanded height, it is expanded.
+   */
+  detent?: BottomSheetDetent;
 }
 
 export const bottomSheetDefaults = {
@@ -45,13 +62,7 @@ export const bottomSheetDefaults = {
   modal: false,
   dragHandle: true,
   previewHeight: 56,
-} satisfies Omit<Required<BottomSheetProps>, 'label'>;
-
-/**
- * The sheet's heights: a standard sheet's preview, a modal sheet's partly expanded, with half the
- * window showing, or expanded
- */
-export type BottomSheetDetent = 'preview' | 'partial' | 'expanded';
+} satisfies Omit<Required<BottomSheetProps>, 'label' | 'detent'>;
 
 /** What `attachBottomSheet` measures, which the adapter keeps */
 export interface BottomSheetLayout {
@@ -81,13 +92,11 @@ export interface BottomSheetOptions {
   messages: () => SheetMessages;
   /** An id unique in the document, from which the ids of its parts are made */
   id: string;
-  /** The height the sheet is at, as `attachBottomSheet` reports it. Defaults to expanded. */
-  detent?: () => BottomSheetDetent;
   /** What `attachBottomSheet` measured */
   layout?: () => BottomSheetLayout | undefined;
   /** Whether the content is scrolled from its top, as `attachBottomSheet` reports it */
   scrolled?: () => boolean;
-  /** The drag handle or the collapse button asks the sheet to another height. */
+  /** The drag handle or the collapse button asks the sheet to another height (`detent`). */
   onDetentChange: (detent: BottomSheetDetent) => void;
   /** The drag handle asks to close a modal sheet. The adapter sets `open`. */
   onOpenChange: (open: boolean) => void;
@@ -191,7 +200,10 @@ export interface BottomSheetApi extends Record<BottomSheetWhen, () => boolean> {
   skeleton: () => PartNode<BottomSheetPart, BottomSheetWhen>;
   /** Whether it has a drag handle, for `attachBottomSheet`; the header shows it (`showsHeader`). */
   showsHandle: () => boolean;
-  /** The height it is at: expanded, unless it is at its lower one and has that height */
+  /**
+   * The height it is at: expanded where `detent` says so or it has only that height, and else its
+   * lower one
+   */
   detent: () => BottomSheetDetent;
   /** Whether a standard sheet is expanded to the top of its room, where its handle gives way */
   fullHeight: () => boolean;
@@ -224,8 +236,21 @@ export function createBottomSheet(options: BottomSheetOptions): BottomSheetApi {
   const layout = () => options.layout?.();
   const offset = () => (showsHandle() ? layout()?.offset : undefined);
   const lower = (): BottomSheetDetent => (modal() ? 'partial' : 'preview');
-  const detent = (): BottomSheetDetent =>
-    options.detent?.() === lower() && offset() !== undefined ? lower() : 'expanded';
+  /** The `detent` last seen, to warn of the other variant's height once as it comes */
+  let seen: BottomSheetDetent | undefined;
+  const detent = (): BottomSheetDetent => {
+    const asked = props().detent;
+    if (asked !== seen) {
+      seen = asked;
+      if (asked !== undefined && asked !== 'expanded' && asked !== lower()) {
+        console.warn(
+          `[Rio] detent '${asked}' is a ${modal() ? 'standard' : 'modal'} bottom sheet's height:` +
+            ` a ${modal() ? 'modal' : 'standard'} one is at '${lower()}' or 'expanded'.`,
+        );
+      }
+    }
+    return asked === 'expanded' || offset() === undefined ? 'expanded' : lower();
+  };
   const fullHeight = () => !modal() && detent() === 'expanded' && !!layout()?.full;
   const showsHeadline = () => content().headline && !content().bar;
   const collapsible = () => fullHeight() && offset() !== undefined;

@@ -77,7 +77,6 @@ import {
 import {
   RioAppBar,
   RioButton,
-  RioBottomSheet,
   RioButtonGroup,
   RioCard,
   RioCardActions,
@@ -134,6 +133,7 @@ import {
   type SnackbarController,
 } from '@rio-m3e/vue';
 import { computed, reactive, ref, useTemplateRef } from 'vue';
+import BottomSheetCases from './BottomSheetCases.vue';
 import { theme } from './theme';
 
 // Right to left, the components lay out the other way, and their arrows point the other way.
@@ -222,8 +222,7 @@ const dialogs = reactive({
 });
 const lastDialog = ref('');
 const cardPresses = ref(0);
-const sheets = reactive({ share: false, tall: false, filters: false, modal: false });
-const SHARE_APPS = ['Email', 'Messages', 'Copy link', 'Print'];
+const sheets = reactive({ filters: false, modal: false });
 const eventDraft = reactive({ title: '', place: '' });
 const contact = reactive({ name: 'Ann Lee', email: 'ann@example.com' });
 const contactDraft = reactive({ name: '', email: '' });
@@ -1439,10 +1438,6 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
     <section class="sheets">
       <div class="controls">
-        <RioButton variant="tonal" @click="sheets.share = true">Share (bottom sheet)</RioButton>
-        <RioButton variant="tonal" @click="sheets.tall = true"
-          >All apps (tall bottom sheet)</RioButton
-        >
         <RioButton variant="tonal" @click="sheets.filters = !sheets.filters"
           >Filters (standard side sheet)</RioButton
         >
@@ -1478,20 +1473,10 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           <RioButton variant="outlined" @click="sheets.modal = false">Cancel</RioButton>
         </template>
       </RioSideSheet>
-      <RioBottomSheet v-model:open="sheets.share" modal label="Share">
-        <RioList>
-          <RioListItem v-for="app in SHARE_APPS" :key="app" @click="sheets.share = false">
-            {{ app }}
-          </RioListItem>
-        </RioList>
-      </RioBottomSheet>
-      <RioBottomSheet v-model:open="sheets.tall" modal label="All apps">
-        <RioList>
-          <RioListItem v-for="n in 30" :key="n" @click="sheets.tall = false"
-            >App {{ n }}</RioListItem
-          >
-        </RioList>
-      </RioBottomSheet>
+    </section>
+
+    <section class="bottom-sheets">
+      <BottomSheetCases />
     </section>
 
     <section class="text-fields">

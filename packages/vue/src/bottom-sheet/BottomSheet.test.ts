@@ -1242,3 +1242,263 @@ describe('RioBottomSheet, standard', () => {
     expect(screen.getByRole('button', { name: 'Done, full' }).element()).toBeTruthy();
   });
 });
+
+describe('RioBottomSheet, v-model:detent', () => {
+  /** A standard sheet whose height the app binds, from `detent` */
+  const setupBound = async (detent: string | undefined, setup: StandardSetup = {}) => {
+    const reported: unknown[] = [];
+    const standard = await setupStandard({ ...setup, props: { ...setup.props, detent } });
+    standard.state.props['onUpdate:detent'] = (next: unknown) => {
+      reported.push(next);
+      standard.state.props.detent = next;
+    };
+    await nextTick();
+    return { ...standard, reported };
+  };
+  const root = () => document.querySelector<HTMLElement>('.rio-bottom-sheet')!;
+  const warnings = () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    onTestFinished(() => warn.mockRestore());
+    return warn;
+  };
+
+  test('bound, it opens at the app’s height, and closed, keeps it for the next opening', async () => {
+    const { state, sheet, part, opened, settled, reported } = await setupBound('expanded');
+    await opened();
+    expect(sheet.dataset.detent).toBe('expanded');
+    expect(reported).toEqual([]);
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    expect(reported).toEqual(['preview']);
+    state.open = false;
+    await settled();
+    expect(state.props.detent).toBe('preview');
+    state.props.detent = 'expanded';
+    await opened();
+    expect(sheet.dataset.detent).toBe('expanded');
+    expect(reported).toEqual(['preview']);
+    // The app moves it while it is open.
+    state.props.detent = 'preview';
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+  });
+
+  test('bound to a modal one, it opens at the app’s height, and keeps it closed', async () => {
+    const { state, share, reported } = await setupBound('expanded', {
+      content: 1000,
+      props: { modal: true },
+    });
+    await userEvent.click(share());
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(true));
+    expect(root().dataset.detent).toBe('expanded');
+    state.props.detent = 'partial';
+    await vi.waitFor(() => expect(root().dataset.detent).toBe('partial'));
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(state.open).toBe(false));
+    expect(state.props.detent).toBe('partial');
+    await userEvent.click(share());
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(true));
+    expect(root().dataset.detent).toBe('partial');
+    expect(reported).toEqual([]);
+  });
+
+  test('bound without a value, it opens at its lower height, and reports it', async () => {
+    const { sheet, opened, reported } = await setupBound(undefined);
+    await opened();
+    expect(sheet.dataset.detent).toBe('preview');
+    expect(reported).toEqual(['preview']);
+  });
+
+  test('unbound, a modal one opens partly expanded each time', async () => {
+    const { sheet, part: modalPart, opened, settled } = await setup({ content: 1000 });
+    await opened();
+    expect(sheet.dataset.detent).toBe('partial');
+    await userEvent.click(modalPart('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(sheet.open).toBe(false));
+    await settled();
+    await opened();
+    expect(sheet.dataset.detent).toBe('partial');
+  });
+
+  test('unbound, it opens at its lower height each time, and reports each height it goes to', async () => {
+    const onUpdate = vi.fn();
+    const { state, sheet, part, opened, settled } = await setupStandard({
+      props: { 'onUpdate:detent': onUpdate },
+    });
+    await opened();
+    expect(sheet.dataset.detent).toBe('preview');
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    state.open = false;
+    await settled();
+    await opened();
+    expect(sheet.dataset.detent).toBe('preview');
+    expect(onUpdate.mock.calls).toEqual([['preview'], ['expanded'], ['preview']]);
+  });
+
+  test('with the prop alone, it opens at it, and what the person changes shows from then on', async () => {
+    const { state, sheet, part, opened, settled } = await setupStandard({
+      props: { detent: 'expanded' },
+    });
+    await opened();
+    expect(sheet.dataset.detent).toBe('expanded');
+    await userEvent.click(part('handle'));
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+    state.open = false;
+    await settled();
+    await opened();
+    expect(sheet.dataset.detent).toBe('preview');
+  });
+
+  test('the other variant’s height: warned of, at its lower one, which it reports once open', async () => {
+    const warn = warnings();
+    const { state, sheet, opened, reported } = await setupBound('partial');
+    expect(warn.mock.calls).toEqual([
+      [
+        "[Rio] detent 'partial' is a modal bottom sheet's height: a standard one is at 'preview' or 'expanded'.",
+      ],
+    ]);
+    // Closed, it leaves the app's value alone.
+    expect(state.props.detent).toBe('partial');
+    await opened();
+    expect(sheet.dataset.detent).toBe('preview');
+    expect(reported).toEqual(['preview']);
+    expect(warn).toHaveBeenCalledOnce();
+    // Again, while open
+    state.props.detent = 'expanded';
+    await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+    state.props.detent = 'partial';
+    await vi.waitFor(() => expect(state.props.detent).toBe('preview'));
+    expect(sheet.dataset.detent).toBe('preview');
+    expect(reported).toEqual(['preview', 'preview']);
+    expect(warn).toHaveBeenCalledTimes(2);
+  });
+
+  test('a report the app turns down isn’t made again, but for another value it can’t take', async () => {
+    warnings();
+    const onUpdate = vi.fn();
+    const { state, sheet, part, opened } = await setupStandard({
+      props: { detent: 'partial', 'onUpdate:detent': onUpdate },
+    });
+    await opened();
+    expect(sheet.dataset.detent).toBe('preview');
+    // Measured again as it renders
+    state.content = 300;
+    await vi.waitFor(() => expect(rect(part('surface')).height).toBe(348));
+    expect(onUpdate.mock.calls).toEqual([['preview']]);
+    state.props.detent = undefined;
+    await vi.waitFor(() => expect(onUpdate).toHaveBeenCalledTimes(2));
+    expect(onUpdate).toHaveBeenLastCalledWith('preview');
+  });
+
+  test('a height lost while open isn’t reported, and comes back with the drag handle', async () => {
+    for (const bound of [false, true]) {
+      const onUpdate = vi.fn();
+      const { state, sheet, opened, screen, reported } = bound
+        ? await setupBound('preview')
+        : { ...(await setupStandard({ props: { 'onUpdate:detent': onUpdate } })), reported: [] };
+      await opened();
+      onUpdate.mockClear();
+      expect(sheet.dataset.detent).toBe('preview');
+      state.props.dragHandle = false;
+      await vi.waitFor(() => expect(sheet.dataset.detent).toBe('expanded'));
+      state.props.dragHandle = true;
+      await vi.waitFor(() => expect(sheet.dataset.detent).toBe('preview'));
+      expect(onUpdate).not.toHaveBeenCalled();
+      expect(reported).toEqual([]);
+      screen.unmount();
+    }
+  });
+
+  test('a modal one whose content shrinks under half the window, and grows again, is partly expanded again', async () => {
+    const { state, share, reported } = await setupBound('partial', {
+      content: 1000,
+      props: { modal: true },
+    });
+    await userEvent.click(share());
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(true));
+    expect(root().dataset.detent).toBe('partial');
+    state.content = 100;
+    await vi.waitFor(() => expect(root().dataset.detent).toBe('expanded'));
+    state.content = 1000;
+    await vi.waitFor(() => expect(root().dataset.detent).toBe('partial'));
+    expect(state.props.detent).toBe('partial');
+    expect(reported).toEqual([]);
+  });
+
+  test('opened again by a click, without the height it was at, a modal one reports expanded', async () => {
+    const { state, share, reported } = await setupBound('partial', {
+      content: 1000,
+      props: { modal: true },
+    });
+    await userEvent.click(share());
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(true));
+    state.open = false;
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(false));
+    state.content = 100;
+    await userEvent.click(share());
+    await vi.waitFor(() => expect(state.props.detent).toBe('expanded'));
+    expect(root().dataset.detent).toBe('expanded');
+    expect(reported).toEqual(['expanded']);
+  });
+
+  // Closed from the keyboard, it opens again with the focus showing on its drag handle, which the
+  // height measured before puts below the window's edge, and raises it.
+  test('closed from the keyboard, opened again without the height it was at, a modal one reports expanded once', async () => {
+    const { state, share, reported } = await setupBound('partial', {
+      content: 1000,
+      props: { modal: true },
+    });
+    await userEvent.click(share());
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(true));
+    expect(root().dataset.detent).toBe('partial');
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(state.open).toBe(false));
+    state.content = 100;
+    await userEvent.click(share());
+    await vi.waitFor(() => expect(state.props.detent).toBe('expanded'));
+    expect(root().dataset.detent).toBe('expanded');
+    expect(reported).toEqual(['expanded']);
+    // Again, the app asking for the partly expanded height as it closed
+    state.content = 1000;
+    await vi.waitFor(() =>
+      expect(root().style.getPropertyValue('--rio-bottom-sheet-offset')).not.toBe(''),
+    );
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(state.open).toBe(false));
+    state.props.detent = 'partial';
+    state.content = 100;
+    await userEvent.click(share());
+    await vi.waitFor(() => expect(state.props.detent).toBe('expanded'));
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    expect(reported).toEqual(['expanded', 'expanded']);
+  });
+
+  test('a height it lacks: expanded, reported, and not warned of', async () => {
+    const warn = warnings();
+    const { state, share, reported } = await setupBound('partial', { props: { modal: true } });
+    await userEvent.click(share());
+    await vi.waitFor(() => expect((root() as HTMLDialogElement).open).toBe(true));
+    await vi.waitFor(() => expect(state.props.detent).toBe('expanded'));
+    expect(root().dataset.detent).toBe('expanded');
+    expect(reported).toEqual(['expanded']);
+    expect(warn).not.toHaveBeenCalled();
+  });
+
+  test('turned modal while open, it keeps its height, the modal one’s, unwarned', async () => {
+    const warn = warnings();
+    const { state, opened } = await setupBound('preview', { content: 1000 });
+    await opened();
+    state.props.modal = true;
+    await vi.waitFor(() => expect(root().localName).toBe('dialog'));
+    await vi.waitFor(() => expect(state.props.detent).toBe('partial'));
+    expect(root().dataset.detent).toBe('partial');
+    state.props.detent = 'expanded';
+    state.props.modal = false;
+    await vi.waitFor(() => expect(root().localName).toBe('div'));
+    expect(root().dataset.detent).toBe('expanded');
+    expect(state.props.detent).toBe('expanded');
+    expect(warn).not.toHaveBeenCalled();
+  });
+});

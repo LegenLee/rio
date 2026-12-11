@@ -10,7 +10,7 @@ import CardActions from './CardActions.vue';
 import CardContent from './CardContent.vue';
 import CardHeader from './CardHeader.vue';
 import CardMedia from './CardMedia.vue';
-import { NO_SPRINGS, swipe } from '../test/swipe';
+import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
 
 const SOURCE = '#6750a4';
 const theme = createThemeVariables({ sourceColor: SOURCE });
@@ -431,6 +431,27 @@ describe('RioCard, swiped', () => {
     expect(onClick).not.toHaveBeenCalled();
     card().click();
     expect(onClick).toHaveBeenCalledOnce();
+  });
+
+  test('a mouse doesn’t swipe it, unless `mouse-swipe`; then its click after is swallowed', async () => {
+    const off = await swipeable();
+    await swipe(off.card(), 100, { pointerType: 'mouse' });
+    expect(off.state.revealed).toBeUndefined();
+    off.screen.unmount();
+
+    const onClick = vi.fn();
+    const { state, card } = await swipeable({ mouseSwipe: true, onClick });
+    await swipe(card(), 100, { pointerType: 'mouse' });
+    expect(state.revealed).toBe('start');
+    card().click();
+    expect(onClick).not.toHaveBeenCalled();
+  });
+
+  test('a trackpad’s sideways scroll swipes it', async () => {
+    const { state, card } = await swipeable();
+    await scrollSideways(card(), -100);
+    expect(state.revealed).toBe('start');
+    await vi.waitFor(() => expect(moved(card())).toBe(56));
   });
 
   test('disabled, it doesn’t swipe', async () => {

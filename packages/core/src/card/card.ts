@@ -44,12 +44,19 @@ export interface CardProps {
   swipe?: SwipeMode;
   /** The side whose actions are open: `'start'` or `'end'`. */
   revealed?: SwipeSide;
+  /**
+   * Whether a mouse's press and drag swipes it too, a trackpad's included, as in a desktop app; on
+   * a page, it selects text. Touch, a pen, and a trackpad's sideways scroll always swipe. Defaults
+   * to false.
+   */
+  mouseSwipe?: boolean;
 }
 
 export const cardDefaults = {
   variant: 'filled',
   disabled: false,
   swipe: 'reveal',
+  mouseSwipe: false,
 } satisfies Omit<Required<CardProps>, 'href' | 'revealed'>;
 
 /** The actions the adapter has behind the card, which only it can see */
@@ -113,6 +120,8 @@ export interface CardApi<E extends CancelableEvent = MouseEvent> extends Record<
   swipes: () => boolean;
   /** What swiping it does */
   swipe: () => SwipeMode;
+  /** Whether a mouse swipes it too (`mouseSwipe`) */
+  mouseSwipe: () => boolean;
   /** The root's tag: `a` for a link, `div` otherwise */
   tag: () => 'a' | 'div';
   /** `cardSwipeSkeleton`, `cardLinkSkeleton`, or `cardSkeleton`, as it is */
@@ -191,6 +200,7 @@ export function createCard<E extends CancelableEvent = MouseEvent>(
     acts: () => kind() !== 'container',
     swipes,
     swipe: () => props().swipe,
+    mouseSwipe: () => props().mouseSwipe,
     showsSwipeStart: () => content().swipeStart,
     showsSwipeEnd: () => content().swipeEnd,
     tag,

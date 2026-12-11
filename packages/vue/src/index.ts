@@ -161,6 +161,7 @@ export type {
   AppBarAlign,
   AppBarScrollBehavior,
   AppBarVariant,
+  BottomSheetDetent,
   Breakpoint,
   ButtonGroupSelected,
   ButtonGroupSelection,

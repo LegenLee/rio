@@ -232,11 +232,6 @@ export function attachCarousel(list: HTMLElement, options: CarouselDomOptions): 
     onStart() {
       dragFrom = list.scrollLeft;
       dragStart = nearest(stops(), Math.abs(dragFrom));
-      // Text the press began to select is let go, as the drag takes its place.
-      const selection = view.getSelection();
-      if (selection && !selection.isCollapsed && list.contains(selection.anchorNode)) {
-        selection.removeAllRanges();
-      }
     },
     onMove: ({ dx }) => (list.scrollLeft = dragFrom - dx),
     onEnd({ velocityX }) {
@@ -260,7 +255,6 @@ export function attachCarousel(list: HTMLElement, options: CarouselDomOptions): 
       scrollToItem(clamp(target, dragStart - 1, dragStart + 1));
     },
   });
-  const onDragStart = (event: DragEvent) => event.preventDefault();
 
   /** The items' actions the keys move through, as they take the focus */
   const actions = () =>
@@ -315,7 +309,6 @@ export function attachCarousel(list: HTMLElement, options: CarouselDomOptions): 
   list.addEventListener('scroll', onScroll, { passive: true });
   list.addEventListener('keydown', onKeydown);
   list.addEventListener('focusin', onFocusIn);
-  list.addEventListener('dragstart', onDragStart);
   measure();
 
   return {
@@ -329,7 +322,6 @@ export function attachCarousel(list: HTMLElement, options: CarouselDomOptions): 
       list.removeEventListener('scroll', onScroll);
       list.removeEventListener('keydown', onKeydown);
       list.removeEventListener('focusin', onFocusIn);
-      list.removeEventListener('dragstart', onDragStart);
       unplace();
       if (reported) options.onLayoutChange(undefined);
       reported = undefined;

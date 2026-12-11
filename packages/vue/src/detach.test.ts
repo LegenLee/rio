@@ -21,18 +21,19 @@ const mount = <T extends HTMLElement>(element: T) => {
 };
 
 describe('detach reports the measurements gone', () => {
-  test('a list item, its supporting text no longer on more lines', () => {
+  test('a list item, its text’s lines no longer measured', () => {
     const root = mount(document.createElement('div'));
     root.style.inlineSize = '80px';
     const supporting = root.appendChild(document.createElement('div'));
     supporting.className = 'rio-list-item__supporting';
     supporting.style.lineHeight = '20px';
     supporting.textContent = 'Long enough to wrap onto more than one line';
-    const reports: boolean[] = [];
-    const handle = attachListItem(root, { onMultilineChange: (next) => reports.push(next) });
-    expect(reports).toEqual([true]);
+    const reports: (number | undefined)[] = [];
+    const handle = attachListItem(root, { onTextLinesChange: (next) => reports.push(next) });
+    expect(reports).toHaveLength(1);
+    expect(reports[0]).toBeGreaterThan(1);
     handle.detach();
-    expect(reports).toEqual([true, false]);
+    expect(reports).toEqual([reports[0], undefined]);
   });
 
   test('a slider, its inset icon no longer on the inactive track', () => {

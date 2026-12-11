@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { attachOverlay, type OverlayHandle, type OverlayOptions } from './overlay';
+import { attachOverlay, inOverlayWithin, type OverlayHandle, type OverlayOptions } from './overlay';
 
 const handles: OverlayHandle[] = [];
 const cleanup: Element[] = [];
@@ -331,5 +331,28 @@ describe('attachOverlay', () => {
     expect(appDialog.open).toBe(false);
     expect(isOpen(tooltip.element)).toBe(true);
     expect(tooltip.onClose).not.toHaveBeenCalled();
+  });
+});
+
+describe('inOverlayWithin', () => {
+  test('an element in a popover or a dialog inside the container; not the container’s own', () => {
+    const container = document.createElement('div');
+    container.innerHTML = `
+      <span id="plain"></span>
+      <div popover><span id="in-menu"></span></div>
+      <dialog><span id="in-dialog"></span></dialog>
+    `;
+    const outside = document.createElement('div');
+    outside.popover = 'auto';
+    outside.append(container);
+    document.body.append(outside);
+    const by = (id: string) => container.querySelector(`#${id}`)!;
+    expect(inOverlayWithin(by('in-menu'), container)).toBe(true);
+    expect(inOverlayWithin(by('in-dialog'), container)).toBe(true);
+    // In the popover around the container, not one inside it
+    expect(inOverlayWithin(by('plain'), container)).toBe(false);
+    // A container that is itself an overlay
+    expect(inOverlayWithin(by('plain'), outside)).toBe(false);
+    outside.remove();
   });
 });

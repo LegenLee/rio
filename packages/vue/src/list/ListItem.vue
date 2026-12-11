@@ -31,7 +31,18 @@ import { useAttached } from '../attach/attach';
 
 defineOptions({ inheritAttrs: false });
 
-const { value, href, onClick, disabled, color, divider, swipe, handle } = defineProps<
+const {
+  value,
+  href,
+  onClick,
+  disabled,
+  color,
+  divider,
+  swipe,
+  // Absent, Vue would make it false; then the list's goes.
+  mouseSwipe = undefined,
+  handle,
+} = defineProps<
   {
     /** Identifies the item in a list with `selection`. */
     value?: ListValue;
@@ -58,6 +69,12 @@ const { value, href, onClick, disabled, color, divider, swipe, handle } = define
      * option doesn't swipe.
      */
     swipe?: SwipeMode;
+    /**
+     * Whether a mouse's press and drag swipes it too, a trackpad's included, as in a desktop app;
+     * on a page, it selects text. Touch, a pen, and a trackpad's sideways scroll always swipe.
+     * Without it, the list's `mouse-swipe`.
+     */
+    mouseSwipe?: boolean;
     /**
      * In a `reorderable` list, a handle at the item's end that picks it up at once: the `handle`
      * slot, or the registered `reorder` icon. Without it, a long press or a mouse's drag picks the
@@ -117,7 +134,8 @@ const attrs = useAttrs();
 const rest = useRestAttrs();
 
 const list = inject(listKey, undefined);
-const multiline = ref(false);
+/** The lines the text takes, as `attachListItem` measures them */
+const textLines = ref<number>();
 /** Where the text starts, as `attachListItem` measures it for a `'text-inset'` divider */
 const textStart = ref<number>();
 // The item swipes once it has actions behind it, and isn't an option. Whether a slot is given
@@ -126,6 +144,7 @@ const swiping = useSwipe(() => (item.swipes() ? root.value : null), {
   mode: () => item.swipe(),
   revealed,
   disabled: () => !!disabled,
+  mouse: () => item.mouseSwipe(),
   onDismiss: (side) => emit('dismiss', side),
 });
 const item = createListItem({
@@ -140,6 +159,7 @@ const item = createListItem({
       divider,
       swipe,
       revealed: revealed.value,
+      mouseSwipe,
       handle,
     }) satisfies Record<keyof ListItemProps, unknown>,
   list: () => list,
@@ -153,7 +173,7 @@ const item = createListItem({
     swipeEnd: !!slots['swipe-end'],
     handle: !!slots.handle,
   }),
-  multiline: () => multiline.value,
+  textLines: () => textLines.value,
   textStart: () => textStart.value,
   swipeWidths: () => swiping.widths.value,
   onClick: (event) => onClick?.(event),
@@ -182,7 +202,7 @@ useAttached(
   root,
   (element) =>
     attachListItem(element, {
-      onMultilineChange: (next) => (multiline.value = next),
+      onTextLinesChange: (next) => (textLines.value = next),
       measuresTextStart: item.measuresTextStart,
       onTextStartChange: (next) => (textStart.value = next),
     }),

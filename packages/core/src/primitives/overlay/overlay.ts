@@ -47,6 +47,16 @@ export const OVERLAY_PRESS_EVENTS = [
 ] as const;
 
 /**
+ * Whether `element` is in an overlay, a popover or a dialog, inside `container` in the markup, as
+ * a card's menu is: what the overlay shows is apart from the container, though the events from it
+ * go up through the container.
+ */
+export function inOverlayWithin(element: Element, container: Element): boolean {
+  const overlay = element.closest('[popover], dialog');
+  return !!overlay && overlay !== container && container.contains(overlay);
+}
+
+/**
  * Why an overlay closed, or asks to close, without the adapter asking:
  * - `'escape'`: Escape, or the back gesture on a dialog. The overlay is still open, and the adapter
  *   can turn the request down, as a dialog with unsaved changes might.

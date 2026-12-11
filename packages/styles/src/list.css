@@ -162,11 +162,17 @@
     block-size: 20px;
   }
 
+  /*
+   * A word too long for its line, as a link's address, breaks there, so the text stays in the item
+   * however the list takes its width, as from a grid's column; a row that narrows the list below a
+   * word breaks that word too.
+   */
   .rio-list-item__text {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-inline-size: 0;
+    overflow-wrap: anywhere;
   }
 
   /*

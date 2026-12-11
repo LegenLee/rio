@@ -26,6 +26,7 @@
 //   around it doesn't change what fits (`primitives/zoom`).
 
 import { inDocumentOrder } from '../document-order/document-order';
+import { inOverlayWithin } from '../overlay/overlay';
 import { zoomOf } from '../zoom/zoom';
 import { parsePx } from '../../utils/css';
 
@@ -120,10 +121,9 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
     const candidates = options.items();
     for (const item of candidates) item.removeAttribute(OVERFLOWED);
     const laidOut = new Set(boxesIn(container));
-    const items = candidates.filter((item) => {
-      const overlay = item.closest('[popover], dialog');
-      return laidOut.has(item) && !(overlay && container.contains(overlay));
-    });
+    const items = candidates.filter(
+      (item) => laidOut.has(item) && !inOverlayWithin(item, container),
+    );
     return inDocumentOrder(items, (item) => item);
   };
   /** The most items that show: a whole number from 1, or none */

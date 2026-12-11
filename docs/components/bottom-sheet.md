@@ -136,16 +136,17 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 </RioBottomSheet>
 ```
 
-| Prop            | Type                                                                | Default                                 |
-| --------------- | ------------------------------------------------------------------- | --------------------------------------- |
-| `open`          | `boolean`, with `v-model:open`                                      | `false`                                 |
-| `modal`         | `boolean`: over the page, above a scrim, rather than with it        | `false`                                 |
-| `headline`      | `string`: the title, in a row below the drag handle, which names it | —                                       |
-| `label`         | `string`: names the sheet, where it has no headline                 | "Bottom sheet" (`messages.bottomSheet`) |
-| `previewHeight` | `number`: how much of a standard sheet its preview shows, in px     | `56`                                    |
-| `dragHandle`    | `boolean`: shows the drag handle                                    | `true`                                  |
-| `locale`        | `string`: the language of its name and its buttons'                 | the provided one, or the page's         |
-| `messages`      | `Partial<SheetMessages>`: replaces them                             | —                                       |
+| Prop            | Type                                                                              | Default                                 |
+| --------------- | --------------------------------------------------------------------------------- | --------------------------------------- |
+| `open`          | `boolean`, with `v-model:open`                                                    | `false`                                 |
+| `detent`        | `'preview' \| 'partial' \| 'expanded'`: its height, with `v-model:detent` (below) | its lower height                        |
+| `modal`         | `boolean`: over the page, above a scrim, rather than with it                      | `false`                                 |
+| `headline`      | `string`: the title, in a row below the drag handle, which names it               | —                                       |
+| `label`         | `string`: names the sheet, where it has no headline                               | "Bottom sheet" (`messages.bottomSheet`) |
+| `previewHeight` | `number`: how much of a standard sheet its preview shows, in px                   | `56`                                    |
+| `dragHandle`    | `boolean`: shows the drag handle                                                  | `true`                                  |
+| `locale`        | `string`: the language of its name and its buttons'                               | the provided one, or the page's         |
+| `messages`      | `Partial<SheetMessages>`: replaces them                                           | —                                       |
 
 - Slots: `default`, the content, which scrolls; `bar`, the app's own row in place of the headline's, given `fullHeight`, `collapsible`, and `collapse` (below); `collapse-icon`, in place of the registered `collapse-sheet` icon (see [Icons](../guide/icons.md)).
 - Fallthrough attributes, such as `class` or `aria-label`, go to the root: the standard sheet's place, or the modal one's `<dialog>`.
@@ -172,17 +173,28 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 - **Escape and a click on the scrim ask to close a modal sheet**, and so do a drag down past its lowest height and a press on the drag handle of an expanded sheet (below). Escape is Rio's choice, as the spec's dialogs close on it: the sheet's own ways to dismiss it, and its keyboard table, leave it out.
 - **Asking to close sets `open` to false** (`update:open`). With `v-model:open`, the sheet closes. An app that keeps `open` true, with `:open` and an `@update:open` of its own, turns the closing down: the sheet stays open, and one dragged down goes back to its height. There is no `cancel` event, as a dialog has, to tell why.
 - **An action in the sheet closes it through the app**, by setting `open`, as the examples do.
-- **`modal` can change while the sheet is open**: it moves between the page and the top layer, still open, at the height it opens at. Its content renders anew as it does, so input that isn't bound to the app's state starts over. **The focus stays with it**: the focus that was in the sheet goes to the new sheet's first element, as the drag handle, and closing it then still gives the focus back to the element that opened it.
+- **`modal` can change while the sheet is open**: it moves between the page and the top layer, still open, at the height it opens at (see Heights): with `detent`, the height it was at, a standard sheet's preview being a modal one's partly expanded height and the other way round, and without, its lower one. Its content renders anew as it does, so input that isn't bound to the app's state starts over. **The focus stays with it**: the focus that was in the sheet goes to the new sheet's first element, as the drag handle, and closing it then still gives the focus back to the element that opened it.
 - As with a dialog ([dialog.md](dialog.md#opening-and-closing)), for a modal sheet: a click on the scrim while a menu opened from the sheet is open closes only that menu; clicks and presses in the sheet stay in it; **the content renders only while the sheet is open**, until the closing motion ends; and the page behind doesn't scroll. Each opening starts the content at its top.
 
 ### Heights
 
-- **A standard sheet has two heights: its preview, with `previewHeight` px of it showing, and expanded, with all of it**, as high as its content up to its room. It opens at its preview. **The preview shows 56px by default** (Rio's choice: Compose's public `BottomSheetDefaults.SheetPeekHeight`), the drag handle's row; with a headline, 96px shows its row too, as in the example.
-- **A modal sheet has two heights: partly expanded, with half the window showing, and expanded, with all of it.** A sheet taller than half the window opens partly expanded, as the spec caps it "at 50% of the screen height"; a shorter one opens expanded, and has only that height.
+- **A standard sheet has two heights: its preview, with `previewHeight` px of it showing, and expanded, with all of it**, as high as its content up to its room. It opens at its preview, unless `detent` says otherwise. **The preview shows 56px by default** (Rio's choice: Compose's public `BottomSheetDefaults.SheetPeekHeight`), the drag handle's row; with a headline, 96px shows its row too, as in the example.
+- **A modal sheet has two heights: partly expanded, with half the window showing, and expanded, with all of it.** A sheet taller than half the window opens partly expanded, as the spec caps it "at 50% of the screen height", unless `detent` says otherwise; a shorter one opens expanded, and has only that height.
 - **An expanded modal sheet is as high as its content, up to 72px short of the window's top, or 56px in a window wider than 640px**, as the measurements give. At that height, its content scrolls.
 - **A standard sheet with no more than its preview to show has only the expanded height**, as its preview would show all of it; its drag handle is disabled.
 - **Without the drag handle (`:drag-handle="false"`), a sheet opens expanded, however tall it is, and has only that height** (Rio's choice): only a drag could change its height then, and the spec requires a single-pointer alternative for that. A touch swipe down on a modal sheet's content still closes it.
 - Rio measures the heights again as the content or the window changes size.
+- **`detent` is the height the sheet is at, with `v-model:detent`** (`BottomSheetDetent`): `'preview'` or `'expanded'` on a standard sheet, `'partial'` or `'expanded'` on a modal one. Closed, it is the height the sheet opens at, and closing leaves it as it is, so a sheet opens again where the person left it. Without a value, it is the lower height.
+- **Without `detent`, the height is the sheet's own**: it opens at its lower height each time, and `@update:detent` alone reports each height it goes to. With the prop alone, as `detent="expanded"`, the sheet opens at it, and what the person changes shows until the prop changes, as with any state (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)).
+- **A height the sheet can't take isn't remembered in how it behaves**: the sheet is at its lower height, or expanded where it has only that. That is the other variant's height, as `'partial'` on a standard sheet, which Rio warns of in the console, or one the sheet doesn't have, as a short modal sheet's `'partial'`, which depends on the content and the window. As the sheet opens, and as the app sets such a height while it is open, the sheet reports the height it is at instead (`update:detent`), which sets the app's ref to it.
+- **A height the sheet loses while open isn't reported**, as its drag handle goes, its content shrinks, or `previewHeight` grows: it shows expanded, `detent` stays as it was, and the sheet goes back to it as the height comes back.
+
+  ```vue
+  <!-- Opens again at the height the person left it at -->
+  <RioBottomSheet v-model:open="playing" v-model:detent="detent" headline="Now playing">
+    …
+  </RioBottomSheet>
+  ```
 
 ### Full height
 

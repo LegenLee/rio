@@ -1,4 +1,4 @@
-import type { ListSelected, SwipeSide } from '@rio-m3e/core';
+import { attachDrag, type ListSelected, type SwipeSide } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
@@ -9,7 +9,9 @@ import IconButton from '../icon-button/IconButton.vue';
 import List from './List.vue';
 import ListItem from './ListItem.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
-import { NO_SPRINGS, swipe } from '../test/swipe';
+import Slider from '../slider/Slider.vue';
+import Switch from '../switch/Switch.vue';
+import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
@@ -553,6 +555,108 @@ describe('RioListItem', () => {
     expect(top(1)).toBeGreaterThan(10);
   });
 
+  test('a label too long for its line wraps, a word longer than the line too, and the item grows to hold it', async () => {
+    const { list } = await setup({}, () =>
+      [
+        'Inbox',
+        'A label long enough to go on past the end of its line, and the next, and the one after that',
+        'https://example.com/an/address/with/no/spaces/in/it/that/runs/on/past/the/end/of/its/line/and/the/next',
+      ].map((label) =>
+        h(ListItem, null, {
+          default: () => label,
+          leading: () => h('i', 'L'),
+          trailing: () => 'T',
+        }),
+      ),
+    );
+    const [short, ...long] = [...list.querySelectorAll<HTMLElement>('.rio-list-item')];
+    for (const item of long) {
+      const label = item.querySelector<HTMLElement>('.rio-list-item__label')!;
+      const lineHeight = parseFloat(getComputedStyle(label).lineHeight);
+      expect(label.offsetHeight, label.textContent!).toBeGreaterThanOrEqual(3 * lineHeight);
+      expect(label.scrollWidth, label.textContent!).toBe(label.clientWidth);
+      // Its lines, and 10px above and below them
+      expect(item.offsetHeight).toBeCloseTo(label.offsetHeight + 20, 0);
+      // The leading and trailing elements stay at the sides, as narrow as they were, and the text
+      // between them as wide as the short label's.
+      expect(item.offsetWidth).toBe(short!.offsetWidth);
+      for (const part of ['leading', 'text', 'trailing']) {
+        const at = (each: HTMLElement) =>
+          each.querySelector(`.rio-list-item__${part}`)!.getBoundingClientRect();
+        expect(at(item).left, part).toBeCloseTo(at(short!).left, 0);
+        expect(at(item).right, part).toBeCloseTo(at(short!).right, 0);
+      }
+    }
+  });
+
+  test('in a grid’s column, a list keeps its place, its label breaking a word longer than the line', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, display: 'grid', gap: '24px', inlineSize: '360px' } }, [
+            h(List, null, () => [
+              h(
+                ListItem,
+                null,
+                () =>
+                  'https://example.com/an/address/with/no/spaces/in/it/that/runs/on/past/the/end/of/its/line/and/the/next/and/the/one/after',
+              ),
+            ]),
+          ]),
+      ),
+    );
+    const list = screen.container.querySelector<HTMLElement>('.rio-list')!;
+    const item = list.querySelector<HTMLElement>('.rio-list-item')!;
+    const label = item.querySelector<HTMLElement>('.rio-list-item__label')!;
+    expect(list.offsetWidth).toBe(360);
+    expect(label.scrollWidth).toBe(label.clientWidth);
+    await vi.waitFor(() => expect(item.dataset.lines).toBe('3'));
+  });
+
+  test('a label that wraps takes its lines: two make 72px, and three, aligned to the top', async () => {
+    const twoLines = 'A label that runs on a little past the end of its first line';
+    const lead = () => h('i', 'L');
+    const { list } = await setup({}, () => [
+      h(ListItem, null, { default: () => twoLines, leading: lead }),
+      h(ListItem, null, { default: () => twoLines, supporting: () => 'Supporting', leading: lead }),
+    ]);
+    const [two, three] = [...list.querySelectorAll<HTMLElement>('.rio-list-item')];
+    const label = two!.querySelector<HTMLElement>('.rio-list-item__label')!;
+    expect(label.offsetHeight).toBe(2 * parseFloat(getComputedStyle(label).lineHeight));
+    await vi.waitFor(() => expect([two!.dataset.lines, three!.dataset.lines]).toEqual(['2', '3']));
+    expect([two!.offsetHeight, three!.offsetHeight]).toEqual([72, 88]);
+    // The leading element in the middle of two lines, and at the top of three
+    const leadTop = (item: HTMLElement) =>
+      item.querySelector('.rio-list-item__leading')!.getBoundingClientRect().top -
+      item.getBoundingClientRect().top;
+    expect(leadTop(three!)).toBe(10);
+    expect(leadTop(two!)).toBeGreaterThan(10);
+  });
+
+  test('narrowed, with no render, an item whose label wraps takes more lines', async () => {
+    const { list } = await setup({}, () => [
+      h(ListItem, null, () => 'A label that fits on its line in a wide list'),
+    ]);
+    const item = list.querySelector<HTMLElement>('.rio-list-item')!;
+    await vi.waitFor(() => expect(item.dataset.lines).toBe('1'));
+    list.parentElement!.style.inlineSize = '160px';
+    await vi.waitFor(() => expect(item.dataset.lines).toBe('3'));
+  });
+
+  test('a part of the text whose line height is `normal` counts a line', async () => {
+    const { list } = await setup({}, () => [
+      h(ListItem, null, { default: () => 'Inbox', supporting: () => 'Supporting' }),
+    ]);
+    const item = list.querySelector<HTMLElement>('.rio-list-item')!;
+    await vi.waitFor(() => expect(item.dataset.lines).toBe('2'));
+    item.querySelector<HTMLElement>('.rio-list-item__label')!.style.lineHeight = 'normal';
+    // Its height changes, and it is measured again before the next frame paints.
+    for (let frame = 0; frame < 2; frame++) {
+      await new Promise((resolve) => requestAnimationFrame(resolve));
+    }
+    expect(item.dataset.lines).toBe('2');
+  });
+
   test('16px at the sides, 10px above and below, 12px between the parts', async () => {
     const { container } = await setup({}, () => [
       h(ListItem, null, {
@@ -871,6 +975,159 @@ describe('RioListItem, swiped', () => {
     await vi.waitFor(() => expect(divider().inlineSize).toBe(`${360 - 16}px`));
   });
 
+  test('a mouse doesn’t swipe an item, unless the list’s `mouse-swipe`, or its own, says so', async () => {
+    const off = await swipeable();
+    await swipe(off.item(), -150, { pointerType: 'mouse' });
+    expect(off.state.revealed).toBeUndefined();
+    off.screen.unmount();
+
+    const fromList = await swipeable({}, { listProps: { mouseSwipe: true } });
+    await swipe(fromList.item(), -150, { pointerType: 'mouse' });
+    expect(fromList.state.revealed).toBe('end');
+    fromList.screen.unmount();
+
+    const own = await swipeable({ mouseSwipe: true });
+    await swipe(own.item(), -150, { pointerType: 'mouse' });
+    expect(own.state.revealed).toBe('end');
+    own.screen.unmount();
+
+    const ownOff = await swipeable({ mouseSwipe: false }, { listProps: { mouseSwipe: true } });
+    await swipe(ownOff.item(), -150, { pointerType: 'mouse' });
+    expect(ownOff.state.revealed).toBeUndefined();
+  });
+
+  test('a trackpad’s sideways scroll swipes it', async () => {
+    const { state, list, item } = await swipeable();
+    await scrollSideways(item(), 150);
+    expect(state.revealed).toBe('end');
+    await vi.waitFor(() => expect(rect(list).left - rect(item()).left).toBe(100));
+  });
+
+  /** An item that swipes, a mouse's too, with `control` in its trailing element */
+  const withControl = async (control: () => VNode) => {
+    const state = reactive({ revealed: undefined as SwipeSide | undefined });
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, ...NO_SPRINGS, inlineSize: '360px' } }, [
+            h(List, { mouseSwipe: true }, () => [
+              h(
+                ListItem,
+                {
+                  revealed: state.revealed,
+                  'onUpdate:revealed': (side: SwipeSide | undefined) => (state.revealed = side),
+                },
+                { default: () => 'Volume', trailing: control, 'swipe-end': () => button('Mute') },
+              ),
+            ]),
+          ]),
+      ),
+    );
+    const swiped = () => !!state.revealed || !!screen.container.querySelector('[data-swiping]');
+    return { screen, swiped };
+  };
+  /** Presses `target` at its middle, moves `dx` sideways in steps, and lets go */
+  const dragAcross = (target: Element, dx: number, pointerType: string) => {
+    const box = target.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    const send = (type: string, at: number) =>
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          pointerId: 4,
+          pointerType,
+          button: type === 'pointermove' ? -1 : 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: at,
+          clientY: box.top + box.height / 2,
+        }),
+      );
+    send('pointerdown', x);
+    for (let step = 1; step <= 4; step++) send('pointermove', x + (dx * step) / 4);
+    send('pointerup', x + dx);
+  };
+
+  test('a slider in an item that swipes takes the drag, a mouse’s or a finger’s', async () => {
+    for (const pointerType of ['mouse', 'touch']) {
+      const value = ref(50);
+      const { screen, swiped } = await withControl(() =>
+        h(Slider, {
+          modelValue: value.value,
+          'onUpdate:modelValue': (next: number) => (value.value = next),
+          'aria-label': 'Volume',
+          style: { inlineSize: '200px' },
+        }),
+      );
+      dragAcross(screen.container.querySelector('.rio-slider')!, -60, pointerType);
+      expect(value.value, pointerType).toBeLessThan(50);
+      expect(swiped(), pointerType).toBe(false);
+      screen.unmount();
+    }
+  });
+
+  test('a slider keeps a drag it took, though the pointer leaves it for the item', async () => {
+    for (const pointerType of ['mouse', 'touch']) {
+      const value = ref(50);
+      const { screen, swiped } = await withControl(() =>
+        h(Slider, {
+          modelValue: value.value,
+          'onUpdate:modelValue': (next: number) => (value.value = next),
+          'aria-label': 'Volume',
+          style: { inlineSize: '200px' },
+        }),
+      );
+      const slider = screen.container.querySelector<HTMLElement>('.rio-slider')!;
+      const item = screen.container.querySelector<HTMLElement>('.rio-list-item')!;
+      const box = slider.getBoundingClientRect();
+      const x = box.left + box.width / 2;
+      const send = (target: Element, type: string, at: number) =>
+        target.dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            isPrimary: true,
+            pointerId: 4,
+            pointerType,
+            button: type === 'pointermove' ? -1 : 0,
+            buttons: type === 'pointerup' ? 0 : 1,
+            clientX: at,
+            clientY: box.top + box.height / 2,
+          }),
+        );
+      send(slider, 'pointerdown', x);
+      send(slider, 'pointermove', x - 20);
+      // Off the slider, as a pointer the browser didn't let it capture
+      send(item, 'pointermove', x - 120);
+      send(item, 'pointerup', x - 120);
+      expect(swiped(), pointerType).toBe(false);
+      screen.unmount();
+    }
+  });
+
+  test('a soft-disabled slider leaves the drag to the item', async () => {
+    const { screen, swiped } = await withControl(() =>
+      h(Slider, { modelValue: 50, softDisabled: true, 'aria-label': 'Volume' }),
+    );
+    dragAcross(screen.container.querySelector('.rio-slider')!, -100, 'mouse');
+    expect(swiped()).toBe(true);
+  });
+
+  test('a switch’s handle in an item that swipes takes a finger’s drag', async () => {
+    const on = ref(false);
+    const { screen, swiped } = await withControl(() =>
+      h(Switch, {
+        modelValue: on.value,
+        'onUpdate:modelValue': (next: boolean) => (on.value = next),
+        'aria-label': 'Sound',
+      }),
+    );
+    dragAcross(screen.container.querySelector('.rio-switch__input')!, 40, 'touch');
+    expect(on.value).toBe(true);
+    expect(swiped()).toBe(false);
+  });
+
   test('right to left, a swipe to the right reveals the actions behind its end', async () => {
     const { state, list, item } = await swipeable({}, { dir: 'rtl' });
     await swipe(item(), 150);
@@ -891,11 +1148,15 @@ describe('RioList, reorderable', () => {
       vi.unstubAllGlobals();
     });
   };
-  /** A reorderable list of four links, the app moving them as told, under a CSS `zoom` if given */
+  /**
+   * A reorderable list of four links, the app moving them as told, under a CSS `zoom` if given,
+   * each with an action behind its end if `swipes`
+   */
   const reorderable = async (
     props: Record<string, unknown> = {},
     item: (label: string) => Record<string, unknown> = () => ({}),
     zoom?: number,
+    swipes = false,
   ) => {
     const labels = reactive(['Inbox', 'Sent', 'Drafts', 'Spam']);
     const onReorder = vi.fn(({ from, to }: { from: number; to: number }) =>
@@ -910,7 +1171,13 @@ describe('RioList, reorderable', () => {
                 h(
                   ListItem,
                   { key: label, href: `#${label}`, ...item(label) },
-                  { default: () => label, handle: () => h('svg', { viewBox: '0 0 24 24' }) },
+                  {
+                    default: () => label,
+                    handle: () => h('svg', { viewBox: '0 0 24 24' }),
+                    ...(swipes
+                      ? { 'swipe-end': () => h('button', { type: 'button' }, 'Archive') }
+                      : {}),
+                  },
                 ),
               ),
             ),
@@ -990,6 +1257,161 @@ describe('RioList, reorderable', () => {
     expect(getComputedStyle(sent, '::before').opacity).toBe('0.16');
     await vi.waitFor(() => expect(getComputedStyle(sent).borderTopLeftRadius).toBe('16px'));
     press(handle, 'pointerup', middle(sent), 'touch');
+  });
+
+  test('an item that swipes with a mouse: a drag that sets off sideways swipes, up or down picks up', async () => {
+    reduceMotion();
+    const revealed = ref<SwipeSide>();
+    const { onReorder, items } = await reorderable(
+      { mouseSwipe: true },
+      (label) =>
+        label === 'Inbox'
+          ? {
+              revealed: revealed.value,
+              'onUpdate:revealed': (side: SwipeSide | undefined) => (revealed.value = side),
+            }
+          : {},
+      undefined,
+      true,
+    );
+    const inbox = items()[0]!;
+    const { left, top, height } = inbox.getBoundingClientRect();
+    const send = (type: string, dx: number, dy: number) =>
+      inbox.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          pointerId: 9,
+          pointerType: 'mouse',
+          button: type === 'pointermove' ? -1 : 0,
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: left + 200 + dx,
+          clientY: top + height / 2 + dy,
+        }),
+      );
+    send('pointerdown', 0, 0);
+    // Past the 8px a mouse picks an item up by, short of the 8px sideways a swipe starts by
+    send('pointermove', -6, 6);
+    expect(inbox.dataset.reorderDragged).toBeUndefined();
+    send('pointermove', -12, 6);
+    expect(inbox.dataset.reorderDragged).toBeUndefined();
+    send('pointermove', -150, 6);
+    await new Promise((resolve) => setTimeout(resolve, 130));
+    send('pointerup', -150, 6);
+    expect(revealed.value).toBe('end');
+    expect(onReorder).not.toHaveBeenCalled();
+
+    revealed.value = undefined;
+    await nextTick();
+    send('pointerdown', 0, 0);
+    send('pointermove', 2, 12);
+    expect(inbox.dataset.reorderDragged).toBe('');
+    send('pointermove', 2, 12 + 56);
+    send('pointerup', 2, 12 + 56);
+    expect(onReorder).toHaveBeenCalledWith({ from: 0, to: 1 });
+  });
+
+  test('picked up by its handle, an item that swipes doesn’t, though the finger goes sideways', async () => {
+    reduceMotion();
+    const { items } = await reorderable({}, () => ({}), undefined, true);
+    const inbox = items()[0]!;
+    const handle = inbox.querySelector('.rio-list-item__handle')!;
+    const y = middle(inbox);
+    const send = (type: string, dx: number) =>
+      handle.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          pointerId: 9,
+          pointerType: 'touch',
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: 300 + dx,
+          clientY: y,
+        }),
+      );
+    send('pointerdown', 0);
+    expect(inbox.dataset.reorderDragged).toBe('');
+    send('pointermove', -40);
+    send('pointermove', -120);
+    expect(inbox.dataset.reorderDragged).toBe('');
+    expect('swiping' in inbox.dataset).toBe(false);
+    send('pointerup', -120);
+  });
+
+  test('a finger that sets off before it held still leaves the press to what drags around the list', async () => {
+    reduceMotion();
+    const { screen, items } = await reorderable();
+    const onStart = vi.fn();
+    const around = attachDrag(screen.container.firstElementChild as HTMLElement, {
+      onStart,
+      onMove: () => {},
+      onEnd: () => {},
+    });
+    onTestFinished(() => around.detach());
+    const inbox = items()[0]!;
+    const y = middle(inbox);
+    press(inbox, 'pointerdown', y, 'touch');
+    press(inbox, 'pointermove', y + 20, 'touch');
+    press(inbox, 'pointermove', y + 40, 'touch');
+    expect(onStart).toHaveBeenCalled();
+    expect(inbox.dataset.reorderDragged).toBeUndefined();
+    press(inbox, 'pointerup', y + 40, 'touch');
+  });
+
+  test('a finger’s long press on a slider in an item picks the item up, and the slider lets go', async () => {
+    reduceMotion();
+    const value = ref(50);
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, inlineSize: '360px' } }, [
+            h(List, { reorderable: true }, () =>
+              ['Volume', 'Balance'].map((label) =>
+                h(
+                  ListItem,
+                  { key: label },
+                  {
+                    default: () => label,
+                    trailing: () =>
+                      h(Slider, {
+                        modelValue: value.value,
+                        'onUpdate:modelValue': (next: number) => (value.value = next),
+                        'aria-label': label,
+                        style: { inlineSize: '160px' },
+                      }),
+                    handle: () => h('svg', { viewBox: '0 0 24 24' }),
+                  },
+                ),
+              ),
+            ),
+          ]),
+      ),
+    );
+    const item = screen.container.querySelector<HTMLElement>('.rio-list-item')!;
+    const slider = item.querySelector('.rio-slider')!;
+    const box = slider.getBoundingClientRect();
+    const send = (type: string, dx: number) =>
+      slider.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          cancelable: true,
+          isPrimary: true,
+          pointerId: 9,
+          pointerType: 'touch',
+          buttons: type === 'pointerup' ? 0 : 1,
+          clientX: box.left + box.width / 2 + dx,
+          clientY: box.top + box.height / 2,
+        }),
+      );
+    send('pointerdown', 0);
+    await new Promise((resolve) => setTimeout(resolve, 450));
+    expect(item.dataset.reorderDragged).toBe('');
+    send('pointermove', 40);
+    send('pointermove', 60);
+    expect(value.value).toBe(50);
+    send('pointerup', 60);
   });
 
   test('the handle sits at the end, out of the focus and hidden from assistive technology', async () => {

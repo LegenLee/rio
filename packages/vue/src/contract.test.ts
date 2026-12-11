@@ -1615,11 +1615,10 @@ describe('RioBottomSheet', () => {
     const room = rendered(root, '--rio-bottom-sheet-room');
     const full = root.dataset.full === '';
     const api = createBottomSheet({
-      props: () => props,
+      props: () => ({ ...props, detent }),
       content: () => ({ headline: !!props.headline, bar: !!bar }),
       messages: () => messagesFor('en').sheet,
       id,
-      detent: () => detent,
       layout: () => ({ offset, room, full }),
       onDetentChange: noop,
       onOpenChange: noop,
@@ -2302,7 +2301,6 @@ describe('RioListItem', () => {
       list: () => list,
       key,
       content: () => content,
-      multiline: () => false,
     });
     expect(api.skeleton()).toEqual(
       api.kind() === 'link'
@@ -2366,7 +2364,6 @@ describe('RioListItem', () => {
         swipeEnd: true,
         handle: false,
       }),
-      multiline: () => false,
       // A divider from the text on an item that swipes ends by where the text starts, as measured.
       textStart: () =>
         parseFloat(root.style.getPropertyValue('--rio-list-item-text-start')) || undefined,
@@ -2418,7 +2415,6 @@ describe('RioListItem', () => {
         swipeEnd: false,
         handle: own,
       }),
-      multiline: () => false,
     });
     expect(api.showsHandle()).toBe(true);
     expect(api.skeleton()).toEqual(

@@ -45,7 +45,7 @@ A link card, a card that is a button, and a disabled one. Hover them, or press T
 
 ### Swipe
 
-On a touch screen, or in the browser's touch emulation: swipe the second card toward the end to reveal its favorite button, and the others toward the start to remove them. Each card's menu has the same actions, for a mouse, the keyboard, and assistive technology.
+Swipe the second card toward the end to reveal its favorite button, and the others toward the start to remove them: with a finger, a trackpad's two-finger sideways scroll, or a mouse, as these cards have `mouse-swipe`. Each card's menu has the same actions, for the keyboard and assistive technology.
 
 <Demo><Swipe /></Demo>
 
@@ -165,13 +165,14 @@ On a touch screen, or in the browser's touch emulation: swipe the second card to
 
 `RioCard`:
 
-| Prop       | Type                                                                         | Default    |
-| ---------- | ---------------------------------------------------------------------------- | ---------- |
-| `variant`  | `'elevated' \| 'filled' \| 'outlined'`                                       | `'filled'` |
-| `href`     | `string`, which makes it a link                                              | —          |
-| `disabled` | `boolean`: an actionable card that can't be used now, which doesn't swipe    | `false`    |
-| `swipe`    | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`: what swiping it does, below     | `'reveal'` |
-| `revealed` | `'start' \| 'end'`: the side whose actions are open, with `v-model:revealed` | —          |
+| Prop         | Type                                                                         | Default    |
+| ------------ | ---------------------------------------------------------------------------- | ---------- |
+| `variant`    | `'elevated' \| 'filled' \| 'outlined'`                                       | `'filled'` |
+| `href`       | `string`, which makes it a link                                              | —          |
+| `disabled`   | `boolean`: an actionable card that can't be used now, which doesn't swipe    | `false`    |
+| `swipe`      | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`: what swiping it does, below     | `'reveal'` |
+| `revealed`   | `'start' \| 'end'`: the side whose actions are open, with `v-model:revealed` | —          |
+| `mouseSwipe` | `boolean`: a mouse swipes it too, below                                      | `false`    |
 
 - Events: `click`, with the `MouseEvent`. **A listener makes a card without `href` a button.** It isn't called while the card is disabled. `dismiss`, with the side, `'start'` or `'end'`, whose actions were behind the card swiped away.
 - Slots: `default`, the content: the blocks below, or anything else. `swipe-start` and `swipe-end`, behind the card's start and end: an action, or what shows what a swipe away does.
@@ -252,8 +253,10 @@ The spec's two kinds of card, "a non-actionable container that holds actions lik
   - `'reveal'`, the default: the card stops at what's behind it, which stays open until a swipe back, or until the app closes it (`v-model:revealed`), as in the spec's video. Put the card's one action there ("A card should only have one swipe action assigned to it").
   - `'dismiss'`: past halfway, the card swipes away, fading over the second half of the way, and `dismiss` reports the side. The app takes it out; a card it keeps comes back. What's behind it then only shows what the swipe does, so it takes no presses or focus.
   - `'reveal-dismiss'`: both, the second past the actions, as lists do ([list.md](list.md)).
-- **Touch and pen swipe; a mouse doesn't** (Rio's choice): on the desktop, a press and drag selects text, and the spec asks for "a single-pointer alternative, like selecting the same actions from a menu" anyway. Rio doesn't draw that menu: put the card's swipe actions in its own menu, as the example does, and they reach a mouse, the keyboard, and assistive technology.
-- **A swipe starts once the finger has moved 8px, further sideways than up or down**; one that sets off up or down scrolls the page (Rio's choice, `attachDrag`'s threshold, held to the row). Sideways, the card takes the touch: a row of such cards that scrolls sideways, as a carousel, scrolls only from between them.
+- **Touch, a pen, and a trackpad's two-finger sideways scroll swipe; a mouse only with `mouse-swipe`** (Rio's choice), as in a desktop app: on a page, a mouse's press and drag selects text, and the spec asks for "a single-pointer alternative, like selecting the same actions from a menu" anyway. Rio doesn't draw that menu: put the card's swipe actions in its own menu, as the example does, and they reach a mouse, the keyboard, and assistive technology. A trackpad's press and drag is a mouse's. While a mouse drags the card, the cursor grabs and no text is selected. A press in a field whose own drag selects text or sets a value, as a text field or a range, stays the field's, whatever presses it.
+- **A swipe starts once the pointer has moved 8px, further sideways than up or down**; one that sets off up or down scrolls the page (Rio's choice, `attachDrag`'s threshold, held to the row). Sideways, the card takes the press: a row of such cards that scrolls sideways, as a carousel, scrolls only from between them.
+- **What inside the card takes a press comes first**, as a slider, a switch's handle, or a text field; **and the card comes before what drags or scrolls around it**, as a carousel, a bottom sheet's content, or swiped tab panels (Rio's choice).
+- **A trackpad's sideways scroll moves the card as it would scroll the row** (Rio's choice). The card takes a scroll once it has gone 4px further sideways than up or down, and leaves the page one that goes up or down, one with a modifier key, Shift included, and one that goes on from a scroll elsewhere in the page. One scroll takes the card as far as the next stop each way, and 16px past actions it opens. 100ms after the scroll stops coming, as the fingers lift or stop, the card goes to the nearest stop, with no fling: the scroll doesn't say when the fingers lift. Over a card that swipes, a trackpad's sideways scroll swipes the card, not a row around it that scrolls sideways, and the app can't turn that off.
 - **Let go, the card goes to the nearest of its stops**: its place, its actions open, or away (Rio's choice, as MDC-Android's list items and `ItemTouchHelper`; Compose's `SwipeToDismissBox` swipes away past 56dp). Let go faster than 125px a second, it goes to the next stop its way (Rio's choice: Compose's `SwipeToDismissBox`, 125dp a second, in code that isn't public); from its place, a quick swipe opens its actions rather than swiping it away, as MDC-Android's list items do.
 - **It goes at most 16px past its actions, and springs back to them with the theme's fast spatial spring**, which overshoots a little in the expressive scheme, as MDC-Android settles its list items' actions with the same curve. Back to its place, or away, it moves with the standard scheme's fast spatial spring, which doesn't, so the other side's actions never show. Under reduced motion, it goes there at once.
 - **The actions' container is surface container, rounded as the card at its edge and running under the card's corners; an outlined card's has the outline; what's in it sits at the top, 8px in** (Rio's choice, after the spec's video, whose filled container after the tap is the app's: style what you put there).
@@ -297,7 +300,6 @@ The spec's two kinds of card, "a non-actionable container that holds actions lik
 ### Not yet
 
 - **The dragged state, and the pick-up-and-move gesture**, with the single-pointer alternative the spec requires, as a menu to move the card.
-- **Swiping with a mouse, or with a trackpad's sideways scroll.**
 - **Expanding a card** into a detail view with a container transform.
 - **Selectable cards**: MDC-Android's cards can be checkable; the spec has none.
 - **A card collection**: a grid, a list, or a carousel of cards is the app's layout, and so is a card laid out horizontally, with its media beside the text.

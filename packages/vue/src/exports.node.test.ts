@@ -46,7 +46,6 @@ const RENAMED: Record<string, string> = { ThemeOptions: 'RioThemeOptions' };
 const ADAPTER_TYPES = [
   'AnchorPoint',
   'AnchoredPlacement',
-  'BottomSheetDetent',
   'BottomSheetLayout',
   'CalendarArrow',
   'CalendarArrowButton',
