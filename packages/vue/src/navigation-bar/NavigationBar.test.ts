@@ -379,6 +379,27 @@ describe('RioNavigationBar, destinations', () => {
     }
   });
 
+  test('a badge given as the badge’s own props: its max read, its color and variant painted', async () => {
+    const { screen, part } = await setup({
+      content: () => [
+        h(
+          NavigationBarItem,
+          {
+            value: 'home',
+            label: 'Home',
+            badge: { value: 120, max: 99, color: 'primary', variant: 'tonal' },
+          },
+          () => icon(),
+        ),
+      ],
+    });
+    await expect.element(screen.getByRole('button', { name: 'Home, 99+' })).toBeVisible();
+    const badge = part('Home', 'icon').querySelector<HTMLElement>('.rio-badge')!;
+    expect(badge.textContent).toBe('99+');
+    expect(getComputedStyle(badge).backgroundColor).toBe(rgb(scheme.primaryContainer));
+    expect(getComputedStyle(badge).color).toBe(rgb(scheme.onPrimaryContainer));
+  });
+
   test('the badge’s count and the small badge’s words, in the bar’s language', async () => {
     const { screen } = await setup({
       props: { locale: 'ko' },

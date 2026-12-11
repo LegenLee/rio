@@ -21,10 +21,11 @@ const touch = (el: Element, type: string, clientX: number, pointerType = 'touch'
 const handleLeft = (root: Element) =>
   getComputedStyle(root.querySelector('.rio-switch__handle')!).insetInlineStart;
 
-/** The switch's input, which has the role, and the track around it */
+/** The switch's input, which has the role, the root around it, and the track beside it */
 const parts = (screen: { getByRole: (role: 'switch') => { element(): Element } }) => {
   const input = screen.getByRole('switch').element() as HTMLInputElement;
-  return { input, track: input.closest<HTMLElement>('.rio-switch')! };
+  const root = input.closest<HTMLElement>('.rio-switch')!;
+  return { input, root, track: root.querySelector<HTMLElement>('.rio-switch__track')! };
 };
 
 /** A switch in a form, as an app would write it, with its state kept by the app */
@@ -201,15 +202,15 @@ describe('RioSwitch', () => {
     expect(state.selected).toBe(true);
   });
 
-  test('class and style dress the track; every other attribute goes to the input', async () => {
+  test('class and style go to the root; every other attribute goes to the input', async () => {
     const screen = await render(Switch, {
       attrs: { class: 'mine', style: 'margin: 3px', id: 'wifi', 'aria-label': 'Wi-Fi' },
     });
-    const { input, track } = parts(screen);
-    expect(track.classList.contains('mine')).toBe(true);
-    expect(track.style.margin).toBe('3px');
+    const { input, root } = parts(screen);
+    expect(root.classList.contains('mine')).toBe(true);
+    expect(root.style.margin).toBe('3px');
     expect([input.id, input.getAttribute('aria-label')]).toEqual(['wifi', 'Wi-Fi']);
-    expect(track.hasAttribute('id')).toBe(false);
+    expect(root.hasAttribute('id')).toBe(false);
   });
 
   test('keyboard focus shows the state layer around the handle and rings the track', async () => {
@@ -233,32 +234,32 @@ describe('RioSwitch', () => {
       props: { modelValue: true },
       slots: { 'selected-icon': () => '✓' },
     });
-    const { track } = parts(screen);
-    expect(track.hasAttribute('data-icon')).toBe(true);
-    expect(track.querySelector('.rio-switch__icon')?.textContent).toBe('✓');
+    const { root } = parts(screen);
+    expect(root.hasAttribute('data-icon')).toBe(true);
+    expect(root.querySelector('.rio-switch__icon')?.textContent).toBe('✓');
     await screen.rerender({ modelValue: false });
-    expect(track.hasAttribute('data-icon')).toBe(false);
-    expect(track.querySelector('.rio-switch__icon')).toBeNull();
+    expect(root.hasAttribute('data-icon')).toBe(false);
+    expect(root.querySelector('.rio-switch__icon')).toBeNull();
   });
 
   test('puts the handle at the start when off and at the end when on', async () => {
     const screen = await render(Switch);
-    const { track } = parts(screen);
+    const { root } = parts(screen);
     // Off: center 16px, size 16px, inside a 2px outline → 16 - 8 - 2
-    expect(handleLeft(track)).toBe('6px');
+    expect(handleLeft(root)).toBe('6px');
     await screen.rerender({ modelValue: true });
     // On: center 36px, size 24px → 36 - 12 - 2
-    await vi.waitFor(() => expect(handleLeft(track)).toBe('22px'));
+    await vi.waitFor(() => expect(handleLeft(root)).toBe('22px'));
   });
 
   test('a press grows the handle', async () => {
     const screen = await render(Switch);
-    const { input, track } = parts(screen);
+    const { input, root } = parts(screen);
     const press = { bubbles: true, isPrimary: true, pointerType: 'mouse' };
     input.dispatchEvent(new PointerEvent('pointerdown', { ...press, buttons: 1 }));
     await nextTick();
     await vi.waitFor(() =>
-      expect(getComputedStyle(track).getPropertyValue('--rio-switch-handle-size-target')).toBe(
+      expect(getComputedStyle(root).getPropertyValue('--rio-switch-handle-size-target')).toBe(
         '28px',
       ),
     );
@@ -267,7 +268,8 @@ describe('RioSwitch', () => {
 
   test('ripples in the circle around the handle, not on the track', async () => {
     const screen = await render(Switch);
-    const { track } = parts(screen);
+    const { root, track } = parts(screen);
+    expect(root.hasAttribute('data-ripple')).toBe(false);
     expect(track.hasAttribute('data-ripple')).toBe(false);
     expect(track.querySelector('.rio-switch__state')!.hasAttribute('data-ripple')).toBe(true);
   });
@@ -312,6 +314,60 @@ describe('RioSwitch', () => {
     expect(target.left + target.width / 2).toBeCloseTo(box.left + box.width / 2, 0);
     expect(target.top + target.height / 2).toBeCloseTo(box.top + box.height / 2, 0);
   });
+
+  test("lays out at the 48px target, so stacked switches don't overlap their targets", async () => {
+    const screen = await render(() =>
+      h('div', { style: 'display: flex; flex-direction: column; align-items: flex-start' }, [
+        h(Switch, { 'aria-label': 'Wi-Fi' }),
+        h(Switch, { 'aria-label': 'Bluetooth' }),
+      ]),
+    );
+    const [first, second] = screen.container.querySelectorAll<HTMLElement>('.rio-switch');
+    const room = first!.getBoundingClientRect();
+    const track = first!.querySelector('.rio-switch__track')!.getBoundingClientRect();
+    expect([room.width, room.height]).toEqual([52, 48]);
+    expect([track.width, track.height]).toEqual([52, 32]);
+    expect(track.top - room.top).toBeCloseTo(8, 0);
+    const targets = [first, second].map((root) =>
+      root!.querySelector('.rio-switch__input')!.getBoundingClientRect(),
+    );
+    expect(targets[0]!.bottom).toBeLessThanOrEqual(targets[1]!.top + 0.5);
+  });
+
+  test('a target size of 0 lays it out at its track, its input over it; one that isn’t a length keeps 48px', async () => {
+    const sizes = [];
+    for (const size of ['0px', '12']) {
+      const screen = await render(() =>
+        h('div', { style: `--rio-target-size: ${size}` }, [h(Switch, { 'aria-label': 'Wi-Fi' })]),
+      );
+      const root = screen.container.querySelector('.rio-switch')!.getBoundingClientRect();
+      const input = screen.container.querySelector('input')!.getBoundingClientRect();
+      sizes.push([root.width, root.height, input.width, input.height]);
+      screen.unmount();
+    }
+    expect(sizes).toEqual([
+      [52, 32, 52, 32],
+      [52, 48, 52, 48],
+    ]);
+  });
+
+  test("an app's margin goes round the room", async () => {
+    const screen = await render(() =>
+      h('div', { style: 'display: flex; flex-direction: column; align-items: flex-start' }, [
+        h(Switch, { style: 'margin-block: 4px' }),
+      ]),
+    );
+    expect((screen.container.firstElementChild as HTMLElement).offsetHeight).toBe(56);
+  });
+
+  test('the room above and below the track takes presses, on the input', async () => {
+    const screen = await render(() => h('div', { style: 'padding: 16px' }, [h(Switch)]));
+    const { input, track } = parts(screen);
+    const box = track.getBoundingClientRect();
+    const x = box.left + box.width / 2;
+    expect(document.elementFromPoint(x, box.top - 4)).toBe(input);
+    expect(document.elementFromPoint(x, box.bottom + 4)).toBe(input);
+  });
 });
 
 describe('RioSwitch, the focus ring', () => {
@@ -325,7 +381,7 @@ describe('RioSwitch, the focus ring', () => {
     const container = screen.container as HTMLElement;
     await expectRingOnFocus(
       container.querySelector('input')!,
-      container.querySelector('.rio-switch')!,
+      container.querySelector('.rio-switch__track')!,
     );
   });
 });

@@ -141,6 +141,12 @@
     pointer-events: none;
   }
 
+  /* A checkbox, a radio button, or a switch there lays out at its own size, with no room for a
+     target (`base/target-size.css`), so a one-line option stays 56px. */
+  .rio-list-item[data-kind='option'] > :is(.rio-list-item__leading, .rio-list-item__trailing) {
+    --rio-target-size: 0px;
+  }
+
   .rio-list-item:is([data-kind='link'], [data-kind='button'])
     > .rio-list-item__trailing
     :is(a[href], button, input, select, textarea, [tabindex]) {

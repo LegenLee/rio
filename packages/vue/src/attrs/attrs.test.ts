@@ -6,10 +6,12 @@ import type { Component } from 'vue';
 import Button from '../button/Button.vue';
 import Card from '../card/Card.vue';
 import Checkbox from '../checkbox/Checkbox.vue';
-import AssistChip from '../chip/AssistChip.vue';
+import BaselineAssistChip from '../chip/BaselineAssistChip.vue';
+import BaselineFilterChip from '../chip/BaselineFilterChip.vue';
+import BaselineInputChip from '../chip/BaselineInputChip.vue';
+import BaselineSuggestionChip from '../chip/BaselineSuggestionChip.vue';
 import FilterChip from '../chip/FilterChip.vue';
 import InputChip from '../chip/InputChip.vue';
-import SuggestionChip from '../chip/SuggestionChip.vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import Fab from '../fab/Fab.vue';
 import IconButton from '../icon-button/IconButton.vue';
@@ -34,14 +36,16 @@ const COMPONENTS = {
   Button,
   Card,
   Checkbox,
-  AssistChip,
-  FilterChip,
-  InputChip,
-  SuggestionChip,
+  BaselineAssistChip,
+  BaselineFilterChip,
+  BaselineInputChip,
+  BaselineSuggestionChip,
   DatePicker,
   Fab,
+  FilterChip,
   IconButton,
   Icon,
+  InputChip,
   ListItem,
   SubMenu,
   NavigationBarItem,

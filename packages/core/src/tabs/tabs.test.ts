@@ -213,11 +213,11 @@ describe('createTab', () => {
   test('a badge: after the label, or on an icon over the label or alone, read after the name', () => {
     const large = tabOf({ badge: 3 });
     expect([large.tab.showsInlineBadge(), large.tab.badgeOnIcon()]).toEqual([true, false]);
-    expect(large.tab.badgeValue()).toBe(3);
+    expect(large.tab.badgeProps()).toEqual({ value: 3 });
     expect(large.tab.parts.root()['aria-label']).toBe('Flights, 3');
     const small = tabOf({ badge: true }, {}, { icon: true });
     expect([small.tab.showsInlineBadge(), small.tab.badgeOnIcon()]).toEqual([false, true]);
-    expect(small.tab.badgeValue()).toBeUndefined();
+    expect(small.tab.badgeProps()).toEqual({});
     expect(small.tab.parts.root()['aria-label']).toBe('Flights, New notification');
     // Beside a secondary tab's icon, it follows the label.
     expect(tabOf({ badge: 3 }, { variant: 'secondary' }, { icon: true }).tab.badgeOnIcon()).toBe(
@@ -225,6 +225,10 @@ describe('createTab', () => {
     );
     // Over 999, as the badge writes it
     expect(tabOf({ badge: 1200 }).tab.parts.root()['aria-label']).toBe('Flights, 999+');
+    // The badge's own props: its `max` too
+    expect(tabOf({ badge: { value: 120, max: 99 } }).tab.parts.root()['aria-label']).toBe(
+      'Flights, 99+',
+    );
     expect(tabOf({ badge: false }).tab.showsBadge()).toBe(false);
   });
 

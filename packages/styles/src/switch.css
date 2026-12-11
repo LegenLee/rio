@@ -7,8 +7,10 @@
  * `--_handle-size` toward them, which show the targets at rest. The targets get an instant
  * transition so the springs see them change. Without JavaScript the handle simply jumps.
  *
- * The root is the track, and carries `data-selected`, `data-icon` when the handle shows an icon,
- * and `data-disabled`. Over it, a transparent native checkbox takes the presses, the focus, and
+ * The root lays out at the target size (`base/target-size.css`), 48px by default, or in less room
+ * with density, but never under the track, which sits in the middle. It carries `data-selected`,
+ * `data-icon` when the handle shows an icon, and `data-disabled`, and the variables the track and
+ * the handle read. Over the track, a transparent native checkbox takes the presses, the focus, and
  * the form: it carries `data-pressed` (from the ripple) and `data-dragging` (from the drag), which
  * the root reads with `:has()`. State rules sit inside `:where()` so the disabled rules always win.
  *
@@ -47,8 +49,8 @@
     --_track-width: 52px;
     --_track-height: 32px;
     --_outline-width: 2px;
-    /* Density (`base/density.css`): a 4px smaller state circle per step, down to 32px, so it still
-       shows round the pressed handle; the track stays */
+    /* Density (`base/density.css`): 4px less room and a 4px smaller state circle per step, down to
+       32px, so it still shows round the pressed handle; the track stays */
     --_density: clamp(-2, var(--rio-density, 0), 0);
     --_state-size: calc(40px + 4px * var(--_density));
 
@@ -74,23 +76,33 @@
     isolation: isolate;
     display: inline-flex;
     flex: none;
+    align-items: center;
+    inline-size: var(--_track-width);
+    block-size: max(var(--_track-height), calc(var(--rio-target-size) + 4px * var(--_density)));
+    vertical-align: middle;
+    /* Horizontal drags belong to the handle; vertical ones still scroll the page. On the root, as
+       the input beside the track takes the touches. */
+    touch-action: pan-y;
+    /* The handle's spring targets get an instant transition, which is how the springs see them
+       change (core's spring-property). Public, as on the button (button.css). */
+    --rio-spring-targets:
+      --rio-switch-handle-x-target 1ms step-end, --rio-switch-handle-size-target 1ms step-end;
+    transition: var(--rio-spring-targets);
+  }
+
+  /* The state circle and the handle are placed inside its outline. */
+  .rio-switch__track {
+    position: relative;
+    flex: none;
     box-sizing: border-box;
     inline-size: var(--_track-width);
     block-size: var(--_track-height);
     border: var(--_outline-width) solid var(--_outline);
     border-radius: var(--rio-shape-corner-full);
     background-color: var(--_track);
-    vertical-align: middle;
-    /* Horizontal drags belong to the handle; vertical ones still scroll the page. */
-    touch-action: pan-y;
-    /* The handle's spring targets get an instant transition, which is how the springs see them
-       change (core's spring-property). Public, as on the button (button.css). */
-    --rio-spring-targets:
-      --rio-switch-handle-x-target 1ms step-end, --rio-switch-handle-size-target 1ms step-end;
     transition:
       background-color var(--rio-motion-fast-effects),
-      border-color var(--rio-motion-fast-effects),
-      var(--rio-spring-targets);
+      border-color var(--rio-motion-fast-effects);
   }
 
   /* States */
@@ -137,7 +149,7 @@
   }
 
   /* The focus ring goes round the track (`base/focus-ring.css`). */
-  .rio-switch:has(> .rio-switch__input:focus-visible) {
+  .rio-switch:has(> .rio-switch__input:focus-visible) > .rio-switch__track {
     outline-style: solid;
   }
 
@@ -179,17 +191,17 @@
   /* Parts */
 
   /*
-   * The input, transparent, over the whole track and out to the spec's 48px target: the track is
-   * 32px tall. Physical, like `translate`: a logical start would flip in right-to-left layouts and
-   * push the target off the switch.
+   * The input, transparent, over the whole track and out to the target size, centered, past the
+   * room a density leaves: the track is 32px tall. Physical, like `translate`: a logical start
+   * would flip in right-to-left layouts and push the target off the switch.
    */
   .rio-switch__input {
     position: absolute;
     z-index: 1;
     top: 50%;
     left: 50%;
-    inline-size: max(var(--_track-width), 48px);
-    block-size: max(var(--_track-height), 48px);
+    inline-size: max(var(--_track-width), var(--rio-target-size));
+    block-size: max(var(--_track-height), var(--rio-target-size));
     margin: 0;
     translate: -50% -50%;
     opacity: 0;

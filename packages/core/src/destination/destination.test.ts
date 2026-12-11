@@ -53,18 +53,24 @@ describe('createDestination', () => {
     expect(name('New')).toBe('Inbox, New');
     expect(name(true)).toBe('Inbox, New notification');
     expect(name(12, 'ar-EG')).toBe('Inbox, ١٢');
+    // The badge's own props: its `max` too
+    expect(name({ value: 120, max: 99, variant: 'tonal' })).toBe('Inbox, 99+');
     // No badge: the name is the label's, the action's text.
     expect([name(false), name(undefined), name('')]).toEqual([undefined, undefined, undefined]);
   });
 
-  test('which badge: a small one for `true`, a large one with a count or a label', () => {
+  test('which badge: a small one for `true`, a large one with a count or a label, or its props', () => {
     const badge = (value: DestinationProps['badge']) => {
       const d = destination({ badge: value });
-      return [d.showsBadge(), d.badgeValue()];
+      return [d.showsBadge(), d.badgeProps()];
     };
-    expect(badge(true)).toEqual([true, undefined]);
-    expect(badge(0)).toEqual([true, 0]);
-    expect(badge('New')).toEqual([true, 'New']);
+    expect(badge(true)).toEqual([true, {}]);
+    expect(badge(0)).toEqual([true, { value: 0 }]);
+    expect(badge('New')).toEqual([true, { value: 'New' }]);
+    expect(badge({ value: 'New', color: 'primary', variant: 'tonal' })).toEqual([
+      true,
+      { value: 'New', color: 'primary', variant: 'tonal' },
+    ]);
     expect(badge(false)).toEqual([false, undefined]);
     expect(badge('')).toEqual([false, undefined]);
   });

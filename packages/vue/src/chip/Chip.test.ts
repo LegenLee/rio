@@ -5,10 +5,12 @@ import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, ref, type Component } from 'vue';
 import RioMenu from '../menu/Menu.vue';
 import RioMenuItem from '../menu/MenuItem.vue';
-import AssistChip from './AssistChip.vue';
+import BaselineAssistChip from './BaselineAssistChip.vue';
+import BaselineFilterChip from './BaselineFilterChip.vue';
+import BaselineInputChip from './BaselineInputChip.vue';
+import BaselineSuggestionChip from './BaselineSuggestionChip.vue';
 import FilterChip from './FilterChip.vue';
 import InputChip from './InputChip.vue';
-import SuggestionChip from './SuggestionChip.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
 
 const svg = () => h('svg', { viewBox: '0 0 24 24' });
@@ -38,9 +40,72 @@ const offsets = (root: Element, part: string) => {
   return { start: box.left - chip.left, end: chip.right - box.right, width: box.width };
 };
 
+/** The color a value, such as a color role's variable, gives inside an element */
+const colorOf = (element: Element, value: string) => {
+  const probe = element.appendChild(document.createElement('span'));
+  probe.style.color = value;
+  const color = getComputedStyle(probe).color;
+  probe.remove();
+  return color;
+};
+
+/** The corner radius the chip's corners spring toward */
+const cornerTarget = (chip: Element) =>
+  getComputedStyle(chip).getPropertyValue('--rio-corner-morph-target');
+
+/** A primary mouse button press on an element, or its release */
+const pointer = (element: Element, type: 'pointerdown' | 'pointerup') =>
+  element.dispatchEvent(
+    new PointerEvent(type, { bubbles: true, isPrimary: true, buttons: 1, pointerType: 'mouse' }),
+  );
+
+/** What tells a filter or input chip's styles apart */
+interface Style {
+  /** Between the icons, or the avatar, and the label */
+  gap: number;
+  /** The corners: at rest, while selected (at density 0 and -2), and while pressed */
+  corners: { rest: string; selected: [string, string]; pressed: string };
+  /** An avatar chip's corners while pressed */
+  avatarPressed: string;
+  /** An unselected filter chip's leading icon, plain and with `color="tertiary"` */
+  leading: [string, string];
+  /** How much on-surface a disabled chip's outline takes */
+  disabledOutline: string;
+  /** Whether the corners spring between their states, with the corner-morph primitive */
+  morphs: boolean;
+}
+
+const EXPRESSIVE: Style = {
+  gap: 4,
+  corners: { rest: '12px', selected: ['16px', '12px'], pressed: '8px' },
+  avatarPressed: '8px',
+  leading: ['var(--rio-color-on-surface-variant)', 'var(--rio-color-on-surface-variant)'],
+  disabledOutline: '10%',
+  morphs: true,
+};
+
+const BASELINE: Style = {
+  gap: 8,
+  corners: { rest: '8px', selected: ['8px', '8px'], pressed: '8px' },
+  avatarPressed: '16px',
+  leading: ['var(--rio-color-primary)', 'var(--rio-color-tertiary)'],
+  disabledOutline: '12%',
+  morphs: false,
+};
+
+const filterChips: [string, Component, Style][] = [
+  ['RioFilterChip', FilterChip, EXPRESSIVE],
+  ['RioBaselineFilterChip', BaselineFilterChip, BASELINE],
+];
+
+const inputChips: [string, Component, Style][] = [
+  ['RioInputChip', InputChip, EXPRESSIVE],
+  ['RioBaselineInputChip', BaselineInputChip, BASELINE],
+];
+
 describe.each([
-  ['RioAssistChip', AssistChip],
-  ['RioSuggestionChip', SuggestionChip],
+  ['RioBaselineAssistChip', BaselineAssistChip],
+  ['RioBaselineSuggestionChip', BaselineSuggestionChip],
 ] as [string, Component][])('%s', (_, Chip) => {
   test('a button named by its label, 32px tall with a 48px target', async () => {
     const onClick = vi.fn();
@@ -132,7 +197,7 @@ describe.each([
   });
 });
 
-describe('RioFilterChip', () => {
+describe.each(filterChips)('%s', (_, Chip, style) => {
   const check = { 'selected-icon': svg };
 
   /** A filter chip whose selection the app keeps */
@@ -142,7 +207,7 @@ describe('RioFilterChip', () => {
       defineComponent(
         () => () =>
           h(
-            FilterChip,
+            Chip,
             {
               ...props,
               modelValue: state.selected,
@@ -175,7 +240,7 @@ describe('RioFilterChip', () => {
   });
 
   test('without v-model, it keeps its state, and reports each change', async () => {
-    const screen = await render(FilterChip, { slots: { default: () => 'Wi-Fi' } });
+    const screen = await render(Chip, { slots: { default: () => 'Wi-Fi' } });
     const button = screen.getByRole('button', { name: 'Wi-Fi' });
     await button.click();
     await expect.element(button).toHaveAttribute('aria-pressed', 'true');
@@ -192,13 +257,106 @@ describe('RioFilterChip', () => {
     expect(state.changes).toEqual([true, false]);
   });
 
-  test('selected, the selected icon leads, 8px in', async () => {
+  test(`selected, the selected icon leads, 8px in and ${style.gap}px from the label`, async () => {
     const { button, state } = await setup();
     expect(button.querySelector('.rio-chip__icon')).toBeNull();
-    expect(offsets(button, 'label').start).toBe(16);
+    expect(offsets(button, 'label')).toMatchObject({ start: 16, end: 16 });
     state.selected = true;
     await vi.waitFor(() => expect(button.querySelector('.rio-chip__icon')).not.toBeNull());
-    expect(offsets(button, 'icon').start).toBe(8);
+    const icon = offsets(button, 'icon');
+    expect([icon.start, icon.width]).toEqual([8, 18]);
+    expect(offsets(button, 'label').start).toBe(8 + 18 + style.gap);
+  });
+
+  test(`a menu chip’s dropdown icon ${style.gap}px from the label and 8px from the end`, async () => {
+    const screen = await render(Chip, {
+      props: { menu: true },
+      slots: { default: () => 'Size', icon: svg, 'dropdown-icon': svg },
+    });
+    const root = screen.container.querySelector('.rio-chip')!;
+    const label = offsets(root, 'label');
+    const trailing = offsets(root, 'trailing');
+    expect(label.start).toBe(8 + 18 + style.gap);
+    expect([trailing.end, trailing.width]).toEqual([8, 18]);
+    expect(label.end - trailing.end - trailing.width).toBe(style.gap);
+  });
+
+  test(`its corners: ${style.corners.rest}, ${style.corners.selected[0]} selected (${style.corners.selected[1]} at density -2), ${style.corners.pressed} while pressed`, async () => {
+    withTheme();
+    const screen = await render(() =>
+      h('div', [
+        h(Chip, null, () => 'Off'),
+        h(Chip, { modelValue: true }, () => 'On'),
+        h(Chip, { modelValue: true, density: -2 }, () => 'Dense'),
+      ]),
+    );
+    const [off, on, dense] = [...screen.container.querySelectorAll<HTMLElement>('.rio-chip')];
+    expect(cornerTarget(off!)).toBe(style.corners.rest);
+    expect(cornerTarget(on!)).toBe(style.corners.selected[0]);
+    expect(cornerTarget(dense!)).toBe(style.corners.selected[1]);
+    expect(getComputedStyle(on!).borderStartStartRadius).toBe(style.corners.selected[0]);
+    for (const chip of [off!, on!]) pointer(chip, 'pointerdown');
+    await vi.waitFor(() => {
+      expect(cornerTarget(off!)).toBe(style.corners.pressed);
+      expect(cornerTarget(on!)).toBe(style.corners.pressed);
+    });
+    // An expressive chip's spring draws the corners, inline while they move; a baseline chip has
+    // none.
+    expect(off!.hasAttribute('data-corner-morph')).toBe(style.morphs);
+    if (style.morphs) {
+      await vi.waitFor(() => expect(off!.style.borderStartStartRadius).not.toBe(''));
+    }
+    for (const chip of [off!, on!]) pointer(chip, 'pointerup');
+    await vi.waitFor(() => expect(cornerTarget(on!)).toBe(style.corners.selected[0]));
+    await vi.waitFor(() =>
+      expect(getComputedStyle(on!).borderStartStartRadius).toBe(style.corners.selected[0]),
+    );
+  });
+
+  test('a keyboard press shows the pressed corners too, then the selected ones', async () => {
+    withTheme();
+    const { button } = await setup();
+    const state = button.querySelector('.rio-chip__state')!;
+    // Read the moment the press shows: a keyboard press shows for a moment only.
+    const pressed: string[] = [];
+    const observer = new MutationObserver(() => {
+      if (state.hasAttribute('data-pressed')) pressed.push(cornerTarget(button));
+    });
+    observer.observe(state, { attributeFilter: ['data-pressed'] });
+    onTestFinished(() => observer.disconnect());
+    button.focus();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(pressed).toEqual([style.corners.pressed]));
+    await vi.waitFor(() => expect(state.hasAttribute('data-pressed')).toBe(false));
+    expect(cornerTarget(button)).toBe(style.corners.selected[0]);
+  });
+
+  test('unselected, its leading icon takes the style’s color, with a color too', async () => {
+    withTheme();
+    for (const [color, expected] of [
+      [undefined, style.leading[0]],
+      ['tertiary', style.leading[1]],
+    ] as const) {
+      const screen = await render(Chip, {
+        props: { color },
+        slots: { default: () => 'Wi-Fi', icon: svg },
+      });
+      const root = screen.container.querySelector('.rio-chip')!;
+      const icon = root.querySelector('.rio-chip__icon')!;
+      expect(getComputedStyle(icon).color).toBe(colorOf(root, expected));
+      screen.unmount();
+    }
+  });
+
+  test(`disabled, its outline is on-surface at ${style.disabledOutline}`, async () => {
+    withTheme();
+    const screen = await render(Chip, {
+      props: { disabled: true },
+      slots: { default: () => 'Wi-Fi' },
+    });
+    const root = screen.container.querySelector('.rio-chip')!;
+    const expected = `color-mix(in srgb, var(--rio-color-on-surface) ${style.disabledOutline}, transparent)`;
+    expect(getComputedStyle(root).borderTopColor).toBe(colorOf(root, expected));
   });
 
   test('a press shows the color it leads to: selected’s on an unselected chip, and the other way round', async () => {
@@ -206,34 +364,16 @@ describe('RioFilterChip', () => {
     const screen = await render(
       defineComponent(
         () => () =>
-          h('div', [
-            h(FilterChip, null, () => 'Off'),
-            h(FilterChip, { modelValue: true }, () => 'On'),
-          ]),
+          h('div', [h(Chip, null, () => 'Off'), h(Chip, { modelValue: true }, () => 'On')]),
       ),
     );
     const [off, on] = [...screen.container.querySelectorAll<HTMLElement>('.rio-chip')];
-    const press = (chip: HTMLElement) => {
-      chip.dispatchEvent(
-        new PointerEvent('pointerdown', {
-          bubbles: true,
-          isPrimary: true,
-          buttons: 1,
-          pointerType: 'mouse',
-        }),
-      );
-      return chip.querySelector<HTMLElement>('.rio-chip__state')!;
-    };
-    const offState = press(off!);
-    const onState = press(on!);
-    await vi.waitFor(() => expect(offState.hasAttribute('data-pressed')).toBe(true));
-    expect(getComputedStyle(offState).color).toBe(getComputedStyle(on!).color);
-    expect(getComputedStyle(onState).color).toBe(getComputedStyle(off!).color);
-    for (const chip of [off!, on!]) {
-      chip.dispatchEvent(
-        new PointerEvent('pointerup', { bubbles: true, isPrimary: true, pointerType: 'mouse' }),
-      );
-    }
+    for (const chip of [off!, on!]) pointer(chip, 'pointerdown');
+    const [offState, onState] = [off!, on!].map((chip) => chip.querySelector('.rio-chip__state')!);
+    await vi.waitFor(() => expect(offState!.hasAttribute('data-pressed')).toBe(true));
+    expect(getComputedStyle(offState!).color).toBe(getComputedStyle(on!).color);
+    expect(getComputedStyle(onState!).color).toBe(getComputedStyle(off!).color);
+    for (const chip of [off!, on!]) pointer(chip, 'pointerup');
   });
 
   test('a menu chip opens its menu, anchored to it, and turns its dropdown icon over', async () => {
@@ -243,7 +383,7 @@ describe('RioFilterChip', () => {
         const chip = ref();
         return () => [
           h(
-            FilterChip,
+            Chip,
             {
               ref: chip,
               menu: true,
@@ -279,13 +419,13 @@ describe('RioFilterChip', () => {
   });
 });
 
-describe('RioInputChip', () => {
+describe.each(inputChips)('%s', (_, Chip, style) => {
   const remove = { 'remove-icon': svg };
 
   test('remove-only: with the keyboard focus on the remove button, the ring goes round the chip', async () => {
     withTheme();
     const screen = await tabInto(() =>
-      h(InputChip, { removeOnly: true }, { default: () => 'Ada', ...remove }),
+      h(Chip, { removeOnly: true }, { default: () => 'Ada', ...remove }),
     );
     const chip = screen.container.querySelector('.rio-chip') as HTMLElement;
     const button = chip.querySelector('.rio-chip__remove') as HTMLElement;
@@ -297,7 +437,7 @@ describe('RioInputChip', () => {
   const setup = async (props: Record<string, unknown> = {}, slots = {}) => {
     const onRemove = vi.fn();
     const onClick = vi.fn();
-    const screen = await render(InputChip, {
+    const screen = await render(Chip, {
       props,
       attrs: { onRemove, onClick },
       slots: { default: () => 'Ada', ...remove, ...slots },
@@ -371,29 +511,70 @@ describe('RioInputChip', () => {
     expect(onRemove).not.toHaveBeenCalled();
   });
 
-  test('16px before the label, or 8px before an icon or 4px before an avatar; the remove icon 8px from the end, with a 48px target', async () => {
-    const plain = await setup();
-    expect(offsets(plain.root, 'label').start).toBe(16);
+  test(`12px before the label, or 8px before an icon or 4px before an avatar, ${style.gap}px from it; the remove icon ${style.gap}px after the label and 8px from the end, with a 48px target`, async () => {
+    // A label long enough that the chip's 88px minimum width doesn't hold it
+    const plain = await setup({}, { default: () => 'Ada Lovelace' });
+    const label = offsets(plain.root, 'label');
+    expect(label.start).toBe(12);
     const removeIcon = offsets(plain.root, 'remove-icon');
     expect([removeIcon.end, removeIcon.width]).toEqual([8, 18]);
+    expect(label.end - removeIcon.end - removeIcon.width).toBe(style.gap);
     const target = plain.root.querySelector('.rio-chip__remove .rio-chip__touch')!;
     expect(target.getBoundingClientRect().height).toBe(48);
     plain.screen.unmount();
     const icon = await setup({}, { icon: svg });
     expect(offsets(icon.root, 'icon').start).toBe(8);
+    expect(offsets(icon.root, 'label').start).toBe(8 + 18 + style.gap);
     icon.screen.unmount();
     const avatar = await setup({}, { avatar: svg, icon: svg });
     const box = offsets(avatar.root, 'avatar');
     expect([box.start, box.width]).toEqual([4, 24]);
     expect(avatar.root.querySelector('.rio-chip__icon')).toBeNull();
-    expect(offsets(avatar.root, 'label').start).toBe(4 + 24 + 8);
+    expect(offsets(avatar.root, 'label').start).toBe(4 + 24 + style.gap);
+  });
+
+  test(`with an avatar, fully rounded, with density too; without one, ${style.corners.rest} corners`, async () => {
+    withTheme();
+    const plain = await setup();
+    expect(cornerTarget(plain.root)).toBe(style.corners.rest);
+    expect(getComputedStyle(plain.root).borderTopLeftRadius).toBe(style.corners.rest);
+    plain.screen.unmount();
+    for (const [density, radius] of [
+      [0, '16px'],
+      [-1, '14px'],
+      [-2, '14px'],
+    ] as const) {
+      const avatar = await setup({ density }, { avatar: svg });
+      const corners = getComputedStyle(avatar.root);
+      expect([corners.borderTopLeftRadius, corners.borderBottomRightRadius]).toEqual([
+        radius,
+        radius,
+      ]);
+      avatar.screen.unmount();
+    }
+  });
+
+  test(`pressed, ${style.corners.pressed} corners, and ${style.avatarPressed} with an avatar`, async () => {
+    withTheme();
+    for (const [slots, expected] of [
+      [{}, style.corners.pressed],
+      [{ avatar: svg }, style.avatarPressed],
+    ] as const) {
+      const { root, screen } = await setup({}, slots);
+      expect(root.hasAttribute('data-corner-morph')).toBe(style.morphs);
+      const action = root.querySelector('.rio-chip__action')!;
+      pointer(action, 'pointerdown');
+      await vi.waitFor(() => expect(cornerTarget(root)).toBe(expected));
+      pointer(action, 'pointerup');
+      screen.unmount();
+    }
   });
 
   test('with an action of its own, at least 88px wide; remove-only, as wide as it needs', async () => {
-    const short = await render(InputChip, { slots: { default: () => 'A', ...remove } });
+    const short = await render(Chip, { slots: { default: () => 'A', ...remove } });
     expect(short.container.querySelector('.rio-chip')!.getBoundingClientRect().width).toBe(88);
     short.unmount();
-    const only = await render(InputChip, {
+    const only = await render(Chip, {
       props: { removeOnly: true },
       slots: { default: () => 'A', ...remove },
     });
@@ -403,7 +584,7 @@ describe('RioInputChip', () => {
   });
 
   test('class and style dress the chip; every other attribute goes to the action', async () => {
-    const screen = await render(InputChip, {
+    const screen = await render(Chip, {
       attrs: { class: 'mine', style: 'margin: 3px', 'aria-describedby': 'hint' },
       slots: { default: () => 'Ada' },
     });
@@ -415,12 +596,12 @@ describe('RioInputChip', () => {
   });
 });
 
-describe('RioFilterChip, removable', () => {
+describe.each(filterChips)('%s, removable', (_, Chip, style) => {
   const remove = { 'remove-icon': svg };
   const setup = async (props: Record<string, unknown> = {}, slots = {}) => {
     const onRemove = vi.fn();
     const changes: boolean[] = [];
-    const screen = await render(FilterChip, {
+    const screen = await render(Chip, {
       props: { removable: true, ...props },
       attrs: { onRemove, 'onUpdate:modelValue': (next: boolean) => changes.push(next) },
       slots: { default: () => 'Vegan', ...remove, ...slots },
@@ -483,13 +664,15 @@ describe('RioFilterChip, removable', () => {
   test('removable turned on and off, the chip changes its shape', async () => {
     const own = reactive({ removable: false });
     const screen = await render(() =>
-      h(FilterChip, { removable: own.removable }, { default: () => 'Vegan', 'remove-icon': svg }),
+      h(Chip, { removable: own.removable }, { default: () => 'Vegan', 'remove-icon': svg }),
     );
     const root = () => screen.container.querySelector('.rio-chip')!;
     expect(root().tagName).toBe('BUTTON');
+    expect(root().hasAttribute('data-corner-morph')).toBe(style.morphs);
     own.removable = true;
     await vi.waitFor(() => expect(root().tagName).toBe('SPAN'));
     expect(root().querySelector('.rio-chip__remove')).not.toBeNull();
+    expect(root().hasAttribute('data-corner-morph')).toBe(style.morphs);
     own.removable = false;
     await vi.waitFor(() => expect(root().tagName).toBe('BUTTON'));
     expect(screen.container.querySelector('.rio-chip__remove')).toBeNull();
@@ -498,20 +681,22 @@ describe('RioFilterChip, removable', () => {
   test('selected with a color, the X takes the color’s on-container, as the label does', async () => {
     withTheme();
     const { root } = await setup({ modelValue: true, color: 'tertiary' });
-    const probe = root.appendChild(document.createElement('span'));
-    probe.style.color = 'var(--rio-color-on-tertiary-container)';
-    const expected = getComputedStyle(probe).color;
-    probe.remove();
+    const expected = colorOf(root, 'var(--rio-color-on-tertiary-container)');
     expect(getComputedStyle(root.querySelector('.rio-chip__remove-icon')!).color).toBe(expected);
     expect(getComputedStyle(root.querySelector('.rio-chip__label')!).color).toBe(expected);
   });
 
-  test('laid out as an input chip: the remove icon 8px from the end, at least 88px wide', async () => {
-    const { root } = await setup({}, { default: () => 'A' });
-    expect(offsets(root, 'label').start).toBe(16);
+  test(`laid out as an input chip: the remove icon ${style.gap}px after the label and 8px from the end, at least 88px wide`, async () => {
+    const short = await setup({}, { default: () => 'A' });
+    expect(short.root.getBoundingClientRect().width).toBe(88);
+    short.screen.unmount();
+    // A label long enough that the minimum width doesn't hold it
+    const { root } = await setup({}, { default: () => 'Vegetarian' });
+    const label = offsets(root, 'label');
+    expect(label.start).toBe(16);
     const removeIcon = offsets(root, 'remove-icon');
     expect([removeIcon.end, removeIcon.width]).toEqual([8, 18]);
-    expect(root.getBoundingClientRect().width).toBe(88);
+    expect(label.end - removeIcon.end - removeIcon.width).toBe(style.gap);
   });
 
   test('a menu chip keeps its dropdown arrow, and no remove button', async () => {
@@ -521,7 +706,7 @@ describe('RioFilterChip, removable', () => {
   });
 
   test('class and style dress the chip; every other attribute goes to the toggle', async () => {
-    const screen = await render(FilterChip, {
+    const screen = await render(Chip, {
       props: { removable: true },
       attrs: { class: 'mine', style: 'margin: 3px', 'aria-describedby': 'hint' },
       slots: { default: () => 'Vegan' },
@@ -533,12 +718,19 @@ describe('RioFilterChip, removable', () => {
   });
 });
 
-describe('RioInputChip and a removable RioFilterChip, the focus ring', () => {
+describe.each([
+  ['RioInputChip and a removable RioFilterChip', FilterChip, InputChip],
+  [
+    'RioBaselineInputChip and a removable RioBaselineFilterChip',
+    BaselineFilterChip,
+    BaselineInputChip,
+  ],
+] as [string, Component, Component][])('%s, the focus ring', (_, Filter, Input) => {
   test('goes round a removable filter chip while its toggle has keyboard focus', async () => {
     withTheme();
     const screen = await render(() =>
       h('div', { style: { padding: '40px' } }, [
-        h(FilterChip, { removable: true }, { default: () => 'Vegan', 'remove-icon': svg }),
+        h(Filter, { removable: true }, { default: () => 'Vegan', 'remove-icon': svg }),
       ]),
     );
     const container = screen.container as HTMLElement;
@@ -548,10 +740,10 @@ describe('RioInputChip and a removable RioFilterChip, the focus ring', () => {
     );
   });
 
-  test('goes round the chip while its action has keyboard focus', async () => {
+  test('goes round an input chip while its action has keyboard focus', async () => {
     withTheme();
     const screen = await render(() =>
-      h('div', { style: { padding: '40px' } }, [h(InputChip, null, () => 'Chip')]),
+      h('div', { style: { padding: '40px' } }, [h(Input, null, () => 'Chip')]),
     );
     const container = screen.container as HTMLElement;
     await expectRingOnFocus(

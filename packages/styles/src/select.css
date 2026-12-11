@@ -10,6 +10,9 @@
  * disabled colors.
  *
  * The focused arrow's primary goes through the accent variables, as the text field's do.
+ *
+ * Soft-disabled, the field takes the focus but keeps the disabled look (`text-field.css`), so the
+ * focus ring shows keyboard focus around the container instead.
  */
 
 @layer rio.theme, rio.base, rio.components;
@@ -19,8 +22,16 @@
     cursor: default;
   }
 
-  .rio-text-field.rio-select:is([data-focused], :has(.rio-select__field:focus)) {
+  .rio-text-field.rio-select:not([data-disabled]):is(
+      [data-focused],
+      :has(.rio-select__field:focus)
+    ) {
     --_trailing: var(--rio-accent, var(--rio-color-primary));
+  }
+
+  .rio-text-field.rio-select[data-disabled]:has(.rio-select__field:focus-visible)
+    .rio-text-field__container {
+    outline-style: solid;
   }
 
   /* The field: the selection on one line, over the unseen texts that set its width */
@@ -107,6 +118,14 @@
       max(var(--rio-anchored-anchor-width, 0px), 280px),
       var(--rio-anchored-available-width, 100vw)
     );
+  }
+
+  /*
+   * An option's text starts 12px into the option, 16px into the list, where the field's text
+   * starts: the menu's items start theirs 16px into the item.
+   */
+  .rio-select__listbox .rio-select-option {
+    padding-inline: 12px;
   }
 
   /* The list is inside the root, so pointing at it would also show the filled field's hover. */

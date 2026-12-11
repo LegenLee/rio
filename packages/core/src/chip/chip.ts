@@ -221,6 +221,8 @@ function createActionChip<E extends CancelableEvent>(
         const common = {
           class: 'rio-chip rio-focus-ring',
           'data-type': type,
+          // Assist and suggestion chips come in the baseline style only.
+          'data-baseline': '',
           'data-elevated': p.elevated ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
@@ -312,6 +314,11 @@ export interface FilterChipOptions<
   set?: () => ChipSetContext | undefined;
   /** Called after an unblocked click on a `menu` chip, with the requested `open`. */
   onOpenChange: (open: boolean) => void;
+  /**
+   * The baseline style, from before M3 Expressive, as the adapter's baseline chip has it: the root
+   * carries `data-baseline`. Without it, the expressive style.
+   */
+  baseline?: boolean;
   /**
    * A `removable` chip's remove button's name, in the chip's language. A `removable` chip needs it,
    * and an `id`: without them, the remove button is named by nothing.
@@ -479,6 +486,7 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
     return {
       style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
       'data-type': 'filter',
+      'data-baseline': options.baseline ? '' : undefined,
       'data-selected': p.selected ? '' : undefined,
       'data-elevated': p.elevated ? '' : undefined,
       'data-icon': showsIcon() ? '' : undefined,
@@ -554,6 +562,11 @@ export interface InputChipOptions<
   onClick: (event: E) => void;
   /** Called when the person asks to remove the chip: its remove button, or Backspace or Delete. */
   onRemove: () => void;
+  /**
+   * The baseline style, from before M3 Expressive, as the adapter's baseline chip has it: the root
+   * carries `data-baseline`. Without it, the expressive style.
+   */
+  baseline?: boolean;
 }
 
 export interface InputChipParts {
@@ -779,6 +792,7 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
           class: 'rio-chip rio-focus-ring-target',
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
           'data-type': 'input',
+          'data-baseline': options.baseline ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
           'data-avatar': showsAvatar() ? '' : undefined,
           'data-remove-only': p.removeOnly ? '' : undefined,

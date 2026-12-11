@@ -41,7 +41,7 @@ useRipple(useTemplateRef<HTMLElement>('action'), useTemplateRef<HTMLElement>('st
         <span v-bind="item.parts.indicator()" />
         <span ref="state" v-bind="item.parts.state()" />
         <span v-bind="item.parts.icon()">
-          <Badge v-if="item.showsBadge()" :value="item.badgeValue()" :locale>
+          <Badge v-if="item.showsBadge()" v-bind="item.badgeProps()" :locale>
             <slot v-if="item.showsActiveIcon()" name="active-icon" />
             <slot v-else />
           </Badge>

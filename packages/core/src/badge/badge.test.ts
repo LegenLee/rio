@@ -13,6 +13,7 @@ describe('createBadge', () => {
       class: 'rio-badge',
       'aria-hidden': 'true',
       'data-size': 'small',
+      'data-variant': 'filled',
       style: undefined,
     });
     expect(badge.parts.anchor()).toEqual({ class: 'rio-badge-anchor' });
@@ -39,6 +40,16 @@ describe('createBadge', () => {
       '--rio-badge-color: var(--rio-color-tertiary); --rio-badge-on-color: var(--rio-color-on-tertiary)',
     );
     expect(setup({ color: 'bad name' }).parts.root().style).toBeUndefined();
+  });
+
+  test('tonal: its own color variables from the color’s container and its on-container color', () => {
+    const tonal = setup({ color: 'primary', variant: 'tonal' }).parts.root();
+    expect(tonal['data-variant']).toBe('tonal');
+    expect(tonal.style).toBe(
+      '--rio-badge-color: var(--rio-color-primary-container); --rio-badge-on-color: var(--rio-color-on-primary-container)',
+    );
+    // Without a color, the stylesheet's error container
+    expect(setup({ variant: 'tonal' }).parts.root().style).toBeUndefined();
   });
 });
 

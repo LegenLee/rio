@@ -249,6 +249,25 @@ describe('RioRadioGroup and RioRadio', () => {
     expect(icon.getBoundingClientRect().width).toBe(20);
   });
 
+  test('a target size of 0 lays it out at 24px, its input over it; one that isn’t a length keeps 48px', async () => {
+    const sizes = [];
+    for (const size of ['0px', '12']) {
+      const screen = await render(() =>
+        h('div', { style: `--rio-target-size: ${size}` }, [
+          h(Radio, { selected: false, 'aria-label': 'Luna' }),
+        ]),
+      );
+      const root = screen.container.querySelector('.rio-radio')!.getBoundingClientRect();
+      const input = screen.container.querySelector('input')!.getBoundingClientRect();
+      sizes.push([root.width, root.height, input.width, input.height]);
+      screen.unmount();
+    }
+    expect(sizes).toEqual([
+      [24, 24, 24, 24],
+      [48, 48, 48, 48],
+    ]);
+  });
+
   test('a radio button of the app’s under another name, inside the group, is left alone', async () => {
     const state = reactive({ selected: 'Luna' as RadioValue | undefined });
     const screen = await render(

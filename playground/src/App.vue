@@ -83,7 +83,7 @@ import {
   RioCardContent,
   RioCardHeader,
   RioCardMedia,
-  RioAssistChip,
+  RioBaselineAssistChip,
   RioCheckbox,
   RioChipSet,
   RioCircularProgress,
@@ -93,9 +93,11 @@ import {
   RioDialog,
   RioDivider,
   RioFab,
+  RioBaselineFilterChip,
   RioFilterChip,
   RioIcon,
   RioIconButton,
+  RioBaselineInputChip,
   RioInputChip,
   RioLinearProgress,
   RioList,
@@ -120,7 +122,7 @@ import {
   RioSlider,
   RioSnackbarHost,
   RioSplitButton,
-  RioSuggestionChip,
+  RioBaselineSuggestionChip,
   RioSubMenu,
   RioSwitch,
   RioTextField,
@@ -1726,16 +1728,20 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
     <section class="chips">
       <RioChipSet aria-label="Assist and suggestion chips">
-        <RioAssistChip @click="chips.last = 'Add to calendar'">
+        <RioBaselineAssistChip @click="chips.last = 'Add to calendar'">
           <template #icon>
             <RioIcon :icon="{ type: 'svg', path: mdiCalendar }" />
           </template>
           Add to calendar
-        </RioAssistChip>
-        <RioAssistChip elevated @click="chips.last = 'Elevated'">Elevated</RioAssistChip>
-        <RioAssistChip disabled>Disabled</RioAssistChip>
-        <RioSuggestionChip @click="chips.last = 'Sounds good'">Sounds good</RioSuggestionChip>
-        <RioSuggestionChip soft-disabled>Soft-disabled</RioSuggestionChip>
+        </RioBaselineAssistChip>
+        <RioBaselineAssistChip elevated @click="chips.last = 'Elevated'"
+          >Elevated</RioBaselineAssistChip
+        >
+        <RioBaselineAssistChip disabled>Disabled</RioBaselineAssistChip>
+        <RioBaselineSuggestionChip @click="chips.last = 'Sounds good'"
+          >Sounds good</RioBaselineSuggestionChip
+        >
+        <RioBaselineSuggestionChip soft-disabled>Soft-disabled</RioBaselineSuggestionChip>
       </RioChipSet>
       <RioChipSet v-model="chips.filters" selection="multiple" aria-label="Filter chips">
         <RioFilterChip v-for="name in ['wifi', 'bluetooth', 'nfc']" :key="name" :value="name">
@@ -1770,6 +1776,11 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         >
           {{ person }}
         </RioInputChip>
+      </RioChipSet>
+      <RioChipSet aria-label="Baseline filter and input chips">
+        <RioBaselineFilterChip>Baseline</RioBaselineFilterChip>
+        <RioBaselineFilterChip :model-value="true">Baseline, on</RioBaselineFilterChip>
+        <RioBaselineInputChip @click="chips.last = 'Baseline'">Baseline</RioBaselineInputChip>
       </RioChipSet>
       <code>chips={{ chips }}</code>
     </section>

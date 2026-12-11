@@ -1,5 +1,6 @@
-import type { TabGroupApi, TabsBetween, TabsContext, TabsMessages, TabValue } from '@rio-m3e/core';
-import type { ComputedRef, InjectionKey, Ref } from 'vue';
+import type { TabGroupApi, TabsBetween, TabsContext, TabValue } from '@rio-m3e/core';
+import type { InjectionKey } from 'vue';
+import type { ProvidedText } from '../locale/locale';
 
 /** What `RioTabGroup` provides to the tab list and the panels inside it */
 export const tabGroupKey: InjectionKey<TabGroupApi> = Symbol('RioTabGroup');
@@ -25,11 +26,8 @@ export interface TabPanelsVueContext {
 
 export const tabPanelsKey: InjectionKey<TabPanelsVueContext> = Symbol('RioTabPanels');
 
-/** What `RioTabs` provides to the tabs inside it */
-export interface TabsVueContext extends TabsContext {
-  /** The language a badge's count is written in */
-  locale: Ref<string>;
-  messages: ComputedRef<TabsMessages>;
+/** What `RioTabs` provides to the tabs inside it, with the language of their badges */
+export interface TabsVueContext extends TabsContext, ProvidedText<'tabs'> {
   /**
    * Counts a tab in, with its element for its place among the others, and whether it is
    * `disabled`, which the Tab key's stop passes over; returns its removal.

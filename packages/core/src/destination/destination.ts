@@ -4,7 +4,7 @@
 
 import { accentVars, type AccentColor } from '../accent/accent';
 import type { CancelableEvent, PartAttrs } from '../parts';
-import { createBadgedName } from '../badge/badged-name';
+import { createBadgedName, type ItemBadge, type ItemBadgeProps } from '../badge/item-badge';
 import { linkAttrs } from '../utils/link';
 import { partStyle } from '../utils/style';
 
@@ -17,8 +17,10 @@ export interface DestinationProps {
   label: string;
   /** Makes it a link to this address. */
   href?: string;
-  /** `true` for a small badge, or a count or a short label for a large one */
-  badge?: boolean | number | string;
+  /**
+   * `true` for a small badge, a count or a short label for a large one, or the badge's own props
+   */
+  badge?: ItemBadge;
   /** The language a badge's count is written in */
   locale?: string;
 }
@@ -40,8 +42,8 @@ export interface Destination {
   /** Whether the icon is the one for the active destination */
   showsActiveIcon: () => boolean;
   showsBadge: () => boolean;
-  /** What a large badge shows, or `undefined` for a small one */
-  badgeValue: () => number | string | undefined;
+  /** The props of the badge to draw, `{}` for a small one */
+  badgeProps: () => ItemBadgeProps | undefined;
   /** The action's attributes, with its class: a link or a button, and the current page */
   action: (className: string) => PartAttrs;
 }
@@ -51,14 +53,14 @@ export function createDestination(options: DestinationOptions): Destination {
   const active = () => options.isActive(options.props().value);
   const isLink = () => options.props().href !== undefined;
   // The destination's name, with the badge's text after it
-  const { showsBadge, badgeValue, name } = createBadgedName(options.props, options.newNotification);
+  const { showsBadge, badgeProps, name } = createBadgedName(options.props, options.newNotification);
 
   return {
     active,
     isLink,
     showsActiveIcon: () => active() && options.activeIcon(),
     showsBadge,
-    badgeValue,
+    badgeProps,
     action: (className) => ({
       class: className,
       ...(isLink() ? linkAttrs({ href: options.props().href }) : { type: 'button' }),
@@ -80,10 +82,11 @@ export interface DestinationItemProps {
   /** Makes the item a link to this address. */
   href?: string;
   /**
-   * A badge on the icon: `true` for a small one, a dot, or a count or a short label for a large
-   * one. Its text is read after the destination's name.
+   * A badge on the icon: `true` for a small one, a dot, a count or a short label for a large one,
+   * or the badge's own props, for its `max`, its `color`, or its `variant`. Its text is read after
+   * the destination's name.
    */
-  badge?: boolean | number | string;
+  badge?: ItemBadge;
   // The adapter resolves it.
   /** The language a badge's count is written in */
   locale?: string;
@@ -126,10 +129,10 @@ export interface DestinationItemApi<E extends CancelableEvent = MouseEvent> {
   isLink: () => boolean;
   /** Whether the icon is the one for the active destination */
   showsActiveIcon: () => boolean;
-  /** Whether the icon has a badge, which the adapter draws with `badgeValue()` */
+  /** Whether the icon has a badge, which the adapter draws with `badgeProps()` */
   showsBadge: () => boolean;
-  /** What a large badge shows, or `undefined` for a small one */
-  badgeValue: () => number | string | undefined;
+  /** The props of the badge to draw, `{}` for a small one */
+  badgeProps: () => ItemBadgeProps | undefined;
   /** Attach to the action's `click`: it chooses the destination and reports it (`onClick`). */
   handleClick: (event: E) => void;
 }
@@ -177,7 +180,7 @@ export function createDestinationItem<E extends CancelableEvent = MouseEvent>(
     isLink: destination.isLink,
     showsActiveIcon: destination.showsActiveIcon,
     showsBadge: destination.showsBadge,
-    badgeValue: destination.badgeValue,
+    badgeProps: destination.badgeProps,
     handleClick(event) {
       options.navigation()?.choose(options.props().value);
       options.onClick?.(event);

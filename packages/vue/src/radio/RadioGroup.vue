@@ -7,6 +7,7 @@ import {
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
+import '@rio-m3e/styles/base/target-size.css';
 import '@rio-m3e/styles/radio.css';
 import { nextTick, provide, useId, useTemplateRef, watch } from 'vue';
 import { radioGroupKey } from './context';

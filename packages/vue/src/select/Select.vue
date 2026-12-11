@@ -13,6 +13,7 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/direction.css';
+import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
 import '@rio-m3e/styles/select.css';
@@ -50,6 +51,7 @@ const {
   density,
   required,
   disabled,
+  softDisabled,
   name,
   autocomplete,
   menuVariant,
@@ -108,6 +110,7 @@ const select = createSelect({
       density,
       required,
       disabled,
+      softDisabled,
       name,
       autocomplete,
       menuVariant,
@@ -143,7 +146,7 @@ const handle = useAttached(
     const dom = attachSelect(
       { container: element, field: field.value!, listbox: listbox.value!, native: native.value! },
       {
-        disabled: () => !!disabled,
+        blocked: select.blocked,
         selected: () => select.selectedValues().map(select.nativeValue),
         onOpenChange: select.setOpen,
         onNativeChange: select.nativeChanged,

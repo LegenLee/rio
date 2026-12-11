@@ -1,7 +1,7 @@
 import { mdiCheck, mdiMenuDown, mdiRuler } from '@mdi/js';
 import { describe, expect, test, vi } from 'vitest';
 import { defineComponent, h, reactive } from 'vue';
-import { icon, renderGallery, SCHEMES } from '../test/vrt';
+import { icon, keyboardFocus, renderGallery, SCHEMES } from '../test/vrt';
 import Select from './Select.vue';
 import SelectOption from './SelectOption.vue';
 
@@ -53,6 +53,27 @@ describe('RioSelect', () => {
     );
     await settled();
     await expect.element(gallery).toMatchScreenshot(`states-${scheme}`);
+  });
+
+  // Keyboard focus: the disabled look stays, an empty field's label rests, and the ring shows. The
+  // filled one is focused while empty, the outlined one with its label in the outline's gap.
+  test.each(
+    (['filled', 'outlined'] as const).flatMap((variant) =>
+      SCHEMES.map((scheme) => [variant, scheme] as const),
+    ),
+  )('soft-disabled, %s, focused from the keyboard, %s', async (variant, scheme) => {
+    const gallery = await renderGallery(scheme, () => [
+      [
+        h(Select, { variant, label: 'Empty', softDisabled: true }, slots),
+        h(Select, { variant, label: 'Size', modelValue: 'Medium', softDisabled: true }, slots),
+      ],
+    ]);
+    const field =
+      document.querySelectorAll<HTMLElement>('[role="combobox"]')[variant === 'filled' ? 0 : 1]!;
+    await keyboardFocus(field);
+    expect(field.matches(':focus-visible')).toBe(true);
+    await settled();
+    await expect.element(gallery).toMatchScreenshot(`soft-disabled-${variant}-${scheme}`);
   });
 
   test.each(SCHEMES)('open, %s', async (scheme) => {

@@ -6,7 +6,7 @@ import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/navigation-bar.css';
 import { inject, useAttrs } from 'vue';
 import DestinationItem from '../destination/DestinationItem.vue';
-import { useLocale, useMessages } from '../locale/locale';
+import { useItemText } from '../locale/locale';
 import { navigationBarKey } from './context';
 import type { ActionAttrs } from '../attrs/attrs';
 
@@ -31,8 +31,7 @@ const slots = defineSlots<{
 const attrs = useAttrs();
 const bar = inject(navigationBarKey, undefined);
 // The bar's language and messages; an item on its own resolves its own.
-const locale = bar?.locale ?? useLocale(() => undefined);
-const messages = bar?.messages ?? useMessages('navigationBar', locale, () => undefined);
+const { locale, messages } = useItemText('navigationBar', bar);
 const item = createNavigationBarItem({
   // `satisfies` fails the build if a prop added to NavigationBarItemProps is missing here.
   props: () =>

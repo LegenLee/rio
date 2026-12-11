@@ -40,11 +40,12 @@ describe('assist and suggestion chips', () => {
     };
   };
 
-  test('a button by default, outlined, with an icon that only decorates', () => {
+  test('a button by default, in the baseline style, outlined, with an icon that only decorates', () => {
     const { parts, showsIcon, isLink } = setup({}, true).chip;
     expect(parts.root()).toEqual({
       class: 'rio-chip rio-focus-ring',
       'data-type': 'assist',
+      'data-baseline': '',
       'data-elevated': undefined,
       'data-icon': '',
       type: 'button',
@@ -64,13 +65,17 @@ describe('assist and suggestion chips', () => {
     expect(parts.label()).toEqual({ class: 'rio-chip__label' });
   });
 
-  test('a suggestion chip is marked so', () => {
+  test('a suggestion chip is marked so, in the baseline style too', () => {
     const chip = createSuggestionChip({
       key: 'k',
       props: () => ({ elevated: true }),
       onClick: vi.fn(),
     });
-    expect(chip.parts.root()).toMatchObject({ 'data-type': 'suggestion', 'data-elevated': '' });
+    expect(chip.parts.root()).toMatchObject({
+      'data-type': 'suggestion',
+      'data-baseline': '',
+      'data-elevated': '',
+    });
   });
 
   test('a click acts unless disabled or soft-disabled', () => {
@@ -161,6 +166,20 @@ describe('filter chips', () => {
     };
   };
 
+  test('the expressive style by default; `baseline` marks the root, a removable chip’s too', () => {
+    const chip = (removable: boolean, baseline?: boolean) =>
+      createFilterChip({
+        key: 'k',
+        props: () => ({ removable }),
+        onClick: vi.fn(),
+        onChange: vi.fn(),
+        onOpenChange: vi.fn(),
+        baseline,
+      }).parts.root()['data-baseline'];
+    expect([chip(false), chip(true)]).toEqual([undefined, undefined]);
+    expect([chip(false, true), chip(true, true)]).toEqual(['', '']);
+  });
+
   test('removable: a span around its toggle and a remove button named after the label', () => {
     const onRemove = vi.fn();
     const chip = createFilterChip({
@@ -179,6 +198,7 @@ describe('filter chips', () => {
       class: 'rio-chip rio-focus-ring-target',
       style: undefined,
       'data-type': 'filter',
+      'data-baseline': undefined,
       'data-selected': '',
       'data-elevated': undefined,
       'data-icon': undefined,
@@ -375,6 +395,20 @@ describe('input chips', () => {
       onClick,
     };
   };
+
+  test('the expressive style by default; `baseline` marks the root', () => {
+    const chip = (baseline?: boolean) =>
+      createInputChip({
+        props: () => ({}),
+        messages: () => messagesFor('en').chip,
+        id,
+        key: 'k',
+        onClick: vi.fn(),
+        onRemove: vi.fn(),
+        baseline,
+      }).parts.root()['data-baseline'];
+    expect([chip(), chip(true)]).toEqual([undefined, '']);
+  });
 
   test('an action and a remove button, named after the label, “Remove” first in English', () => {
     const { chip } = setup();

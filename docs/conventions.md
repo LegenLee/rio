@@ -142,8 +142,8 @@ packages/
     badge/
       badge.ts              the badge's text, a count up to its max, and its own color variables
       badge.test.ts
-      badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
-      badged-name.test.ts
+      item-badge.ts         createItemBadge, createBadgedName: the badge a destination, a tab, or a menu item carries, its props and its text, and a name with that text read after it
+      item-badge.test.ts
     bottom-sheet/
       bottom-sheet.ts       the bottom sheet, standard or modal: props, parts, its two heights, its full height, and the drag handle's and the collapse button's presses
       settle.ts             the height a drag lets go at goes on to, for both
@@ -180,7 +180,7 @@ packages/
       checkbox.ts           props, parts, and what a change asks for
       checkbox.test.ts
     chip/
-      chip.ts               assist, filter, input, and suggestion chips, and the chip set: props, parts, selection
+      chip.ts               assist, filter, input, and suggestion chips, in the expressive or the baseline style, and the chip set: props, parts, selection
       interaction.ts        the chip set's tab stop, arrow keys, and focus after a removal (DOM, tested through the Vue components)
       chip.test.ts
     date-picker/
@@ -342,6 +342,7 @@ packages/
       ripple.css            pairs with core's primitives/ripple
       swipe.css             pairs with core's primitives/swipe: moves and fades what swipes, and sizes the actions behind it to the room it leaves
       state-layer.css
+      target-size.css       registers `--rio-target-size`, the target of checkboxes, radio buttons, and switches, as a length
       touch-target.css      the 48px press target of buttons, chips, and the time picker's period buttons
     app-bar.css             sets --rio-button-standard-content-color for the leading button
     badge.css               the small and large badge, and its place at the corner of what it marks
@@ -367,7 +368,7 @@ packages/
     radio.css               the radio buttons and their group
     scroll-field.css
     search.css              the contained search bar, and its view, docked or full-screen
-    select.css              the select, on text-field.css and menu.css: the field's value, the arrow, and the list
+    select.css              the select, on text-field.css and menu.css: the field's value, the arrow, the list, and a soft-disabled field's focus ring
     sheet.css               the bottom sheet and the side sheet, standard or modal
     slider.css              the slider and the range slider
     snackbar.css            the snackbar, and its host at the bottom of the window
@@ -416,10 +417,15 @@ packages/
     checkbox/
       Checkbox.vue          a native checkbox; class and style on the root, other attributes on the input
     chip/
-      AssistChip.vue
-      FilterChip.vue        class and style on the root, other attributes on the toggle
-      InputChip.vue         class and style on the root, other attributes on the chip's action
-      SuggestionChip.vue
+      FilterChip.vue        the expressive filter chip: FilterChipBase, in its style
+      InputChip.vue         the expressive input chip: InputChipBase, in its style
+      BaselineAssistChip.vue
+      BaselineFilterChip.vue  the baseline filter chip: FilterChipBase, in its style
+      BaselineInputChip.vue  the baseline input chip: InputChipBase, in its style
+      BaselineSuggestionChip.vue
+      FilterChipBase.vue    a filter chip in the style `baseline` picks; class and style on the root, other attributes on the toggle (internal)
+      InputChipBase.vue     an input chip in the style `baseline` picks; class and style on the root, other attributes on the chip's action (internal)
+      props.ts              FilterChipAppProps and InputChipAppProps, what an app gives each filter or input chip besides core's props, and the chips' slots and events, in either style
       ChipSet.vue           holds the selection and the tab stop, and gives the chips their keys
       context.ts            the key under which the set provides itself, core's ChipSetContext; useChipSetItem, the set around a chip and its key among the set's chips
       Chip.vrt.test.ts      screenshot test (see Visual regression)
@@ -459,7 +465,7 @@ packages/
       inner-button.test.ts
     locale/
       LocaleProvider.vue    RioLocaleProvider: the language for the components inside
-      locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided
+      locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided; useItemText, an item's, from its container or its own
     list/
       List.vue              the list, which keeps the selection and the tab stop, and tells of a reorderable list's moves
       ListItem.vue          class and style on the <li>, other attributes on the link or button when there is one
@@ -598,7 +604,7 @@ packages/
       SubMenu.vue           an item and the submenu it opens
       MenuGroup.vue
       MenuDivider.vue
-      context.ts            the key under which a menu or submenu provides itself, core's MenuContext
+      context.ts            the key under which a menu or submenu provides itself, core's MenuContext; the menu's language and messages for its items' badges
     index.ts
     browser.ts              the browser build's entry: index.ts, and RioComponents (see Browser build)
   testing/src/              private, shared by the adapters' tests
@@ -669,8 +675,9 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
   - The elements inside inherit them, so a group's color reaches its buttons, and one with a `color` of its own sets them again. A variable a container sets for the components inside it, as the toolbar's `--rio-button-*-color`, comes after the accent in the fallback, so a component's own color wins over it. A variable the app sets on a component for its own color, as `--rio-progress-color`, comes before the accent: the app chose that color for that component. Such a container sets the four back to `initial` on itself, so an accent from outside it doesn't win over its colors: the nearer one wins.
   - `base/accent.css` sets the four back to `initial` in popovers and dialogs, so an overlay opened inside a colored component starts from the theme's colors. A component importing a stylesheet that reads them imports it too, as `vue/src/stylesheets.test.ts` checks.
 - **A component's `density` reaches the stylesheet as `--rio-density`.** `densityVars` (`density/density.ts`, not exported) gives it for the root's `style`, and nothing without a `density`, so the component takes the one around it: the elements inside inherit it, and an app sets it on any element for the components inside. `base/density.css` registers it as an integer, so another value is left out, and the element keeps the density around it; a component importing a stylesheet that reads it imports that too, as `vue/src/stylesheets.test.ts` checks.
-  - A stylesheet clamps it to its own range in a private variable, `--_density: clamp(-3, var(--rio-density, 0), 0)`, with -2 or -1 where what the component holds stops fitting, and works it into `calc()`, 4px a step: `calc(48px + 4px * var(--_density))`. What takes presses keeps 48px, through a `touch` part, an input sized on its own, or a pseudo-element behind the content.
-  - Dialogs, snackbars, date pickers' calendars, time pickers, and menus set it back to 0, in `:where()` in their own stylesheets, so a density from around them stops there and one set inside still wins; so do the places a component lays icon buttons out in at their default size, as a text field's icon places, an app bar, or a toolbar.
+  - A stylesheet clamps it to its own range in a private variable, `--_density: clamp(-3, var(--rio-density, 0), 0)`, with -2 or -1 where what the component holds stops fitting, and works it into `calc()`, 4px a step: `calc(48px + 4px * var(--_density))`. What takes presses keeps 48px, through a `touch` part, an input sized on its own, or a pseudo-element behind the content, unless `--rio-target-size` gives less, as for a list box's controls, which take no presses (below). A menu's items, whose rows touch, take their row (`menu.md`).
+  - Dialogs, snackbars, date pickers' calendars, time pickers, and menus set it back to 0, in `:where()` in their own stylesheets, so a density from around them stops there and one set inside still wins, as a menu's own on its root; so do the places a component lays icon buttons out in at their default size, as a text field's icon places, an app bar, or a toolbar.
+- **A checkbox's, a radio button's, and a switch's target is `--rio-target-size`**, 48px by default: the least room the root lays out in, `calc(var(--rio-target-size) + 4px * var(--_density))` past the control's own size, and the least size of its input. A list box sets it to 0 in its options' leading and trailing places, whose controls take no presses, so they lay out at their own size. `base/target-size.css` registers it as a length, so another value is left out; a component importing a stylesheet that reads it imports that too, as `vue/src/stylesheets.test.ts` checks. Buttons, icon buttons, and chips keep their 48px `touch` parts, which don't read it.
 - **State attributes are written by how many states they have.** Stylesheets select on these, so the spelling is part of the contract, and primitives follow it too.
   - Two states (on or off): present as `''`, or absent. `data-pressed`, `data-dragging`, `data-icon`, `data-ripple`, `data-corner-morph`, and `data-selected` on a checkbox, a radio button, a switch, or a filter chip.
   - Three states (doesn't apply, off, on): absent, `'false'`, or `'true'`, like `aria-pressed`. `data-selected` is absent on a button that isn't a toggle and `'false'` on a toggle that is off, which the filled toggle needs for its own off colors. A select's option, which has two, spells it as a menu item does, `'true'` or `'false'`, as it wears the menu item's stylesheet.
@@ -703,7 +710,7 @@ How an adapter turns `core`'s API into components.
 - **A Vue component binds its state with `v-model`**, by the rules in Vue models, below.
 - **A Vue component types the attributes it passes on**, for an app with `strictTemplates`. Rio builds with vue-tsc's `fallthroughAttributes`, so a component whose single root takes them has that element's in its declarations. One that passes them to an element inside, merging them with its parts' in `mergePartAttrs`, or whose root is one tag or another, adds `ElementAttrs`, `ActionAttrs`, `ControlAttrs`, or `FieldAttrs` (`attrs/attrs.ts`) to its props with `/* @vue-ignore */`, which keeps them out of its runtime props, so they still fall through, as `attrs/attrs.test.ts` checks. Vue's own element types are too large for TypeScript in a props type, so these are written out. `type-tests/attrs.vue` holds every component to it. One that passes them on to a component of its own binds them from `useAttrs()`, not `$attrs`: given `$attrs` in the template, vue-tsc types the inner component's props as attributes an app may give the outer one.
 - **Each adapter decides what belongs to its framework**: the framework versions it supports (its `peerDependencies`), how state and its callbacks are named in the framework's idiom (Vue's `v-model` and `v-model:open`; in React, a controlled `selected` with `onSelectedChange`), and its file names (see File naming). Within one adapter, every component follows the same naming.
-- **An adapter passes on what an app uses beside its components**, from `core` and `tokens`, so an app imports from the adapter alone: an app with pnpm can't import a package it didn't install itself. That is the values the components take and report, each prop's list of values and its type (`FAB_VARIANTS`, `FabVariant`), and the types of models, events, and `messages` (`SelectSelected`, `DialogCancelEvent`, `SnackbarRequest`, `DatePickerMessages`); icons; breakpoints; the shape library; and the theme's types, variables, values, and colors (`SchemeVariant`, `colorVar`, `getMotionCurve`, `createThemeCss`, `sourceColorsFromImage`). Not what an adapter is built from: `create*` and `attach*`, but for the shape library's `createMorph` and the theme's `createColorScheme`, `createStaticColors`, and `createThemeCss`; parts, skeletons, `*Props`, `*Api`, `*Defaults`, and handles; and what writes a theme (`attachTheme`, `attachThemeSheet`, `createPageThemeCss`, `outerThemeOptions`, `createThemeVariables`, `createThemeStyle`, `nestThemeOptions`), which the adapter's own `createRio` and theme provider do. Vue's `index.ts` names each. `exports.test.ts` holds it to that: of `core`'s and `tokens`' values it lets through only lists of values, and the few records and the functions it names as an app's, and each of their constants is passed on or named as kept, so a new one is a choice made twice. It holds the docs' examples to importing from `@rio-m3e/vue` alone. Of their types, `exports.node.test.ts` holds it to the same choice by name: what is named as an adapter's (`create*`, `attach*`, `*Props`, `*Parts`, `*Api`, `*Options`, `*Handle`, and the like) stays out unless named there as an app's, as the shapes' options are, and each other type is passed on or named as kept. `type-tests/dist-exports.mjs`, in `pnpm typecheck:dist`, holds the built declarations to naming no type of Rio's that an app can't import from `@rio-m3e/vue`; the props and attributes a component spreads into its own count by their members.
+- **An adapter passes on what an app uses beside its components**, from `core` and `tokens`, so an app imports from the adapter alone: an app with pnpm can't import a package it didn't install itself. That is the values the components take and report, each prop's list of values and its type (`FAB_VARIANTS`, `FabVariant`), and the types of models, events, and `messages` (`SelectSelected`, `DialogCancelEvent`, `SnackbarRequest`, `DatePickerMessages`); icons; breakpoints; the shape library; and the theme's types, variables, values, and colors (`SchemeVariant`, `colorVar`, `getMotionCurve`, `createThemeCss`, `sourceColorsFromImage`). Not what an adapter is built from: `create*` and `attach*`, but for the shape library's `createMorph` and the theme's `createColorScheme`, `createStaticColors`, and `createThemeCss`; parts, skeletons, `*Props`, `*Api`, `*Defaults`, and handles; and what writes a theme (`attachTheme`, `attachThemeSheet`, `createPageThemeCss`, `outerThemeOptions`, `createThemeVariables`, `createThemeStyle`, `nestThemeOptions`), which the adapter's own `createRio` and theme provider do. Vue's `index.ts` names each. `exports.test.ts` holds it to that: of `core`'s and `tokens`' values it lets through only lists of values, and the few records and the functions it names as an app's, and each of their constants is passed on or named as kept, so a new one is a choice made twice. It holds the docs' examples to importing from `@rio-m3e/vue` alone. Of their types, `exports.node.test.ts` holds it to the same choice by name: what is named as an adapter's (`create*`, `attach*`, `*Props`, `*Parts`, `*Api`, `*Options`, `*Handle`, and the like) stays out unless named there as an app's, as the shapes' options are, and each other type is passed on or named as kept. `type-tests/dist-exports.mjs`, in `pnpm typecheck:dist`, holds the built declarations to naming no type of Rio's that an app can't import from `@rio-m3e/vue`; the props and attributes a component spreads into its own, and the slots it takes, count by their members.
 - **Rio's CSS variables fit the framework's `style` types.** Rio's public variables (`--rio-focus-ring-color`, `--rio-spring-targets`) go in `style`, as do a theme's, which a theme provider writes (`createThemeStyle`). Vue's `CSSProperties` takes any `--*` key already. React's leaves custom properties out on purpose and points to module augmentation, so a React adapter adds `--rio-*` keys, and only those, to React's `CSSProperties`; `@rio-m3e/tokens` stays free of any framework's types.
 
 ### Vue models
@@ -787,7 +794,7 @@ Menus, tooltips, dialogs, modal sheets, a modal navigation rail, and a search vi
 - **The adapter may apply `open` late, or not at all.** React, for one, renders state set outside its own events a task or more later. So `attachTooltip` and `attachSubMenu` go by the state they last asked for, or were synced to, rather than by what the DOM shows: a press between asking a tooltip to open and its opening still closes it, and moving on from an item closes the submenu it asked to open. An app may also turn a request down by leaving `open` as it is; the next event asks again. `attachDialog` asks at every Escape and click on the scrim, so a request turned down that way never blocks the next.
 
 - **Right to left, stylesheets read `--rio-dir-sign`, not `:dir()`.** `base/direction.css` sets it to 1 or -1 from the `dir` attribute of the nearest element with one, as `:dir()` reads it, and the rules work it into `calc()`: a scale, a turn, an origin, a position from one end, an `order`. A build for older browsers turns `:dir()` into `:lang()`, which a page's `dir` doesn't reach, as Vite's default CSS target does; `styles/src/styles.test.ts` keeps `:dir()` out. A component whose stylesheet reads the variable imports `base/direction.css` with it, as `vue/src/stylesheets.test.ts` checks; without it the variable falls back to 1, left to right.
-- **Placing is done in JavaScript, not with CSS anchor positioning.** Anchor positioning reached every engine only in January 2026 (Chrome 125, Safari 26, Firefox 147), so older browsers would get no placement at all. JavaScript also tells the stylesheet which side the element ended up on (`data-side`), which the opening motion needs, and can anchor to a point, as context menus do. Revisit once anchor positioning is Baseline widely available (mid-2028).
+- **Placing is done in JavaScript, not with CSS anchor positioning.** Anchor positioning reached every engine only in January 2026 (Chrome 125, Safari 26, Firefox 147), so older browsers would get no placement at all. JavaScript also tells the stylesheet which side the element ended up on (`data-side`), which the opening motion needs, and can anchor to a point, as context menus do. It places the element's margin box, so a stylesheet can keep room around what shows with padding and as much negative margin, as a grouped menu does for its groups' shadows, which its scrolling would cut. Revisit once anchor positioning is Baseline widely available (mid-2028).
 
 ## Shared helpers
 
@@ -806,7 +813,7 @@ A helper moves up only when a second caller actually needs it.
 - Nothing in `utils/` or `shared` touches the DOM or a framework: a helper that reads an element, or the page, is a DOM behavior, and goes in `primitives/`, as `tabbablesIn` (`primitives/focus/`). A selector, a string, stays a helper (`FOCUSABLE_SELECTOR`).
 - Helpers are pure functions: what they return depends on their arguments alone, and they change nothing, neither an event nor a state of their own.
 - A helper may keep what it made for the next call with the same arguments, as `utils/intl.ts` keeps `Intl` formats: what it returns stays the same, so it stays pure.
-- What isn't pure goes where it serves once a second file needs it. A DOM behavior, or a tool with a state of its own, goes in `primitives/` (see Primitives), as `createTypeahead`, which keeps the characters typed a moment ago. A part that several components share, as a navigation destination (`destination/`) or an element that acts as a whole (`actionable/`), gets a folder of its own under `src/`, or goes beside what it builds on, as `badge/badged-name.ts`. Such a part isn't a component: it has no skeleton, and no block in the contract test.
+- What isn't pure goes where it serves once a second file needs it. A DOM behavior, or a tool with a state of its own, goes in `primitives/` (see Primitives), as `createTypeahead`, which keeps the characters typed a moment ago. A part that several components share, as a navigation destination (`destination/`) or an element that acts as a whole (`actionable/`), gets a folder of its own under `src/`, or goes beside what it builds on, as `badge/item-badge.ts`. Such a part isn't a component: it has no skeleton, and no block in the contract test.
 - Helpers get tests, next to the source like everything else.
 
 ## Ported code

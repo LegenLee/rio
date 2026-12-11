@@ -5,9 +5,11 @@
  * which match the spec page. The checkmark is Material Web's: two bars that turn from the
  * checkmark's lowest point, and lie flat, one over the other, for the indeterminate dash.
  *
- * The root lays out at the 48px target, or in less room with density. It carries `data-selected`,
- * `data-indeterminate`, `data-error`, and `data-disabled`. The invisible input over it, 48px
- * across, takes the presses; the ripple marks it and the state circle with `data-pressed`.
+ * The root lays out at the target size (`base/target-size.css`), 48px by default, or in less room
+ * with density, but never under 24px, the box's own room. It carries `data-selected`,
+ * `data-indeterminate`, `data-error`, and `data-disabled`. The invisible input over it, the target
+ * size across or the root's, takes the presses; the ripple marks it and the state circle with
+ * `data-pressed`.
  *
  * Colors: primary and on-primary go through the accent variables (`base/accent.css`), which a
  * `color` prop sets, with primary's roles as the fallbacks. The error state keeps error's.
@@ -37,8 +39,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    inline-size: calc(48px + 4px * var(--_density));
-    block-size: calc(48px + 4px * var(--_density));
+    inline-size: max(24px, calc(var(--rio-target-size) + 4px * var(--_density)));
+    block-size: max(24px, calc(var(--rio-target-size) + 4px * var(--_density)));
     vertical-align: middle;
     -webkit-tap-highlight-color: transparent;
   }
@@ -74,13 +76,13 @@
 
   .rio-checkbox__input {
     position: absolute;
-    /* The 48px target, centered, past the room a density leaves. Physical, like `translate`: a
+    /* The target size, centered, past the room a density leaves. Physical, like `translate`: a
        logical start would flip right to left and move the target off the checkbox. */
     top: 50%;
     left: 50%;
     z-index: 1;
-    inline-size: 48px;
-    block-size: 48px;
+    inline-size: max(100%, var(--rio-target-size));
+    block-size: max(100%, var(--rio-target-size));
     margin: 0;
     translate: -50% -50%;
     opacity: 0;

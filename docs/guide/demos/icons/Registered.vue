@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import {
+  RioBaselineFilterChip,
+  RioBaselineInputChip,
   RioChipSet,
   RioDatePicker,
-  RioFilterChip,
-  RioInputChip,
   RioSelect,
   RioSelectOption,
   RioSplitButton,
@@ -27,13 +27,13 @@ const people = ref(['Ada Lovelace', 'Grace Hopper']);
   <RioDatePicker v-model="departure" label="Departure" />
   <RioSplitButton menu-label="More save options">Save</RioSplitButton>
   <RioChipSet aria-label="Filters and recipients">
-    <RioFilterChip v-model="inStock">In stock</RioFilterChip>
-    <RioInputChip
+    <RioBaselineFilterChip v-model="inStock">In stock</RioBaselineFilterChip>
+    <RioBaselineInputChip
       v-for="person in people"
       :key="person"
       @remove="people = people.filter((p) => p !== person)"
     >
       {{ person }}
-    </RioInputChip>
+    </RioBaselineInputChip>
   </RioChipSet>
 </template>

@@ -1,8 +1,9 @@
 // The built declarations an app installs: each type of core's, tokens', or the adapter's own that
 // they name, in a component's props, events, and slots or in what the index exports, the app can
 // import from `@rio-m3e/vue` by that name. Props and attributes a component spreads into its own,
-// as `ButtonGroupProps` and `ActionAttrs`, the app doesn't name: their members' types count in
-// their place. Build first: `pnpm build && pnpm typecheck:dist`.
+// as `ButtonGroupProps` and `ActionAttrs`, and the slots it takes, as `FilterChipSlots`, the app
+// doesn't name: their members' types count in their place. Build first:
+// `pnpm build && pnpm typecheck:dist`.
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
 
@@ -26,7 +27,7 @@ const exported = new Set(
 /** Rio's built declarations, of the three packages */
 const isRio = (file) => /[\\/]packages[\\/](core|tokens|vue)[\\/]dist[\\/]/.test(file.fileName);
 const isSpread = (name, node) =>
-  /(Props|Attrs)$/.test(name) || !!ts.findAncestor(node, ts.isHeritageClause);
+  /(Props|Attrs|Slots)$/.test(name) || !!ts.findAncestor(node, ts.isHeritageClause);
 
 /** The types an app can't import, by name, with where the declarations name them */
 const missing = new Map();

@@ -8,6 +8,7 @@ import {
   type SubMenuProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/anchored-position.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
@@ -16,14 +17,16 @@ import '@rio-m3e/styles/menu.css';
 import { inject, provide, ref, useId, useTemplateRef, watch } from 'vue';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { vRipple } from '../ripple/ripple';
-import { menuKey } from './context';
+import { useItemText } from '../locale/locale';
+import { menuKey, menuTextKey } from './context';
+import Badge from '../badge/Badge.vue';
 import RioIcon from '../icon/Icon.vue';
 import { useIconOfAlias } from '../icon/icons';
 import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
 import { useAttached } from '../attach/attach';
 
 // `v-model` without an argument binds `modelValue`; core calls the same thing `selected`.
-export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selected'> {
+export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selected' | 'locale'> {
   /** The selected value (`single`) or values (`multiple`), with `v-model`. */
   modelValue?: T;
   /** The modifiers given to `v-model`, as `.trim` */
@@ -34,14 +37,17 @@ export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selec
 // item.
 defineOptions({ inheritAttrs: false });
 
-// No defaults here: core fills them in.
-const { label, disabled, selection, modelValue } = defineProps<
+// No defaults here: core fills them in. The language is the menu's.
+const { label, disabled, badge, selection, layout, modelValue } = defineProps<
   Props<T> & /* @vue-ignore */ ElementAttrs
 >();
 defineEmits<{ 'update:modelValue': [selected: T] }>();
 const model = useValueModel(() => modelValue);
 const slots = defineSlots<{
-  /** The submenu's `RioMenuItem`s, `RioMenuDivider`s, `RioMenuGroup`s, and `RioSubMenu`s */
+  /**
+   * The submenu's `RioMenuItem`s, `RioMenuDivider`s, `RioMenuGroup`s, and `RioSubMenu`s; with
+   * `layout="grouped"`, only `RioMenuGroup`s
+   */
   default?: () => unknown;
   /** A leading icon on the item, hidden from assistive technology */
   icon?: () => unknown;
@@ -57,6 +63,8 @@ const slots = defineSlots<{
 }>();
 
 const parent = inject(menuKey, undefined);
+// The menu's language and messages; an item on its own resolves its own.
+const { locale, messages } = useItemText('menu', inject(menuTextKey, undefined));
 const open = ref(false);
 const inactive = ref(false);
 const id = useId();
@@ -65,10 +73,15 @@ const submenuIcon = useIconOfAlias(SUB_MENU_ICON.trailing);
 const sub = createSubMenu({
   // `satisfies` fails the build if a prop added to SubMenuProps is missing here.
   props: () =>
-    ({ label, disabled, selection, selected: model.value }) satisfies Record<
-      keyof SubMenuProps,
-      unknown
-    >,
+    ({
+      label,
+      disabled,
+      badge,
+      locale: locale.value,
+      selection,
+      selected: model.value,
+      layout,
+    }) satisfies Record<keyof SubMenuProps, unknown>,
   content: () => ({
     icon: !!slots.icon,
     supportingText: !!slots['supporting-text'],
@@ -82,6 +95,7 @@ const sub = createSubMenu({
   onOpenChange: (next) => (open.value = next),
   id,
   inactive: () => inactive.value,
+  messages: () => messages.value,
 });
 const { item } = sub;
 provide(menuKey, sub.menu);
@@ -120,6 +134,10 @@ const rest = useRestAttrs();
         <slot name="supporting-text" />
       </span>
     </span>
+    <span v-if="item.showsBadge()" v-bind="item.parts.badge()">
+      <Badge v-bind="item.badgeProps()" :locale="locale" />
+    </span>
+    <span v-if="item.showsBadge()" v-bind="item.parts.badgeText()">{{ item.badgeText() }}</span>
     <span v-if="item.showsTrailingText()" v-bind="item.parts.trailingText()">
       <slot name="trailing-text" />
     </span>

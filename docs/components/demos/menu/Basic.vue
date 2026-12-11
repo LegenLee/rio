@@ -50,7 +50,12 @@ const last = ref('');
     </RioMenuItem>
     <RioMenuDivider />
     <RioMenuGroup label="Share">
-      <RioMenuItem @click="last = 'Email'">Email</RioMenuItem>
+      <RioMenuItem
+        :badge="{ value: 'New', color: 'primary', variant: 'tonal' }"
+        @click="last = 'Email'"
+      >
+        Email
+      </RioMenuItem>
       <RioMenuItem @click="last = 'Copy link'">
         Copy link
         <template #supporting-text>Anyone with the link can view</template>

@@ -9,7 +9,9 @@
  * left.
  *
  * Colors: error and on-error, or the color a `color` prop gives, through the badge's own
- * `--rio-badge-color` and `--rio-badge-on-color`, which only the badge sets.
+ * `--rio-badge-color` and `--rio-badge-on-color`, which only the badge sets. A tonal badge
+ * (`data-variant`) takes the color's container and its on-container color, error container and
+ * on-error container without one.
  */
 
 @layer rio.theme, rio.base, rio.components;
@@ -32,6 +34,12 @@
     vertical-align: middle;
     /* A press goes to what it marks. */
     pointer-events: none;
+  }
+
+  /* `:where()` keeps it at the badge's specificity, so the forced colors below still win. */
+  .rio-badge:where([data-variant='tonal']) {
+    background-color: var(--rio-badge-color, var(--rio-color-error-container));
+    color: var(--rio-badge-on-color, var(--rio-color-on-error-container));
   }
 
   .rio-badge[data-size='large'] {

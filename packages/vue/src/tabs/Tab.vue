@@ -9,7 +9,7 @@ import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/tabs.css';
 import { h, inject, onBeforeUnmount, useTemplateRef, type FunctionalComponent } from 'vue';
 import Badge from '../badge/Badge.vue';
-import { useLocale, useMessages } from '../locale/locale';
+import { useItemText } from '../locale/locale';
 import { vRipple } from '../ripple/ripple';
 import Tooltip from '../tooltip/Tooltip.vue';
 import { tabsKey } from './context';
@@ -33,8 +33,7 @@ const slots = defineSlots<{
 
 const tabs = inject(tabsKey, undefined);
 // The tab list's language and messages; a tab on its own resolves its own.
-const locale = tabs?.locale ?? useLocale(() => undefined);
-const messages = tabs?.messages ?? useMessages('tabs', locale, () => undefined);
+const { locale, messages } = useItemText('tabs', tabs);
 const tab = createTab({
   // `satisfies` fails the build if a prop added to TabProps is missing here.
   props: () =>
@@ -79,14 +78,14 @@ const rest = useRestAttrs();
       <span v-bind="tab.parts.touch()" />
       <span v-bind="tab.parts.content()">
         <span v-if="tab.showsIcon()" v-bind="tab.parts.icon()">
-          <Badge v-if="tab.badgeOnIcon()" :value="tab.badgeValue()" :locale="locale"
+          <Badge v-if="tab.badgeOnIcon()" v-bind="tab.badgeProps()" :locale="locale"
             ><slot
           /></Badge>
           <slot v-else />
         </span>
         <span v-bind="tab.parts.label()">{{ label }}</span>
         <span v-if="tab.showsInlineBadge()" v-bind="tab.parts.badge()">
-          <Badge :value="tab.badgeValue()" :locale="locale" />
+          <Badge v-bind="tab.badgeProps()" :locale="locale" />
         </span>
         <span v-bind="tab.parts.indicator()" />
       </span>

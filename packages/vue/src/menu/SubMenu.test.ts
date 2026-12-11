@@ -3,8 +3,9 @@ import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, ref } from 'vue';
+import { defineComponent, h, ref, type VNode } from 'vue';
 import Menu from './Menu.vue';
+import MenuGroup from './MenuGroup.vue';
 import MenuItem from './MenuItem.vue';
 import SubMenu from './SubMenu.vue';
 import { eventsLeaving } from '../test/events';
@@ -19,17 +20,27 @@ interface Setup {
   wide?: boolean;
   /** Adds "Long", a submenu too tall for the window, which scrolls. */
   long?: boolean;
+  /** Lays the menu and "Share" out grouped, each with its items in one group. */
+  grouped?: boolean;
 }
 
 /**
  * A menu with submenus, open, as an app would write it: "Share" holds "More", "Sort by" keeps a
  * selection of its own, and "Export" is disabled.
  */
-const setup = async ({ dir = 'ltr', atEnd = false, wide = false, long = false }: Setup = {}) => {
+const setup = async ({
+  dir = 'ltr',
+  atEnd = false,
+  wide = false,
+  long = false,
+  grouped = false,
+}: Setup = {}) => {
   const open = ref(false);
   const sort = ref<MenuSelected>('date');
   const actions: string[] = [];
   const anchor = ref<HTMLElement>();
+  const layout = grouped ? 'grouped' : undefined;
+  const inGroup = (items: () => VNode[]) => (grouped ? () => [h(MenuGroup, null, items)] : items);
   await render(
     defineComponent(
       () => () =>
@@ -53,21 +64,22 @@ const setup = async ({ dir = 'ltr', atEnd = false, wide = false, long = false }:
                 anchor: anchor.value,
                 align: atEnd ? 'end' : 'start',
                 label: 'File',
+                layout,
                 ...(wide && { style: { inlineSize: 'calc(100vw - 48px)', maxInlineSize: 'none' } }),
               },
-              () => [
+              inGroup(() => [
                 h(MenuItem, { onClick: () => actions.push('new') }, () => 'New'),
                 h(
                   SubMenu,
-                  { label: 'Share', class: 'share' },
+                  { label: 'Share', class: 'share', layout },
                   {
                     'trailing-icon': () => '>',
-                    default: () => [
+                    default: inGroup(() => [
                       h(MenuItem, { onClick: () => actions.push('email') }, () => 'Email'),
                       h(SubMenu, { label: 'More' }, () => [
                         h(MenuItem, { onClick: () => actions.push('chat') }, () => 'Chat'),
                       ]),
-                    ],
+                    ]),
                   },
                 ),
                 h(
@@ -89,7 +101,7 @@ const setup = async ({ dir = 'ltr', atEnd = false, wide = false, long = false }:
                     ]
                   : []),
                 h(MenuItem, () => 'Quit'),
-              ],
+              ]),
             ),
           ],
         ),
@@ -453,6 +465,16 @@ describe('RioSubMenu', () => {
       expect(rect(menu('Share')).left - rect(menu('File')).right).toBeCloseTo(4, 0);
       expect(rect(item('Email')).top).toBeCloseTo(rect(item('Share')).top, 0);
       expect(menu('Share').dataset.side).toBe('end');
+    });
+
+    test('grouped, the same: 4px off the group, with the first items lined up', async () => {
+      const { item, menu, isOpen } = await setup({ grouped: true });
+      await userEvent.click(item('Share'));
+      await vi.waitFor(() => expect(isOpen('Share')).toBe(true));
+      await vi.waitFor(() => expect(menu('Share').getAnimations()).toEqual([]), { timeout: 2000 });
+      const group = (label: string) => menu(label).querySelector(':scope > .rio-menu-group')!;
+      expect(rect(group('Share')).left - rect(group('File')).right).toBeCloseTo(4, 0);
+      expect(rect(item('Email')).top).toBeCloseTo(rect(item('Share')).top, 0);
     });
 
     test('without room on the end side, it opens on the other', async () => {

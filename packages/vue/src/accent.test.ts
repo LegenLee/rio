@@ -5,7 +5,8 @@
 import { describe, expect, test } from 'vitest';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, onMounted, ref, type Component, type VNode } from 'vue';
-import AssistChip from './chip/AssistChip.vue';
+import BaselineAssistChip from './chip/BaselineAssistChip.vue';
+import BaselineFilterChip from './chip/BaselineFilterChip.vue';
 import ChipSet from './chip/ChipSet.vue';
 import FilterChip from './chip/FilterChip.vue';
 import ButtonGroup from './button-group/ButtonGroup.vue';
@@ -154,7 +155,7 @@ const CASES: Case[] = [
     name: 'RioSwitch, on: the track and the handle',
     render: (color) => h(Switch, { modelValue: true, color, 'aria-label': 'Wi-Fi' }),
     read: (root) => [
-      background(root.querySelector('.rio-switch')),
+      background(root.querySelector('.rio-switch__track')),
       background(root.querySelector('.rio-switch__handle')),
     ],
     expected: (r) => [r.color, r.onColor],
@@ -241,9 +242,23 @@ const CASES: Case[] = [
     spec: [rgb(scheme.secondaryContainer), rgb(scheme.onSecondaryContainer)],
   },
   {
-    name: 'RioAssistChip: the icon',
+    name: 'RioBaselineFilterChip, selected: the container and the label',
+    render: (color) => h(BaselineFilterChip, { modelValue: true, color }, () => 'Shoes'),
+    read: (root) => {
+      const chip = root.querySelector('.rio-chip')!;
+      return [background(chip), getComputedStyle(chip).color];
+    },
+    expected: (r) => [r.container, r.onContainer],
+    spec: [rgb(scheme.secondaryContainer), rgb(scheme.onSecondaryContainer)],
+  },
+  {
+    name: 'RioBaselineAssistChip: the icon',
     render: (color) =>
-      h(AssistChip, { color }, { default: () => 'Share', icon: () => h('svg', { width: 18 }) }),
+      h(
+        BaselineAssistChip,
+        { color },
+        { default: () => 'Share', icon: () => h('svg', { width: 18 }) },
+      ),
     read: (root) => [getComputedStyle(root.querySelector('.rio-chip__icon')!).color],
     expected: (r) => [r.color],
   },
@@ -360,7 +375,7 @@ describe('the states and groups around the color', () => {
   });
 
   test('an unselected switch keeps its neutral track, whatever its color', async () => {
-    const read = (root: HTMLElement) => [background(root.querySelector('.rio-switch'))];
+    const read = (root: HTMLElement) => [background(root.querySelector('.rio-switch__track'))];
     const off = (color?: string) => () => h(Switch, { color, 'aria-label': 'Wi-Fi' });
     expect(await paint(off('tertiary'), read)).toEqual(await paint(off(), read));
   });
@@ -368,7 +383,9 @@ describe('the states and groups around the color', () => {
   test("a chip set's color reaches its chips; a list's, its items", async () => {
     const chip = await paint(
       () =>
-        h(ChipSet, { color: 'tertiary' }, () => [h(FilterChip, { modelValue: true }, () => 'A')]),
+        h(ChipSet, { color: 'tertiary' }, () => [
+          h(BaselineFilterChip, { modelValue: true }, () => 'A'),
+        ]),
       (root) => [background(root.querySelector('.rio-chip'))],
     );
     expect(chip).toEqual([ROLES.tertiary!.container]);
