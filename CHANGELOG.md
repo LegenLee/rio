@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-11
+
 ### Added
 
 - **A `RioBottomSheet`'s height binds, with `v-model:detent`**: `'preview'` or `'expanded'` on a standard sheet, `'partial'` or `'expanded'` on a modal one (`BottomSheetDetent`, from `@rio-m3e/vue` too). Closed, it is the height the sheet opens at, and closing leaves it, so the sheet opens again where the person left it; turned modal or standard while open, it keeps its height, a preview becoming a partly expanded height and the other way round. A height the sheet can't take gives its lower one, or expanded where it has only that, which the sheet reports as it opens, and as the app sets such a height while it is open (`update:detent`); the other variant's is warned of in the console, with `[Rio]` first, in every build. A height lost while open, as the drag handle goes or the content shrinks, isn't reported, and the sheet goes back to it as it comes back. Without `detent`, the sheet opens at its lower height each time, as before.
@@ -550,3 +552,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.11.0]: https://github.com/LegenLee/rio/releases/tag/v0.11.0
 [0.12.0]: https://github.com/LegenLee/rio/releases/tag/v0.12.0
 [0.13.0]: https://github.com/LegenLee/rio/releases/tag/v0.13.0
+[0.14.0]: https://github.com/LegenLee/rio/releases/tag/v0.14.0
