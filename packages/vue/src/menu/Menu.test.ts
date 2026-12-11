@@ -1,5 +1,6 @@
 import type {
   AnchorPoint,
+  Density,
   MenuAnchorPoint,
   MenuMessages,
   MenuProps,
@@ -46,6 +47,8 @@ interface Setup {
   bound?: boolean;
   items?: () => VNode[];
   dir?: 'ltr' | 'rtl';
+  /** The density around the trigger and the menu */
+  around?: Density;
 }
 
 /**
@@ -58,13 +61,14 @@ const setup = async ({
   bound = true,
   items = () => plainItems(),
   dir = 'ltr',
+  around,
 }: Setup = {}) => {
   const state = reactive({ open: false, selected });
   const trigger = ref<HTMLElement>();
   const screen = await render(
     defineComponent(
       () => () =>
-        h('div', { dir, style: { padding: '40px', ...theme } }, [
+        h('div', { dir, style: { padding: '40px', ...theme, '--rio-density': around } }, [
           h(
             'button',
             {
@@ -1271,6 +1275,134 @@ describe('RioMenu', () => {
       const divider = screen.getByRole('separator').element();
       expect(getComputedStyle(divider).backgroundColor).toBe(rgb(scheme.outlineVariant));
       expect(getComputedStyle(divider).height).toBe('1px');
+    });
+  });
+
+  describe('density', () => {
+    const sizes = (menu: HTMLElement) => {
+      const [first, second] = menu.querySelectorAll('.rio-menu-item');
+      return {
+        item: rect(first!).height,
+        row: rect(first!.querySelector('.rio-menu-item__touch')!).height,
+        apart: rect(second!).top - rect(first!).top,
+      };
+    };
+
+    test.each([
+      [undefined, 44, 48],
+      [-1, 40, 44],
+      [-2, 36, 40],
+      [-3, 32, 36],
+    ] as const)('%s: items of %spx, in rows of %spx', async (density, item, row) => {
+      // Instant, so it is measured at its size rather than while it opens
+      const { menu, opened } = await setup({ props: { density, instant: true } });
+      await opened();
+      expect(sizes(menu())).toEqual({ item, row, apart: row });
+    });
+
+    test('the density around stays outside; a submenu takes the menu’s own', async () => {
+      const items = () => [
+        h(MenuItem, () => 'Cut'),
+        h(SubMenu, { label: 'Share' }, () => [
+          h(MenuItem, () => 'Email'),
+          h(MenuItem, () => 'Copy link'),
+        ]),
+      ];
+      const around = await setup({ items, around: -3, props: { instant: true } });
+      await around.opened();
+      expect(sizes(around.menu()).item).toBe(44);
+      around.screen.unmount();
+
+      const { opened } = await setup({ items, around: -3, props: { density: -2, instant: true } });
+      await opened();
+      await userEvent.keyboard('{ArrowDown}{ArrowRight}');
+      const share = document.querySelector<HTMLElement>('.rio-menu[aria-label="Share"]')!;
+      await vi.waitFor(() => expect(share.matches(':popover-open')).toBe(true));
+      expect(sizes(share).item).toBe(36);
+    });
+  });
+
+  describe('grouped', () => {
+    const items = () => [
+      h(MenuGroup, null, () => [h(MenuItem, () => 'Cut'), h(MenuItem, () => 'Copy')]),
+      h(MenuGroup, { label: 'Share' }, () => [h(MenuItem, () => 'Email')]),
+      h(MenuGroup, null, () => [h(SubMenu, { label: 'More' }, () => [h(MenuItem, () => 'Print')])]),
+    ];
+    const groups = (menu: HTMLElement) => [
+      ...menu.querySelectorAll<HTMLElement>(':scope > .rio-menu-group'),
+    ];
+    /** Top left, top right, bottom right, bottom left */
+    const corners = (element: HTMLElement) => {
+      const style = getComputedStyle(element);
+      return [
+        style.borderTopLeftRadius,
+        style.borderTopRightRadius,
+        style.borderBottomRightRadius,
+        style.borderBottomLeftRadius,
+      ];
+    };
+    const large = theme['--rio-shape-corner-large'];
+    const small = theme['--rio-shape-corner-small'];
+
+    test('each group is a surface of its own, 2px apart; the menu draws nothing', async () => {
+      const { menu, opened } = await setup({ items, props: { layout: 'grouped', instant: true } });
+      await opened();
+      const own = getComputedStyle(menu());
+      expect([own.backgroundColor, own.boxShadow]).toEqual(['rgba(0, 0, 0, 0)', 'none']);
+      const [first, middle, last] = groups(menu());
+      for (const group of [first!, middle!, last!]) {
+        const style = getComputedStyle(group);
+        expect(style.backgroundColor).toBe(rgb(scheme.surfaceContainerLow));
+        expect(style.boxShadow).not.toBe('none');
+      }
+      expect(rect(middle!).top - rect(first!).bottom).toBe(2);
+      expect(rect(last!).top - rect(middle!).bottom).toBe(2);
+      // Its items sit in it as in the menu's surface.
+      const cut = first!.querySelector('.rio-menu-item')!;
+      expect([rect(cut).top - rect(first!).top, rect(cut).left - rect(first!).left]).toEqual([
+        4, 4,
+      ]);
+    });
+
+    test('the first and last groups have the outer corners, large, and the others small', async () => {
+      const { menu, opened } = await setup({ items, props: { layout: 'grouped', instant: true } });
+      await opened();
+      const [first, middle, last] = groups(menu());
+      expect(corners(first!)).toEqual([large, large, small, small]);
+      expect(corners(middle!)).toEqual([small, small, small, small]);
+      expect(corners(last!)).toEqual([small, small, large, large]);
+    });
+
+    test('inactive, with its submenu active, every corner is small', async () => {
+      const { menu, opened } = await setup({ items, props: { layout: 'grouped', instant: true } });
+      await opened();
+      await userEvent.keyboard('{End}{ArrowRight}');
+      await vi.waitFor(() => expect(menu().hasAttribute('data-inactive')).toBe(true));
+      const [first, , last] = groups(menu());
+      await vi.waitFor(() => {
+        expect(corners(first!)).toEqual([small, small, small, small]);
+        expect(corners(last!)).toEqual([small, small, small, small]);
+      });
+    });
+
+    test('the groups sit where the menu’s surface would, with room around for their shadows', async () => {
+      const { menu, opened, trigger } = await setup({
+        items,
+        props: { layout: 'grouped', instant: true },
+      });
+      await opened();
+      const [first, , last] = groups(menu());
+      expect([rect(first!).left, rect(first!).top]).toEqual([
+        rect(trigger()).left,
+        rect(trigger()).bottom,
+      ]);
+      // The shadow reaches 8px at the sides, 6px above, and 10px below.
+      expect([
+        rect(first!).left - rect(menu()).left,
+        rect(first!).top - rect(menu()).top,
+        rect(menu()).right - rect(last!).right,
+        rect(menu()).bottom - rect(last!).bottom,
+      ]).toEqual([8, 6, 8, 10]);
     });
   });
 

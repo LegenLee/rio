@@ -43,6 +43,18 @@ const editItems = () => [
     }),
   ]),
 ];
+/** Three groups, each a surface of its own: the first and last round their outer corners. */
+const groupedItems = () => [
+  h(MenuGroup, null, () => [
+    h(MenuItem, null, { icon: () => icon(mdiContentCut), default: () => 'Cut' }),
+    h(MenuItem, null, { icon: () => icon(mdiContentCopy), default: () => 'Copy' }),
+  ]),
+  h(MenuGroup, { label: 'Share' }, () => [
+    h(MenuItem, null, () => 'Email'),
+    h(MenuItem, { badge: 3 }, () => 'Messages'),
+  ]),
+  h(MenuGroup, null, () => [h(MenuItem, null, () => 'Settings')]),
+];
 const choices = (values: string[]) => () =>
   values.map((value) => h(MenuItem, { value }, { icon: check, default: () => value }));
 
@@ -95,6 +107,8 @@ const MENUS: [string, Shown][] = [
       items: choices(['photos', 'videos', 'documents']),
     },
   ],
+  ['grouped', { props: { label: 'Edit', layout: 'grouped' }, items: groupedItems }],
+  ['density-3', { props: { label: 'Edit', density: -3 }, items: editItems }],
 ];
 
 /**

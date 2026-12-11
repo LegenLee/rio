@@ -42,12 +42,23 @@ describe('createMenu', () => {
       role: 'menu',
       'aria-label': 'Edit',
       'data-variant': 'standard',
+      'data-layout': 'standard',
       'data-instant': undefined,
     });
     expect(setupMenu({ variant: 'vibrant', instant: true }).menu.parts.root()).toMatchObject({
       'data-variant': 'vibrant',
       'data-instant': '',
     });
+  });
+
+  test('grouped, and its own density, which it keeps from the density around it', () => {
+    const { menu } = setupMenu({ layout: 'grouped', density: -2 });
+    expect(menu.parts.root()).toMatchObject({
+      'data-layout': 'grouped',
+      style: '--rio-density: -2',
+    });
+    expect(menu.density()).toBe(-2);
+    expect(setupMenu().menu.density()).toBeUndefined();
   });
 
   test('choosing in a menu without a selection only closes it', () => {
@@ -256,8 +267,21 @@ describe('createSubMenu', () => {
       id: 'the-sub-menu',
       'aria-label': 'Share',
       'data-variant': 'vibrant',
+      'data-layout': 'standard',
       'data-instant': '',
       'data-inactive': undefined,
+    });
+  });
+
+  test("it takes the parent's density, and its layout is its own", () => {
+    const { sub } = setupSub({ layout: 'grouped' }, { density: -3, layout: 'standard' });
+    expect(sub.menu.parts.root()).toMatchObject({
+      'data-layout': 'grouped',
+      style: '--rio-density: -3',
+    });
+    expect(setupSub({}, { layout: 'grouped' }).sub.menu.parts.root()).toMatchObject({
+      'data-layout': 'standard',
+      style: undefined,
     });
   });
 

@@ -3,15 +3,24 @@ import type {
   AnchoredSide,
 } from '../primitives/anchored-position/anchored-position';
 import { createItemBadge, type ItemBadge, type ItemBadgeApi } from '../badge/item-badge';
+import { densityVars, type Density } from '../density/density';
 import type { MenuMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 import { isSelected as isInSelection, nextSelection } from '../utils/selection';
+import { partStyle } from '../utils/style';
 import type { IconAlias } from '../icon/icon';
 
 /** M3E vertical menu color styles: surface-based, or tertiary-based for more emphasis. */
 export const MENU_VARIANTS = ['standard', 'vibrant'] as const;
 export type MenuVariant = (typeof MENU_VARIANTS)[number];
+
+/**
+ * How the items sit in the menu: on one surface, or in groups, each a surface of its own, a small
+ * gap apart.
+ */
+export const MENU_LAYOUTS = ['standard', 'grouped'] as const;
+export type MenuLayout = (typeof MENU_LAYOUTS)[number];
 
 /** Whether the menu's items can be selected: none, one at a time, or any number. */
 export const MENU_SELECTIONS = ['none', 'single', 'multiple'] as const;
@@ -46,6 +55,16 @@ export interface MenuProps {
   offset?: number;
   /** Opens and closes without the expanding motion, as dense desktop products may. */
   instant?: boolean;
+  /**
+   * `'grouped'` draws each group (`createMenuGroup`) directly in the menu as a surface of its own,
+   * a small gap apart, in place of one surface around them all. Defaults to `'standard'`.
+   */
+  layout?: MenuLayout;
+  /**
+   * Density, 0 to -3: each step takes 2px off the space above and below an item's content, 4px off
+   * the item. Without it, 0: the density around stays outside the menu.
+   */
+  density?: Density;
 }
 
 export const menuDefaults = {
@@ -56,7 +75,8 @@ export const menuDefaults = {
   align: 'start',
   offset: 0,
   instant: false,
-} satisfies Omit<Required<MenuProps>, 'selected' | 'label'>;
+  layout: 'standard',
+} satisfies Omit<Required<MenuProps>, 'selected' | 'label' | 'density'>;
 
 export interface MenuOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -116,6 +136,8 @@ export interface MenuApi {
   variant: () => MenuVariant;
   /** Whether the menu opens without its motion, which submenus take on. */
   instant: () => boolean;
+  /** The menu's own density, which submenus take on */
+  density: () => Density | undefined;
 }
 
 /** A menu: its parts, its selection, and what it asks the adapter to change */
@@ -133,8 +155,10 @@ export function createMenu(options: MenuOptions): MenuApi {
           id: options.id && `${options.id}-menu`,
           'aria-label': p.label,
           'data-variant': p.variant,
+          'data-layout': p.layout,
           'data-instant': p.instant ? '' : undefined,
           'data-inactive': options.inactive?.() ? '' : undefined,
+          style: partStyle(densityVars(p.density)),
         };
       },
     },
@@ -153,6 +177,7 @@ export function createMenu(options: MenuOptions): MenuApi {
     close: () => options.onOpenChange(false),
     variant: () => props().variant,
     instant: () => props().instant,
+    density: () => props().density,
   };
 }
 
@@ -193,7 +218,7 @@ export interface MenuItemContent {
 /** What a menu gives the items and submenus in it, as the adapter finds the menu around them */
 export type MenuContext = Pick<
   MenuApi,
-  'selection' | 'isSelected' | 'choose' | 'close' | 'variant' | 'instant'
+  'selection' | 'isSelected' | 'choose' | 'close' | 'variant' | 'instant' | 'density'
 >;
 
 export interface MenuItemOptions<E extends CancelableEvent = MouseEvent> {
@@ -429,14 +454,19 @@ export interface SubMenuProps {
   selection?: MenuSelection;
   /** The selected value (`single`) or values (`multiple`). */
   selected?: MenuSelected;
+  /** As a menu's: the submenu's own, as its groups are its own. Defaults to `'standard'`. */
+  layout?: MenuLayout;
 }
 
 export interface SubMenuOptions {
   props: () => SubMenuProps;
   /** What the adapter put in the item that opens it. Without it, the item has only a label. */
   content?: () => MenuItemContent;
-  /** The menu the submenu is in. Its color style and motion carry over, and choosing closes it. */
-  menu?: () => Pick<MenuApi, 'variant' | 'instant' | 'close'> | undefined;
+  /**
+   * The menu the submenu is in. Its color style, motion, and density carry over, and choosing
+   * closes it.
+   */
+  menu?: () => Pick<MenuApi, 'variant' | 'instant' | 'density' | 'close'> | undefined;
   /** Whether the submenu is open: the adapter owns it. */
   open: () => boolean;
   /** Called with the requested selection. */
@@ -475,6 +505,8 @@ export function createSubMenu(options: SubMenuOptions): SubMenuApi {
         open: options.open(),
         variant: parent?.variant(),
         instant: parent?.instant(),
+        density: parent?.density(),
+        layout: p.layout,
         selection: p.selection,
         selected: p.selected,
         label: p.label,

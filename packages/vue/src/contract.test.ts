@@ -1372,6 +1372,8 @@ describe('RioMenu', () => {
         side: 'top',
         align: 'end',
         offset: 4,
+        layout: 'grouped',
+        density: -2,
       },
     ],
     ['instant', { instant: true }],
@@ -1461,9 +1463,16 @@ describe('RioSubMenu', () => {
     ['a label', { label: 'Share' }, {}, none],
     // Every prop away from its default, with every slot, in a menu whose style carries over
     [
-      'disabled, selecting, with every slot and a badge, in a vibrant instant menu',
-      { label: 'Sort by', disabled: true, badge: 3, selection: 'single', selected: 'name' },
-      { variant: 'vibrant', instant: true },
+      'disabled, selecting, grouped, with every slot and a badge, in a vibrant instant dense menu',
+      {
+        label: 'Sort by',
+        disabled: true,
+        badge: 3,
+        selection: 'single',
+        selected: 'name',
+        layout: 'grouped',
+      },
+      { variant: 'vibrant', instant: true, density: -1 },
       all,
     ],
   ])('%s', async (_, props, menuProps, content) => {

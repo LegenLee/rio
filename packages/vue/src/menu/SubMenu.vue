@@ -8,6 +8,7 @@ import {
   type SubMenuProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/anchored-position.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
@@ -37,13 +38,16 @@ export interface Props<T extends MenuSelected> extends Omit<SubMenuProps, 'selec
 defineOptions({ inheritAttrs: false });
 
 // No defaults here: core fills them in. The language is the menu's.
-const { label, disabled, badge, selection, modelValue } = defineProps<
+const { label, disabled, badge, selection, layout, modelValue } = defineProps<
   Props<T> & /* @vue-ignore */ ElementAttrs
 >();
 defineEmits<{ 'update:modelValue': [selected: T] }>();
 const model = useValueModel(() => modelValue);
 const slots = defineSlots<{
-  /** The submenu's `RioMenuItem`s, `RioMenuDivider`s, `RioMenuGroup`s, and `RioSubMenu`s */
+  /**
+   * The submenu's `RioMenuItem`s, `RioMenuDivider`s, `RioMenuGroup`s, and `RioSubMenu`s; with
+   * `layout="grouped"`, only `RioMenuGroup`s
+   */
   default?: () => unknown;
   /** A leading icon on the item, hidden from assistive technology */
   icon?: () => unknown;
@@ -76,6 +80,7 @@ const sub = createSubMenu({
       locale: locale.value,
       selection,
       selected: model.value,
+      layout,
     }) satisfies Record<keyof SubMenuProps, unknown>,
   content: () => ({
     icon: !!slots.icon,

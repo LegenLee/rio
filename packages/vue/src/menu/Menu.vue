@@ -9,6 +9,7 @@ import {
   type MenuSelected,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/anchored-position.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/menu.css';
@@ -46,6 +47,8 @@ const {
   align,
   offset,
   instant,
+  layout,
+  density,
   anchor,
   modelValue,
   locale,
@@ -56,7 +59,10 @@ const model = useValueModel(() => modelValue);
 /** Whether the menu is shown, with `v-model:open`. The menu keeps it when it isn't bound. */
 const open = defineModel<boolean>('open', { default: menuDefaults.open });
 defineSlots<{
-  /** `RioMenuItem`s, `RioMenuDivider`s, and `RioMenuGroup`s */
+  /**
+   * `RioMenuItem`s, `RioMenuDivider`s, `RioMenuGroup`s, and `RioSubMenu`s; with
+   * `layout="grouped"`, only `RioMenuGroup`s
+   */
   default?: () => unknown;
 }>();
 
@@ -75,6 +81,8 @@ const menu = createMenu({
       align,
       offset,
       instant,
+      layout,
+      density,
     }) satisfies Record<keyof MenuProps, unknown>,
   // Made of the items' values, which are the app's: a value, or a list with a multiple selection.
   onChange: (selected) => (model.value = selected as T),
