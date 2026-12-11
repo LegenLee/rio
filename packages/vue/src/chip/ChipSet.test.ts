@@ -311,11 +311,32 @@ describe('RioChipSet', () => {
     expect(set.scrollWidth).toBeGreaterThan(set.clientWidth);
   });
 
-  test('chips wrap to new rows, 8px apart', async () => {
-    const { screen } = await setup(three, {}, (set) => h('div', { style: 'width: 120px' }, [set]));
+  test('chips wrap to new rows 16px apart, where their 48px targets meet; with density too', async () => {
+    for (const [density, height] of [
+      [undefined, 32],
+      [-2, 24],
+    ] as const) {
+      const { screen } = await setup(three, { density }, (set) =>
+        h('div', { style: 'width: 120px' }, [set]),
+      );
+      const [one, two] = [...screen.container.querySelectorAll('.rio-chip')];
+      const [box1, box2] = [one!, two!].map((el) => el.getBoundingClientRect());
+      expect(box1!.height).toBe(height);
+      expect(box2!.top - box1!.bottom).toBe(16);
+      const [touch1, touch2] = [one!, two!].map((el) =>
+        el.querySelector('.rio-chip__touch')!.getBoundingClientRect(),
+      );
+      expect(touch2!.top - touch1!.bottom).toBe(height - 32);
+      screen.unmount();
+    }
+  });
+
+  test('chips in a row, 8px apart', async () => {
+    const { screen } = await setup(three);
     const [one, two] = [...screen.container.querySelectorAll('.rio-chip')].map((el) =>
       el.getBoundingClientRect(),
     );
-    expect(two!.top - one!.bottom).toBe(8);
+    expect(two!.top).toBe(one!.top);
+    expect(two!.left - one!.right).toBe(8);
   });
 });

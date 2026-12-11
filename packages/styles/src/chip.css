@@ -346,13 +346,15 @@
     opacity: var(--rio-state-focus-state-layer-opacity);
   }
 
-  /* The chip set: wrapped rows 8px apart, or one row that scrolls */
+  /* The chip set: chips 8px apart, in wrapped rows 16px apart, where the 48px targets of 32px chips
+     meet, or in one row that scrolls. With density, the rows keep their 16px, and the targets
+     overlap. */
 
   .rio-chip-set {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 16px 8px;
   }
 
   .rio-chip-set[data-scroll] {

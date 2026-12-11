@@ -222,7 +222,7 @@ The soft-disabled chip stays focusable.
 
 ### The chip set
 
-- **`RioChipSet` is a toolbar** (`role="toolbar"`), and its chips are buttons: name it with `aria-label` or `aria-labelledby`. Its chips wrap to new rows, 8px apart; with `scroll`, they stay on one row that scrolls sideways.
+- **`RioChipSet` is a toolbar** (`role="toolbar"`), and its chips are buttons: name it with `aria-label` or `aria-labelledby`. Its chips sit 8px apart and wrap to new rows 16px apart, where the 48px targets of 32px chips meet, neither overlapping nor leaving a gap (Rio's choice: the guidelines ask to "keep an 8dp gap between chips, and maintain 48x48dp target sizes", and the rows in their placement figure are 16dp apart). With density, the rows keep their 16px, and the targets overlap by up to 8px, as stacked checkboxes' do. With `scroll`, they stay on one row that scrolls sideways.
 
   > **Deviation from the spec.** The labeling table gives chips on the web the `gridcell` role. Rio makes the set a toolbar instead, with a chip that acts as a button, as the same page asks of a chip that performs an action, a filter chip as a toggle button (`aria-pressed`), and an input chip as a button beside its remove button. A grid needs rows and a two-dimensional keyboard model of its own, which the spec's keyboard table doesn't describe; a toolbar gives the table's one tab stop and arrow keys. Material Web's chip set is a toolbar too.
 
