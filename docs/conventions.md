@@ -569,7 +569,7 @@ packages/
     tooltip/
       Tooltip.vue           wraps the element it is for (see tooltip.md)
     test/
-      setup.ts              fails a test during which Vue warns
+      setup.ts              fails a test during which Vue or Rio warns
       vrt.ts                shared setup for the screenshot tests
       scroll.ts             a box whose content scrolls, for the components that move with it; the root's and the body's styles of an app's layout, and the document's scroll
       bottom-bar-layouts.ts a navigation bar's or a docked toolbar's tests in an app's layouts, for both
@@ -680,6 +680,7 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
 - **The app's attributes and a part's meet in `mergePartAttrs`**, wherever an adapter passes the app's attributes to an element of the component's own, such as a text field's input. A part's `undefined` means Rio sets nothing there, not that the app's value goes, so the app's value stays. A value the part sets wins, except in an id list (`aria-describedby`, `aria-labelledby`, ...), where the app's ids come first and the part's follow: an app's own description of an input and Rio's supporting text both reach assistive technology. In `aria-labelledby` the names add up too: an app's own label and Rio's `label` make one name. `class` and `style` are merged the framework's way. `packages/vue/src/attrs.test.ts` holds every such component to it.
   - On a component's root, the framework's own way of passing attributes on applies instead. In Vue, its fallthrough lets the app's values win there, Rio's included, id lists too: an app's `aria-labelledby` on a dialog replaces the headline's id rather than adding to it.
 - **Text a component shows comes from `core`'s message tables** (`locale/messages/`), in the language the adapter resolves: the component's own `locale`, or one provided the framework's way (in Vue, `RioLocaleProvider` and `createRio`, through `provide`; in React, a context), with `resolveLocale` filling in the rest. The app's own tables and fallback language reach `messagesFor` the same way. A component's `messages` prop replaces any of its text. Dates and numbers go through `Intl` in the same language. See `docs/guide/languages.md`.
+- **A value the types allow but the component can't take is warned of in the console**, from `core`, so every adapter's app hears of it: `console.warn`, with `[Rio] ` first, naming the prop, the value, and what the component takes instead, as a bottom sheet's `detent` of the other variant. Once as the value comes, not on each read: `core` reads its props on every render. In every build, as Rio has no development build of its own to keep them to, as Vue's warnings are. Only the app's mistake warns: a value the component can't take for now, because of what the page lays out, as a height a short sheet doesn't have, falls back without a word.
 - **Why HTML**: HTML attributes are the DOM standard rather than any framework's convention, so `core` stays framework-neutral, and each adapter's normalize function absorbs the differences.
 
 For example, `createButton` returns `parts.root()`, `parts.touch()`, `parts.icon()`, and `parts.label()`, plus `showsIcon()`. The adapter tells `core` what content it has through `content` (`{ icon: true }` when the icon slot is filled), because only the adapter can see its slots or children; `core` turns that into attributes such as the switch's `data-icon`.
@@ -708,13 +709,13 @@ Which state a Vue component binds, and under which name:
 
 - **`v-model`, without an argument, binds the component's value: what the person enters or chooses with it.** A text field's text, a slider's number, a date, a time, a selection, the active tab or destination, and whether a switch, a checkbox, a toggle button, or a filter chip is on. The prop is `modelValue` and the event `update:modelValue`, whatever core calls the value (`selected`, `active`, `value`). A component has one value at most; one without, as a dialog or a split button, has no `v-model`.
   - The date range picker binds its two ends apart, `v-model:start` and `v-model:end`: the app reads and sets each on its own, and the person can leave either unset. A range slider, whose two ends are always set, binds one `[number, number]`.
-- **`v-model:<state>` binds every other state the person changes, under core's name for it**: `open`, `expanded`, `editing`, `invalid`. Core reports each through `on<State>Change`, or through `onChange` where it is the component's only state, as the split button's `open`.
+- **`v-model:<state>` binds every other state the person changes, under core's name for it**: `open`, `expanded`, `editing`, `invalid`, a bottom sheet's `detent`. Core reports each through `on<State>Change`, or through `onChange` where it is the component's only state, as the split button's `open`.
 - **What the component only shows, and never asks to change, is a plain prop**, bound one way: a checkbox's `indeterminate`, a radio button's `selected` outside a group, `disabled`, `error`. A list item hands its state to the control it draws by the control's own name: a checkbox's or a switch's `modelValue`, a radio button's `selected`.
-- **What the component keeps for itself, with no say for the app, isn't bound**: a chip set's tab stop, a bottom sheet's height, a submenu's `open`.
+- **What the component keeps for itself, with no say for the app, isn't bound**: a chip set's tab stop, a submenu's `open`.
 
 How every model behaves, the same in every component, as Vue's `defineModel` does:
 
-- **Unbound, the component keeps the state itself**, from core's default, and reports each change through its event. Every component keeps its state without a binding; one the app changes from outside, as a menu's `open` from the app's trigger, still needs it there.
+- **Unbound, the component keeps the state itself**, from core's default, and reports each change through its event. Every component keeps its state without a binding; one the app changes from outside, as a menu's `open` from the app's trigger, still needs it there. A bottom sheet without `detent` opens at its lower height each time: the height the person left it at goes as it closes.
 - **With the prop and its event**, `v-model` or `:open` with `@update:open`, the app holds the state: the component asks for a change, and shows the prop. A change the app turns down, by leaving the prop as it is, doesn't stick; an input that shows the state, as a checkbox's, is set back to it once the change has been handled. Only a request can be turned down: of the reasons an overlay closes (see Overlays), `'escape'`; the others arrive after it has closed, and the app follows them.
 - **With the prop alone**, the prop sets the state, and the component's own changes show until the prop changes again. Setting the prop to the value it already has does nothing.
 - **The event reports changes only**: asking for the value the model already has emits nothing. Core asks only for changes anyway, with one exception: a press on an indeterminate checkbox asks for checked whatever the value was, for the app to clear `indeterminate`, and the checkbox emits that itself.
@@ -915,7 +916,7 @@ Ported code is tested against what the original returns. For each port, a Kotlin
 - Test primitives on a plain element built in the test, by dispatching the events they listen to (see `ripple.test.ts`).
 - Playwright refuses to click elements with `aria-disabled="true"`, but real pointers can still click them. To test a disabled guard, use `click({ force: true })`.
 - Check focusability with `element.focus()` and `document.activeElement`, not with Tab. Where Tab lands depends on where the previous test left the focus, which can be outside the page, so Tab-based tests pass or fail depending on test order.
-- **A test during which Vue warns fails** (`packages/vue/src/test/setup.ts`, a setup file of the browser projects). Vue warns only in development, so nothing else would catch what it warns about. A warning that comes after a test has ended fails the next test, or the file.
+- **A test during which Vue or Rio warns fails** (`packages/vue/src/test/setup.ts`, a setup file of the browser projects). Vue warns only in development, so nothing else would catch what it warns about, and Rio's warnings would go by in the output. A warning that comes after a test has ended fails the next test, or the file. A test that expects a warning spies on `console.warn`, which this doesn't see then.
 
 ### Markup contract
 

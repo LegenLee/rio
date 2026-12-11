@@ -7,8 +7,11 @@
 //
 // - Opening starts the content at its top, and measures the sheet (`onLayoutChange`): how far a
 //   partly expanded sheet sits below its full height, where it is taller than half the window. It
-//   opens at that height if it has it (`onDetentChange`), and expanded otherwise. It measures again
-//   as the sheet or the window changes size.
+//   measures again as the sheet or the window changes size. It opens at the height the app asks for
+//   (`asked`), or, where the height is the sheet's own (`ownDetent`), at its lower one, partly
+//   expanded, where it has that height, and expanded otherwise (`onDetentChange`). As it opens,
+//   and as the app asks for another height, where it can't take that one, it reports the one it is
+//   at (`createBottomSheet`'s `detent`, `createDetentReport`).
 // - The top of the sheet, and the headline's row, drag it, with any pointer, and so does the
 //   content by touch: while the sheet is partly expanded, any way up or down; while it is
 //   expanded, down from the content's top, which `onScrolledChange` reports, for the content's
@@ -29,7 +32,7 @@ import { attachFocusReturn, type FocusReturnHandle } from '../primitives/focus-r
 import { zoomOf } from '../primitives/zoom/zoom';
 import { attachModal } from '../primitives/modal/modal';
 import type { BottomSheetDetent, BottomSheetLayout } from './bottom-sheet';
-import { attachSheetParts, DRAG } from './parts';
+import { attachSheetParts, DRAG, createDetentReport } from './parts';
 import { settleHeight } from './settle';
 import { attachStandardSheet } from './standard';
 
@@ -39,8 +42,9 @@ export interface BottomSheetDomOptions {
    */
   onOpenChange: (open: boolean) => void;
   /**
-   * The height the sheet moves to, as it opens, as a drag ends, or as the focus raises a standard
-   * one, for `createBottomSheet`'s `detent`
+   * The height the sheet moves to, as it opens with a height of its own (`ownDetent`), as a drag
+   * ends, or as a scroll or the focus raises it, and the one it is at where it can't take the one
+   * the app asks for (`asked`), as it opens and as the app asks for another
    */
   onDetentChange: (detent: BottomSheetDetent) => void;
   /**
@@ -57,6 +61,13 @@ export interface BottomSheetDomOptions {
   onClosed?: () => void;
   /** The height it is at now (`createBottomSheet`'s `detent`) */
   detent: () => BottomSheetDetent;
+  /** The height the app asks for (`BottomSheetProps.detent`), which it is at where it can */
+  asked: () => BottomSheetDetent | undefined;
+  /**
+   * Whether the height is the sheet's own, as the app gives none: it opens at its lower height each
+   * time, where it has one, and expanded otherwise. Without it, it opens at the one asked for.
+   */
+  ownDetent?: () => boolean;
   /** Whether it shows the drag handle, without which it has only the expanded height */
   dragHandle: () => boolean;
   /** How much of a standard sheet its preview shows, in px (`previewHeight`). Defaults to 56. */
@@ -110,6 +121,7 @@ function attachModalSheet(
 
   // Measuring
 
+  const report = createDetentReport(options);
   let layout: BottomSheetLayout | undefined;
   const reportLayout = (next: BottomSheetLayout | undefined) => {
     if (next?.offset === layout?.offset && !!next === !!layout) return;
@@ -123,6 +135,7 @@ function attachModalSheet(
     const half = view.innerHeight / 2;
     const partial = options.dragHandle() && height > half + 0.5;
     reportLayout({ offset: partial ? (height - half) / zoomOf(root) : undefined });
+    report.measured();
   };
 
   // Dragging
@@ -166,7 +179,7 @@ function attachModalSheet(
       });
       return;
     }
-    options.onDetentChange(target === 0 ? 'expanded' : 'partial');
+    report.change(target === 0 ? 'expanded' : 'partial');
     clearDrag();
   };
   const cancel = () => {
@@ -184,7 +197,7 @@ function attachModalSheet(
     detent: options.detent,
     onScrolledChange: options.onScrolledChange,
     onExpand() {
-      if (root.open) options.onDetentChange('expanded');
+      if (root.open) report.change('expanded');
     },
     // Partly expanded, the sheet goes on below the window's edge.
     visibleBottom: () => view.innerHeight,
@@ -197,13 +210,17 @@ function attachModalSheet(
     sync(open) {
       if (open && !root.open) {
         clearDrag();
+        // Before the focus coming in as it shows raises it
+        report.open();
         // The focus the element before lost comes in as it shows.
         if (focus.handOver()) focus.take(() => modal.show());
         else modal.show();
         sheet.watch();
         sheet.toTop();
         measure();
-        options.onDetentChange(layout?.offset !== undefined ? 'partial' : 'expanded');
+        if (options.ownDetent?.()) {
+          report.change(layout?.offset !== undefined ? 'partial' : 'expanded');
+        }
         view.addEventListener('resize', measure);
       } else if (!open) {
         view.removeEventListener('resize', measure);

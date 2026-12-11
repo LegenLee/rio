@@ -8,6 +8,7 @@
 <script setup lang="ts">
 import {
   RioBottomSheet,
+  type BottomSheetDetent,
   RioButton,
   RioButtonGroup,
   RioCheckbox,
@@ -57,6 +58,8 @@ const time = ref<string>();
 const date = ref<string>();
 // The side whose actions are open behind an item that swipes: none once they close
 const side = ref<'start' | 'end'>();
+// A bottom sheet's height, without which it opens at its lower one
+const detent = ref<BottomSheetDetent>();
 </script>
 
 <template>
@@ -90,7 +93,7 @@ const side = ref<'start' | 'end'>();
 
   <!-- Every other state binds by its name, without `undefined` where it has a default. -->
   <RioDialog v-model:open="off" />
-  <RioBottomSheet v-model:open="off" />
+  <RioBottomSheet v-model:open="off" v-model:detent="detent" />
   <RioSideSheet v-model:open="off" />
   <RioTooltip v-model:open="off" text="Help" />
   <RioFabMenu v-model:open="off" label="Create" />
@@ -136,4 +139,6 @@ const side = ref<'start' | 'end'>();
   <RioSwitch v-model="choice" />
   <!-- @vue-expect-error -->
   <RioCard v-model:revealed="off" />
+  <!-- @vue-expect-error -->
+  <RioBottomSheet v-model:detent="choice" />
 </template>

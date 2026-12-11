@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { en } from '../locale/messages/en';
 import {
   bottomSheetDefaults,
@@ -6,7 +6,6 @@ import {
   bottomSheetSkeleton,
   createBottomSheet,
   type BottomSheetContent,
-  type BottomSheetDetent,
   type BottomSheetLayout,
   type BottomSheetProps,
 } from './bottom-sheet';
@@ -14,7 +13,6 @@ import {
 const setup = (
   props: BottomSheetProps = {},
   state: {
-    detent?: BottomSheetDetent;
     layout?: BottomSheetLayout;
     scrolled?: boolean;
     content?: BottomSheetContent;
@@ -27,7 +25,6 @@ const setup = (
     content: () => state.content ?? { headline: false, bar: false },
     messages: () => en.sheet,
     id: 'sheet',
-    detent: () => state.detent ?? 'expanded',
     layout: () => state.layout,
     scrolled: () => !!state.scrolled,
     onDetentChange,
@@ -84,7 +81,7 @@ describe('createBottomSheet', () => {
     });
 
     test('at its preview, where it has one; the handle expands it, and lowers it again', () => {
-      const preview = setup({ open: true }, { detent: 'preview', layout: MEASURED });
+      const preview = setup({ open: true, detent: 'preview' }, { layout: MEASURED });
       expect(preview.sheet.detent()).toBe('preview');
       expect(preview.sheet.parts.root()['data-detent']).toBe('preview');
       expect(preview.sheet.parts.handle()).toEqual({
@@ -96,7 +93,7 @@ describe('createBottomSheet', () => {
       });
       preview.sheet.handleHandleClick();
       expect(preview.onDetentChange).toHaveBeenCalledWith('expanded');
-      const expanded = setup({ open: true }, { detent: 'expanded', layout: MEASURED });
+      const expanded = setup({ open: true, detent: 'expanded' }, { layout: MEASURED });
       expect(expanded.sheet.parts.handle()['aria-label']).toBe('Collapse bottom sheet');
       expanded.sheet.handleHandleClick();
       expect(expanded.onDetentChange).toHaveBeenCalledWith('preview');
@@ -104,14 +101,14 @@ describe('createBottomSheet', () => {
     });
 
     test('with one height, or without the handle, it is expanded, and its handle has nowhere to go', () => {
-      const one = setup({ open: true }, { detent: 'preview', layout: { offset: undefined } });
+      const one = setup({ open: true, detent: 'preview' }, { layout: { offset: undefined } });
       expect(one.sheet.detent()).toBe('expanded');
       expect(one.sheet.parts.handle().disabled).toBe('');
       one.sheet.handleHandleClick();
       expect(one.onDetentChange).not.toHaveBeenCalled();
       const without = setup(
-        { open: true, dragHandle: false },
-        { detent: 'preview', layout: MEASURED },
+        { open: true, dragHandle: false, detent: 'preview' },
+        { layout: MEASURED },
       );
       expect(without.sheet.detent()).toBe('expanded');
       expect(without.sheet.showsHeader()).toBe(false);
@@ -119,9 +116,8 @@ describe('createBottomSheet', () => {
 
     test('at its full height, the handle gives way to the collapse button before the headline', () => {
       const full = setup(
-        { open: true },
+        { open: true, detent: 'expanded' },
         {
-          detent: 'expanded',
           layout: { ...MEASURED, full: true },
           content: { headline: true, bar: false },
         },
@@ -143,8 +139,8 @@ describe('createBottomSheet', () => {
       expect(full.onDetentChange).toHaveBeenCalledWith('preview');
       // At its preview, filling its room or not, it isn't at its full height.
       const preview = setup(
-        { open: true },
-        { detent: 'preview', layout: { ...MEASURED, full: true } },
+        { open: true, detent: 'preview' },
+        { layout: { ...MEASURED, full: true } },
       );
       expect(preview.sheet.fullHeight()).toBe(false);
       expect(preview.sheet.showsBar()).toBe(false);
@@ -180,9 +176,8 @@ describe('createBottomSheet', () => {
       });
       expect(setup({ label: 'Places' }).sheet.parts.root()['aria-label']).toBe('Places');
       const custom = setup(
-        { open: true },
+        { open: true, detent: 'expanded' },
         {
-          detent: 'expanded',
           layout: { ...MEASURED, full: true },
           content: { headline: true, bar: true },
         },
@@ -238,36 +233,29 @@ describe('createBottomSheet', () => {
     });
 
     test('partly expanded, where it has that height: its offset in the style', () => {
-      const { sheet } = setup({ modal: true }, { detent: 'partial', layout: { offset: 240 } });
+      const { sheet } = setup({ modal: true, detent: 'partial' }, { layout: { offset: 240 } });
       expect(sheet.detent()).toBe('partial');
       expect(sheet.parts.root()).toMatchObject({
         'data-detent': 'partial',
         style: '--rio-bottom-sheet-offset: 240px',
       });
       expect(sheet.parts.handle()['aria-label']).toBe('Expand bottom sheet');
-      // A standard sheet's height isn't a modal one's, and the other way round.
-      expect(
-        setup({ modal: true }, { detent: 'preview', layout: { offset: 240 } }).sheet.detent(),
-      ).toBe('expanded');
-      expect(setup({}, { detent: 'partial', layout: { offset: 240 } }).sheet.detent()).toBe(
-        'expanded',
-      );
       // Without the height, or without the handle, it is expanded.
       expect(
-        setup({ modal: true }, { detent: 'partial', layout: { offset: undefined } }).sheet.detent(),
+        setup({ modal: true, detent: 'partial' }, { layout: { offset: undefined } }).sheet.detent(),
       ).toBe('expanded');
       expect(
         setup(
-          { modal: true, dragHandle: false },
-          { detent: 'partial', layout: { offset: 240 } },
+          { modal: true, dragHandle: false, detent: 'partial' },
+          { layout: { offset: 240 } },
         ).sheet.detent(),
       ).toBe('expanded');
     });
 
     test('the handle expands a partly expanded sheet, and closes an expanded one', () => {
       const partial = setup(
-        { open: true, modal: true },
-        { detent: 'partial', layout: { offset: 240 } },
+        { open: true, modal: true, detent: 'partial' },
+        { layout: { offset: 240 } },
       );
       partial.sheet.handleHandleClick();
       expect(partial.onDetentChange).toHaveBeenCalledWith('expanded');
@@ -287,6 +275,84 @@ describe('createBottomSheet', () => {
         false,
         true,
       ]);
+    });
+  });
+
+  describe('detent', () => {
+    const warnings = () => {
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      onTestFinished(() => warn.mockRestore());
+      return warn;
+    };
+
+    test('without a value, at its lower height where it has one, and else expanded', () => {
+      expect(setup({}, { layout: MEASURED }).sheet.detent()).toBe('preview');
+      expect(setup({ modal: true }, { layout: { offset: 240 } }).sheet.detent()).toBe('partial');
+      expect(setup({ modal: true }, { layout: { offset: undefined } }).sheet.detent()).toBe(
+        'expanded',
+      );
+      // Not measured yet
+      expect(setup().sheet.detent()).toBe('expanded');
+      expect(setup({ detent: 'expanded' }, { layout: MEASURED }).sheet.detent()).toBe('expanded');
+    });
+
+    test('the other variant’s height gives its lower one, warned of once as the value comes', () => {
+      const warn = warnings();
+      const props: BottomSheetProps = { detent: 'partial' };
+      const { sheet } = setup(props, { layout: MEASURED });
+      expect(sheet.detent()).toBe('preview');
+      expect(sheet.parts.root()['data-detent']).toBe('preview');
+      expect(warn.mock.calls).toEqual([
+        [
+          "[Rio] detent 'partial' is a modal bottom sheet's height: a standard one is at 'preview' or 'expanded'.",
+        ],
+      ]);
+      props.detent = 'expanded';
+      expect(sheet.detent()).toBe('expanded');
+      props.detent = 'partial';
+      expect(sheet.detent()).toBe('preview');
+      expect(warn).toHaveBeenCalledTimes(2);
+      // Without the lower height, it is expanded.
+      expect(setup({ detent: 'partial' }, { layout: { offset: undefined } }).sheet.detent()).toBe(
+        'expanded',
+      );
+      warn.mockClear();
+      const modal = setup({ modal: true, detent: 'preview' }, { layout: { offset: 240 } });
+      expect(modal.sheet.detent()).toBe('partial');
+      expect(warn.mock.calls).toEqual([
+        [
+          "[Rio] detent 'preview' is a standard bottom sheet's height: a modal one is at 'partial' or 'expanded'.",
+        ],
+      ]);
+    });
+
+    test('turned modal, or standard, the height it had isn’t warned of: it is at the other’s', () => {
+      const warn = warnings();
+      const props: BottomSheetProps = { detent: 'preview' };
+      const { sheet } = setup(props, { layout: { offset: 240 } });
+      expect(sheet.detent()).toBe('preview');
+      props.modal = true;
+      expect(sheet.detent()).toBe('partial');
+      props.modal = false;
+      props.detent = 'partial';
+      expect(sheet.detent()).toBe('preview');
+      expect(warn).toHaveBeenCalledOnce();
+    });
+
+    test('a height it lacks, with the drag handle or not, isn’t warned of, nor no value', () => {
+      const warn = warnings();
+      const props: BottomSheetProps = { detent: 'expanded' };
+      const { sheet } = setup(props, { layout: MEASURED });
+      expect(sheet.detent()).toBe('expanded');
+      props.detent = undefined;
+      expect(sheet.detent()).toBe('preview');
+      expect(
+        setup({ modal: true, detent: 'partial' }, { layout: { offset: undefined } }).sheet.detent(),
+      ).toBe('expanded');
+      expect(
+        setup({ dragHandle: false, detent: 'preview' }, { layout: MEASURED }).sheet.detent(),
+      ).toBe('expanded');
+      expect(warn).not.toHaveBeenCalled();
     });
   });
 

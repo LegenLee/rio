@@ -11,7 +11,9 @@
 //   A wheel down raises it in place of scrolling the content, unless an element in the content
 //   took the wheel, or a modifier key, Shift included, makes it another gesture.
 // - Each behavior moves the sheet as the drag reports, and measures it as the elements it names
-//   change size.
+//   change size. Measured as it opens, or as the app asks for another height, it reports the one
+//   it is at where it can't take that one (`createDetentReport`). A height it loses while open
+//   isn't reported, so the sheet goes back to the one asked for as that comes back.
 
 import { attachDrag, type DragHandle, type DragInfo } from '../primitives/drag/drag';
 import { hasModifier } from '../utils/keyboard';
@@ -25,6 +27,60 @@ export const partSelector = (name: Exclude<keyof typeof BOTTOM_SHEET_CLASS, 'sur
   `:scope > .${BOTTOM_SHEET_CLASS.surface} > .${BOTTOM_SHEET_CLASS[name]}`;
 
 const SURFACE = `:scope > .${BOTTOM_SHEET_CLASS.surface}`;
+
+/** What `createDetentReport` reads: `attachBottomSheet`'s options give it */
+export interface DetentReportOptions {
+  /** The height the sheet is at (`createBottomSheet`'s `detent`) */
+  detent: () => BottomSheetDetent;
+  /** The height the app asks for (`BottomSheetProps.detent`) */
+  asked: () => BottomSheetDetent | undefined;
+  /** Reports a height the sheet moves to (`attachBottomSheet`'s `onDetentChange`) */
+  onDetentChange: (detent: BottomSheetDetent) => void;
+}
+
+/** Every height a sheet's DOM behavior reports, through one place */
+export interface DetentReport {
+  /** Call it as the sheet opens, before it shows: it looks at the height asked for, as it is. */
+  open(): void;
+  /** Reports a height the sheet moves to (`onDetentChange`): every report goes through it. */
+  change(detent: BottomSheetDetent): void;
+  /** Call it after the sheet measures, open: it looks where the height asked for is new. */
+  measured(): void;
+}
+
+/**
+ * Reports the heights a sheet's DOM behavior moves it to, and, where the sheet can't take the
+ * height the app asks for, the one it is at: as it opens, and as the app asks for another. A
+ * height it loses while open, as its drag handle goes or its content shrinks, it doesn't report:
+ * it goes back to the one asked for as that comes back.
+ */
+export function createDetentReport(options: DetentReportOptions): DetentReport {
+  /** Whether it opened since it last looked */
+  let opened = false;
+  /** The height asked for as it last looked, or reported one */
+  let lastAsked: BottomSheetDetent | undefined;
+  // Until the adapter renders a height reported, it has the one asked for before: that one counts
+  // as looked at, and isn't reported over, the sheet just opened or not.
+  const change = (detent: BottomSheetDetent) => {
+    opened = false;
+    lastAsked = options.asked();
+    options.onDetentChange(detent);
+  };
+  return {
+    open() {
+      opened = true;
+    },
+    change,
+    measured() {
+      const asked = options.asked();
+      if (!opened && asked === lastAsked) return;
+      opened = false;
+      lastAsked = asked;
+      const at = options.detent();
+      if (at !== asked) change(at);
+    },
+  };
+}
 
 /** The parts as last found, which render while the sheet shows */
 export interface SheetParts {

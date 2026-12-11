@@ -1615,11 +1615,10 @@ describe('RioBottomSheet', () => {
     const room = rendered(root, '--rio-bottom-sheet-room');
     const full = root.dataset.full === '';
     const api = createBottomSheet({
-      props: () => props,
+      props: () => ({ ...props, detent }),
       content: () => ({ headline: !!props.headline, bar: !!bar }),
       messages: () => messagesFor('en').sheet,
       id,
-      detent: () => detent,
       layout: () => ({ offset, room, full }),
       onDetentChange: noop,
       onOpenChange: noop,
