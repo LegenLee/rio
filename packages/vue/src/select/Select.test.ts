@@ -72,6 +72,12 @@ const setup = async ({
 
 const focusedText = () => document.activeElement?.textContent?.trim();
 const rect = (element: Element) => element.getBoundingClientRect();
+/** Where an element's text starts on the screen */
+const textLeft = (element: Element) => {
+  const range = document.createRange();
+  range.selectNodeContents(element);
+  return range.getBoundingClientRect().left;
+};
 /** The selection as the field shows it */
 const shown = (field: HTMLElement) =>
   field.querySelector('.rio-select__value')!.textContent!.trim();
@@ -289,6 +295,14 @@ describe('RioSelect', () => {
     expect(getComputedStyle(arrow).rotate).toBe('none');
     await opened();
     expect(getComputedStyle(arrow).rotate).toBe('180deg');
+  });
+
+  test('an option’s text starts 16px into the list, where the field’s does', async () => {
+    const { field, listbox, opened } = await setup({ selected: 'small' });
+    await opened();
+    const option = listbox.querySelector('.rio-menu-item__label')!;
+    expect(textLeft(option) - rect(listbox).left).toBe(16);
+    expect(textLeft(option)).toBe(textLeft(field.querySelector('.rio-select__value')!));
   });
 
   test('a press on the label or the arrow opens it too', async () => {

@@ -142,8 +142,8 @@ packages/
     badge/
       badge.ts              the badge's text, a count up to its max, and its own color variables
       badge.test.ts
-      badged-name.ts        createBadgedName: a name with a badge's text read after it, for destinations and tabs
-      badged-name.test.ts
+      item-badge.ts         createItemBadge, createBadgedName: the badge a destination, a tab, or a menu item carries, its props and its text, and a name with that text read after it
+      item-badge.test.ts
     bottom-sheet/
       bottom-sheet.ts       the bottom sheet, standard or modal: props, parts, its two heights, its full height, and the drag handle's and the collapse button's presses
       settle.ts             the height a drag lets go at goes on to, for both
@@ -465,7 +465,7 @@ packages/
       inner-button.test.ts
     locale/
       LocaleProvider.vue    RioLocaleProvider: the language for the components inside
-      locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided
+      locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided; useItemText, an item's, from its container or its own
     list/
       List.vue              the list, which keeps the selection and the tab stop, and tells of a reorderable list's moves
       ListItem.vue          class and style on the <li>, other attributes on the link or button when there is one
@@ -604,7 +604,7 @@ packages/
       SubMenu.vue           an item and the submenu it opens
       MenuGroup.vue
       MenuDivider.vue
-      context.ts            the key under which a menu or submenu provides itself, core's MenuContext
+      context.ts            the key under which a menu or submenu provides itself, core's MenuContext; the menu's language and messages for its items' badges
     index.ts
     browser.ts              the browser build's entry: index.ts, and RioComponents (see Browser build)
   testing/src/              private, shared by the adapters' tests
@@ -675,8 +675,8 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
   - The elements inside inherit them, so a group's color reaches its buttons, and one with a `color` of its own sets them again. A variable a container sets for the components inside it, as the toolbar's `--rio-button-*-color`, comes after the accent in the fallback, so a component's own color wins over it. A variable the app sets on a component for its own color, as `--rio-progress-color`, comes before the accent: the app chose that color for that component. Such a container sets the four back to `initial` on itself, so an accent from outside it doesn't win over its colors: the nearer one wins.
   - `base/accent.css` sets the four back to `initial` in popovers and dialogs, so an overlay opened inside a colored component starts from the theme's colors. A component importing a stylesheet that reads them imports it too, as `vue/src/stylesheets.test.ts` checks.
 - **A component's `density` reaches the stylesheet as `--rio-density`.** `densityVars` (`density/density.ts`, not exported) gives it for the root's `style`, and nothing without a `density`, so the component takes the one around it: the elements inside inherit it, and an app sets it on any element for the components inside. `base/density.css` registers it as an integer, so another value is left out, and the element keeps the density around it; a component importing a stylesheet that reads it imports that too, as `vue/src/stylesheets.test.ts` checks.
-  - A stylesheet clamps it to its own range in a private variable, `--_density: clamp(-3, var(--rio-density, 0), 0)`, with -2 or -1 where what the component holds stops fitting, and works it into `calc()`, 4px a step: `calc(48px + 4px * var(--_density))`. What takes presses keeps 48px, through a `touch` part, an input sized on its own, or a pseudo-element behind the content, unless `--rio-target-size` gives less, as for a list box's controls, which take no presses (below).
-  - Dialogs, snackbars, date pickers' calendars, time pickers, and menus set it back to 0, in `:where()` in their own stylesheets, so a density from around them stops there and one set inside still wins; so do the places a component lays icon buttons out in at their default size, as a text field's icon places, an app bar, or a toolbar.
+  - A stylesheet clamps it to its own range in a private variable, `--_density: clamp(-3, var(--rio-density, 0), 0)`, with -2 or -1 where what the component holds stops fitting, and works it into `calc()`, 4px a step: `calc(48px + 4px * var(--_density))`. What takes presses keeps 48px, through a `touch` part, an input sized on its own, or a pseudo-element behind the content, unless `--rio-target-size` gives less, as for a list box's controls, which take no presses (below). A menu's items, whose rows touch, take their row (`menu.md`).
+  - Dialogs, snackbars, date pickers' calendars, time pickers, and menus set it back to 0, in `:where()` in their own stylesheets, so a density from around them stops there and one set inside still wins, as a menu's own on its root; so do the places a component lays icon buttons out in at their default size, as a text field's icon places, an app bar, or a toolbar.
 - **A checkbox's, a radio button's, and a switch's target is `--rio-target-size`**, 48px by default: the least room the root lays out in, `calc(var(--rio-target-size) + 4px * var(--_density))` past the control's own size, and the least size of its input. A list box sets it to 0 in its options' leading and trailing places, whose controls take no presses, so they lay out at their own size. `base/target-size.css` registers it as a length, so another value is left out; a component importing a stylesheet that reads it imports that too, as `vue/src/stylesheets.test.ts` checks. Buttons, icon buttons, and chips keep their 48px `touch` parts, which don't read it.
 - **State attributes are written by how many states they have.** Stylesheets select on these, so the spelling is part of the contract, and primitives follow it too.
   - Two states (on or off): present as `''`, or absent. `data-pressed`, `data-dragging`, `data-icon`, `data-ripple`, `data-corner-morph`, and `data-selected` on a checkbox, a radio button, a switch, or a filter chip.
@@ -794,7 +794,7 @@ Menus, tooltips, dialogs, modal sheets, a modal navigation rail, and a search vi
 - **The adapter may apply `open` late, or not at all.** React, for one, renders state set outside its own events a task or more later. So `attachTooltip` and `attachSubMenu` go by the state they last asked for, or were synced to, rather than by what the DOM shows: a press between asking a tooltip to open and its opening still closes it, and moving on from an item closes the submenu it asked to open. An app may also turn a request down by leaving `open` as it is; the next event asks again. `attachDialog` asks at every Escape and click on the scrim, so a request turned down that way never blocks the next.
 
 - **Right to left, stylesheets read `--rio-dir-sign`, not `:dir()`.** `base/direction.css` sets it to 1 or -1 from the `dir` attribute of the nearest element with one, as `:dir()` reads it, and the rules work it into `calc()`: a scale, a turn, an origin, a position from one end, an `order`. A build for older browsers turns `:dir()` into `:lang()`, which a page's `dir` doesn't reach, as Vite's default CSS target does; `styles/src/styles.test.ts` keeps `:dir()` out. A component whose stylesheet reads the variable imports `base/direction.css` with it, as `vue/src/stylesheets.test.ts` checks; without it the variable falls back to 1, left to right.
-- **Placing is done in JavaScript, not with CSS anchor positioning.** Anchor positioning reached every engine only in January 2026 (Chrome 125, Safari 26, Firefox 147), so older browsers would get no placement at all. JavaScript also tells the stylesheet which side the element ended up on (`data-side`), which the opening motion needs, and can anchor to a point, as context menus do. Revisit once anchor positioning is Baseline widely available (mid-2028).
+- **Placing is done in JavaScript, not with CSS anchor positioning.** Anchor positioning reached every engine only in January 2026 (Chrome 125, Safari 26, Firefox 147), so older browsers would get no placement at all. JavaScript also tells the stylesheet which side the element ended up on (`data-side`), which the opening motion needs, and can anchor to a point, as context menus do. It places the element's margin box, so a stylesheet can keep room around what shows with padding and as much negative margin, as a grouped menu does for its groups' shadows, which its scrolling would cut. Revisit once anchor positioning is Baseline widely available (mid-2028).
 
 ## Shared helpers
 
@@ -813,7 +813,7 @@ A helper moves up only when a second caller actually needs it.
 - Nothing in `utils/` or `shared` touches the DOM or a framework: a helper that reads an element, or the page, is a DOM behavior, and goes in `primitives/`, as `tabbablesIn` (`primitives/focus/`). A selector, a string, stays a helper (`FOCUSABLE_SELECTOR`).
 - Helpers are pure functions: what they return depends on their arguments alone, and they change nothing, neither an event nor a state of their own.
 - A helper may keep what it made for the next call with the same arguments, as `utils/intl.ts` keeps `Intl` formats: what it returns stays the same, so it stays pure.
-- What isn't pure goes where it serves once a second file needs it. A DOM behavior, or a tool with a state of its own, goes in `primitives/` (see Primitives), as `createTypeahead`, which keeps the characters typed a moment ago. A part that several components share, as a navigation destination (`destination/`) or an element that acts as a whole (`actionable/`), gets a folder of its own under `src/`, or goes beside what it builds on, as `badge/badged-name.ts`. Such a part isn't a component: it has no skeleton, and no block in the contract test.
+- What isn't pure goes where it serves once a second file needs it. A DOM behavior, or a tool with a state of its own, goes in `primitives/` (see Primitives), as `createTypeahead`, which keeps the characters typed a moment ago. A part that several components share, as a navigation destination (`destination/`) or an element that acts as a whole (`actionable/`), gets a folder of its own under `src/`, or goes beside what it builds on, as `badge/item-badge.ts`. Such a part isn't a component: it has no skeleton, and no block in the contract test.
 - Helpers get tests, next to the source like everything else.
 
 ## Ported code

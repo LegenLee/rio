@@ -319,6 +319,17 @@ describe('RioTabs', () => {
     expect(rect(indicator(flights)).width).toBe(24);
   });
 
+  test('a badge given as the badge’s own props: its max read, its color painted', async () => {
+    const { screen, tab } = await setup({
+      tabs: { flights: { badge: { value: 120, max: 99, color: 'primary' } } },
+    });
+    await expect.element(screen.getByRole('tab', { name: 'Flights, 99+' })).toBeVisible();
+    const badge = tab('Flights, 99+').querySelector<HTMLElement>('.rio-badge')!;
+    expect(badge.textContent).toBe('99+');
+    expect(getComputedStyle(badge).backgroundColor).toBe(rgb(scheme.primary));
+    expect(getComputedStyle(badge).color).toBe(rgb(scheme.onPrimary));
+  });
+
   test('a panel is named by its tab’s label, without the badge, an icon alone or not', async () => {
     const { screen } = await setup({ panels: true, tabs: { flights: { badge: 3 } } });
     await expect.element(screen.getByRole('tabpanel', { name: 'Flights' })).toBeInTheDocument();

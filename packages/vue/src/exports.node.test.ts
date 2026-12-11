@@ -26,10 +26,14 @@ const ADAPTER_SUFFIXES = [
   'Listeners',
 ];
 const ADAPTER_NAME = new RegExp(`^(create|attach)[A-Z]|(${ADAPTER_SUFFIXES.join('|')})$`);
-/** Named as an adapter's, but an app's: the options it gives messages, shapes, and colors */
+/**
+ * Named as an adapter's, but an app's: the options it gives messages, shapes, and colors, and the
+ * badge's props it gives a destination, a tab, or a menu item
+ */
 const APP_TYPES = [
   'CirclePolygonOptions',
   'ColorSchemeOptions',
+  'ItemBadgeProps',
   'MessageOptions',
   'PillPolygonOptions',
   'PillStarPolygonOptions',

@@ -28,3 +28,22 @@ export function useMessages<Group extends keyof RioMessages>(
   const options = inject(messagesKey, undefined);
   return computed(() => ({ ...messagesFor(locale.value, options?.value)[group], ...own() }));
 }
+
+/** The language and messages a container provides to the items inside it */
+export interface ProvidedText<Group extends keyof RioMessages> {
+  locale: Ref<string>;
+  messages: ComputedRef<RioMessages[Group]>;
+}
+
+/**
+ * An item's language and messages, as a tab's or a menu item's badge says them: those its
+ * container provides, or for an item on its own, its own (`useLocale`, `useMessages`). Call it in
+ * `setup`.
+ */
+export function useItemText<Group extends keyof RioMessages>(
+  group: Group,
+  provided: ProvidedText<Group> | undefined,
+): ProvidedText<Group> {
+  const locale = provided?.locale ?? useLocale(() => undefined);
+  return { locale, messages: provided?.messages ?? useMessages(group, locale, () => undefined) };
+}

@@ -120,6 +120,14 @@
     );
   }
 
+  /*
+   * An option's text starts 12px into the option, 16px into the list, where the field's text
+   * starts: the menu's items start theirs 16px into the item.
+   */
+  .rio-select__listbox .rio-select-option {
+    padding-inline: 12px;
+  }
+
   /* The list is inside the root, so pointing at it would also show the filled field's hover. */
   @media (hover: hover) {
     .rio-text-field.rio-select[data-variant='filled']:has(> .rio-select__listbox:hover)

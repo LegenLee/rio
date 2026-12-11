@@ -17,7 +17,7 @@ const values = [undefined, 3, 42, 1200] as const;
 
 describe('RioBadge', () => {
   test.each(SCHEMES)(
-    'small and large, right to left, in colors, and on its own, %s',
+    'small and large, right to left, in colors, tonal, and on its own, %s',
     async (scheme) => {
       const gallery = await renderGallery(scheme, () => [
         values.map((value) => cell(h(Badge, { value }, mail))),
@@ -25,6 +25,10 @@ describe('RioBadge', () => {
         (['primary', 'tertiary'] as const).flatMap((color) => [
           cell(h(Badge, { color }, mail)),
           cell(h(Badge, { value: 3, color }, mail)),
+        ]),
+        [undefined, 'primary'].flatMap((color) => [
+          cell(h(Badge, { variant: 'tonal', color }, mail)),
+          cell(h(Badge, { value: 'New', variant: 'tonal', color }, mail)),
         ]),
         [cell(h(Badge)), cell(h(Badge, { value: 'New' }))],
       ]);

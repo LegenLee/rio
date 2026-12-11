@@ -42,12 +42,23 @@ describe('createMenu', () => {
       role: 'menu',
       'aria-label': 'Edit',
       'data-variant': 'standard',
+      'data-layout': 'standard',
       'data-instant': undefined,
     });
     expect(setupMenu({ variant: 'vibrant', instant: true }).menu.parts.root()).toMatchObject({
       'data-variant': 'vibrant',
       'data-instant': '',
     });
+  });
+
+  test('grouped, and its own density, which it keeps from the density around it', () => {
+    const { menu } = setupMenu({ layout: 'grouped', density: -2 });
+    expect(menu.parts.root()).toMatchObject({
+      'data-layout': 'grouped',
+      style: '--rio-density: -2',
+    });
+    expect(menu.density()).toBe(-2);
+    expect(setupMenu().menu.density()).toBeUndefined();
   });
 
   test('choosing in a menu without a selection only closes it', () => {
@@ -160,6 +171,66 @@ describe('createMenuItem', () => {
   });
 });
 
+describe('createMenuItem, a badge', () => {
+  const messages = () => ({ newNotification: 'New notification' });
+  const setupBadged = (props: MenuItemProps, content?: MenuItemContent, id?: string) =>
+    createMenuItem({
+      props: () => props,
+      content: content && (() => content),
+      onClick: vi.fn(),
+      messages,
+      id,
+    });
+
+  test('a count: shown after the text, its text read after the item’s own', () => {
+    const item = setupBadged({ badge: 3 }, undefined, 'm');
+    expect(item.showsBadge()).toBe(true);
+    expect(item.badgeProps()).toEqual({ value: 3 });
+    expect(item.badgeText()).toBe('3');
+    expect(item.parts.root()['aria-labelledby']).toBe('m-text m-badge-text');
+    expect(item.parts.text().id).toBe('m-text');
+    expect(item.parts.badge()).toEqual({ class: 'rio-menu-item__badge' });
+    expect(item.parts.badgeText()).toEqual({
+      class: 'rio-menu-item__badge-text',
+      id: 'm-badge-text',
+      hidden: '',
+    });
+  });
+
+  test('a small one says the messages’ words, read before the trailing text, as shown', () => {
+    const content = { icon: false, supportingText: true, trailingText: true, trailingIcon: false };
+    const item = setupBadged({ badge: true }, content, 'm');
+    expect(item.badgeProps()).toEqual({});
+    expect(item.badgeText()).toBe('New notification');
+    expect(item.parts.root()['aria-labelledby']).toBe('m-text m-badge-text m-trailing-text');
+    expect(item.parts.trailingText().id).toBe('m-trailing-text');
+  });
+
+  test('the badge’s own props, its count in the item’s language', () => {
+    const item = setupBadged({
+      badge: { value: 1200, max: 999, variant: 'tonal' },
+      locale: 'ar-EG',
+    });
+    expect(item.badgeProps()).toEqual({ value: 1200, max: 999, variant: 'tonal' });
+    expect(item.badgeText()).toBe('٩٩٩+');
+  });
+
+  test('without a badge, or without an id, the item is named by its content', () => {
+    for (const item of [
+      setupBadged({}, undefined, 'm'),
+      setupBadged({ badge: false }, undefined, 'm'),
+      setupBadged({ badge: 3 }),
+    ]) {
+      expect(item.parts.root()['aria-labelledby']).toBeUndefined();
+      expect(item.parts.text().id).toBeUndefined();
+      expect(item.parts.trailingText().id).toBeUndefined();
+      expect(item.parts.badgeText().id).toBeUndefined();
+    }
+    expect(setupBadged({ badge: false }).showsBadge()).toBe(false);
+    expect(setupBadged({ badge: false }).badgeText()).toBeUndefined();
+  });
+});
+
 describe('createSubMenu', () => {
   const setupSub = (props: SubMenuProps = {}, parentProps: MenuProps = {}, open = false) => {
     const parent = setupMenu(parentProps);
@@ -196,8 +267,21 @@ describe('createSubMenu', () => {
       id: 'the-sub-menu',
       'aria-label': 'Share',
       'data-variant': 'vibrant',
+      'data-layout': 'standard',
       'data-instant': '',
       'data-inactive': undefined,
+    });
+  });
+
+  test("it takes the parent's density, and its layout is its own", () => {
+    const { sub } = setupSub({ layout: 'grouped' }, { density: -3, layout: 'standard' });
+    expect(sub.menu.parts.root()).toMatchObject({
+      'data-layout': 'grouped',
+      style: '--rio-density: -3',
+    });
+    expect(setupSub({}, { layout: 'grouped' }).sub.menu.parts.root()).toMatchObject({
+      'data-layout': 'standard',
+      style: undefined,
     });
   });
 
@@ -228,6 +312,23 @@ describe('createSubMenu', () => {
     expect(onOpenChange).toHaveBeenCalledWith(true);
     expect(parent.onChange).not.toHaveBeenCalled();
     expect(parent.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  test('its item carries a badge, its ids made from the submenu’s', () => {
+    const parent = setupMenu();
+    const sub = createSubMenu({
+      props: () => ({ label: 'Share', badge: true }),
+      menu: () => parent.menu,
+      open: () => false,
+      onChange: vi.fn(),
+      onOpenChange: vi.fn(),
+      id: 'the-sub',
+      messages: () => ({ newNotification: 'New notification' }),
+    });
+    expect(sub.item.showsBadge()).toBe(true);
+    expect(sub.item.badgeText()).toBe('New notification');
+    expect(sub.item.parts.root()['aria-labelledby']).toBe('the-sub-text the-sub-badge-text');
+    expect(sub.menu.parts.root().id).toBe('the-sub-menu');
   });
 
   test('a disabled item does not open it', () => {
@@ -271,7 +372,7 @@ describe('groups and dividers', () => {
 
   test('a divider is a separator', () => {
     expect(createMenuDivider().parts.root()).toEqual({
-      class: 'rio-menu-divider',
+      class: 'rio-divider rio-menu-divider',
       role: 'separator',
     });
   });
