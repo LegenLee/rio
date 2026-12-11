@@ -78,7 +78,8 @@
 
   .rio-chip:where([data-type='input']) {
     --_leading: var(--rio-color-on-surface-variant);
-    /* The remove button sits 8px from the end. */
+    /* The label starts 12px from the edge, and the remove button sits 8px from the end. */
+    --_start: 12px;
     --_end: 8px;
   }
 
@@ -96,10 +97,12 @@
     --_start: 8px;
   }
 
+  /* A chip with an avatar, a person's, is fully rounded. */
   .rio-chip:where([data-avatar]) {
     --_start: 4px;
     /* The 24px avatar keeps 1px around it, inside the border: it stops at -1. */
     --_density: clamp(-1, var(--rio-density, 0), 0);
+    border-radius: calc(var(--_height) / 2);
   }
 
   .rio-chip:where([data-trailing]) {

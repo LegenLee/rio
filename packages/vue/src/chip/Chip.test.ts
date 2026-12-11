@@ -371,9 +371,9 @@ describe('RioInputChip', () => {
     expect(onRemove).not.toHaveBeenCalled();
   });
 
-  test('16px before the label, or 8px before an icon or 4px before an avatar; the remove icon 8px from the end, with a 48px target', async () => {
+  test('12px before the label, or 8px before an icon or 4px before an avatar; the remove icon 8px from the end, with a 48px target', async () => {
     const plain = await setup();
-    expect(offsets(plain.root, 'label').start).toBe(16);
+    expect(offsets(plain.root, 'label').start).toBe(12);
     const removeIcon = offsets(plain.root, 'remove-icon');
     expect([removeIcon.end, removeIcon.width]).toEqual([8, 18]);
     const target = plain.root.querySelector('.rio-chip__remove .rio-chip__touch')!;
@@ -387,6 +387,23 @@ describe('RioInputChip', () => {
     expect([box.start, box.width]).toEqual([4, 24]);
     expect(avatar.root.querySelector('.rio-chip__icon')).toBeNull();
     expect(offsets(avatar.root, 'label').start).toBe(4 + 24 + 8);
+  });
+
+  test('with an avatar, fully rounded, with density too; without one, 8px corners', async () => {
+    withTheme();
+    const plain = await setup();
+    expect(getComputedStyle(plain.root).borderTopLeftRadius).toBe('8px');
+    plain.screen.unmount();
+    for (const [density, radius] of [
+      [0, '16px'],
+      [-1, '14px'],
+      [-2, '14px'],
+    ] as const) {
+      const avatar = await setup({ density }, { avatar: svg });
+      const style = getComputedStyle(avatar.root);
+      expect([style.borderTopLeftRadius, style.borderBottomRightRadius]).toEqual([radius, radius]);
+      avatar.screen.unmount();
+    }
   });
 
   test('with an action of its own, at least 88px wide; remove-only, as wide as it needs', async () => {

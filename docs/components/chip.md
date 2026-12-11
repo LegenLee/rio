@@ -2,7 +2,7 @@
 
 `RioAssistChip`, `RioFilterChip`, `RioInputChip`, `RioSuggestionChip`, and `RioChipSet` from `@rio-m3e/vue`, built on `createAssistChip`, `createFilterChip`, `createInputChip`, `createSuggestionChip`, `createChipSet`, and `attachChipSet` from `@rio-m3e/core` and `@rio-m3e/styles/chip.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-19.
+> Last verified: 2026-12-12.
 
 ## Examples
 
@@ -105,17 +105,17 @@ The soft-disabled chip stays focusable.
 
 ### Measurements
 
-| Attribute                    | Value                                           |
-| ---------------------------- | ----------------------------------------------- |
-| Height                       | 32dp                                            |
-| Shape                        | 8dp corner radius (`corner-small`)              |
-| Icon size                    | 18dp                                            |
-| Left and right padding       | 16dp; 8dp on a side with an icon                |
-| Padding between elements     | 8dp                                             |
-| Input chip avatar            | 24dp, 12dp corner radius; 4dp left padding      |
-| Input chip close icon target | Min 48dp                                        |
-| Label text                   | label-large                                     |
-| Outline                      | 1dp; none while selected, and on elevated chips |
+| Attribute                    | Value                                                                           |
+| ---------------------------- | ------------------------------------------------------------------------------- |
+| Height                       | 32dp                                                                            |
+| Shape                        | 8dp corner radius (`corner-small`); people chips, with an avatar, fully rounded |
+| Icon size                    | 18dp                                                                            |
+| Left and right padding       | 16dp; 8dp on a side with an icon; 12dp before an input chip's label             |
+| Padding between elements     | 8dp                                                                             |
+| Input chip avatar            | 24dp, 12dp corner radius; 4dp left padding                                      |
+| Input chip close icon target | Min 48dp                                                                        |
+| Label text                   | label-large                                                                     |
+| Outline                      | 1dp; none while selected, and on elevated chips                                 |
 
 ### Colors
 
@@ -235,7 +235,7 @@ The soft-disabled chip stays focusable.
 
 - Measurements and colors come from the spec's token tables (one set for each variant) and measurements tables, which Material Web's component tokens (`_md-comp-assist-chip.scss` and the others, Material 3 v34.0.21) match.
 - The color roles lists on the specs page name outline for assist and suggestion chips; their token tables, and Material Web's, give outline-variant (`flat-outline-color`). Rio follows the tokens.
-- The label is at 16px from the container's edge: the 1px border, which stays, transparent, on selected and elevated chips, takes its share of the padding, so selecting a chip doesn't move its label.
+- The label is at 16px from the container's edge, or 12px on an input chip: the 1px border, which stays, transparent, on selected and elevated chips, takes its share of the padding, so selecting a chip doesn't move its label.
 
 ### Not yet
 
