@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.15.0] - 2026-12-12
+
 ### Added
 
 - **`--rio-target-size`** sets the target of `RioCheckbox`, `RioRadio`, and `RioSwitch`, 48px by default: the least room each lays out in, before density takes its steps off, and the least size of the input that takes its presses. At 0, where something around takes the presses, a checkbox or a radio button lays out in 24px and a switch at its track, with its input over it. Elements inherit it; buttons, icon buttons, and chips don't read it. In `@rio-m3e/styles`: `base/target-size.css`, which registers it as a length, so a value that isn't one is left out. For adapters: import it with `checkbox.css`, `radio.css`, and `switch.css`.
@@ -600,3 +602,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.12.0]: https://github.com/LegenLee/rio/releases/tag/v0.12.0
 [0.13.0]: https://github.com/LegenLee/rio/releases/tag/v0.13.0
 [0.14.0]: https://github.com/LegenLee/rio/releases/tag/v0.14.0
+[0.15.0]: https://github.com/LegenLee/rio/releases/tag/v0.15.0
