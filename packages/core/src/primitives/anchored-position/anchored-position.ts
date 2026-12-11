@@ -13,6 +13,10 @@
 // of either element place it again, once per frame. Scrolling inside the element doesn't. The
 // anchor and the placement are read each time it is placed.
 //
+// What is placed is the element's margin box. A negative margin, with as much padding, keeps room
+// around what shows for something that draws outside it, such as a shadow inside a scrolling
+// element, which would clip it at its edges.
+//
 // The anchor and the window are measured in the page's px. The element's own lengths, the
 // placement's included, are in its px, which a CSS zoom on it or around it scales
 // (`primitives/zoom`); they go into the page's px to place it, and back into its own to be written.
@@ -92,11 +96,15 @@ const isPoint = (target: Element | AnchorPoint): target is AnchorPoint =>
  * its `left` and `top`. Call `update()` right after showing the element, so it is placed before it
  * first paints.
  *
+ * It places the element's margin box: a negative margin with as much padding keeps room around
+ * what shows, as for the shadows of what scrolls inside, without moving it.
+ *
  * What it decides goes out for the stylesheet:
  * - `data-side` and `data-align`: where the element ended up, for example to set the transform
  *   origin of an opening animation.
  * - `--rio-anchored-available-width` and `--rio-anchored-available-height`: the room on that side,
- *   for a `max-height` that makes a long menu scroll.
+ *   for a `max-height` that makes a long menu scroll. It is the margin box's: a stylesheet with a
+ *   negative margin adds the margin back.
  * - `--rio-anchored-anchor-width`: the anchor's width, for a menu as wide as its text field.
  * - `data-anchor-hidden`: the anchor scrolled out of the window, while the element stays at its
  *   edge. A menu can hide or close then. Only the window counts: an anchor hidden by an inner
@@ -184,14 +192,20 @@ export function attachAnchoredPosition(
     // Measure at the corner of the window, where nothing squeezes a fit-content width.
     floating.style.left = '0px';
     floating.style.top = '0px';
-    const borders = {
-      width: floating.offsetWidth - floating.clientWidth,
-      height: floating.offsetHeight - floating.clientHeight,
+    const style = view.getComputedStyle(floating);
+    const margins = {
+      width: parseFloat(style.marginLeft) + parseFloat(style.marginRight),
+      height: parseFloat(style.marginTop) + parseFloat(style.marginBottom),
+    };
+    /** Its borders and margins, around what scrolls */
+    const edges = {
+      width: floating.offsetWidth - floating.clientWidth + margins.width,
+      height: floating.offsetHeight - floating.clientHeight + margins.height,
     };
     /** The size its content wants, even while a previous max-height makes it scroll */
     const natural = {
-      width: (floating.scrollWidth + borders.width) * zoom,
-      height: (floating.scrollHeight + borders.height) * zoom,
+      width: (floating.scrollWidth + edges.width) * zoom,
+      height: (floating.scrollHeight + edges.height) * zoom,
     };
     /**
      * A side fits when the element fits beside the anchor there, and along it within the window.
@@ -218,7 +232,10 @@ export function attachAnchoredPosition(
     floating.style.setProperty(VARS[0], `${Math.max(0, available.width) / zoom}px`);
     floating.style.setProperty(VARS[1], `${Math.max(0, available.height) / zoom}px`);
     floating.style.setProperty(VARS[2], `${anchor.width / zoom}px`);
-    const size = { width: floating.offsetWidth * zoom, height: floating.offsetHeight * zoom };
+    const size = {
+      width: (floating.offsetWidth + margins.width) * zoom,
+      height: (floating.offsetHeight + margins.height) * zoom,
+    };
 
     let x: number;
     let y: number;

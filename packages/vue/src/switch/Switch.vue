@@ -12,6 +12,7 @@ import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
+import '@rio-m3e/styles/base/target-size.css';
 import '@rio-m3e/styles/switch.css';
 import { nextTick, useTemplateRef } from 'vue';
 import { useRipple } from '../ripple/ripple';
@@ -77,11 +78,13 @@ const rest = useRestAttrs();
       v-bind="mergePartAttrs(rest, sw.parts.input())"
       @keydown="sw.handleKeydown"
     />
-    <span ref="state" v-bind="sw.parts.state()" />
-    <span v-bind="sw.parts.handle()">
-      <span v-if="sw.showsIcon()" v-bind="sw.parts.icon()">
-        <slot v-if="sw.showsSelectedIcon()" name="selected-icon" />
-        <slot v-else name="unselected-icon" />
+    <span v-bind="sw.parts.track()">
+      <span ref="state" v-bind="sw.parts.state()" />
+      <span v-bind="sw.parts.handle()">
+        <span v-if="sw.showsIcon()" v-bind="sw.parts.icon()">
+          <slot v-if="sw.showsSelectedIcon()" name="selected-icon" />
+          <slot v-else name="unselected-icon" />
+        </span>
       </span>
     </span>
   </span>

@@ -3,12 +3,14 @@
  * -1, -2, and -3. Core writes it in a component's root `style` (`densityVars`), and an app can set
  * it on any element, as the document's root, for every component inside; the elements inside
  * inherit it. Each stylesheet that reads it takes 4px per step off what it shrinks, down to its own
- * least, and keeps the 48px target. Registered as an integer: a value that isn't one is left out,
- * and the element keeps the density around it, 0 at the root.
+ * least, and keeps the 48px target, but for a menu's items, whose rows touch. Registered as an
+ * integer: a value that isn't one is left out, and the element keeps the density around it, 0 at
+ * the root.
  *
  * Dialogs, snackbars, date pickers' calendars, time pickers, and menus set it back to 0 for what is
  * inside them, in their own stylesheets, and so do the places other components lay icon buttons out
- * in at their default size, as a text field's icon places.
+ * in at their default size, as a text field's icon places. A menu's own, in its root's `style`,
+ * comes before that.
  */
 
 @layer rio.theme, rio.base, rio.components;

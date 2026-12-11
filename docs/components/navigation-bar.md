@@ -129,13 +129,13 @@ In a medium window, as a tablet's, each icon beside its label, the destinations 
 
 The default slot of `RioNavigationBar` holds the destinations.
 
-| `RioNavigationBarItem` prop | Type                                                                                        | Default |
-| --------------------------- | ------------------------------------------------------------------------------------------- | ------- |
-| `label`                     | `string`: the destination's name                                                            | —       |
-| `value`                     | `string \| number`: the destination, in the bar's `v-model`                                 | —       |
-| `href`                      | `string`: makes it a link                                                                   | —       |
-| `badge`                     | `boolean \| number \| string`: `true` for a small badge, a count or a label for a large one | —       |
-| `color`                     | `AccentColor`: a color of the theme, below                                                  | —       |
+| `RioNavigationBarItem` prop | Type                                                                                                                                                                     | Default |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------- |
+| `label`                     | `string`: the destination's name                                                                                                                                         | —       |
+| `value`                     | `string \| number`: the destination, in the bar's `v-model`                                                                                                              | —       |
+| `href`                      | `string`: makes it a link                                                                                                                                                | —       |
+| `badge`                     | `boolean \| number \| string \| ItemBadgeProps`: `true` for a small badge, a count or a label for a large one, or the badge's own `value`, `max`, `color`, and `variant` | —       |
+| `color`                     | `AccentColor`: a color of the theme, below                                                                                                                               | —       |
 
 Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active-icon`, filled, takes its place while the destination is active. Attributes and listeners go to the `<a>` or the `<button>`, `class` and `style` to the `<li>`.
 
@@ -163,7 +163,7 @@ Slots on `RioNavigationBarItem`: the default slot is the icon, outlined; `active
 
 ### Badges
 
-- **`badge` puts one on the icon**, in either layout, as the guidelines place it: `true` for a small badge, a count or a short label for a large one, drawn by [the badge](badge.md), with its 999+ limit and the language's digits. Beside the icon, a large badge reaches over the start of the label, as the spec's own figure draws it.
+- **`badge` puts one on the icon**, in either layout, as the guidelines place it: `true` for a small badge, a count or a short label for a large one, drawn by [the badge](badge.md), with its 999+ limit and the language's digits. Beside the icon, a large badge reaches over the start of the label, as the spec's own figure draws it. Given as an object, it takes the badge's own `value`, `max`, `color`, and `variant`: `:badge="{ value: 120, max: 99 }"` shows `99+`; with another color, keep the badge guidelines' 3:1 contrast in mind.
 - **The app takes the badge away once its destination is chosen**, as the badge's guidelines ask, by leaving `badge` out.
 - **Its text is read after the destination's name**: "Saved, 3", or "Explore, New notification" for a small badge (`newNotification` in the messages).
 

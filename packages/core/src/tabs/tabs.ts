@@ -18,7 +18,7 @@ import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import type { TabsMessages } from '../locale/messages';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
-import { createBadgedName } from '../badge/badged-name';
+import { createBadgedName, type ItemBadge, type ItemBadgeProps } from '../badge/item-badge';
 import { disabledAttrs, isBlocked } from '../utils/disabled';
 import { resolveProps } from '../utils/object';
 import { partStyle, px } from '../utils/style';
@@ -282,10 +282,11 @@ export interface TabProps {
   /** The tab's name: its label, or with an icon alone, what names it */
   label: string;
   /**
-   * A badge: `true` for a small one, a dot, or a count or a short label of up to four characters
-   * for a large one. Its text is read after the tab's name.
+   * A badge: `true` for a small one, a dot, a count or a short label of up to four characters for
+   * a large one, or the badge's own props, for its `max`, its `color`, or its `variant`. Its text
+   * is read after the tab's name.
    */
-  badge?: boolean | number | string;
+  badge?: ItemBadge;
   // The adapter resolves it.
   /** The language a badge's count is written in */
   locale?: string;
@@ -391,8 +392,8 @@ export interface TabApi<E extends CancelableEvent = MouseEvent> extends Record<
   showsBadge: () => boolean;
   /** Whether the badge sits on the icon: over its label, or alone */
   badgeOnIcon: () => boolean;
-  /** What a large badge shows, or `undefined` for a small one */
-  badgeValue: () => number | string | undefined;
+  /** The props of the badge to draw, `{}` for a small one */
+  badgeProps: () => ItemBadgeProps | undefined;
   /**
    * Whether the adapter wraps the tab in a plain tooltip of its label: with its icon alone, in a
    * list with `tooltips`
@@ -417,7 +418,7 @@ export function createTab<E extends CancelableEvent = MouseEvent>(
     return tabs()?.variant() === 'secondary' ? 'inline' : 'stacked';
   };
   const badged = createBadgedName(props, () => options.messages().newNotification);
-  const { showsBadge, badgeValue } = badged;
+  const { showsBadge, badgeProps } = badged;
   const badgeOnIcon = () => showsBadge() && (layout() === 'stacked' || layout() === 'icon');
   /** The tab's name, where its text doesn't give it: with a badge, or its icon alone */
   const name = () => badged.name() ?? (layout() === 'icon' ? props().label : undefined);
@@ -466,7 +467,7 @@ export function createTab<E extends CancelableEvent = MouseEvent>(
     showsBadge,
     badgeOnIcon,
     showsInlineBadge: () => showsBadge() && !badgeOnIcon(),
-    badgeValue,
+    badgeProps,
     showsTooltip: () => layout() === 'icon' && !!tabs()?.tooltips(),
     blocked: () => isBlocked(props()),
     handleClick(event) {

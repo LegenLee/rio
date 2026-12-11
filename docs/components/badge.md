@@ -92,12 +92,13 @@ Press the inbox to read the messages, and its badge goes.
 <RioBadge><RioIcon :icon="{ type: 'svg', path: mdiBellOutline }" /></RioBadge>
 ```
 
-| Prop     | Type                                                            | Default                         |
-| -------- | --------------------------------------------------------------- | ------------------------------- |
-| `value`  | `number \| string`: a count or a short label; without it, a dot | —                               |
-| `max`    | `number`: the highest count shown                               | `999`                           |
-| `color`  | `AccentColor`: a color of the theme in place of error, below    | error                           |
-| `locale` | `string`: the language counts are written in                    | the provided one, or the page's |
+| Prop      | Type                                                                   | Default                         |
+| --------- | ---------------------------------------------------------------------- | ------------------------------- |
+| `value`   | `number \| string`: a count or a short label; without it, a dot        | —                               |
+| `max`     | `number`: the highest count shown                                      | `999`                           |
+| `color`   | `AccentColor`: a color of the theme in place of error, below           | error                           |
+| `variant` | `'filled' \| 'tonal'`: on the color itself, or on its container, below | `'filled'`                      |
+| `locale`  | `string`: the language counts are written in                           | the provided one, or the page's |
 
 - The default slot is what the badge marks, as an icon. Without it, the badge stands on its own, inline, as in a line of text.
 
@@ -117,12 +118,13 @@ Press the inbox to read the messages, and its badge goes.
 ### Assistive technology
 
 - **The badge is hidden from assistive technology** (`aria-hidden`), and the element it marks says it in its name, after the destination (Rio's choice): `label="Inbox, 3 unread"` on an icon button, `"Notifications, new notification"` for a small badge. An element's name, as an icon button's `aria-label`, takes the place of its content, so a badge inside wouldn't be read; and inside a navigation item, it would come before the destination's name, not after it, as the spec orders them.
-- **A navigation rail's or a navigation bar's destination takes a badge of its own** (its `badge`), and joins its text to the destination's name: see [Navigation rail](navigation-rail.md#badges) and [Navigation bar](navigation-bar.md#badges). **So does a tab**, after its label, or on its icon: see [Tabs](tabs.md#behavior).
+- **A navigation rail's or a navigation bar's destination takes a badge of its own** (its `badge`), and joins its text to the destination's name: see [Navigation rail](navigation-rail.md#badges) and [Navigation bar](navigation-bar.md#badges). **So does a tab**, after its label, or on its icon: see [Tabs](tabs.md#behavior), **and a menu item**, after its text: see [Menu](menu.md#badges). Their `badge` is `true`, a count or a label, or the badge's own `value`, `max`, `color`, and `variant` in an object (`ItemBadgeProps`); the component around gives it its `locale`.
 
 ### Colors
 
 - **Error and on-error**, the spec's.
 - **`color` takes a color of the theme in place of error** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'primary'`, `'tertiary'`, or the name of a static color the theme adds; the badge takes its main role and its on-color. Keep the guidelines' 3:1 contrast in mind. Only its own `color` reaches it, through its own `--rio-badge-color` and `--rio-badge-on-color`: a badge in a component with a color, as an icon button in a colored button group, stays error. A name the theme doesn't have leaves error.
+- **`variant="tonal"` puts it on the color's container** (Rio's choice, as a FAB's `variant` does): error container and on-error container, or `color`'s container and its on-container color, as `color="primary" variant="tonal"` draws the "New" badge in the anatomy of [menus](menu.md), for which the spec has no tokens. A tonal badge stands out less from the surface around it than a filled one, a small one most of all: keep the guidelines' 3:1 contrast in mind there too.
 - In forced colors mode, the badge is drawn in the text color, so it doesn't disappear (Rio's choice).
 
 ## Sources

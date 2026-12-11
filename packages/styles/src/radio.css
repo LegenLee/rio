@@ -5,9 +5,10 @@
  * v34.0.21), which match the spec page. The ring and the dot are Material Web's: a 20px ring with
  * a 2px stroke, and a 10px dot that grows in when selected.
  *
- * The root lays out at the 48px target, or in less room with density. It carries `data-selected`
- * and `data-disabled`. The invisible input over it, 48px across, takes the presses; the ripple
- * marks it and the state circle with `data-pressed`.
+ * The root lays out at the target size (`base/target-size.css`), 48px by default, or in less room
+ * with density, but never under 24px, the ring's own room. It carries `data-selected` and
+ * `data-disabled`. The invisible input over it, the target size across or the root's, takes the
+ * presses; the ripple marks it and the state circle with `data-pressed`.
  *
  * Colors: primary goes through the accent variables (`base/accent.css`), which a `color` prop sets
  * on the radio button or on its group, with primary as the fallback.
@@ -42,8 +43,8 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    inline-size: calc(48px + 4px * var(--_density));
-    block-size: calc(48px + 4px * var(--_density));
+    inline-size: max(24px, calc(var(--rio-target-size) + 4px * var(--_density)));
+    block-size: max(24px, calc(var(--rio-target-size) + 4px * var(--_density)));
     vertical-align: middle;
     -webkit-tap-highlight-color: transparent;
   }
@@ -67,13 +68,13 @@
 
   .rio-radio__input {
     position: absolute;
-    /* The 48px target, centered, past the room a density leaves. Physical, like `translate`: a
+    /* The target size, centered, past the room a density leaves. Physical, like `translate`: a
        logical start would flip right to left and move the target off the radio button. */
     top: 50%;
     left: 50%;
     z-index: 1;
-    inline-size: 48px;
-    block-size: 48px;
+    inline-size: max(100%, var(--rio-target-size));
+    block-size: max(100%, var(--rio-target-size));
     margin: 0;
     translate: -50% -50%;
     opacity: 0;

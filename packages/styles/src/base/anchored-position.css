@@ -2,6 +2,7 @@
  * Pairs with `attachAnchoredPosition` from `@rio-m3e/core`, which marks the element with
  * `data-anchored` and writes `left` and `top` in viewport coordinates. The element is shown in the
  * top layer, as a popover, which browsers center by default; this lets the coordinates apply.
+ * They place the margin box: a margin a component sets over this one counts in the placement.
  */
 
 @layer rio.theme, rio.base, rio.components;

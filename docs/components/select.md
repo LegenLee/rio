@@ -101,25 +101,27 @@ The menu's keyboard table, for web:
 
 `RioSelect`:
 
-| Prop                   | Type                                                                | Default      |
-| ---------------------- | ------------------------------------------------------------------- | ------------ |
-| `modelValue`           | a value, or an array of values with `multiple`, with `v-model`      | —            |
-| `open`                 | `boolean`, with `v-model:open`                                      | `false`      |
-| `variant`              | `'filled' \| 'outlined'`                                            | `'filled'`   |
-| `label`                | `string`                                                            | —            |
-| `multiple`             | `boolean`                                                           | `false`      |
-| `supportingText`       | `string`                                                            | —            |
-| `error`                | `boolean`                                                           | `false`      |
-| `color`                | `AccentColor`: a color of the theme, below                          | —            |
-| `density`              | `Density`: 0 to -3, below                                           | —            |
-| `errorText`            | `string`: replaces the supporting text while `error` is set         | —            |
-| `required`, `disabled` | `boolean`                                                           | `false`      |
-| `name`                 | `string`: submits the selection with a form                         | —            |
-| `autocomplete`         | `string`: lets the browser fill the selection in, such as `country` | —            |
-| `menuVariant`          | `'standard' \| 'vibrant'`: the list's color style, as a menu's      | `'standard'` |
-| `instant`              | `boolean`: opens and closes without the motion, as a menu's         | `false`      |
+| Prop                                   | Type                                                                | Default      |
+| -------------------------------------- | ------------------------------------------------------------------- | ------------ |
+| `modelValue`                           | a value, or an array of values with `multiple`, with `v-model`      | —            |
+| `open`                                 | `boolean`, with `v-model:open`                                      | `false`      |
+| `variant`                              | `'filled' \| 'outlined'`                                            | `'filled'`   |
+| `label`                                | `string`                                                            | —            |
+| `multiple`                             | `boolean`                                                           | `false`      |
+| `supportingText`                       | `string`                                                            | —            |
+| `error`                                | `boolean`                                                           | `false`      |
+| `color`                                | `AccentColor`: a color of the theme, below                          | —            |
+| `density`                              | `Density`: 0 to -3, below                                           | —            |
+| `errorText`                            | `string`: replaces the supporting text while `error` is set         | —            |
+| `required`, `disabled`, `softDisabled` | `boolean`                                                           | `false`      |
+| `name`                                 | `string`: submits the selection with a form                         | —            |
+| `autocomplete`                         | `string`: lets the browser fill the selection in, such as `country` | —            |
+| `menuVariant`                          | `'standard' \| 'vibrant'`: the list's color style, as a menu's      | `'standard'` |
+| `instant`                              | `boolean`: opens and closes without the motion, as a menu's         | `false`      |
 
 - **`color` takes a color of the theme in place of primary in the field: the label, the active indicator, and the arrow while focused or open** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The list keeps a menu's colors, and the error state keeps error's.
+- **`disabled` and `softDisabled` work as on the button** (see [button.md](button.md) for the `softDisabled` deviation note). `disabled` takes the field out of the tab order and the selection out of a form. A soft-disabled select takes the focus, from Tab or a press, but no press or key opens it, and a form still submits its selection, as a soft-disabled checkbox's does.
+- **A soft-disabled select keeps the disabled look while focused, and an empty field's label rests** (Rio's choice: the spec has no disabled field that takes the focus, and a focused look would show a field that opens nothing as ready). Keyboard focus shows the focus ring around the field's container instead.
 - **`density` takes 4px off the field's height per step**, as on the text field: from 56px to 44px, a filled select with a label stopping at 52px (Rio's choice; section 9 of [foundations.md](../foundations.md)). The list keeps a menu's size. Without it, the select takes `--rio-density` from around it.
 
 `RioSelectOption`:
@@ -145,7 +147,7 @@ The menu's keyboard table, for web:
 M3 leaves the select as a pattern, a text field and a menu, rather than a component. Rio makes it one component (Rio's choice), as Material Web (`md-filled-select`, `md-outlined-select`) and Compose (`ExposedDropdownMenuBox`) do, so the field, the list, and the keys work together without the app wiring them.
 
 - **The field is a text field's markup and stylesheet** with a `combobox` in place of the input. It looks like a text field in every state: the label moves to the top once something is selected, and while the list is open the field keeps its focused look (`data-focused`), since the focus is in the list.
-- **The list is a menu's surface and items** (M3E vertical menu), with the `listbox` and `option` roles. `menuVariant="vibrant"` and `instant` work as on a menu. A selected option gets the menu's selected color and shape, and `aria-selected`. Compose's official select sample uses the same M3E menu.
+- **The list is a menu's surface and items** (M3E vertical menu), with the `listbox` and `option` roles. `menuVariant="vibrant"` and `instant` work as on a menu. A selected option gets the menu's selected color and shape, and `aria-selected`. Compose's official select sample uses the same M3E menu. **An option's content starts 12px into it**, 16px into the list, where the field's text starts (Rio's choice): a menu's items take the tokens' 16px (see [Menu](menu.md#shape-and-spacing)), which would set the options' text 4px off the field's.
 - **The dropdown arrow is the app's**, in the `dropdown-icon` slot, as arrow_drop_down, or registered once for the app as `dropdown` (see [Icons](../guide/icons.md)): Rio ships no icons. Rio turns it over while the list is open, as Compose turns its `TrailingIcon`, and gives it the primary color while focused, as Material Web's select tokens do.
 - **Markup**: the field is a `<div role="combobox">` named by the label (`aria-labelledby`), with `aria-haspopup="listbox"`, `aria-expanded`, `aria-controls`, `aria-required`, and `aria-invalid`. The list is a `<div role="listbox">`, named by the label too, or without one, by the name the app gave the field, with `aria-multiselectable` for `multiple`. Each option is a `<button role="option">` with `aria-selected`.
 - **The list comes first in the select's markup, before the field** (Rio's choice): a server render renders in order, so the options are set up before the field shows their labels. It is a popover, so its place changes neither the look nor the tab order; the options take the focus only with the arrow keys, and Tab and Shift+Tab move on from the field.
@@ -161,7 +163,7 @@ M3 leaves the select as a pattern, a text field and a menu, rather than a compon
 - **Width**: at least as wide as the field, as Material Web's select and Compose's `ExposedDropdownMenu` make it, and up to 280px, the baseline menu's limit, for options longer than the field.
 - **It closes** when an option is chosen (except with `multiple`), on Escape, on Tab, and on a click outside. Opening another unrelated menu, or a modal dialog, closes it too.
 - **Clicks and presses in the list stay in it** (Rio's choice), as in dialogs and tooltips: choosing an option doesn't reach a card or a row around the select with its own click. Keys go on. Code that listens for clicks on the document doesn't get them either, unless it listens while capturing, as VueUse's `onClickOutside` does.
-- Disabling the select closes its list.
+- Disabling the select, or soft-disabling it, closes its list.
 
 ### Keyboard and focus
 
@@ -198,7 +200,7 @@ A native `<select>` sits hidden over the field's container (`aria-hidden`, out o
 
 - **`name` submits the selection** with the form, under that name: the option's value as text, or every selected value with `multiple`.
 - **`required` stops a form with nothing selected**, as a native `<select>` does, and the focus goes on to the field. An empty first option stands for no selection, as the HTML spec asks of a required `<select>`.
-- **A change the browser makes to the hidden select**, as autofill would with `autocomplete`, comes back through `v-model`. Only the change is checked, with a script; a real autofill of a select the person can't see wasn't.
+- **A change the browser makes to the hidden select**, as autofill would with `autocomplete`, comes back through `v-model`. While the select is soft-disabled, it is put back instead (Rio's choice: the person can't change the selection, so neither can the browser for them), as a disabled `<select>` isn't filled in. Only the change is checked, with a script; a real autofill of a select the person can't see wasn't.
 - **A form's reset** puts the hidden select back in line with `v-model`. Resetting the selection is the app's, as with Rio's checkbox.
 - Unlike the text field, the select doesn't show the browser's messages as error text; set `error` and `errorText` from the app's own checks.
 
@@ -212,7 +214,6 @@ A native `<select>` sits hidden over the field's container (`aria-hidden`, out o
 
 - Groups and dividers in the list.
 - Filtering the options as the person types, and fields the person can type a value into (editable comboboxes).
-- `softDisabled`, as on the button.
 
 ## Sources
 

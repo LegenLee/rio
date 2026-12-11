@@ -9,8 +9,10 @@ import Carousel from './carousel/Carousel.vue';
 import CarouselItem from './carousel/CarouselItem.vue';
 import Checkbox from './checkbox/Checkbox.vue';
 import Fab from './fab/Fab.vue';
+import BaselineFilterChip from './chip/BaselineFilterChip.vue';
 import FilterChip from './chip/FilterChip.vue';
 import IconButton from './icon-button/IconButton.vue';
+import BaselineInputChip from './chip/BaselineInputChip.vue';
 import InputChip from './chip/InputChip.vue';
 import List from './list/List.vue';
 import ListItem from './list/ListItem.vue';
@@ -87,6 +89,17 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'RioSelect, soft-disabled',
+    {
+      vnode: ({ on }) =>
+        h(Select, { ...app('aria-disabled'), label: 'Size', softDisabled: on }, () =>
+          h(SelectOption, { value: 's' }, () => 'Small'),
+        ),
+      target: '[role="combobox"]',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
     'RioCheckbox',
     {
       vnode: ({ on }) => h(Checkbox, { ...app('aria-invalid'), error: on }),
@@ -117,6 +130,37 @@ const CASES: [string, Case][] = [
       vnode: ({ on }) =>
         h(
           FilterChip,
+          { ...app('aria-disabled'), removable: true, softDisabled: on },
+          () => 'Vegan',
+        ),
+      target: '.rio-chip__action',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
+    'RioBaselineInputChip',
+    {
+      vnode: ({ on }) =>
+        h(BaselineInputChip, { ...app('aria-disabled'), softDisabled: on }, () => 'Ada'),
+      target: '.rio-chip__action',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
+    'RioBaselineFilterChip',
+    {
+      vnode: ({ on }) =>
+        h(BaselineFilterChip, { ...app('aria-disabled'), softDisabled: on }, () => 'Vegan'),
+      target: '.rio-chip',
+      set: ['aria-disabled', 'true'],
+    },
+  ],
+  [
+    'RioBaselineFilterChip, removable',
+    {
+      vnode: ({ on }) =>
+        h(
+          BaselineFilterChip,
           { ...app('aria-disabled'), removable: true, softDisabled: on },
           () => 'Vegan',
         ),

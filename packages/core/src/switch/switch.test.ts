@@ -23,10 +23,10 @@ const key = (name: string, init: Partial<Omit<KeyEvent, 'key' | 'preventDefault'
 });
 
 describe('parts', () => {
-  test('the root is the track, off; the input is a native checkbox with the switch role', () => {
+  test('the root, off, holds the track; the input is a native checkbox with the switch role', () => {
     const { parts } = setup().sw;
     expect(parts.root()).toEqual({
-      class: 'rio-switch rio-focus-ring-target',
+      class: 'rio-switch',
       'data-selected': undefined,
       'data-icon': undefined,
       'data-disabled': undefined,
@@ -54,10 +54,14 @@ describe('parts', () => {
     expect([disabled.blocked(), soft.blocked(), setup().sw.blocked()]).toEqual([true, true, false]);
   });
 
-  test('the inner parts carry their classes and stay out of the accessibility tree', () => {
+  test('the track rings with the focus and keeps what it holds out of the accessibility tree', () => {
     const { parts } = setup().sw;
-    expect(parts.state()).toEqual({ class: 'rio-switch__state', 'aria-hidden': 'true' });
-    expect(parts.handle()).toEqual({ class: 'rio-switch__handle', 'aria-hidden': 'true' });
+    expect(parts.track()).toEqual({
+      class: 'rio-switch__track rio-focus-ring-target',
+      'aria-hidden': 'true',
+    });
+    expect(parts.state()).toEqual({ class: 'rio-switch__state' });
+    expect(parts.handle()).toEqual({ class: 'rio-switch__handle' });
     expect(parts.icon()).toEqual({ class: 'rio-switch__icon' });
   });
 });

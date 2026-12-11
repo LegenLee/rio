@@ -181,6 +181,30 @@ describe('attachAnchoredPosition', () => {
     expect(floating.style.getPropertyValue('--rio-anchored-anchor-width')).toBe('60px');
   });
 
+  test.each([
+    // [side, align, left, top]: where the element goes without the margin
+    ['bottom', 'end', 160, 134],
+    ['top', 'start', 200, 46],
+    ['end', 'end', 264, 80],
+  ] as const)(
+    'places the margin box: a negative margin with as much padding leaves the content in place (%s, %s)',
+    (side, align, left, top) => {
+      const floating = place(anchorAt(200, 100), { side, align, offset: 4 });
+      Object.assign(floating.style, { width: '120px', margin: '-10px', padding: '10px' });
+      handle!.update();
+      expect(box(floating.firstElementChild!)).toEqual({ left, top, width: 100, height: 50 });
+    },
+  );
+
+  test('flips by the size of the margin box', () => {
+    const { height } = view();
+    // Room for 50 below with the margin, not for the 70 of the element's box
+    const floating = place(anchorAt(200, height - 30 - 4 - 8 - 50), { offset: 4, padding: 8 });
+    Object.assign(floating.style, { width: '120px', margin: '-10px', padding: '10px' });
+    handle!.update();
+    expect(floating.dataset.side).toBe('bottom');
+  });
+
   test('follows the anchor when a container scrolls', async () => {
     const scroller = document.createElement('div');
     Object.assign(scroller.style, { position: 'fixed', top: '0', left: '0', width: '400px' });
@@ -267,6 +291,25 @@ describe('attachAnchoredPosition', () => {
       // The room below, from 168 to the window's bottom less the padding, in the element's px
       const room = (view().height - 168 - 16) / 2;
       expect(floating.style.getPropertyValue('--rio-anchored-available-height')).toBe(`${room}px`);
+    });
+
+    test('of both, counts the margin in its px', () => {
+      const wrapper = zoomed();
+      const floating = place(
+        anchorAt(100, 50, 'ltr', wrapper),
+        { offset: 4, align: 'end' },
+        50,
+        wrapper,
+      );
+      Object.assign(floating.style, { width: '120px', margin: '-10px', padding: '10px' });
+      handle!.update();
+      // The anchor shows at 200 to 320: the content's end lines up with it.
+      expect(box(floating.firstElementChild!)).toEqual({
+        left: 120,
+        top: 168,
+        width: 200,
+        height: 100,
+      });
     });
 
     test('of both, flips by the size it shows at', () => {

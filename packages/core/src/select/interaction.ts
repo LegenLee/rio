@@ -20,7 +20,9 @@
 //   adapter's selection; resetting the selection is the app's.
 // - The options' labels are read as they render and change, for the field to show an option
 //   without a `label` of its own (`onLabelsChange`).
-// - Disabled while open, the list closes.
+// - Disabled or soft-disabled (`blocked`) while open, the list closes. While blocked, the list
+//   doesn't open: a press only focuses a soft-disabled field, and a change the native `<select>`
+//   makes on its own is put back, unreported.
 
 import {
   attachAnchoredPosition,
@@ -45,7 +47,8 @@ export interface SelectDomElements {
 }
 
 export interface SelectDomOptions {
-  disabled: () => boolean;
+  /** Whether the person can't use it now: disabled, or soft-disabled (`blocked` of the API) */
+  blocked: () => boolean;
   /** The selected values, as the native `<select>` spells them (`nativeValue()`) */
   selected: () => readonly string[];
   /**
@@ -68,7 +71,7 @@ export interface SelectDomHandle {
   sync(open: boolean): void;
   /**
    * Puts the native `<select>` in line with the selection, and closes the list of a select that is
-   * now disabled. Call it after each render.
+   * now disabled or soft-disabled. Call it after each render.
    */
   update(): void;
   detach(): void;
@@ -149,7 +152,7 @@ export function attachSelect(
   // On the field, while the list is closed
   const onFieldKeydown = (event: KeyboardEvent) => {
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || isOpen()) return;
-    if (options.disabled()) return;
+    if (options.blocked()) return;
     const handled = () => event.preventDefault();
     if (event.altKey) {
       if (event.key === 'ArrowDown') {
@@ -240,17 +243,19 @@ export function attachSelect(
     const other = (event.target as Element).closest(FOCUSABLE_SELECTOR);
     return !other || other === field || !container.contains(other);
   };
+  // A soft-disabled field takes the focus too; a disabled one has none to take.
   const onPointerDown = (event: PointerEvent) => {
-    if (event.button !== 0 || options.disabled() || !ownPress(event)) return;
-    // Keeps the focus from landing nowhere; the field takes it.
+    if (event.button !== 0 || !field.matches(FOCUSABLE_SELECTOR) || !ownPress(event)) return;
+    // Keeps the focus from landing nowhere; the field takes it. Focus from the pointer shows no
+    // focus ring, as a click on a native select doesn't.
     event.preventDefault();
-    field.focus();
+    field.focus({ focusVisible: false });
   };
   // Where the browser ignores what the list was shown from, the press is a click outside, which
   // closes the list before the click. The request to open then finds `open` still set, and the
   // browser's word of the closing follows.
   const onClick = (event: MouseEvent) => {
-    if (options.disabled() || !ownPress(event)) return;
+    if (options.blocked() || !ownPress(event)) return;
     if (isOpen()) options.onOpenChange(false);
     else open();
   };
@@ -274,10 +279,15 @@ export function attachSelect(
   const update = () => {
     const values = options.selected();
     for (const option of native.options) option.selected = values.includes(option.value);
-    if (options.disabled() && isOpen()) options.onOpenChange(false);
+    if (options.blocked() && isOpen()) options.onOpenChange(false);
   };
-  const onNativeChange = () =>
+  const onNativeChange = () => {
+    if (options.blocked()) {
+      update();
+      return;
+    }
     options.onNativeChange([...native.selectedOptions].map((option) => option.value));
+  };
   const onNativeFocus = () => field.focus();
   field.addEventListener('keydown', onFieldKeydown);
   listbox.addEventListener('keydown', onListKeydown);

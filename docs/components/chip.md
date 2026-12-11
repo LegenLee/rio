@@ -1,13 +1,14 @@
 # Chips
 
-`RioAssistChip`, `RioFilterChip`, `RioInputChip`, `RioSuggestionChip`, and `RioChipSet` from `@rio-m3e/vue`, built on `createAssistChip`, `createFilterChip`, `createInputChip`, `createSuggestionChip`, `createChipSet`, and `attachChipSet` from `@rio-m3e/core` and `@rio-m3e/styles/chip.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
+`RioFilterChip`, `RioInputChip`, `RioBaselineAssistChip`, `RioBaselineFilterChip`, `RioBaselineInputChip`, `RioBaselineSuggestionChip`, and `RioChipSet` from `@rio-m3e/vue`, built on `createAssistChip`, `createFilterChip`, `createInputChip`, `createSuggestionChip`, `createChipSet`, and `attachChipSet` from `@rio-m3e/core` and `@rio-m3e/styles/chip.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
-> Last verified: 2026-11-19.
+> Last verified: 2026-12-12.
 
 ## Examples
 
 <script setup>
 import Assist from './demos/chip/Assist.vue';
+import Baseline from './demos/chip/Baseline.vue';
 import Disabled from './demos/chip/Disabled.vue';
 import Filter from './demos/chip/Filter.vue';
 import Input from './demos/chip/Input.vue';
@@ -89,6 +90,16 @@ The soft-disabled chip stays focusable.
 <<< ./demos/chip/Disabled.vue
 :::
 
+### Baseline filter and input chips
+
+The style from before M3 Expressive: the corners stay 8px, selected or pressed, and an unselected chip's leading icon is primary.
+
+<Demo><Baseline /></Demo>
+
+::: details Code
+<<< ./demos/chip/Baseline.vue
+:::
+
 ## Spec
 
 ### Variants
@@ -100,38 +111,42 @@ The soft-disabled chip stays focusable.
 | Input      | Discrete pieces of information entered by a person              | A contact in the To field |
 | Suggestion | Narrow a person's intent with dynamically generated suggestions | A suggested reply         |
 
+- **Expressive and baseline**: "Filter chips and input chips have new colors and shapes in the expressive update. Assist and suggestion chips are no longer recommended, and should be replaced with extra-small buttons." The "baseline chips are still available to use, but don't have the latest color update and corner shapes": all four variants, the only style assist and suggestion chips come in.
 - "Chip elevation defaults to 0 but can be elevated if they need more visual separation." Input chips have no elevated tokens.
 - Anatomy: container, label text, leading icon or image (optional), and trailing icon ("required for input chips, optional for filter chips"). Tapping a filter chip "appends a leading checkmark icon"; a filter chip's trailing icon can "open a menu or remove the chip".
 
 ### Measurements
 
-| Attribute                    | Value                                           |
-| ---------------------------- | ----------------------------------------------- |
-| Height                       | 32dp                                            |
-| Shape                        | 8dp corner radius (`corner-small`)              |
-| Icon size                    | 18dp                                            |
-| Left and right padding       | 16dp; 8dp on a side with an icon                |
-| Padding between elements     | 8dp                                             |
-| Input chip avatar            | 24dp, 12dp corner radius; 4dp left padding      |
-| Input chip close icon target | Min 48dp                                        |
-| Label text                   | label-large                                     |
-| Outline                      | 1dp; none while selected, and on elevated chips |
+| Attribute                    | Expressive (filter and input)                                                                                                      | Baseline                                                                        |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| Height                       | 32dp                                                                                                                               | 32dp                                                                            |
+| Shape                        | 12dp corner radius (`corner-medium`); fully rounded while selected; 8dp (`corner-small`) while pressed; people chips fully rounded | 8dp corner radius (`corner-small`); people chips, with an avatar, fully rounded |
+| Icon size                    | 18dp                                                                                                                               | 18dp                                                                            |
+| Left and right padding       | 16dp; 8dp on a side with an icon in the figures, 4dp in the table; 12dp before an input chip's label                               | 16dp; 8dp on a side with an icon; 12dp before an input chip's label             |
+| Padding between elements     | 4dp                                                                                                                                | 8dp                                                                             |
+| Input chip avatar            | 24dp, fully rounded; 4dp left padding                                                                                              | 24dp, 12dp corner radius; 4dp left padding                                      |
+| Input chip close icon target | Min 48dp                                                                                                                           | Min 48dp                                                                        |
+| Label text                   | label-large                                                                                                                        | label-large                                                                     |
+| Outline                      | 1dp; none while selected, and on elevated chips                                                                                    | 1dp; none while selected, and on elevated chips                                 |
+
+- "People chips are fully rounded in both selected and unselected states." The states figure shows them at 8dp while pressed, as the other chips.
 
 ### Colors
 
-| Part                  | Assist          | Filter, unselected | Filter, selected       | Input              | Suggestion         |
-| --------------------- | --------------- | ------------------ | ---------------------- | ------------------ | ------------------ |
-| Container             | —               | —                  | secondary-container    | —                  | —                  |
-| Outline               | outline-variant | outline-variant    | —                      | outline-variant    | outline-variant    |
-| Label                 | on-surface      | on-surface-variant | on-secondary-container | on-surface-variant | on-surface-variant |
-| Leading icon          | primary         | primary            | on-secondary-container | on-surface-variant | primary            |
-| Trailing icon         | —               | on-surface-variant | on-secondary-container | on-surface-variant | —                  |
-| State layer           | on-surface      | on-surface-variant | on-secondary-container | on-surface-variant | on-surface-variant |
-| Outline while focused | on-surface      | on-surface-variant | —                      | on-surface-variant | on-surface-variant |
+| Part                  | Assist          | Filter, unselected                        | Filter, selected       | Input              | Suggestion         |
+| --------------------- | --------------- | ----------------------------------------- | ---------------------- | ------------------ | ------------------ |
+| Container             | —               | —                                         | secondary-container    | —                  | —                  |
+| Outline               | outline-variant | outline-variant                           | —                      | outline-variant    | outline-variant    |
+| Label                 | on-surface      | on-surface-variant                        | on-secondary-container | on-surface-variant | on-surface-variant |
+| Leading icon          | primary         | primary; on-surface-variant in expressive | on-secondary-container | on-surface-variant | primary            |
+| Trailing icon         | —               | on-surface-variant                        | on-secondary-container | on-surface-variant | —                  |
+| State layer           | on-surface      | on-surface-variant                        | on-secondary-container | on-surface-variant | on-surface-variant |
+| Outline while focused | on-surface      | on-surface-variant                        | —                      | on-surface-variant | on-surface-variant |
 
+- **Expressive** filter and input chips take the colors above, but for an unselected filter chip's leading icon, on-surface-variant, and the disabled outline, on-surface at 10%.
 - **Elevated**: surface-container-low (secondary-container when selected), level 1; level 2 while hovered. A selected flat filter chip rises to level 1 while hovered.
 - **Pressed**: the state layer of an unselected filter chip is on-secondary-container, and of a selected one on-surface-variant.
-- **Disabled**: the label and the icons on-surface at 38%; the outline on-surface at 12%; a selected or elevated container on-surface at 12%, at level 0. An input chip's avatar is at 38%.
+- **Disabled**: the label and the icons on-surface at 38%; the outline on-surface at 12% (10% on an expressive chip); a selected or elevated container on-surface at 12%, at level 0. An input chip's avatar is at 38%.
 - The state layer opacities are the system ones: 8% hovered, 10% focused and pressed, 16% dragged (level 4).
 - The focus indicator is secondary, 3dp, 2dp out.
 - "The leading icon color for unselected chips can be customized through theming. While the default color role is primary, the on surface variant color role is a good alternative when the icon style requires less emphasis."
@@ -190,15 +205,19 @@ The soft-disabled chip stays focusable.
 </RioChipSet>
 ```
 
-| Component           | Props                                                                                                                                                             | Events                                                | Slots                                                                    |
-| ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
-| `RioAssistChip`     | `elevated`, `href`, `disabled`, `softDisabled`, `color`, `density`                                                                                                | `click`                                               | default (label), `icon`                                                  |
-| `RioSuggestionChip` | `elevated`, `href`, `disabled`, `softDisabled`, `color`, `density`                                                                                                | `click`                                               | default (label), `icon`                                                  |
-| `RioFilterChip`     | `modelValue` (`v-model`), `value`, `elevated`, `menu`, `open` (`v-model:open`), `removable`, `disabled`, `softDisabled`, `locale`, `messages`, `color`, `density` | `click`, `update:modelValue`, `update:open`, `remove` | default (label), `icon`, `selected-icon`, `dropdown-icon`, `remove-icon` |
-| `RioInputChip`      | `removeOnly`, `disabled`, `softDisabled`, `locale`, `messages`, `color`, `density`                                                                                | `click`, `remove`                                     | default (label), `icon`, `avatar`, `remove-icon`                         |
-| `RioChipSet`        | `selection` (`'none' \| 'single' \| 'multiple'`), `required`, `modelValue` (`v-model`), `scroll`, `color`, `density`                                              | `update:modelValue`                                   | default (the chips)                                                      |
+| Component                   | Props                                                                                                                                                             | Events                                                | Slots                                                                    |
+| --------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- | ------------------------------------------------------------------------ |
+| `RioBaselineAssistChip`     | `elevated`, `href`, `disabled`, `softDisabled`, `color`, `density`                                                                                                | `click`                                               | default (label), `icon`                                                  |
+| `RioBaselineSuggestionChip` | `elevated`, `href`, `disabled`, `softDisabled`, `color`, `density`                                                                                                | `click`                                               | default (label), `icon`                                                  |
+| `RioFilterChip`             | `modelValue` (`v-model`), `value`, `elevated`, `menu`, `open` (`v-model:open`), `removable`, `disabled`, `softDisabled`, `locale`, `messages`, `color`, `density` | `click`, `update:modelValue`, `update:open`, `remove` | default (label), `icon`, `selected-icon`, `dropdown-icon`, `remove-icon` |
+| `RioInputChip`              | `removeOnly`, `disabled`, `softDisabled`, `locale`, `messages`, `color`, `density`                                                                                | `click`, `remove`                                     | default (label), `icon`, `avatar`, `remove-icon`                         |
+| `RioBaselineFilterChip`     | as `RioFilterChip`                                                                                                                                                | as `RioFilterChip`                                    | as `RioFilterChip`                                                       |
+| `RioBaselineInputChip`      | as `RioInputChip`                                                                                                                                                 | as `RioInputChip`                                     | as `RioInputChip`                                                        |
+| `RioChipSet`                | `selection` (`'none' \| 'single' \| 'multiple'`), `required`, `modelValue` (`v-model`), `scroll`, `color`, `density`                                              | `update:modelValue`                                   | default (the chips)                                                      |
 
-- **`color` takes a color of the theme in place of primary and secondary container: an assist or suggestion chip's icon, and a selected filter chip's container and content** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioChipSet` it reaches every chip inside, and a chip's own `color` comes before it.
+- **`RioFilterChip` and `RioInputChip` are the expressive chips**, and the `RioBaseline…Chip` components the baseline ones, M3's from before the expressive update, which the spec keeps "still available to use", without the update's colors and corner shapes. The two styles take the same props, events, and slots. Assist and suggestion chips come in the baseline only: in expressive, the guidelines replace them with extra-small buttons. A baseline chip's root carries `data-baseline`, which core's `createFilterChip` and `createInputChip` write with `baseline`, and `createAssistChip` and `createSuggestionChip` always.
+- **An expressive chip's corners spring** between their states, 12px, fully rounded while selected, and 8px while pressed, as a button's do (Rio's choice, with `attachCornerMorph` and the fast spatial spring, as Compose springs them in [code that isn't public](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L4269-L4289)). Fully rounded is half the chip's height, a length the corners can move to and from, so it follows density. A press from the keyboard shows the pressed corners for a moment, as it shows the ripple. A baseline chip's corners keep their radius, and the primitive isn't attached to it. The chip's `transition` ends with `--rio-spring-targets`, as a button's does (see section 3 of [foundations.md](../foundations.md)).
+- **`color` takes a color of the theme in place of primary and secondary container: an assist or suggestion chip's icon, a baseline filter chip's unselected icon, and a selected filter chip's container and content** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioChipSet` it reaches every chip inside, and a chip's own `color` comes before it.
 - **`density` takes 4px off a chip's height per step**, from 32px to 24px, at `-2`, where it stops (Rio's choice; section 9 of [foundations.md](../foundations.md)). An input chip with an avatar stops at 28px, `-1`, so the 24px avatar fits inside the border. Text and icons keep their sizes, and the 48px targets stay, in a scrolling set too, which leaves room for them above and below. On `RioChipSet` it reaches every chip inside, and a chip's own `density` comes before it; without either, a chip takes `--rio-density` from around it.
 
 - Every boolean defaults to `false`, and `selection` to `'none'`: the spec's defaults, flat and unselected.
@@ -222,7 +241,7 @@ The soft-disabled chip stays focusable.
 
 ### The chip set
 
-- **`RioChipSet` is a toolbar** (`role="toolbar"`), and its chips are buttons: name it with `aria-label` or `aria-labelledby`. Its chips wrap to new rows, 8px apart; with `scroll`, they stay on one row that scrolls sideways.
+- **`RioChipSet` is a toolbar** (`role="toolbar"`), and its chips are buttons: name it with `aria-label` or `aria-labelledby`. Its chips sit 8px apart and wrap to new rows 16px apart, where the 48px targets of 32px chips meet, neither overlapping nor leaving a gap (Rio's choice: the guidelines ask to "keep an 8dp gap between chips, and maintain 48x48dp target sizes", and the rows in their placement figure are 16dp apart). With density, the rows keep their 16px, and the targets overlap by up to 8px, as stacked checkboxes' do. With `scroll`, they stay on one row that scrolls sideways.
 
   > **Deviation from the spec.** The labeling table gives chips on the web the `gridcell` role. Rio makes the set a toolbar instead, with a chip that acts as a button, as the same page asks of a chip that performs an action, a filter chip as a toggle button (`aria-pressed`), and an input chip as a button beside its remove button. A grid needs rows and a two-dimensional keyboard model of its own, which the spec's keyboard table doesn't describe; a toolbar gives the table's one tab stop and arrow keys. Material Web's chip set is a toolbar too.
 
@@ -233,9 +252,12 @@ The soft-disabled chip stays focusable.
 
 ### Values and their sources
 
-- Measurements and colors come from the spec's token tables (one set for each variant) and measurements tables, which Material Web's component tokens (`_md-comp-assist-chip.scss` and the others, Material 3 v34.0.21) match.
+- The baseline chips' measurements and colors come from the spec's token tables (one set for each variant) and measurements tables, which Material Web's component tokens (`_md-comp-assist-chip.scss` and the others, Material 3 v34.0.21) match.
+- The expressive chips' come from the spec's measurements tables and figures, and from Compose Material3's generated `ChipsTokens` (version 37.2.1): the corners, 12dp, fully rounded while selected, and 8dp while pressed, the unselected leading icon on-surface-variant, and the disabled outline at 10%.
+- **The expressive measurements table gives 4dp for the left and right padding with an icon**, against the baseline's 8dp. Its figures keep 8dp from the edge to the icon, and 4dp from the icon to the label, as the padding between elements, and so do Compose's public [`FilterChipDefaults`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2234-L2266) and [`InputChipDefaults`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L2638-L2686). Rio follows the figures.
+- **An input chip with only a remove icon** has its label 12dp from the edge and 4dp from the icon in the figure. Compose places it 8dp from each, in [code that isn't public](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt#L3147-L3184); Rio follows the figure.
 - The color roles lists on the specs page name outline for assist and suggestion chips; their token tables, and Material Web's, give outline-variant (`flat-outline-color`). Rio follows the tokens.
-- The label is at 16px from the container's edge: the 1px border, which stays, transparent, on selected and elevated chips, takes its share of the padding, so selecting a chip doesn't move its label.
+- The label is at 16px from the container's edge, or 12px on an input chip: the 1px border, which stays, transparent, on selected and elevated chips, takes its share of the padding, so selecting a chip doesn't move its label.
 
 ### Not yet
 
@@ -246,9 +268,11 @@ The soft-disabled chip stays focusable.
 ## Sources
 
 - [M3 Chips – Overview](https://m3.material.io/components/chips/overview)
-- [M3 Chips – Specs](https://m3.material.io/components/chips/specs) (each variant's token set read in expanded form, and the measurements tables)
+- [M3 Chips – Specs](https://m3.material.io/components/chips/specs) (each variant's token set read in expanded form, the measurements tables, and the expressive chips' measurements and states figures)
 - [M3 Chips – Guidelines](https://m3.material.io/components/chips/guidelines)
 - [M3 Chips – Accessibility](https://m3.material.io/components/chips/accessibility)
 - Material Web @ 763a973: [`_md-comp-assist-chip.scss`](https://github.com/material-components/material-web/blob/763a97326fc2d0f425366cc3fa87bd0eccfaabdc/tokens/versions/latest/sass/_md-comp-assist-chip.scss), [`_md-comp-filter-chip.scss`](https://github.com/material-components/material-web/blob/763a97326fc2d0f425366cc3fa87bd0eccfaabdc/tokens/versions/latest/sass/_md-comp-filter-chip.scss), [`_md-comp-input-chip.scss`](https://github.com/material-components/material-web/blob/763a97326fc2d0f425366cc3fa87bd0eccfaabdc/tokens/versions/latest/sass/_md-comp-input-chip.scss), [`_md-comp-suggestion-chip.scss`](https://github.com/material-components/material-web/blob/763a97326fc2d0f425366cc3fa87bd0eccfaabdc/tokens/versions/latest/sass/_md-comp-suggestion-chip.scss)
+- [Compose Material3 `ChipsTokens.kt` @ 079e2e3](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ChipsTokens.kt) (the expressive filter and input chips' tokens)
+- Implementation reference, not spec: [Compose Material3 `Chip.kt` @ 079e2e3](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Chip.kt) (`FilterChipDefaults` and `InputChipDefaults`; the corners springing between their states, with the fast spatial spring)
 - Implementation reference, not spec: [Material Web `chips/internal`](https://github.com/material-components/material-web/tree/763a97326fc2d0f425366cc3fa87bd0eccfaabdc/chips/internal) (the chip set as a toolbar with one tab stop and the arrow keys, filter chips with `aria-pressed`, the remove button named "Remove" and the label)
 - [WAI-ARIA Authoring Practices: Toolbar](https://www.w3.org/WAI/ARIA/apg/patterns/toolbar/)

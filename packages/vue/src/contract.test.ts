@@ -290,11 +290,13 @@ import Switch from './switch/Switch.vue';
 import CircularProgress from './progress/CircularProgress.vue';
 import LinearProgress from './progress/LinearProgress.vue';
 import LoadingIndicator from './loading-indicator/LoadingIndicator.vue';
-import AssistChip from './chip/AssistChip.vue';
+import BaselineAssistChip from './chip/BaselineAssistChip.vue';
+import BaselineFilterChip from './chip/BaselineFilterChip.vue';
+import BaselineInputChip from './chip/BaselineInputChip.vue';
+import BaselineSuggestionChip from './chip/BaselineSuggestionChip.vue';
 import ChipSet from './chip/ChipSet.vue';
 import FilterChip from './chip/FilterChip.vue';
 import InputChip from './chip/InputChip.vue';
-import SuggestionChip from './chip/SuggestionChip.vue';
 import RangeSlider from './slider/RangeSlider.vue';
 import Slider from './slider/Slider.vue';
 import TextField from './text-field/TextField.vue';
@@ -442,8 +444,8 @@ describe('RioBadge', () => {
     ['a small badge on an icon', {}, true],
     // Every prop away from its default, on an icon
     [
-      'a large badge with a count over max, in a color',
-      { value: 120, max: 99, color: 'tertiary' },
+      'a large badge with a count over max, in a color, tonal',
+      { value: 120, max: 99, color: 'tertiary', variant: 'tonal' },
       true,
     ],
     ['a large badge on its own', { value: 'New' }, false],
@@ -665,8 +667,8 @@ describe('RioRangeSlider', () => {
 });
 
 describe.each([
-  ['RioAssistChip', AssistChip, createAssistChip],
-  ['RioSuggestionChip', SuggestionChip, createSuggestionChip],
+  ['RioBaselineAssistChip', BaselineAssistChip, createAssistChip],
+  ['RioBaselineSuggestionChip', BaselineSuggestionChip, createSuggestionChip],
 ] as const)('%s', (_, Chip, create) => {
   test.each<[string, AssistChipProps, ActionChipContent]>([
     ['plain', {}, { icon: false }],
@@ -688,7 +690,10 @@ describe.each([
   });
 });
 
-describe('RioFilterChip', () => {
+describe.each([
+  ['RioFilterChip', FilterChip, false],
+  ['RioBaselineFilterChip', BaselineFilterChip, true],
+] as [string, Component, boolean][])('%s', (_, Chip, baseline) => {
   const all = { icon: true, selectedIcon: true, dropdownIcon: true };
   const none = { icon: false, selectedIcon: false, dropdownIcon: false };
 
@@ -701,7 +706,7 @@ describe('RioFilterChip', () => {
     ['soft-disabled, with a value', { softDisabled: true, value: 'a' }, all],
     ['dense', { density: -2 }, none],
   ])('%s', async (_, props, content) => {
-    const screen = await render(FilterChip, {
+    const screen = await render(Chip, {
       props: toggleProps(props),
       slots: {
         default: () => 'Wi-Fi',
@@ -717,6 +722,7 @@ describe('RioFilterChip', () => {
       onClick: noop,
       onChange: noop,
       onOpenChange: noop,
+      baseline,
     });
     expectSkeleton(rootOf(screen), filterChipSkeleton, api);
     // Which icon fills the icon part is core's call too.
@@ -731,7 +737,7 @@ describe('RioFilterChip', () => {
     ['removable, a menu chip, which keeps its arrow', { removable: true, menu: true }, all],
   ])('%s', async (name, props, content) => {
     const locale = name.includes('Korean') ? 'ko' : 'en';
-    const screen = await render(FilterChip, {
+    const screen = await render(Chip, {
       props: { ...toggleProps(props), locale },
       slots: {
         default: () => 'Wi-Fi',
@@ -754,6 +760,7 @@ describe('RioFilterChip', () => {
       messages: () => messagesFor(locale).chip,
       id,
       onRemove: noop,
+      baseline,
     });
     expect(api.skeleton()).toBe(api.removable() ? filterChipRemovableSkeleton : filterChipSkeleton);
     expectSkeleton(root, api.skeleton(), api);
@@ -766,7 +773,10 @@ describe('RioFilterChip', () => {
   });
 });
 
-describe('RioInputChip', () => {
+describe.each([
+  ['RioInputChip', InputChip, false],
+  ['RioBaselineInputChip', BaselineInputChip, true],
+] as [string, Component, boolean][])('%s', (_, Chip, baseline) => {
   test.each<[string, InputChipProps & { locale?: string }, InputChipContent]>([
     ['plain', {}, { icon: false, avatar: false }],
     ['with an avatar over its icon', {}, { icon: true, avatar: true }],
@@ -776,7 +786,7 @@ describe('RioInputChip', () => {
     ['soft-disabled', { softDisabled: true }, { icon: true, avatar: false }],
     ['dense', { density: -2 }, { icon: false, avatar: false }],
   ])('%s', async (_, { locale = 'en', ...props }, content) => {
-    const screen = await render(InputChip, {
+    const screen = await render(Chip, {
       props: { ...props, locale },
       slots: {
         default: () => 'Ada',
@@ -796,6 +806,7 @@ describe('RioInputChip', () => {
       id,
       onClick: noop,
       onRemove: noop,
+      baseline,
     });
     expect(api.skeleton()).toBe(api.isAction() ? inputChipSkeleton : inputChipRemoveOnlySkeleton);
     expectSkeleton(root, api.skeleton(), api);
@@ -817,7 +828,7 @@ describe('RioChipSet', () => {
   ])('%s', async (_, props) => {
     const screen = await render(ChipSet, {
       props,
-      slots: { default: () => h(AssistChip, null, () => 'One') },
+      slots: { default: () => h(BaselineAssistChip, null, () => 'One') },
     });
     const { modelValue, ...rest } = props as { modelValue?: string[] };
     const api = createChipSet({
@@ -1369,6 +1380,8 @@ describe('RioMenu', () => {
         side: 'top',
         align: 'end',
         offset: 4,
+        layout: 'grouped',
+        density: -2,
       },
     ],
     ['instant', { instant: true }],
@@ -1403,6 +1416,19 @@ describe('RioMenuItem', () => {
       none,
     ],
     ['without a value, in a selecting menu', {}, { selection: 'single' }, none],
+    ['a large badge, with every slot', { badge: 3 }, undefined, all],
+    [
+      'a small badge, disabled, with trailing text',
+      { badge: true, disabled: true },
+      undefined,
+      { ...none, trailingText: true },
+    ],
+    [
+      'a badge of its own props, selected',
+      { value: 'a', badge: { value: 'New', color: 'primary', variant: 'tonal' } },
+      { selection: 'single', selected: 'a' },
+      none,
+    ],
   ])('%s', async (_, props, menuProps, content) => {
     const slots = {
       default: () => 'Label',
@@ -1422,11 +1448,16 @@ describe('RioMenuItem', () => {
     const menu = menuProps
       ? createMenu({ props: () => menuProps, onChange: noop, onOpenChange: noop })
       : undefined;
+    // The id comes from Vue's `useId`, rendered on the text while the item has a badge.
+    const id = element.querySelector('.rio-menu-item__text')!.id.replace(/-text$/, '');
+    expect(!!id).toBe(props.badge !== undefined);
     const api = createMenuItem({
       props: () => props,
       content: () => content,
       menu: () => menu,
       onClick: noop,
+      messages: () => messagesFor('en').menu,
+      id: id || undefined,
     });
     expectSkeleton(element, menuItemSkeleton, api);
   });
@@ -1440,9 +1471,16 @@ describe('RioSubMenu', () => {
     ['a label', { label: 'Share' }, {}, none],
     // Every prop away from its default, with every slot, in a menu whose style carries over
     [
-      'disabled, selecting, with every slot, in a vibrant instant menu',
-      { label: 'Sort by', disabled: true, selection: 'single', selected: 'name' },
-      { variant: 'vibrant', instant: true },
+      'disabled, selecting, grouped, with every slot and a badge, in a vibrant instant dense menu',
+      {
+        label: 'Sort by',
+        disabled: true,
+        badge: 3,
+        selection: 'single',
+        selected: 'name',
+        layout: 'grouped',
+      },
+      { variant: 'vibrant', instant: true, density: -1 },
       all,
     ],
   ])('%s', async (_, props, menuProps, content) => {
@@ -1469,6 +1507,7 @@ describe('RioSubMenu', () => {
       onChange: noop,
       onOpenChange: noop,
       id: menu!.id.replace(/-menu$/, ''),
+      messages: () => messagesFor('en').menu,
     });
     expect(menu!.id).not.toBe('');
     expectSkeleton(item!, menuItemSkeleton, api.item);
@@ -1931,6 +1970,12 @@ describe('RioSelect', () => {
     ]
   >([
     ['filled, with its label only', { label: 'Size' }, plain, false],
+    [
+      'soft-disabled, one selected',
+      { label: 'Size', modelValue: 's', softDisabled: true },
+      plain,
+      false,
+    ],
     // Every prop away from its default, with every slot
     [
       'an outlined multi-select with everything',

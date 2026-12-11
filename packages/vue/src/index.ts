@@ -11,11 +11,13 @@ export { default as RioCardMedia } from './card/CardMedia.vue';
 export { default as RioCarousel } from './carousel/Carousel.vue';
 export { default as RioCarouselItem } from './carousel/CarouselItem.vue';
 export { default as RioCheckbox } from './checkbox/Checkbox.vue';
-export { default as RioAssistChip } from './chip/AssistChip.vue';
+export { default as RioBaselineAssistChip } from './chip/BaselineAssistChip.vue';
+export { default as RioBaselineFilterChip } from './chip/BaselineFilterChip.vue';
+export { default as RioBaselineInputChip } from './chip/BaselineInputChip.vue';
+export { default as RioBaselineSuggestionChip } from './chip/BaselineSuggestionChip.vue';
 export { default as RioChipSet } from './chip/ChipSet.vue';
 export { default as RioFilterChip } from './chip/FilterChip.vue';
 export { default as RioInputChip } from './chip/InputChip.vue';
-export { default as RioSuggestionChip } from './chip/SuggestionChip.vue';
 export { default as RioDatePicker } from './date-picker/DatePicker.vue';
 export { default as RioDatePickerDialog } from './date-picker/DatePickerDialog.vue';
 export { default as RioDateRangePickerDialog } from './date-picker/DateRangePickerDialog.vue';
@@ -83,6 +85,7 @@ export {
   APP_BAR_ALIGNS,
   APP_BAR_SCROLL_BEHAVIORS,
   APP_BAR_VARIANTS,
+  BADGE_VARIANTS,
   BREAKPOINTS,
   BREAKPOINT_WIDTHS,
   BUTTON_GROUP_SELECTIONS,
@@ -112,6 +115,7 @@ export {
   LIST_VARIANTS,
   LOADING_INDICATOR_SHAPES,
   MATERIAL_SHAPES,
+  MENU_LAYOUTS,
   MENU_SELECTIONS,
   MENU_VARIANTS,
   MIRRORED_ICON_ALIASES,
@@ -161,6 +165,7 @@ export type {
   AppBarAlign,
   AppBarScrollBehavior,
   AppBarVariant,
+  BadgeVariant,
   BottomSheetDetent,
   Breakpoint,
   ButtonGroupSelected,
@@ -200,6 +205,8 @@ export type {
   IconButtonWidth,
   IconRegistry,
   IconSource,
+  ItemBadge,
+  ItemBadgeProps,
   ListControl,
   ListControlPosition,
   ListItemDivider,
@@ -211,6 +218,8 @@ export type {
   ListVariant,
   MaterialShapeName,
   MenuAnchorPoint,
+  MenuLayout,
+  MenuMessages,
   MenuSelected,
   MenuSelection,
   MenuValue,

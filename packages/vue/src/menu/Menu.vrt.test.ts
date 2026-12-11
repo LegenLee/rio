@@ -43,6 +43,18 @@ const editItems = () => [
     }),
   ]),
 ];
+/** Three groups, each a surface of its own: the first and last round their outer corners. */
+const groupedItems = () => [
+  h(MenuGroup, null, () => [
+    h(MenuItem, null, { icon: () => icon(mdiContentCut), default: () => 'Cut' }),
+    h(MenuItem, null, { icon: () => icon(mdiContentCopy), default: () => 'Copy' }),
+  ]),
+  h(MenuGroup, { label: 'Share' }, () => [
+    h(MenuItem, null, () => 'Email'),
+    h(MenuItem, { badge: 3 }, () => 'Messages'),
+  ]),
+  h(MenuGroup, null, () => [h(MenuItem, null, () => 'Settings')]),
+];
 const choices = (values: string[]) => () =>
   values.map((value) => h(MenuItem, { value }, { icon: check, default: () => value }));
 
@@ -95,9 +107,14 @@ const MENUS: [string, Shown][] = [
       items: choices(['photos', 'videos', 'documents']),
     },
   ],
+  ['grouped', { props: { label: 'Edit', layout: 'grouped' }, items: groupedItems }],
+  ['density-3', { props: { label: 'Edit', density: -3 }, items: editItems }],
 ];
 
-/** A menu with its "Share" submenu open, which takes the active shape from the menu around it */
+/**
+ * A menu with its "Share" submenu open, which takes the active shape from the menu around it, and
+ * badges: a count, a small one on a disabled item, and a tonal "New" in primary
+ */
 const withSubmenu = (open: { value: boolean }) =>
   defineComponent(() => {
     const anchor = ref<HTMLElement>();
@@ -113,27 +130,31 @@ const withSubmenu = (open: { value: boolean }) =>
               icon: () => icon(mdiShareVariant),
               'trailing-icon': () => icon(mdiMenuRight),
               default: () => [
-                h(MenuItem, null, () => 'Email'),
+                h(MenuItem, { badge: 3 }, () => 'Email'),
                 h(MenuItem, null, () => 'Copy link'),
               ],
             },
           ),
           h(
             SubMenu,
-            { label: 'Export', disabled: true },
+            { label: 'Export', disabled: true, badge: true },
             {
               'trailing-icon': () => icon(mdiMenuRight),
               default: () => [h(MenuItem, null, () => 'PDF')],
             },
           ),
-          h(MenuItem, null, () => 'Settings'),
+          h(
+            MenuItem,
+            { badge: { value: 'New', color: 'primary', variant: 'tonal' } },
+            () => 'Settings',
+          ),
         ]),
       ]);
   });
 
 describe('RioMenu', () => {
   describe.each(SCHEMES)('%s', (scheme) => {
-    test('submenu', async () => {
+    test('submenu, and badges', async () => {
       const open = reactive({ value: false });
       const gallery = await renderGallery(scheme, () => [[h(withSubmenu(open))]]);
       open.value = true;

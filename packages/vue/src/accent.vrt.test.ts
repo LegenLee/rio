@@ -4,8 +4,8 @@ import { mdiShareVariant } from '@mdi/js';
 import { describe, expect, test, vi } from 'vitest';
 import { h, type VNode } from 'vue';
 import Checkbox from './checkbox/Checkbox.vue';
-import AssistChip from './chip/AssistChip.vue';
-import FilterChip from './chip/FilterChip.vue';
+import BaselineAssistChip from './chip/BaselineAssistChip.vue';
+import BaselineFilterChip from './chip/BaselineFilterChip.vue';
 import List from './list/List.vue';
 import ListItem from './list/ListItem.vue';
 import LoadingIndicator from './loading-indicator/LoadingIndicator.vue';
@@ -25,8 +25,8 @@ const row = (color?: string): VNode[] => [
   h(LinearProgress, { value: 0.6, color, 'aria-label': 'Upload', style: { inlineSize: '80px' } }),
   h(CircularProgress, { value: 0.6, color, 'aria-label': 'Upload' }),
   h(LoadingIndicator, { value: 0.6, contained: true, color, 'aria-label': 'Loading' }),
-  h(FilterChip, { modelValue: true, color }, () => 'Shoes'),
-  h(AssistChip, { color }, { default: () => 'Share', icon: () => icon(mdiShareVariant) }),
+  h(BaselineFilterChip, { modelValue: true, color }, () => 'Shoes'),
+  h(BaselineAssistChip, { color }, { default: () => 'Share', icon: () => icon(mdiShareVariant) }),
   h(
     List,
     { selection: 'single', modelValue: 'a', label: 'Size', style: { inlineSize: '136px' } },
