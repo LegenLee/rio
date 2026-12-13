@@ -27,9 +27,9 @@ export interface RioOptions {
    * before it mounts, in a stylesheet in Rio's `rio.theme` cascade layer, so the page's own styles
    * outside Rio's layers win over it. A ref or a getter writes it again when it changes. Without
    * its own `languageHeight`, the line heights follow the script of the app's language (`locale`).
-   * Without a theme, the default one, every option at its default and no `color-scheme`, in a
-   * layer inside `rio.theme`, so a theme the page writes itself (`createThemeCss`) wins over it;
-   * `false` writes none.
+   * Without a theme, the default one, every option at its default, following the system's light or
+   * dark, in a layer inside `rio.theme`, so a theme the page writes itself (`createThemeCss`) wins
+   * over it; `false` writes none.
    */
   theme?: MaybeRefOrGetter<RioThemeOptions | false | undefined>;
   /**

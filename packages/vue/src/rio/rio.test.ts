@@ -74,7 +74,7 @@ describe('createRio, the theme', () => {
     expect(getComputedStyle(root).colorScheme).toBe('dark');
     theme.value = undefined;
     await vi.waitFor(() => expect(computedPrimary()).toBe(primary('#6750a4')));
-    expect(getComputedStyle(root).colorScheme).toBe('normal');
+    expect(getComputedStyle(root).colorScheme).toBe('light dark');
     theme.value = { sourceColor: '#006a6a' };
     await vi.waitFor(() => expect(computedPrimary()).toBe(primary('#006a6a')));
   });
@@ -92,7 +92,7 @@ describe('createRio, the theme', () => {
     // Without a theme, the default one, in a layer inside rio.theme, its line heights the
     // language's; with false, none
     expect(createRio({ locale: 'ko' }).css).toBe(
-      createThemeCss({ colorScheme: false, languageHeight: 'medium' }).replace(
+      createThemeCss({ languageHeight: 'medium' }).replace(
         '@layer rio.theme {',
         '@layer rio.theme.default {',
       ),
@@ -118,9 +118,10 @@ describe('createRio, the theme', () => {
   });
 
   test('a theme the page writes itself, in rio.theme, wins over the default one', () => {
-    pageStyle(createThemeCss({ sourceColor: '#006a6a', colorScheme: false }));
+    pageStyle(createThemeCss({ sourceColor: '#006a6a', colorScheme: 'light' }));
     mount({});
     expect(computedPrimary()).toBe(primary('#006a6a'));
+    expect(getComputedStyle(root).colorScheme).toBe('light');
     // The app's own theme, given to createRio, is the page's: it wins as it did.
     const { unmount } = mount({ theme: { sourceColor: '#00639b' } });
     expect(computedPrimary()).toBe(primary('#00639b'));
@@ -145,14 +146,37 @@ describe('createRio, the theme', () => {
     expect(css).toContain('--rio-typescale-body-large-line-height: 1.6875rem;');
   });
 
-  test('without a theme, the default one: no color-scheme, the language’s line heights', () => {
+  test('without a theme, the default one: following the system, the language’s line heights', () => {
     const { unmount } = mount({ locale: 'ko' });
     expect(computedPrimary()).toBe(primary('#6750a4'));
-    // The page's light or dark stays the page's.
-    expect(getComputedStyle(root).colorScheme).toBe('normal');
+    expect(getComputedStyle(root).colorScheme).toBe('light dark');
     expect(computed('--rio-typescale-body-large-line-height')).toBe('1.6875rem');
     unmount();
     expect(computedPrimary()).toBe('');
+    expect(getComputedStyle(root).colorScheme).toBe('normal');
+  });
+
+  test('the page’s own color-scheme wins over the default theme’s', () => {
+    mount({});
+    pageStyle(':root { color-scheme: dark; }');
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
+  });
+
+  test('a color-scheme in a layer before rio needs a theme with colorScheme: false', () => {
+    // First in the page, so its order of layers is the page's
+    const style = document.createElement('style');
+    style.textContent = '@layer page, rio; @layer page { :root { color-scheme: dark; } }';
+    document.head.prepend(style);
+    onTestFinished(() => style.remove());
+    const defaults = mount({});
+    expect(getComputedStyle(root).colorScheme).toBe('light dark');
+    defaults.unmount();
+    const own = mount({ theme: { colorScheme: false } });
+    expect(computedPrimary()).toBe(primary('#6750a4'));
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
+    own.unmount();
+    mount({ theme: false });
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
   });
 
   test('false writes none', () => {
