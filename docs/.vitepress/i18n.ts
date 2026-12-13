@@ -10,6 +10,8 @@ export interface NavItem {
   text: Label;
   /** The English page's link, as `/intro/getting-started` */
   link: string;
+  /** One page for both languages, as the changelog: Korean links to it too */
+  shared?: boolean;
 }
 
 export interface SidebarGroup {
@@ -17,12 +19,12 @@ export interface SidebarGroup {
   items: NavItem[];
 }
 
-/** The link in a language: the same page, under `/ko/` in Korean */
-const linkIn = (locale: Locale, link: string) =>
-  locale === 'ko' ? `/ko${link === '/' ? '/' : link}` : link;
+/** The link in a language: the same page, under `/ko/` in Korean unless the page is shared */
+const linkIn = (locale: Locale, { link, shared }: NavItem) =>
+  locale === 'ko' && !shared ? `/ko${link === '/' ? '/' : link}` : link;
 
 export function navIn(locale: Locale, nav: NavItem[]): { text: string; link: string }[] {
-  return nav.map((item) => ({ text: item.text[locale], link: linkIn(locale, item.link) }));
+  return nav.map((item) => ({ text: item.text[locale], link: linkIn(locale, item) }));
 }
 
 export function sidebarIn(locale: Locale, sidebar: SidebarGroup[]): DefaultTheme.SidebarItem[] {

@@ -1,3 +1,5 @@
+<!-- 이거 쪼개야 함 -->
+
 # Conventions
 
 How the Rio repository is organized and how code in it is written. Read this before adding a package, a component, a primitive, or a shared helper.
@@ -871,20 +873,22 @@ Publishing needs a one-time setup on GitHub:
 2. **Settings → Environments → github-pages → Deployment branches and tags**: allow the branch `main` and the tags `v*`. GitHub creates this environment with the first step and usually allows only the default branch, which is `dev`. A deployment from a release tag or from `main` then fails with "… is not allowed to deploy to github-pages due to environment protection rules".
 
 - **Pages** are the Markdown files under `docs/`. The navigation and sidebar are in `docs/.vitepress/config.ts`, so a new page needs an entry there.
-- **Examples**: each component page starts with an Examples section. An example is a plain SFC in `docs/components/demos/<id>/`, written as app code would be (imports from `@rio-m3e/vue`, no docs-only helpers), because the page shows its source as the example's code:
+- **Examples**: each component page starts with an Examples section. An example is a plain SFC in `docs/demos/`, under the path of the page that shows it (`docs/demos/components/button/` for `components/button.md`), written as app code would be (imports from `@rio-m3e/vue`, no docs-only helpers), because the page shows its source as the example's code. The Korean page and its English translation show the same example: both import it from the docs' root, and show its code with `@`, the docs' root, so the path is the same at any depth:
 
   ```md
+  <script setup>
+  import Variants from '/demos/components/button/Variants.vue';
+  </script>
+
   <Demo><Variants /></Demo>
 
   ::: details Code
-  <<< ./demos/button/Variants.vue
+  <<< @/demos/components/button/Variants.vue
   :::
   ```
 
-  A guide page's examples go in `docs/intro/demos/<page>/` the same way.
-
 - **One adapter draws the examples.** Every adapter renders the same markup (see Core output and Markup contract), so the live examples use the Vue adapter only. When another adapter exists, its code goes next to the Vue code in a code group, and the live example stays Vue.
-- **The site wears Rio's theme.** `docs/.vitepress/theme/` writes the theme variables during server rendering and points VitePress's colors and font at them. It registers the Material Design Icons of `docs/intro/icons/mdi.ts` with `createRio`, so a component draws its own icons where an example gives no slot. Examples sit in `.vp-raw`, which keeps VitePress's styles out (`docs/postcss.config.mjs`), so they look the way they do in an app.
+- **The site wears Rio's theme.** `docs/.vitepress/theme/` writes the theme variables during server rendering and points VitePress's colors and font at them. It registers the Material Design Icons of `docs/.vitepress/theme/icons/mdi.ts` with `createRio`, so a component draws its own icons where an example gives no slot. Examples sit in `.vp-raw`, which keeps VitePress's styles out (`docs/postcss.config.mjs`), so they look the way they do in an app.
 - **Imports come from `src`** through the `@rio-m3e/source` condition, as in the playground, so the site always shows the current code without a build.
 - The build also writes `llms.txt` and `llms-full.txt`, Markdown copies of the docs for AI tools, with each example's code in place of the live example (vitepress-plugin-llms).
 - On GitHub, the Markdown shows `<Demo>` and `:::` blocks as plain text. Read the docs on the site.

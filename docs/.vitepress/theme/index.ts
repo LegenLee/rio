@@ -9,7 +9,7 @@ import { useData, type Theme } from 'vitepress';
 // The site uses Rio's typeface instead of VitePress's Inter (see custom.css).
 import DefaultTheme from 'vitepress/theme-without-fonts';
 import { defineComponent, h } from 'vue';
-import { icons } from '../../intro/icons/mdi';
+import { icons } from './icons/mdi';
 import Demo from './components/Demo.vue';
 import HeroActions from './components/HeroActions.vue';
 import RioCodeGroup from './components/RioCodeGroup.vue';

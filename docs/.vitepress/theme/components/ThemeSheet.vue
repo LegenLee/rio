@@ -4,7 +4,6 @@ import {
   RioButton,
   RioButtonGroup,
   RioIcon,
-  RioIconButton,
   RioSelect,
   RioSelectOption,
   RioSideSheet,
@@ -63,16 +62,15 @@ function reset() {
 </script>
 
 <template>
-  <RioIconButton
-    :label="text.theme"
-    variant="standard"
-    size="xsmall"
-    aria-haspopup="dialog"
+  <button
+    type="button"
     class="theme-button"
+    :aria-label="text.theme"
+    aria-haspopup="dialog"
     @click="open = true"
   >
     <RioIcon :icon="{ type: 'svg', path: mdiPaletteOutline }" />
-  </RioIconButton>
+  </button>
   <!-- vp-raw keeps VitePress's reset styles off the sheet, as off the demos. -->
   <RioSideSheet v-model:open="open" modal :headline="text.theme" class="vp-raw">
     <div class="fields">
@@ -113,9 +111,26 @@ function reset() {
 </template>
 
 <style scoped>
-/* Clears the social links' negative end margin (8px) before it */
+/* Match as vitepress link button style */
 .theme-button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  inline-size: 36px;
+  block-size: 36px;
   margin-inline-start: 8px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--vp-c-text-2);
+  cursor: pointer;
+  transition: color 0.5s;
+  --rio-icon-size: 20px;
+}
+
+.theme-button:hover {
+  color: var(--vp-c-text-1);
+  transition: color 0.25s;
 }
 
 .fields {
