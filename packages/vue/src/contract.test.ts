@@ -2164,6 +2164,14 @@ describe('the date pickers’ calendar', () => {
         }
       }
     }
+    // The menu buttons, the days, and the years each hold the press target first.
+    const targets = root.querySelectorAll(
+      '.rio-date-picker__menu-button, .rio-date-picker__day, [data-year]',
+    );
+    expect(targets.length).toBeGreaterThan(1);
+    for (const target of targets) {
+      expectPart(target.firstElementChild, 'span', api.parts.touch());
+    }
   });
 });
 
@@ -2841,6 +2849,7 @@ describe('the range picker’s calendar', () => {
             return;
           }
           expectPart(day, 'button', api.parts.day(date));
+          expectPart(day!.firstElementChild, 'span', api.parts.touch());
           expect(day!.textContent?.trim()).toBe(api.dayText(date));
         }),
       );

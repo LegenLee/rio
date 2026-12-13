@@ -316,6 +316,18 @@
     color: var(--rio-color-on-surface-variant);
   }
 
+  /*
+   * After a trailing element with something that takes presses, as an icon button, the handle sits
+   * 18px from it, where the item's 12px gap would put its target 2px into the element: the handle's
+   * 48px target meets an icon button's, which reaches 4px past its 40px container. An option's
+   * trailing element takes no presses.
+   */
+  .rio-list-item:not([data-kind='option'])
+    > .rio-list-item__trailing:has(:is(a[href], button, input, select, textarea, [tabindex]))
+    + .rio-list-item__handle {
+    margin-inline-start: -8px;
+  }
+
   .rio-list-item__handle > :is(svg, :where(.rio-icon)) {
     inline-size: 20px;
     block-size: 20px;

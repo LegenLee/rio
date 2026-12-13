@@ -9,6 +9,7 @@ import IconButton from '../icon-button/IconButton.vue';
 import List from './List.vue';
 import ListItem from './ListItem.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
+import { past, pressedButton } from '../test/press';
 import Slider from '../slider/Slider.vue';
 import Switch from '../switch/Switch.vue';
 import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
@@ -1467,6 +1468,34 @@ describe('RioList, reorderable', () => {
       0,
     );
     expect(getComputedStyle(handle).touchAction).toBe('none');
+  });
+
+  test('after a trailing icon button, the handle sits 18px from it, where their targets meet', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, inlineSize: '360px' } }, [
+            h(List, { reorderable: true }, () => [
+              h(
+                ListItem,
+                { key: 'inbox' },
+                {
+                  default: () => 'Inbox',
+                  trailing: () => h(IconButton, { label: 'More' }, () => '⋮'),
+                  handle: () => h('svg', { viewBox: '0 0 24 24' }),
+                },
+              ),
+            ]),
+          ]),
+      ),
+    );
+    const button = screen.getByRole('button', { name: 'More' }).element() as HTMLElement;
+    const handle = screen.container.querySelector<HTMLElement>('.rio-list-item__handle')!;
+    const box = button.getBoundingClientRect();
+    expect(handle.querySelector('svg')!.getBoundingClientRect().left - box.right).toBe(18);
+    const y = Math.round(box.top + box.height / 2);
+    expect(pressedButton(past(box.right, 3), y)).toBe(button);
+    expect(handle.contains(document.elementFromPoint(past(box.right, 5), y))).toBe(true);
   });
 
   test('Alt and an arrow move the focused item a place; it keeps the focus, and its place is heard', async () => {

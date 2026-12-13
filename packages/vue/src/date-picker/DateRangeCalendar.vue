@@ -93,6 +93,7 @@ useAttached(
                   v-bind="calendar.parts.day(date)"
                   @click="calendar.handleDayClick(date)"
                 >
+                  <span v-bind="calendar.parts.touch()" />
                   {{ calendar.dayText(date) }}
                 </button>
               </td>

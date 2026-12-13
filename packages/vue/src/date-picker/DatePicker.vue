@@ -12,6 +12,7 @@ import {
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
+import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/date-picker.css';
 import { mergeProps, reactive, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';

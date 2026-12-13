@@ -343,7 +343,7 @@ packages/
       swipe.css             pairs with core's primitives/swipe: moves and fades what swipes, and sizes the actions behind it to the room it leaves
       state-layer.css
       target-size.css       registers `--rio-target-size`, the target of checkboxes, radio buttons, and switches, as a length
-      touch-target.css      the 48px press target of buttons, chips, and the time picker's period buttons
+      touch-target.css      the 48px press target of buttons, chips, the time picker's period buttons, and the date picker's days, years, and menu buttons
     app-bar.css             sets --rio-button-standard-content-color for the leading button
     badge.css               the small and large badge, and its place at the corner of what it marks
     button.css
@@ -586,6 +586,7 @@ packages/
       events.ts             the events that leave an overlay, for the components that stop them
       focus-ring.ts         a focus ring drawn on another element than the focused one
       swipe.ts              a finger, or a mouse, swiping across an element, and a trackpad's sideways scroll over it, for the components that swipe
+      press.ts              the button a press at a point reaches, and whole pixels just past an edge, for the tests of press targets
       fontsource.d.ts       the types of the fonts' per-weight stylesheets
       NavigationRailApp.vue an app's modal navigation rail from a template, its content with template refs and `v-memo`, for the rail's tests
     contract.test.ts        every component against core's skeletons (see Testing)

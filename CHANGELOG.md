@@ -6,6 +6,18 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Changed
+
+- A date picker's days, years, and month and year buttons take presses 48px across, around their middle, as the accessibility page asks, where a day took them 40px across, a year 72 × 36px, and a menu button 40px tall: a day's target meets the next day's.
+- **BREAKING** for adapters: `createCalendar` and `createRangeCalendar` give a `touch` part, the press target, an empty `<span>` hidden from assistive technology. Render it first inside each day's button, the docked month and year buttons, the modal month-and-year button, and each year in the list. `date-picker.css` sizes it from `base/touch-target.css`: import that with it.
+- The date picker's arrows take 48px places, their 40px buttons in the middle, as the M3 Design Kit lays them out: in the modal picker, the two 8px apart, where they touched; docked, each menu button 4px from its arrows, where they touched it, the outer arrows staying 4px from the calendar's edges. Where a long month name, as Vietnamese "Tháng 10", would push the docked header past 360px, the arrows' places shrink, down to 40px. The month and year buttons don't wrap their text.
+- A toolbar's icon buttons smaller than 48px take 48px places, their containers in the middle, as the spec's measurements space a toolbar's items by their targets: a floating toolbar of three small icon buttons is 168px long, where it was 144px, and the spaces between items and at the ends lie between the places. So do icon buttons in a tooltip and the "More options" button; in a vertical toolbar, the places go down it. Text buttons keep their widths.
+- A list item's handle sits 18px from a trailing element that takes presses, as an icon button, where it sat 12px from it, so its target meets the button's rather than reaching 2px into it. After an option's trailing element, which takes no presses, it stays 12px away.
+
+### Fixed
+
+- A press on the last 4px of the modal date picker's "Previous month" arrow went to "Next month", and one on the last 4px of the docked month button went to "Next month" too: the arrow's target reached over its neighbor. Each now takes the presses on itself.
+
 ## [0.15.0] - 2026-12-12
 
 ### Added
