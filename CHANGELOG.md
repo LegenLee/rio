@@ -17,6 +17,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ### Fixed
 
+- Rio's cascade layers could fall out of order in a build whose CSS minifier keeps only the last of identical statements, as Vue CLI's production build: the order every stylesheet declared first was left after the first blocks, so the theme's layer came last, and in a bundle that began with a component's stylesheet, as with `RioBadge` and `RioButton`, `rio.base` won over `rio.components`, and the FAB menu's button lost its place. The order is now declared once, in `@rio-m3e/styles/base/layers.css`, which every other stylesheet imports first, so it comes before their blocks however a bundler joins them; `rio-vue.css` begins with it. A page that links Rio's stylesheets itself, without a bundler, loads the import too.
 - A press on the last 4px of the modal date picker's "Previous month" arrow went to "Next month", and one on the last 4px of the docked month button went to "Next month" too: the arrow's target reached over its neighbor. Each now takes the presses on itself.
 
 ## [0.15.0] - 2026-12-12

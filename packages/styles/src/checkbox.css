@@ -15,7 +15,7 @@
  * `color` prop sets, with primary's roles as the fallbacks. The error state keeps error's.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-checkbox {

@@ -17,7 +17,7 @@
  *   or a border would show while closed, so they have none: spacing goes on what is in them.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   [data-swipe] {

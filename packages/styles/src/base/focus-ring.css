@@ -6,7 +6,7 @@
  * color sets `--rio-focus-ring-color`. The ring follows the element's border radius.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   .rio-focus-ring:focus-visible {

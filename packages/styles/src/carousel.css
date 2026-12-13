@@ -17,7 +17,7 @@
  * state layer and the ripple over the content, as an item is mostly an image.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /* Its items take their widths from its own, so its own takes nothing from theirs: in a grid,

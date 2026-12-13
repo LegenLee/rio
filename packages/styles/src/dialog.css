@@ -9,7 +9,7 @@
  * between buttons. The scrim's color and 32% opacity come from `_md-comp-scrim.scss`.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 /* How much of the container shows, from the top: it expands as the dialog opens. */
 @property --_dialog-reveal {

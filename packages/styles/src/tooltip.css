@@ -8,7 +8,7 @@
  * 4px between subhead and text and 12px from the text to the actions.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /* Wraps the element and the tooltip without a box, so the element lays out as if unwrapped. */

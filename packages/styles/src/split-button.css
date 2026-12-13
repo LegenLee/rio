@@ -11,7 +11,7 @@
  * (toward the start) from the M3 Design Kit.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @property --rio-split-button-menu-turn-target {
   syntax: '<angle>';

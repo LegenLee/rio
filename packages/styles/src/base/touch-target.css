@@ -4,7 +4,7 @@
  * across; a larger one, its own size. Components render it as their `touch` parts.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   .rio-touch-target {

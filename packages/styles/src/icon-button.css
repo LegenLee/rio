@@ -11,7 +11,7 @@
  * order. None of them touch what the disabled and pressed rules set, so those still apply.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-button.rio-icon-button {

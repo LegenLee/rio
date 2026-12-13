@@ -10,7 +10,7 @@
  * (`primitives/reduced-motion`) carries the same rule to the ripple and the springs.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   @media (prefers-reduced-motion: reduce) {

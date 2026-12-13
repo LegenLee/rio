@@ -5,7 +5,7 @@
  * They place the margin box: a margin a component sets over this one counts in the placement.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   :where([data-anchored]) {

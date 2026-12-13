@@ -9,7 +9,7 @@
  * component's sheet. It takes the color of the text around it.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-icon {
