@@ -1,6 +1,6 @@
 # Icon
 
-`RioIcon` from `@rio-m3e/vue`, built on `createIcon` from `@rio-m3e/core` and `@rio-m3e/styles/icon.css`. It draws an icon the app brings, anywhere, as in a component's slot; the icons the components draw on their own are registered once for the app, as [Icons](../guide/icons.md) shows. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
+`RioIcon` from `@rio-m3e/vue`, built on `createIcon` from `@rio-m3e/core` and `@rio-m3e/styles/icon.css`. It draws an icon the app brings, anywhere, as in a component's slot; the icons the components draw on their own are registered once for the app, as [Icons](../intro/icons.md) shows. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
 
 > Last verified: 2026-11-22.
 
@@ -65,7 +65,7 @@ import Sizes from './demos/icon/Sizes.vue';
 - **Optical size**: "Use 20dp optical size value for dense layouts on desktop", and "Use larger size 40dp–48dp symbols when primary actions need to be highlighted".
 - **Beside text**: give icons the text's size and optical weight, and "Shift down the baseline of symbols to approximately 11.5% of the text size".
 - **One style**: "Use and maintain a consistent visual style throughout one icon set".
-- **Localizing**: "Translate icons for local markets. For example, different locales may prefer a cart, bag, or basket for checkout experiences." Right to left, icons that point along the line are mirrored (see [Icons](../guide/icons.md#right-to-left)).
+- **Localizing**: "Translate icons for local markets. For example, different locales may prefer a cart, bag, or basket for checkout experiences." Right to left, icons that point along the line are mirrored (see [Icons](../intro/icons.md#right-to-left)).
 
 ## In Rio
 
@@ -83,8 +83,8 @@ import Sizes from './demos/icon/Sizes.vue';
 
 | Prop    | Type                                                                                                                        | Default |
 | ------- | --------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `icon`  | An icon ([what an icon is](../guide/icons.md#what-an-icon-is)), or a name for the app's `resolve`                           | —       |
-| `alias` | One of the [aliases](../guide/icons.md#register-icons-by-alias) of the components' own icons, drawing the app's icon for it | —       |
+| `icon`  | An icon ([what an icon is](../intro/icons.md#what-an-icon-is)), or a name for the app's `resolve`                           | —       |
+| `alias` | One of the [aliases](../intro/icons.md#register-icons-by-alias) of the components' own icons, drawing the app's icon for it | —       |
 | `size`  | `number`: the icon's size in px, over the one the place it sits in gives it                                                 | —       |
 
 - **24px**, the spec's standard size; in a component's slot, the size the component gives it. `--rio-icon-size` resizes it outside a slot. It takes the color of the text around it.

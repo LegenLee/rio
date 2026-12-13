@@ -221,7 +221,7 @@ The style from before M3 Expressive: the corners stay 8px, selected or pressed, 
 - **`density` takes 4px off a chip's height per step**, from 32px to 24px, at `-2`, where it stops (Rio's choice; section 9 of [foundations.md](../foundations.md)). An input chip with an avatar stops at 28px, `-1`, so the 24px avatar fits inside the border. Text and icons keep their sizes, and the 48px targets stay, in a scrolling set too, which leaves room for them above and below. On `RioChipSet` it reaches every chip inside, and a chip's own `density` comes before it; without either, a chip takes `--rio-density` from around it.
 
 - Every boolean defaults to `false`, and `selection` to `'none'`: the spec's defaults, flat and unselected.
-- **Rio ships no icons**: the filter chip's checkmark (`selected-icon`), a remove button's X (`remove-icon`), on an input chip or a removable filter chip, and a menu chip's dropdown arrow (`dropdown-icon`) are the app's, as the select's arrow is: in the slots, or registered once for the app as `check`, `remove`, and `dropdown` (see [Icons](../guide/icons.md)). Without either, the chip still works, but shows no checkmark, and its remove button no X; give them, as the examples do.
+- **Rio ships no icons**: the filter chip's checkmark (`selected-icon`), a remove button's X (`remove-icon`), on an input chip or a removable filter chip, and a menu chip's dropdown arrow (`dropdown-icon`) are the app's, as the select's arrow is: in the slots, or registered once for the app as `check`, `remove`, and `dropdown` (see [Icons](../intro/icons.md)). Without either, the chip still works, but shows no checkmark, and its remove button no X; give them, as the examples do.
 
 ### The chips
 

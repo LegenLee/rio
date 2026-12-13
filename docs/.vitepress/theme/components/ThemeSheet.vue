@@ -12,11 +12,32 @@ import {
 } from '@rio-m3e/vue';
 import { useData } from 'vitepress';
 import { computed, ref, useId, watch } from 'vue';
+import { useTexts } from '../i18n';
 import { DEFAULT_THEME, docsTheme } from '../rio-theme';
 
 const { isDark } = useData();
 const open = ref(false);
 const motionLabel = useId();
+
+// The M3 names of the color variants and the motion schemes stay as they are in both languages.
+const text = useTexts({
+  root: {
+    theme: 'Theme',
+    sourceColor: 'Source color',
+    dark: 'Dark theme',
+    variant: 'Color variant',
+    motion: 'Motion',
+    reset: 'Reset',
+  },
+  ko: {
+    theme: '테마',
+    sourceColor: '소스 색',
+    dark: '다크 테마',
+    variant: '색 변형',
+    motion: '모션',
+    reset: '초기화',
+  },
+});
 
 /** The Dark theme switch's state, which leads `isDark` by two frames (see `setDark`) */
 const dark = ref(isDark.value);
@@ -43,7 +64,7 @@ function reset() {
 
 <template>
   <RioIconButton
-    label="Theme"
+    :label="text.theme"
     variant="standard"
     size="xsmall"
     aria-haspopup="dialog"
@@ -53,24 +74,24 @@ function reset() {
     <RioIcon :icon="{ type: 'svg', path: mdiPaletteOutline }" />
   </RioIconButton>
   <!-- vp-raw keeps VitePress's reset styles off the sheet, as off the demos. -->
-  <RioSideSheet v-model:open="open" modal headline="Theme" class="vp-raw">
+  <RioSideSheet v-model:open="open" modal :headline="text.theme" class="vp-raw">
     <div class="fields">
       <label class="row">
-        Source color
+        {{ text.sourceColor }}
         <input v-model="docsTheme.sourceColor" type="color" class="swatch" />
       </label>
       <label class="row">
-        Dark theme
+        {{ text.dark }}
         <RioSwitch :model-value="dark" @update:model-value="setDark" />
       </label>
-      <RioSelect v-model="docsTheme.variant" label="Color variant">
+      <RioSelect v-model="docsTheme.variant" :label="text.variant">
         <RioSelectOption value="tonal-spot">Tonal spot</RioSelectOption>
         <RioSelectOption value="neutral">Neutral</RioSelectOption>
         <RioSelectOption value="vibrant">Vibrant</RioSelectOption>
         <RioSelectOption value="expressive">Expressive</RioSelectOption>
       </RioSelect>
       <div class="field">
-        <span :id="motionLabel">Motion</span>
+        <span :id="motionLabel">{{ text.motion }}</span>
         <RioButtonGroup
           v-model="docsTheme.motion"
           variant="connected"
@@ -84,7 +105,9 @@ function reset() {
       </div>
     </div>
     <template #actions>
-      <RioButton variant="outlined" :disabled="isDefault" @click="reset">Reset</RioButton>
+      <RioButton variant="outlined" :disabled="isDefault" @click="reset">{{
+        text.reset
+      }}</RioButton>
     </template>
   </RioSideSheet>
 </template>

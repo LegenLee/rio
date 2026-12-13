@@ -158,7 +158,7 @@ Type a date, or press the field or its calendar button.
 `RioDatePickerDialog` takes `v-model`, `v-model:open`, `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, `messages`, `initialMode`, `clearable`, `color`, and `variant`, which `RioDatePicker` calls `dialogVariant`.
 
 - **Values are ISO dates**, `YYYY-MM-DD`, as `<input type="date">` takes them, with no time and no time zone (Rio's choice). `Temporal.PlainDate.from(date)` reads one.
-- **Slots are icons, which the app brings**: Rio ships no icons. `calendar-icon` is the field's button, and the dialog's switch back to the calendar; `edit-icon`, the dialog's switch to the text input; `previous-icon` and `next-icon`, the arrows; `dropdown-icon`, the month and year buttons' arrow, which turns over while its list shows; and `close-icon`, the full-screen dialog's close button. A slot left empty takes the icon the app registered for it with `createRio`, by its alias (`calendar`, `edit`, `previous`, `next`, `dropdown`, `close`; see [Icons](../guide/icons.md)); without that, its button shows no icon, and its name for assistive technology stays.
+- **Slots are icons, which the app brings**: Rio ships no icons. `calendar-icon` is the field's button, and the dialog's switch back to the calendar; `edit-icon`, the dialog's switch to the text input; `previous-icon` and `next-icon`, the arrows; `dropdown-icon`, the month and year buttons' arrow, which turns over while its list shows; and `close-icon`, the full-screen dialog's close button. A slot left empty takes the icon the app registered for it with `createRio`, by its alias (`calendar`, `edit`, `previous`, `next`, `dropdown`, `close`; see [Icons](../intro/icons.md)); without that, its button shows no icon, and its name for assistive technology stays.
 - `class` and `style` go to the root; every other attribute and listener goes to the field's input.
 
 ### The field
@@ -234,7 +234,7 @@ It takes `min`, `max`, `isDateDisabled`, `locale`, `firstDayOfWeek`, and `messag
 
 ### Languages
 
-Every text, the format, the names of months and days, and the first day of the week come from the language: the picker's `locale`, or a `RioLocaleProvider` or `createRio`, or the document's `lang`, or the browser's language (see [Languages](../guide/languages.md)). Dates are always Gregorian, and the field reads and writes Latin digits.
+Every text, the format, the names of months and days, and the first day of the week come from the language: the picker's `locale`, or a `RioLocaleProvider` or `createRio`, or the document's `lang`, or the browser's language (see [Languages](../intro/languages.md)). Dates are always Gregorian, and the field reads and writes Latin digits.
 
 ### Values and their sources
 

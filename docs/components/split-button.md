@@ -143,7 +143,7 @@ The soft-disabled buttons stay focusable. Press Tab to reach them.
 | `type`         | `'button' \| 'submit' \| 'reset'`                        | `'button'` |
 
 - Slots: `default` (the label text), `icon`, and `menu-icon`.
-- Events: `click`, from the leading button, and `update:open`, from the trailing button. The trailing button asks for the opposite `open`: the split button keeps it while `v-model:open` doesn't bind it, and bound with its event, it changes nothing until the app passes it back (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)).
+- Events: `click`, from the leading button, and `update:open`, from the trailing button. The trailing button asks for the opposite `open`: the split button keeps it while `v-model:open` doesn't bind it, and bound with its event, it changes nothing until the app passes it back (see [State and `v-model`](../intro/getting-started.md#state-and-v-model)).
 - The root is a `<div>` holding two native `<button>`s. It has no role and isn't focusable: the spec describes two buttons, and each has its own name.
 - The leading button is named by its label text. `label` names it when it has only an icon, and is ignored when there is label text, so the visible label stays its name (WCAG 2.5.3, Label in Name).
 - The trailing button is named by `menuLabel`, and carries `aria-haspopup` (from `popup`) and `aria-expanded` (from `open`), which is the spec's "extra state".
@@ -158,7 +158,7 @@ The soft-disabled buttons stay focusable. Press Tab to reach them.
 
 ### Menu icon
 
-- **The app provides the icon** in the `menu-icon` slot, or registered once for the app as `menu` (see [Icons](../guide/icons.md)), as for every icon in Rio, which ships none. Use an expand icon pointing down. It's hidden from assistive technology.
+- **The app provides the icon** in the `menu-icon` slot, or registered once for the app as `menu` (see [Icons](../intro/icons.md)), as for every icon in Rio, which ships none. Use an expand icon pointing down. It's hidden from assistive technology.
 - **Offset**: closed, the icon sits toward the start by the spec's offset (1px for extra small and small, then 2, 3, and 6px). The spec says "-1dp from center" without a direction; the M3 Design Kit in Figma places the extra large icon 6dp toward the leading button. Open, the icon is centered.
 - **Turn**: opening turns the icon 180°, and closing turns it back. Rio reads the spec's "inwards" as the point of the icon swinging through the start side, toward the leading button: clockwise in left-to-right layouts and counterclockwise in right-to-left ones. The spec shows this only as a video, so the direction is Rio's reading.
 - **Motion**: `attachSplitButtonMenuIcon` springs the turn (`--_menu-turn`) and the offset (`--_menu-shift`) on the trailing button toward the targets its stylesheet declares for each state. Both use the **standard** scheme's `fast-spatial` spring, as the spec says, whatever the theme's scheme: every theme exports the standard spatial springs for this (foundations, section 3). The corners use the theme's scheme, like any button's. Under reduced motion, the icon jumps.

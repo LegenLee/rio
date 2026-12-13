@@ -128,7 +128,7 @@ Over the page, above a scrim. The close button, Escape, or a click on the scrim 
 | `locale`     | `string`: the language of its buttons' names and its own  | the provided one, or the page's |
 | `messages`   | `Partial<SheetMessages>`: replaces them                   | —                               |
 
-- Slots: `default`, the content, which scrolls; `actions`, buttons below the content, as Save and Cancel; `back-icon` and `close-icon`, in place of the registered `back` and `close` icons (see [Icons](../guide/icons.md)).
+- Slots: `default`, the content, which scrolls; `actions`, buttons below the content, as Save and Cancel; `back-icon` and `close-icon`, in place of the registered `back` and `close` icons (see [Icons](../intro/icons.md)).
 - Event: `back`, with the click's `MouseEvent`, as the back button is pressed. The app shows the sheet's step before; the sheet stays open.
 - Fallthrough attributes, such as `class` or `aria-label`, go to the root: the standard sheet's element, or the modal one's `<dialog>`.
 

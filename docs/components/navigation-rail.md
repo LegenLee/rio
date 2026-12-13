@@ -276,7 +276,7 @@ Slots on `RioNavigationRailItem`: the default slot is the icon, outlined; `activ
 ### The menu button
 
 - **`menu` shows the menu button**: a standard icon button, named "Navigation menu" (`menu` in the messages), that says whether the rail is expanded (`aria-expanded`), and switches it.
-- **Its icon changes as the rail expands**, as the guidelines ask: the icons registered for the aliases `expand-rail` and `collapse-rail`, or the `expand-icon` and `collapse-icon` slots (see [Icons](../guide/icons.md)). Right to left, `collapse-rail`'s is mirrored, as it points along the line.
+- **Its icon changes as the rail expands**, as the guidelines ask: the icons registered for the aliases `expand-rail` and `collapse-rail`, or the `expand-icon` and `collapse-icon` slots (see [Icons](../intro/icons.md)). Right to left, `collapse-rail`'s is mirrored, as it points along the line.
 - **Without `menu`**, the app expands the rail some other way, through `v-model:expanded`, as from a top app bar's menu button.
 
 ### Modal

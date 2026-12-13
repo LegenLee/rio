@@ -148,7 +148,7 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 | `locale`        | `string`: the language of its name and its buttons'                               | the provided one, or the page's         |
 | `messages`      | `Partial<SheetMessages>`: replaces them                                           | —                                       |
 
-- Slots: `default`, the content, which scrolls; `bar`, the app's own row in place of the headline's, given `fullHeight`, `collapsible`, and `collapse` (below); `collapse-icon`, in place of the registered `collapse-sheet` icon (see [Icons](../guide/icons.md)).
+- Slots: `default`, the content, which scrolls; `bar`, the app's own row in place of the headline's, given `fullHeight`, `collapsible`, and `collapse` (below); `collapse-icon`, in place of the registered `collapse-sheet` icon (see [Icons](../intro/icons.md)).
 - Fallthrough attributes, such as `class` or `aria-label`, go to the root: the standard sheet's place, or the modal one's `<dialog>`.
 - **Standard is the default**; `modal` makes it modal.
 
@@ -166,7 +166,7 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 
 ### Opening and closing
 
-- `open` is the app's while it binds it, and the sheet's own otherwise (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)).
+- `open` is the app's while it binds it, and the sheet's own otherwise (see [State and `v-model`](../intro/getting-started.md#state-and-v-model)).
 - **A standard sheet doesn't close itself**: dragged down, it stops at its preview (Rio's choice, as Compose's public `rememberStandardBottomSheetState` skips the hidden state by default, `skipHiddenState = true`). The app closes it by setting `open`, from a button in the sheet or elsewhere, as the example's Stop does.
 - **The page stays in reach while a standard sheet is open**: it doesn't hold the focus, doesn't take Escape, and doesn't stop the page from scrolling. Each opening starts its content at its top, at its preview.
 - **Rio opens a modal sheet with `showModal()`**: the `<dialog>` sits in the top layer above a scrim, the `scrim` color at 32%, and the rest of the page is inert.
@@ -185,7 +185,7 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 - **Without the drag handle (`:drag-handle="false"`), a sheet opens expanded, however tall it is, and has only that height** (Rio's choice): only a drag could change its height then, and the spec requires a single-pointer alternative for that. A touch swipe down on a modal sheet's content still closes it.
 - Rio measures the heights again as the content or the window changes size.
 - **`detent` is the height the sheet is at, with `v-model:detent`** (`BottomSheetDetent`): `'preview'` or `'expanded'` on a standard sheet, `'partial'` or `'expanded'` on a modal one. Closed, it is the height the sheet opens at, and closing leaves it as it is, so a sheet opens again where the person left it. Without a value, it is the lower height.
-- **Without `detent`, the height is the sheet's own**: it opens at its lower height each time, and `@update:detent` alone reports each height it goes to. With the prop alone, as `detent="expanded"`, the sheet opens at it, and what the person changes shows until the prop changes, as with any state (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)).
+- **Without `detent`, the height is the sheet's own**: it opens at its lower height each time, and `@update:detent` alone reports each height it goes to. With the prop alone, as `detent="expanded"`, the sheet opens at it, and what the person changes shows until the prop changes, as with any state (see [State and `v-model`](../intro/getting-started.md#state-and-v-model)).
 - **A height the sheet can't take isn't remembered in how it behaves**: the sheet is at its lower height, or expanded where it has only that. That is the other variant's height, as `'partial'` on a standard sheet, which Rio warns of in the console, or one the sheet doesn't have, as a short modal sheet's `'partial'`, which depends on the content and the window. As the sheet opens, and as the app sets such a height while it is open, the sheet reports the height it is at instead (`update:detent`), which sets the app's ref to it.
 - **A height the sheet loses while open isn't reported**, as its drag handle goes, its content shrinks, or `previewHeight` grows: it shows expanded, `detent` stays as it was, and the sheet goes back to it as the height comes back.
 

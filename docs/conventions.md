@@ -201,7 +201,7 @@ packages/
       divider.ts            the divider: horizontal or vertical, full width or inset
       divider.test.ts
     icon/
-      icon.ts               the app's icons by alias and by name, and an icon's parts: SVG paths or a font's glyph, and its own size (see docs/guide/icons.md, docs/components/icon.md)
+      icon.ts               the app's icons by alias and by name, and an icon's parts: SVG paths or a font's glyph, and its own size (see docs/intro/icons.md, docs/components/icon.md)
       icon.test.ts
     fab/
       fab.ts                the FAB and the extended FAB: props, parts, and the click
@@ -224,7 +224,7 @@ packages/
       interaction.ts        drawing the shape every frame while it loops (DOM, tested through the Vue component)
       loading-indicator.test.ts
     locale/
-      locale.ts             the language a component uses, and the first day of its week (see docs/guide/languages.md)
+      locale.ts             the language a component uses, and the first day of its week (see docs/intro/languages.md)
       messages.ts           the message tables' shape, lookup, and placeholders
       messages/             one table per language: en.ts, ko.ts
       locale.test.ts
@@ -634,7 +634,7 @@ packages/
 
 ## Browser build
 
-A page without a bundler can't follow the imports the packages are built for: a browser imports no CSS from JavaScript, and resolves no package name without an import map. So `@rio-m3e/vue` also builds `dist/browser/`, for pages that load it as files, as from a CDN (`docs/guide/without-a-bundler.md`). `packages/vue/tsdown.config.ts` builds it beside the bundler build:
+A page without a bundler can't follow the imports the packages are built for: a browser imports no CSS from JavaScript, and resolves no package name without an import map. So `@rio-m3e/vue` also builds `dist/browser/`, for pages that load it as files, as from a CDN (`docs/intro/without-a-bundler.md`). `packages/vue/tsdown.config.ts` builds it beside the bundler build:
 
 - **One file with the whole library**, from `src/browser.ts`: `rio-vue.js`, an ES module for an import map, and `rio-vue.global.js`, a script that sets the `RioVue` global. `core` and `tokens` are bundled in, and exported whole as `core` and `tokens`, for what the page can't import without a bundler; Vue isn't, so the page's own Vue runs Rio. The packages bundled in are listed by name (`deps.alwaysBundle`), and anything else left outside but Vue fails the build (`deps.onlyImport`): a package `@rio-m3e/vue` starts to depend on, as `packages/shared` would be, goes on the list. The package's `unpkg` and `jsdelivr` fields point at the global script, as Vue's do.
 - **One stylesheet**, `rio-vue.css`: the CSS the components import, which the browser build's JavaScript leaves out. The bundler build writes it as it finishes, following its own modules' imports in the order a browser evaluates them, so the stylesheets keep the order a bundler gives an app that imports the whole library. That order matters wherever two of them set the same property on an element at the same specificity, in the same layer.
@@ -690,7 +690,7 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
 - **One normalize function per adapter** turns a bundle into its framework's props. For Vue it changes nothing, since `v-bind` takes HTML attributes as they are. A React adapter would map `class` to `className`, `tabindex` to `tabIndex`, `style` to an object, and `''` booleans to `true`. How an adapter reads a bundle is its own business; only the bundle's shape is fixed.
 - **The app's attributes and a part's meet in `mergePartAttrs`**, wherever an adapter passes the app's attributes to an element of the component's own, such as a text field's input. A part's `undefined` means Rio sets nothing there, not that the app's value goes, so the app's value stays. A value the part sets wins, except in an id list (`aria-describedby`, `aria-labelledby`, ...), where the app's ids come first and the part's follow: an app's own description of an input and Rio's supporting text both reach assistive technology. In `aria-labelledby` the names add up too: an app's own label and Rio's `label` make one name. `class` and `style` are merged the framework's way. `packages/vue/src/attrs.test.ts` holds every such component to it.
   - On a component's root, the framework's own way of passing attributes on applies instead. In Vue, its fallthrough lets the app's values win there, Rio's included, id lists too: an app's `aria-labelledby` on a dialog replaces the headline's id rather than adding to it.
-- **Text a component shows comes from `core`'s message tables** (`locale/messages/`), in the language the adapter resolves: the component's own `locale`, or one provided the framework's way (in Vue, `RioLocaleProvider` and `createRio`, through `provide`; in React, a context), with `resolveLocale` filling in the rest. The app's own tables and fallback language reach `messagesFor` the same way. A component's `messages` prop replaces any of its text. Dates and numbers go through `Intl` in the same language. See `docs/guide/languages.md`.
+- **Text a component shows comes from `core`'s message tables** (`locale/messages/`), in the language the adapter resolves: the component's own `locale`, or one provided the framework's way (in Vue, `RioLocaleProvider` and `createRio`, through `provide`; in React, a context), with `resolveLocale` filling in the rest. The app's own tables and fallback language reach `messagesFor` the same way. A component's `messages` prop replaces any of its text. Dates and numbers go through `Intl` in the same language. See `docs/intro/languages.md`.
 - **A value the types allow but the component can't take is warned of in the console**, from `core`, so every adapter's app hears of it: `console.warn`, with `[Rio] ` first, naming the prop, the value, and what the component takes instead, as a bottom sheet's `detent` of the other variant. Once as the value comes, not on each read: `core` reads its props on every render. In every build, as Rio has no development build of its own to keep them to, as Vue's warnings are. Only the app's mistake warns: a value the component can't take for now, because of what the page lays out, as a height a short sheet doesn't have, falls back without a word.
 - **Why HTML**: HTML attributes are the DOM standard rather than any framework's convention, so `core` stays framework-neutral, and each adapter's normalize function absorbs the differences.
 
@@ -881,10 +881,10 @@ Publishing needs a one-time setup on GitHub:
   :::
   ```
 
-  A guide page's examples go in `docs/guide/demos/<page>/` the same way.
+  A guide page's examples go in `docs/intro/demos/<page>/` the same way.
 
 - **One adapter draws the examples.** Every adapter renders the same markup (see Core output and Markup contract), so the live examples use the Vue adapter only. When another adapter exists, its code goes next to the Vue code in a code group, and the live example stays Vue.
-- **The site wears Rio's theme.** `docs/.vitepress/theme/` writes the theme variables during server rendering and points VitePress's colors and font at them. It registers the Material Design Icons of `docs/guide/icons/mdi.ts` with `createRio`, so a component draws its own icons where an example gives no slot. Examples sit in `.vp-raw`, which keeps VitePress's styles out (`docs/postcss.config.mjs`), so they look the way they do in an app.
+- **The site wears Rio's theme.** `docs/.vitepress/theme/` writes the theme variables during server rendering and points VitePress's colors and font at them. It registers the Material Design Icons of `docs/intro/icons/mdi.ts` with `createRio`, so a component draws its own icons where an example gives no slot. Examples sit in `.vp-raw`, which keeps VitePress's styles out (`docs/postcss.config.mjs`), so they look the way they do in an app.
 - **Imports come from `src`** through the `@rio-m3e/source` condition, as in the playground, so the site always shows the current code without a build.
 - The build also writes `llms.txt` and `llms-full.txt`, Markdown copies of the docs for AI tools, with each example's code in place of the live example (vitepress-plugin-llms).
 - On GitHub, the Markdown shows `<Demo>` and `:::` blocks as plain text. Read the docs on the site.
