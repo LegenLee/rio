@@ -91,8 +91,8 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 - Heights of a modal sheet: "To provide access to its top actions, the initial vertical position of modal bottom sheets is capped at 50% of the screen height." "Modal bottom sheets whose contents exceed 50% of the screen height can then be pulled across the full screen and scrolled internally to access their remaining items."
 - "Bottom sheets can offer an expansion option where the sheet is fully raised and toggled between a collapsed and expanded state." "The drag handle can be dragged or selected to change the bottom sheet height."
 - "If the bottom sheet has multiple preset heights but can’t use a drag handle, Material requires the inclusion of a single-pointer alternative to change height."
-- "Bottom sheets can be dismissed in order to interact with the main content". "Modal bottom sheets appear when triggered by a user action, such as tapping a button or an overflow icon." They are dismissed by "Tapping a menu item or action within the bottom sheet", "Tapping the scrim", "Swiping the sheet down", or "Using a close affordance within the bottom sheet’s app bar, if available".
-- Width: "In compact breakpoints, like mobile devices, bottom sheets extend across the width of a screen and are elevated above the primary content." "For larger screens with medium and expanded breakpoints, bottom sheets have a default max-width to prevent undesired layouts and awkward spacing. However, this can be overridden if needed."
+- "Bottom sheets can be dismissed in order to interact with the main content". "Modal bottom sheets appear when triggered by an action, such as tapping a button or an overflow icon." They are dismissed by "Tapping a menu item or action within the bottom sheet", "Tapping the scrim", "Swiping the sheet down", or "Using a close affordance within the bottom sheet’s app bar, if available".
+- Width: "At a compact breakpoint, like on mobile devices, bottom sheets extend across the width of a screen and are elevated above the primary content." "For larger screens at medium and expanded breakpoints, bottom sheets have a default max-width to prevent undesired layouts and awkward spacing. However, this can be overridden if needed."
 - On Android, predictive back, in a figure's caption: "Bottom sheet detaches from the left and right edges of the screen to signal it will close".
 
 ### Accessibility
@@ -100,20 +100,20 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 - "The top 48dp portion of the bottom sheet is interactive when user-initiated resizing is available and the drag handle is present."
 - "The optional drag handle can be focused in the tab order and interacted with using non-touch inputs, such as keyboard or switch controls."
 - Keyboard: Tab, "Focus lands on drag handle"; Space or Enter, "Toggles between available heights".
-- "The accessibility role for the drag handle is “button.”"
+- "The accessibility role for the drag handle is button."
 
 ## Recommendations
 
 - From the accessibility page: people should be able to "Resize bottom sheets without having to rely on touch gestures". "Include a single-pointer alternative for any action that can be completed by dragging."
-- "Use bottom sheets in compact and medium breakpoints". "Content should be additional or secondary (not the app’s main content)".
+- "Use bottom sheets at compact and medium breakpoints". "Content should be secondary, and not the product’s main content".
 - "Use a modal bottom sheet as an alternative to inline menus or simple dialogs on mobile, especially when offering a long list of action items, or when items require longer descriptions and icons." "Modal bottom sheets are used in mobile apps only."
 - "Use a standard bottom sheet to display content that complements the screen’s primary content, such as an audio player in a music app."
 - "Sheets should be able to cycle through preset heights and close completely without dragging. Selecting the drag handle should toggle through preset heights or close the sheet, while selecting the scrim should always close the bottom sheet."
 - "Drag handles should cycle the bottom sheet through available heights when selected. If a drag handle can’t be used, add a button to do this action."
 - "Label only the drag handle."
 - "Display a close affordance in a full-screen modal bottom sheet."
-- A figure's caption: "Bottom sheets should be scrollable when their content exceeds the initial viewable height".
-- In larger windows: "For more complex tasks and flows, consider using a non-transient surface such as a floating sheet." "On larger expanded breakpoints, like desktop, a bottom sheet can be swapped for a side sheet that shows similar content." The breakpoints page also swaps a bottom sheet for a menu (section 8 of [foundations.md](../foundations.md)).
+- A figure's caption: "Bottom sheets should be scrollable when their content exceeds the initial viewable area".
+- In larger windows: "For more complex tasks and flows, consider using a non-transient surface such as a floating sheet." "At expanded breakpoints and larger, like on desktop, a bottom sheet can be swapped for a side sheet that shows similar content." The breakpoints page also swaps a bottom sheet for a menu (section 8 of [foundations.md](../foundations.md)).
 
 ## In Rio
 
@@ -265,6 +265,7 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
   > **Deviation from the spec.** The measurements give the sheet "Full width, up to max-width 640dp", and, in a window wider than 640dp, 56dp side margins. The two don't fit together: just past 640dp, 56dp margins would narrow the sheet to under 530dp, and in a wide window they would let it grow past 640dp. The drawing puts the 56dp beside a 640dp sheet, as room left around it. Rio centers the sheet at up to 640px wide, as Compose (`BottomSheetDefaults.SheetMaxWidth`) and MDC-Android (`material_bottom_sheet_max_width`) do, so in a window from 641px to 751px wide, less than 56px is left at its sides.
 
 - **A modal sheet sits at the bottom of the window.**
+- **Swapping it for a [side sheet](side-sheet.md) in an expanded window or a wider one is the app's** (Rio's choice: the guidelines suggest it under adaptive design, as a choice of which component to render). An app renders either by the window's width, as ``matchMedia(`(width >= ${BREAKPOINT_WIDTHS.expanded}px)`)``, with `BREAKPOINT_WIDTHS` from `@rio-m3e/vue` (section 8 of [foundations.md](../foundations.md)).
 - **The content scrolls once the sheet reaches its most height**, and stops at its ends rather than moving on to the page (`overscroll-behavior: contain`). Below it, the content keeps room for the bottom safe area (`env(safe-area-inset-bottom)`), for a page that draws under it.
 - **A `RioList`'s items show the sheet's container**, rather than the list's surface; a selected one keeps its own (Rio's choice, as in a search view).
 - In forced colors mode, the sheet has an outline, and the handle is drawn in the text color.
@@ -289,7 +290,6 @@ The sheet opens with half the window showing. Drag its top up, or press the drag
 ### Not yet
 
 - **More heights for a standard sheet**, between its preview and its full height, as the spec's "preset positions from full-screen height to preview" allow.
-- **Swapping it for a [side sheet](side-sheet.md) in an expanded window**, as the guidelines suggest. An app can render either, by the window's width (`breakpointQuery` from `@rio-m3e/vue`, section 8 of [foundations.md](../foundations.md)).
 - **Predictive back**, an Android gesture.
 
 ## Sources

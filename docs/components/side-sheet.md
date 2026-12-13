@@ -201,7 +201,6 @@ Over the page, above a scrim. The close button, Escape, or a click on the scrim 
   <RioSideSheet v-model:open="open" :modal="compact" headline="Filters">…</RioSideSheet>
   ```
 
-- **A [bottom sheet](bottom-sheet.md) that turns into a side sheet in an expanded window**, as the bottom sheet's guidelines suggest.
 - **Predictive back**, an Android gesture.
 
 ## Sources
@@ -210,6 +209,5 @@ Over the page, above a scrim. The close button, Escape, or a click on the scrim 
 - [M3 Side sheets – Specs](https://m3.material.io/components/side-sheets/specs), its measurement drawings, and its token data (`md.comp.sheet.side.*`)
 - [M3 Side sheets – Guidelines](https://m3.material.io/components/side-sheets/guidelines)
 - [M3 Side sheets – Accessibility](https://m3.material.io/components/side-sheets/accessibility)
-- [M3 Bottom sheets – Guidelines](https://m3.material.io/components/bottom-sheets/guidelines): swapping a bottom sheet for a side sheet
 - Compose Material3 @ androidx `079e2e3`: [`ColorScheme.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt) (public `contentColorFor`) and [`ScrimTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ScrimTokens.kt)
 - [WAI-ARIA 1.2: `complementary`](https://www.w3.org/TR/wai-aria-1.2/#complementary) and [WAI-ARIA Authoring Practices: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
