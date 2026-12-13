@@ -12,6 +12,7 @@ import { defineComponent, h } from 'vue';
 import { icons } from './icons/mdi';
 import Demo from './components/Demo.vue';
 import HeroActions from './components/HeroActions.vue';
+import MachineTranslated from './components/MachineTranslated.vue';
 import RioCodeGroup from './components/RioCodeGroup.vue';
 import ThemeSheet from './components/ThemeSheet.vue';
 import './custom.css';
@@ -33,6 +34,8 @@ const Layout = defineComponent({
           'home-hero-actions-after': () => h(HeroActions),
           // The Theme button, at the bar's end, and the sheet it opens
           'nav-bar-content-after': () => h(ThemeSheet),
+          // On a translated page, above its content
+          'doc-before': () => h(MachineTranslated),
         }),
       );
   },

@@ -15,13 +15,16 @@ export function useTexts<T>(texts: Record<Locale, T>) {
 }
 
 /**
- * A page's link in the page's language: the same page, under `/ko/` in Korean. `page` is the
- * English page's path, as `intro/getting-started.md`.
+ * A page's link in a language: the same page, under `/ko/` in Korean. `page` is the English page's
+ * path, as `intro/getting-started.md`.
  */
+export function localePage(locale: Locale, page: string) {
+  const path = page.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '');
+  return withBase(`${locale === 'ko' ? '/ko/' : '/'}${path}`);
+}
+
+/** A page's link in the page's language (see `localePage`) */
 export function useLocalePage() {
   const locale = useLocale();
-  return (page: string) => {
-    const path = page.replace(/(^|\/)index\.md$/, '$1').replace(/\.md$/, '');
-    return withBase(`${locale.value === 'ko' ? '/ko/' : '/'}${path}`);
-  };
+  return (page: string) => localePage(locale.value, page);
 }

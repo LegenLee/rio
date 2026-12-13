@@ -123,6 +123,15 @@ export default defineConfig({
     },
   },
 
+  // A page outside `/ko/` with a Korean page at the same path is that page's translation, and
+  // says so (see MachineTranslated.vue). Pages only in English, as the changelog, aren't.
+  transformPageData(pageData, { siteConfig }) {
+    const { relativePath } = pageData;
+    if (!relativePath.startsWith('ko/') && siteConfig.pages.includes(`ko/${relativePath}`)) {
+      pageData.frontmatter.translatedFrom = 'ko';
+    }
+  },
+
   vite: {
     // llms.txt and llms-full.txt hold the English pages only.
     plugins: [llmstxt({ ignoreFiles: ['ko/**'] })],
