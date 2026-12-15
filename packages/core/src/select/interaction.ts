@@ -1,5 +1,5 @@
 // The select's behavior in the DOM. The list is a popover in the top layer, placed below the
-// field, as a menu is (see "Overlays" in docs/conventions.md).
+// field, as a menu is (see "Overlays" in CONVENTIONS.md).
 //
 // - A press anywhere on the field's container opens the list, and a press while it is open closes
 //   it. A press on something inside that takes the focus itself, such as an icon button, is left

@@ -1,6 +1,6 @@
 // Contract tests: checks that the adapter renders a component's markup the way core's skeleton
 // says, with every part carrying the attributes core gives it. See "Core output" in
-// `docs/conventions.md`.
+// `CONVENTIONS.md`.
 import type { PartAttrs, PartNode } from '@rio-m3e/core';
 import { expect } from 'vitest';
 

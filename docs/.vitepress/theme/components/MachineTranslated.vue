@@ -2,29 +2,40 @@
 import { useData } from 'vitepress';
 import { computed } from 'vue';
 import { localePage, useTexts } from '../i18n';
+import Interpolated from './Interpolated.vue';
 
-// `translatedFrom` marks a page translated from another language's page (see config.ts).
+// `machineTranslatedFrom` marks a page machine-translated from its page in the other language,
+// `en` or `ko`, as its frontmatter says (checked in config.ts).
 const { frontmatter, page } = useData();
 
 const text = useTexts({
   root: {
-    before: 'This page was machine-translated from ',
-    original: 'the Korean original',
-    after: '.',
+    note: 'This page was machine-translated from {original}.',
+    original: { en: 'the English original', ko: 'the Korean original' },
   },
-  ko: { before: '이 문서는 ', original: '한국어 원문', after: '에서 기계 번역되었습니다.' },
+  ko: {
+    note: '이 문서는 {original}에서 기계 번역되었습니다.',
+    original: { en: '영어 원문', ko: '한국어 원문' },
+  },
 });
 
+/** The original's language */
+const from = computed(() => frontmatter.value.machineTranslatedFrom as 'en' | 'ko' | undefined);
+/** The same page in the original's language */
 const original = computed(() =>
-  frontmatter.value.translatedFrom
-    ? localePage(frontmatter.value.translatedFrom, page.value.relativePath)
+  from.value
+    ? localePage(from.value === 'ko' ? 'ko' : 'root', page.value.relativePath.replace(/^ko\//, ''))
     : undefined,
 );
 </script>
 
 <template>
-  <p v-if="original" class="custom-block info machine-translated" role="note">
-    {{ text.before }}<a :href="original">{{ text.original }}</a>{{ text.after }}
+  <p v-if="from" class="custom-block info machine-translated" role="note">
+    <Interpolated :text="text.note">
+      <template #original>
+        <a :href="original" :hreflang="from">{{ text.original[from] }}</a>
+      </template>
+    </Interpolated>
   </p>
 </template>
 

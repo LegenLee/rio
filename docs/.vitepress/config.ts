@@ -26,10 +26,6 @@ const SIDEBAR: SidebarGroup[] = [
       { text: { root: 'Customization', ko: '사용자 수정' }, link: '/intro/customization' },
     ],
   },
-  {
-    text: { root: 'Contributing', ko: '기여' },
-    items: [{ text: { root: 'Conventions', ko: '규칙' }, link: '/conventions', shared: true }],
-  },
 ];
 
 export default defineConfig({
@@ -123,12 +119,33 @@ export default defineConfig({
     },
   },
 
-  // A page outside `/ko/` with a Korean page at the same path is that page's translation, and
-  // says so (see MachineTranslated.vue). Pages only in English, as the changelog, aren't.
+  // A page machine-translated from its page in the other language says so in its frontmatter,
+  // `machineTranslatedFrom: ko` or `en`, and shows it (see MachineTranslated.vue). The build fails
+  // on a language that isn't the other one, an original that isn't there, or a page whose layout
+  // isn't `doc`, as only that layout has the `doc-before` slot the notice shows in.
   transformPageData(pageData, { siteConfig }) {
-    const { relativePath } = pageData;
-    if (!relativePath.startsWith('ko/') && siteConfig.pages.includes(`ko/${relativePath}`)) {
-      pageData.frontmatter.translatedFrom = 'ko';
+    const { relativePath, frontmatter } = pageData;
+    const from: unknown = frontmatter.machineTranslatedFrom;
+    if (from === undefined) return;
+    const layout: unknown = frontmatter.layout ?? 'doc';
+    if (layout !== 'doc') {
+      throw new Error(
+        `${relativePath}: machineTranslatedFrom needs the doc layout, not ${JSON.stringify(layout)}`,
+      );
+    }
+    const other = relativePath.startsWith('ko/') ? 'en' : 'ko';
+    if (from !== other) {
+      throw new Error(
+        `${relativePath}: machineTranslatedFrom must be ${other}, the other language, ` +
+          `not ${JSON.stringify(from)}`,
+      );
+    }
+    const path = relativePath.replace(/^ko\//, '');
+    const original = from === 'ko' ? `ko/${path}` : path;
+    if (!siteConfig.pages.includes(original)) {
+      throw new Error(
+        `${relativePath}: machineTranslatedFrom ${from}, but ${original} isn't there`,
+      );
     }
   },
 

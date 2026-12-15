@@ -11,7 +11,7 @@
  *
  * The component also draws its corners from the per-side targets, so it still works without
  * JavaScript, and lists both targets in its `transition` as `1ms step-end`, so the springs see
- * them change (see "Primitives" in docs/conventions.md, and button.css).
+ * them change (see "Primitives" in CONVENTIONS.md, and button.css).
  */
 
 @layer rio.theme, rio.base, rio.components;

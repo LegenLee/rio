@@ -80,7 +80,7 @@ export { default as RioTooltip } from './tooltip/Tooltip.vue';
 
 // What an app uses beside the components, from core and tokens: the values the components take and
 // report, and their lists, icons, breakpoints, the shape library, and the theme's types, variables,
-// values, and colors. Not what an adapter is built from (see "Adapters" in docs/conventions.md).
+// values, and colors. Not what an adapter is built from (see "Adapters" in CONVENTIONS.md).
 export {
   APP_BAR_ALIGNS,
   APP_BAR_SCROLL_BEHAVIORS,

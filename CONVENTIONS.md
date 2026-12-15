@@ -1,4 +1,4 @@
-<!-- 이거 쪼개야 함 -->
+<!-- 한 파일에 1000줄이 넘어서 쪼개야 함. 처음부터 LLM으로 만들어서 나중에 한국어 초안 작성하고 LLM으로 번역할 거임 -->
 
 # Conventions
 
@@ -834,7 +834,7 @@ Where the spec has no web version and Google's implementation is open source, Ri
 
 - **Formatting**: oxfmt with single quotes, semicolons, and a 100-column line width (`.oxfmtrc.json`). Run `pnpm fmt` to format and `pnpm fmt:check` to check.
 - **Linting**: oxlint with the eslint, typescript, unicorn, oxc, and vue plugins (`.oxlintrc.json`). Run `pnpm lint`. Vue templates aren't linted yet; ESLint may be added for them later if template mistakes become common.
-- **Language**: write code comments, everything under `docs/`, `README.md`, and the package READMEs in English. Localized READMEs live in `i18n/`, such as `i18n/README.ko.md`.
+- **Language**: write code comments, `README.md`, the package READMEs, and this file in English. Localized READMEs live in `i18n/`, such as `i18n/README.ko.md`.
 - **The package README**: `packages/vue/README.md`, the page npm shows, is the root `README.md` without its Roadmap, Development, and README Translations sections. Change the two together. A line the npm page needs stays outside those sections.
 - **Comments, by their reader**:
   - A `/** */` comment says what something is, for whoever uses it, as an editor shows it there: what a function, a type, a member, or a variable is or holds. That goes for a variable inside a function, or in a Vue component's `<script setup>`, too.
@@ -865,7 +865,7 @@ Rio's defaults follow the spec. Recommendations become options or component-leve
 
 ## Docs site
 
-`docs/` is also a VitePress site (`@rio-m3e/docs`). `.github/workflows/docs.yml` publishes it to GitHub Pages when a release is published, together with npm, so the site matches the released packages. Run `pnpm docs:dev` to work on it and `pnpm docs:build` to check it; the build fails on dead links, but not on dead anchors (`page.md#heading`), so check those by hand.
+`docs/` is a VitePress site (`@rio-m3e/docs`). `.github/workflows/docs.yml` publishes it to GitHub Pages when a release is published, together with npm, so the site matches the released packages. Run `pnpm docs:dev` to work on it and `pnpm docs:build` to check it; the build fails on dead links, but not on dead anchors (`page.md#heading`), so check those by hand.
 
 Publishing needs a one-time setup on GitHub:
 
@@ -873,6 +873,8 @@ Publishing needs a one-time setup on GitHub:
 2. **Settings → Environments → github-pages → Deployment branches and tags**: allow the branch `main` and the tags `v*`. GitHub creates this environment with the first step and usually allows only the default branch, which is `dev`. A deployment from a release tag or from `main` then fails with "… is not allowed to deploy to github-pages due to environment protection rules".
 
 - **Pages** are the Markdown files under `docs/`. The navigation and sidebar are in `docs/.vitepress/config.ts`, so a new page needs an entry there.
+- **Pages are written by hand** where possible, all but the changelog (`docs/changelog.md` includes `CHANGELOG.md`).
+- **Languages**: the English pages are at the docs' root, and the Korean ones under `docs/ko/` at the same paths. A page machine-translated from its page in the other language says so in its frontmatter, `machineTranslatedFrom: ko` or `en`, and the page then starts with a note that links the original. The build fails on a flag that doesn't name the other language, an original that isn't there, or a page whose layout isn't `doc`.
 - **Examples**: each component page starts with an Examples section. An example is a plain SFC in `docs/demos/`, under the path of the page that shows it (`docs/demos/components/button/` for `components/button.md`), written as app code would be (imports from `@rio-m3e/vue`, no docs-only helpers), because the page shows its source as the example's code. The Korean page and its English translation show the same example: both import it from the docs' root, and show its code with `@`, the docs' root, so the path is the same at any depth:
 
   ```md

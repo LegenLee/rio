@@ -1,3 +1,7 @@
+---
+machineTranslatedFrom: ko
+---
+
 # Getting started
 
 Rio supports **Node.js 22** and later.  

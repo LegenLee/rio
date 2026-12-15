@@ -454,7 +454,7 @@ pnpm test --run
 ```
 
 The working branch is `dev`, and pull requests go to `dev`. The rules are in
-[docs/conventions.md](/docs/conventions.md), and how M3E was read and carried over is in
+[CONVENTIONS.md](/CONVENTIONS.md), and how M3E was read and carried over is in
 [docs/foundations.md](/docs/foundations.md).
 
 ## License

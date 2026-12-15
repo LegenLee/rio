@@ -1,6 +1,6 @@
 // A `<dialog>` shown modally, for a dialog, a sheet, a modal navigation rail, and a search view: it
 // sits in the top layer above a scrim, and the rest of the page is inert (`attachOverlay`'s `modal`
-// mode, see "Overlays" in docs/conventions.md). On top of that:
+// mode, see "Overlays" in CONVENTIONS.md). On top of that:
 //
 // - Escape, or the back gesture, asks to close (`'escape'`), and so does a click on the scrim
 //   (`'scrim'`) while nothing covers the dialog (`scrim.ts`). The browser closing it on its

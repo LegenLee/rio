@@ -458,7 +458,7 @@ pnpm dev                                # playground
 pnpm test --run
 ```
 
-작업 브랜치는 `dev`이고, PR도 `dev`로 받고 있습니다. 규칙은 [docs/conventions.md](/docs/conventions.md)에, M3E를 어떻게 읽고 옮겼는지는 [docs/foundations.md](/docs/foundations.md)에 있습니다. 해당 문서는 영어로 작성합니다.
+작업 브랜치는 `dev`이고, PR도 `dev`로 받고 있습니다. 규칙은 [CONVENTIONS.md](/CONVENTIONS.md)에, M3E를 어떻게 읽고 옮겼는지는 [docs/foundations.md](/docs/foundations.md)에 있습니다. 해당 문서는 영어로 작성합니다.
 
 ## Material Color Utilities 관련
 

@@ -1,6 +1,6 @@
 // The menu's behavior in the DOM: it shows in the top layer next to what opened it, takes the
 // keyboard, and moves the focus in and back out. Built on `attachOverlay` and
-// `attachAnchoredPosition` (see "Overlays" in docs/conventions.md).
+// `attachAnchoredPosition` (see "Overlays" in CONVENTIONS.md).
 //
 // - Opening places the menu, then focuses the selected item, or else the first.
 // - An anchor that is a menu button is the menu's trigger: Down on it asks to open the menu at its

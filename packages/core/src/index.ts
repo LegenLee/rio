@@ -1,5 +1,5 @@
 // Each export by name: what a module exports for its neighbors stays inside (see "Public API" in
-// docs/conventions.md). `accentVars` and `densityVars` are the components' own, for their roots.
+// CONVENTIONS.md). `accentVars` and `densityVars` are the components' own, for their roots.
 export type { AccentColor } from './accent/accent';
 export { DENSITIES, type Density } from './density/density';
 export {
