@@ -23,7 +23,8 @@ const SIDEBAR: SidebarGroup[] = [
     text: { root: 'Guide', ko: '가이드' },
     items: [
       { text: { root: 'Getting started', ko: '시작하기' }, link: '/intro/getting-started' },
-      { text: { root: 'Customization', ko: '사용자 수정' }, link: '/intro/customization' },
+      { text: { root: 'Customization', ko: '사용자 지정' }, link: '/intro/customization' },
+      { text: { root: 'Localization', ko: '다국어화' }, link: '/intro/localization' },
     ],
   },
 ];

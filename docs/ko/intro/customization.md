@@ -150,6 +150,30 @@ createRio({
 });
 ```
 
+### 중첩 테마
+
+Rio는 `RioThemeProvider` 컴포넌트로 특정 요소에만 색상을 변경하거나 다크 모드를 끄는 등 별도의 테마를 부여하는 기능을 제공합니다.
+
+```vue
+<script setup>
+import { RioAppBar, RioButton, RioThemeProvider } from "@rio-m3e/vue";
+</script>
+
+<template>
+  <div>
+    <RioAppBar headline="Parent Theme"></RioAppBar>
+    <main>
+      <RioButton color="secondary">Click me!</RioButton>
+      <RioThemeProvider :theme="{ sourceColor: '#99f6e4' }">
+        <div>
+          <RioButton color="secondary">Different color!</RioButton>
+        <div>
+      </RioThemeProvider>
+    </main>
+  </div>
+</template>
+```
+
 ## 아이콘
 
 Rio는 아이콘을 기본적으로 제공하지 않습니다. 대신 SVG 또는 폰트 아이콘을 추가할 수 있는 API를 제공하고 있습니다.  
