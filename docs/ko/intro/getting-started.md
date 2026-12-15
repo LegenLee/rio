@@ -30,7 +30,7 @@ yarn add @rio-m3e/vue
 
 ### 글꼴 설치
 
-Rio의 기본 글꼴을 **Roboto**를 사용합니다. 컴포넌트의 원활한 표시를 위해 **Roboto**를 설치하시길 권장드립니다. 글꼴에 대한 자세한 내용은 [사용자 수정](./customization.md)을 확인해 주세요.
+Rio는 기본적으로 **Roboto**가 설치되었다면 **Roboto**를 사용합니다. 컴포넌트의 원활한 표시를 위해 **Roboto**를 설치하시길 권장드립니다. 글꼴에 대한 자세한 내용은 [사용자 지정](./customization.md)을 확인해 주세요.
 
 ::: code-group
 
@@ -156,4 +156,14 @@ export default defineComponent({
   },
   template: `<RioButton @click="count++">{{ buttonLabel }}</RioButton>`,
 });
+```
+
+## 서버 사이드 렌더링
+
+Rio는 플러그인 레벨에서 CSS 변수와 `color-scheme`가 작성된 CSS 문자열을 제공합니다.  
+SSR 환경에서 생성될 HTML의 `head` 블록에 아래의 예시처럼 스타일시트를 넣을 수 있습니다.
+
+```js
+const rio = createRio({ locale: 'en' });
+const head = `<style>${rio.css}</style>`;
 ```

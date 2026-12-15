@@ -34,7 +34,7 @@ yarn add @rio-m3e/vue
 
 ### Install the font
 
-Rio uses **Roboto** as its default font. For the components to display properly, we recommend installing **Roboto**. For more on fonts, see [Customization](./customization.md).
+By default, Rio uses **Roboto** if it is installed. For the components to display properly, we recommend installing **Roboto**. For more on fonts, see [Customization](./customization.md).
 
 ::: code-group
 
@@ -98,7 +98,7 @@ const buttonLabel = computed(
 ## CDN installation {#cdn-installation}
 
 For a Vue app without a bundler, add the following to the HTML's `head` block.  
-In the CDN URLs, replace `{version}` with the version you use.
+In the CDN URLs, replace the `{출시 버전}` block with the version you use.
 
 ### Install with `importmap`
 
@@ -106,13 +106,13 @@ In the CDN URLs, replace `{version}` with the version you use.
 <meta charset="utf-8" />
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{version}/dist/browser/rio-vue.css"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.css"
 />
 <script type="importmap">
   {
     "imports": {
       "vue": "https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.esm-browser.prod.js",
-      "@rio-m3e/vue": "https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{version}/dist/browser/rio-vue.js"
+      "@rio-m3e/vue": "https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.js"
     }
   }
 </script>
@@ -130,10 +130,10 @@ In the CDN URLs, replace `{version}` with the version you use.
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{version}/dist/browser/rio-vue.css"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.css"
 />
 <script src="https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.global.prod.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{version}/dist/browser/rio-vue.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.global.js"></script>
 
 <script>
   const { createApp, ref } = Vue;
@@ -160,4 +160,14 @@ export default defineComponent({
   },
   template: `<RioButton @click="count++">{{ buttonLabel }}</RioButton>`,
 });
+```
+
+## Server-side rendering
+
+At the plugin level, Rio provides a CSS string with the CSS variables and `color-scheme` written in it.  
+In an SSR environment, you can put the stylesheet in the `head` block of the generated HTML, as in the example below.
+
+```js
+const rio = createRio({ locale: 'en' });
+const head = `<style>${rio.css}</style>`;
 ```
