@@ -1,0 +1,5 @@
+---
+machineTranslatedFrom: ko
+---
+
+# Corner radius

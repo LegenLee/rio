@@ -27,6 +27,31 @@ const SIDEBAR: SidebarGroup[] = [
       { text: { root: 'Localization', ko: '다국어화' }, link: '/intro/localization' },
     ],
   },
+  {
+    text: { root: 'Styles', ko: '스타일' },
+    items: [
+      {
+        text: { root: 'Corner radius', ko: '모서리 둥글기' },
+        link: '/styles/corner-radius',
+      },
+      {
+        text: { root: 'Elevation (shadow)', ko: '위계 (그림자)' },
+        link: '/styles/elevation',
+      },
+      {
+        text: { root: 'Shape and morph', ko: '모양과 변형' },
+        link: '/styles/shape-and-morph',
+      },
+      {
+        text: { root: 'Spring animation', ko: '스프링 애니메이션' },
+        link: '/styles/spring-animation',
+      },
+      {
+        text: { root: 'Typography', ko: '타이포그래피' },
+        link: '/styles/typography',
+      },
+    ],
+  },
 ];
 
 export default defineConfig({

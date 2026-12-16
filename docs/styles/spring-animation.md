@@ -1,0 +1,5 @@
+---
+machineTranslatedFrom: ko
+---
+
+# Spring animation
