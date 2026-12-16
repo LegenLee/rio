@@ -16,12 +16,14 @@ import '@rio-m3e/styles/time-picker.css';
 import '@rio-m3e/styles/toolbar.css';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { mdiAirplane, mdiClose, mdiHeart } from '@mdi/js';
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
 import Button from './button/Button.vue';
 import ButtonGroup from './button-group/ButtonGroup.vue';
+import Card from './card/Card.vue';
+import CardContent from './card/CardContent.vue';
 import Checkbox from './checkbox/Checkbox.vue';
 import DatePicker from './date-picker/DatePicker.vue';
 import BaselineAssistChip from './chip/BaselineAssistChip.vue';
@@ -41,6 +43,7 @@ import Tab from './tabs/Tab.vue';
 import Tabs from './tabs/Tabs.vue';
 import TextField from './text-field/TextField.vue';
 import TimeInput from './time-picker/TimeInput.vue';
+import Tooltip from './tooltip/Tooltip.vue';
 import { icon } from './test/vrt';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
@@ -539,6 +542,66 @@ describe('the density around', () => {
     const items = [...container.querySelectorAll<HTMLElement>('.rio-list-item')];
     expect(items.map((item) => item.offsetHeight)).toEqual([48, 44, 48]);
   });
+
+  // Each in its own page, as an observer's loop in one hides in the other's
+  test.each([
+    ['an item', 'swipe-end', false],
+    ['an item', 'swipe-end', true],
+    ['a card', 'swipe-start', false],
+    ['a card', 'swipe-start', true],
+  ] as const)(
+    '%s open on its %s actions moves with them, with no render (in tooltips: %s)',
+    async (name, slot, inTooltips) => {
+      const errors: string[] = [];
+      const onError = (event: ErrorEvent) => errors.push(event.message);
+      window.addEventListener('error', onError);
+      onTestFinished(() => window.removeEventListener('error', onError));
+      const action = (label: string) => {
+        const button = () => h(IconButton, { label }, () => 'A');
+        return inTooltips ? h(Tooltip, { text: label }, button) : button();
+      };
+      const actions = () => [action('Pin'), action('Archive')];
+      const container = await mount(() =>
+        name === 'an item'
+          ? h(List, null, () =>
+              h(
+                ListItem,
+                { revealed: 'end', 'onUpdate:revealed': () => {} },
+                { default: () => 'Inbox', [slot]: actions },
+              ),
+            )
+          : h(
+              Card,
+              { revealed: 'start', 'onUpdate:revealed': () => {} },
+              { default: () => h(CardContent, null, () => 'Paris'), [slot]: actions },
+            ),
+      );
+      const around = container.firstElementChild as HTMLElement;
+      const surface = container.querySelector('[data-swipe-surface]')!;
+      const closed = around.getBoundingClientRect().left + 24;
+      const opened = () => Math.abs(surface.getBoundingClientRect().left - closed);
+      const widths = () =>
+        [...container.querySelectorAll<HTMLElement>('.rio-icon-button')].map(
+          (button) => button.offsetWidth,
+        );
+      // Two 40px buttons and the spaces around them
+      await vi.waitFor(() => expect(opened()).toBeGreaterThan(80));
+      const spaces = opened() - 80;
+      // Past the observers' first calls, which tell the sizes as they start
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      for (const [density, width] of [
+        ['-3', 28],
+        ['-1', 36],
+        ['0', 40],
+      ] as const) {
+        around.style.setProperty('--rio-density', density);
+        await vi.waitFor(() => expect(opened()).toBe(2 * width + spaces));
+        expect(widths()).toEqual([width, width]);
+      }
+      // No "ResizeObserver loop" error
+      expect(errors).toEqual([]);
+    },
+  );
 
   test('a connected group’s small icon buttons are at least as wide as their targets', async () => {
     const widths = [];

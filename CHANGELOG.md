@@ -31,6 +31,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 - A theme's bigger `shapes` reach the square, selected, and pressed corners of extra-small and small icon buttons at density 0, as a button's, up to round, where they stopped 4px short of it, and pressed ones 8px.
 - A press that took its own button out of a standard `RioButtonGroup`, or hid it, left the buttons beside it narrower until the next press. They go back to their own widths.
+- A `RioListItem` or a `RioCard` open on its swipe actions moves with them as a change of the density around it, as of `--rio-density` on the document's root, makes them narrower or wider, also while it opens. It stayed open by their old width until it rendered or opened again.
 - A press on the last 4px of the modal date picker's "Previous month" arrow went to "Next month", and one on the last 4px of the docked month button went to "Next month" too: the arrow's target reached over its neighbor. Each now takes the presses on itself.
 - A spring of `createSpring`'s stopped or turned from its own `onUpdate` heeds it at once. After `stop()` there, it updated once more and called `onRest`; after `jump()`, it did both twice; after `stop()` and a new `to()`, it updated twice a frame; and given a new target as it arrived, it called `onRest` while it moved on. `attachSpringProperty` detached from its own `apply` wrote one more value.
 - A spring of `createSpring`'s whose `onUpdate` throws an error moves again. The error left it still for good: a new `to()` did nothing.

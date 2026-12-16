@@ -46,6 +46,8 @@ packages/
       bar-placement/
         bar-placement.ts    where a bar that moves with the scrolling sits, in the page's flow or sticky at the bottom, and how a bottom bar hides from there, through its margin or its inline `bottom`, for app bar, navigation bar, and toolbar (not exported)
         bar-placement.test.ts
+      boxes/
+        boxes.ts            boxesIn: the boxes an element lays out, through those with none of their own (`display: contents`), as a tooltip's around its button, for overflow and swipe (not exported)
       checkable/
         checkable.ts        keeps a native checkbox or radio button in line with the adapter's state
       corner-morph/

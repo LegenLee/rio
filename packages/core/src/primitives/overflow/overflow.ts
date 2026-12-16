@@ -25,6 +25,7 @@
 // - It counts in the container's px, as its size, padding, and gaps are, so a CSS zoom on it or
 //   around it doesn't change what fits (`primitives/zoom`).
 
+import { boxesIn } from '../boxes/boxes';
 import { inDocumentOrder } from '../document-order/document-order';
 import { inOverlayWithin } from '../overlay/overlay';
 import { zoomOf } from '../zoom/zoom';
@@ -99,13 +100,6 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
     return size / zoomOf(container);
   };
 
-  /** The boxes the container lays out: its children, through those with no box of their own */
-  const boxesIn = (parent: Element): Element[] =>
-    [...parent.children].flatMap((child) => {
-      const { display, position } = getComputedStyle(child);
-      if (display === 'contents') return boxesIn(child);
-      return display === 'none' || position === 'absolute' || position === 'fixed' ? [] : [child];
-    });
   /** What the content needs along the axis, its padding included */
   const needed = (style: CSSStyleDeclaration, gap: number) => {
     const boxes = boxesIn(container);

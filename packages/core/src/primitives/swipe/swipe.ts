@@ -42,6 +42,7 @@
 //   100ms pass without one, so they start none. Where Chromium flags the momentum that goes on
 //   after the fingers lift (`momentum`), the item goes at once, and the swipe cancels the rest.
 
+import { boxesIn } from '../boxes/boxes';
 import { isRtl } from '../direction/direction';
 import { attachDrag, type DragInfo } from '../drag/drag';
 import { inOverlayWithin } from '../overlay/overlay';
@@ -172,7 +173,7 @@ const CLOSED: Stop = { kind: 'closed', offset: 0 };
  * Where the item rests is the adapter's. The swipe reports the side the person opened, or closed
  * (`onRevealedChange`), and the actions' widths as it measures them (`onWidthsChange`); the parts
  * render where the item rests from both, `--rio-swipe-rest` on the root. Call `sync()` after each
- * render.
+ * render. Between renders, an item open at rest moves with its actions as they change size.
  *
  * While the item moves, from the press or the scroll to rest, the swipe writes where it is on the
  * root every frame, `--rio-swipe-offset`, which comes before the rest, and how far it has faded on
@@ -259,6 +260,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
   };
   /** Where the item rests: held until the parts render it, and then theirs */
   const rest = (offset: number) => {
+    watch();
     current = offset;
     root.style.removeProperty('--rio-swipe-fade');
     const rendered = parsePx(root.style.getPropertyValue('--rio-swipe-rest'));
@@ -281,6 +283,12 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
   let dragging = false;
   let detached = false;
 
+  /** The stop with a side's actions open, measured now, or the item's place if it has none */
+  const openAt = (side: SwipeSide) => {
+    measure();
+    return stopOf('open', side) ?? CLOSED;
+  };
+
   const arrive = () => {
     const stop = heading;
     if (stop.kind === 'away') {
@@ -295,8 +303,13 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
       return;
     }
     delete root.dataset.swiping;
-    report(stop.kind === 'open' ? stop.side : undefined);
-    rest(stop.offset);
+    const side = stop.kind === 'open' ? stop.side : undefined;
+    // Its actions may have changed size on the way.
+    const place = side ? openAt(side) : CLOSED;
+    heading = place;
+    report(side);
+    // An adapter that renders at once may have detached it, or sent it on, as back to its place.
+    if (!detached && heading === place) rest(place.offset);
   };
 
   const settle = (stop: Stop, velocity = 0) => {
@@ -497,9 +510,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
   /** Where the adapter has the actions open: their stop, measured now, or the item's place */
   const wanted = () => {
     const side = options.revealed();
-    if (!side) return CLOSED;
-    measure();
-    return stopOf('open', side) ?? CLOSED;
+    return side ? openAt(side) : CLOSED;
   };
 
   const sync = () => {
@@ -522,10 +533,41 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
     rest(heading.offset);
   };
 
+  /** Whether nothing moves the item: a finger, a scroll, a spring, or its way back */
+  const still = () => !dragging && !spring?.moving && returning === undefined;
+
   const resize = new ResizeObserver(() => {
-    if (!dragging && !spring?.moving && returning === undefined) sync();
+    if (still()) sync();
   });
   resize.observe(root);
+
+  // Open, its actions may change size with no render, and the root not, as with the density around
+  // them. The outermost, where it grows into its room, tells of a narrower width only as its height
+  // changes too, as with density. The next frame: the place written in the callback would change the
+  // sizes it reports.
+  let frame: number | undefined;
+  const actionResizes = new ResizeObserver(() => {
+    frame ??= view.requestAnimationFrame(() => {
+      frame = undefined;
+      if (!known || !still()) return;
+      heading = openAt(known);
+      rest(heading.offset);
+    });
+  });
+  let watched: Element[] = [];
+  /**
+   * Watches the open side's actions, as they are now: their boxes, and the elements there, as one
+   * not shown has no box until it shows. Closed, the item measures nothing.
+   */
+  const watch = () => {
+    const actions = known && actionsOf(known);
+    const next = actions ? [...new Set([...actions.children, ...boxesIn(actions)])] : [];
+    if (next.length === watched.length && next.every((el, i) => el === watched[i])) return;
+    actionResizes.disconnect();
+    watched = next;
+    for (const el of watched) actionResizes.observe(el);
+  };
+
   heading = wanted();
   rest(heading.offset);
 
@@ -538,6 +580,8 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
       wheels.stop();
       dropScroll();
       resize.disconnect();
+      actionResizes.disconnect();
+      if (frame !== undefined) view.cancelAnimationFrame(frame);
       spring?.stop();
       if (returning !== undefined) view.cancelAnimationFrame(returning);
       returning = undefined;
