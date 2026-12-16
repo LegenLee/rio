@@ -46,6 +46,19 @@ export default defineConfig({
       lang: 'ko',
       link: '/ko/',
       description: 'Vue 3용 Material 3 Expressive 디자인 시스템 라이브러리',
+      markdown: {
+        codeCopyButton: { tooltipText: '코드 복사', copiedText: '복사됨' },
+        container: {
+          infoLabel: '정보',
+          noteLabel: '참고',
+          tipLabel: '팁',
+          importantLabel: '중요',
+          warningLabel: '주의',
+          cautionLabel: '경고',
+          dangerLabel: '위험',
+          detailsLabel: '자세히',
+        },
+      },
       themeConfig: {
         nav: navIn('ko', NAV),
         sidebar: sidebarIn('ko', SIDEBAR),
