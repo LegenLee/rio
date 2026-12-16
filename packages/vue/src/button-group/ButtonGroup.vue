@@ -37,6 +37,7 @@ const {
   size,
   shape,
   color,
+  density,
   selection,
   required,
   overflow,
@@ -48,8 +49,9 @@ defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
 const model = useValueModel(() => modelValue);
 defineSlots<{
   /**
-   * `RioButton`s and `RioIconButton`s. They take the group's size and shape unless they set their
-   * own. With `overflow`, the ones that don't fit go into the menu, last first.
+   * `RioButton`s and `RioIconButton`s. They take the group's size, shape, color, and density
+   * unless they set their own. With `overflow`, the ones that don't fit go into the menu, last
+   * first.
    */
   default?: () => unknown;
   /** The "More options" button's icon, in place of the one the app registered (`more`) */
@@ -64,6 +66,7 @@ const group = createButtonGroup({
       size,
       shape,
       color,
+      density,
       selection,
       required,
       overflow,

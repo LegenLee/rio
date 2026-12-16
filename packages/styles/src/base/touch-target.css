@@ -9,8 +9,8 @@
  * and the rows that scroll leave room for no more, so a bigger target would take the presses of
  * the next one, or be cut off.
  *
- * `--_density` is inherited, so a component without density sets it to 0, or it would take that of
- * a component around it, as a button in a dense text field would.
+ * `--_density` is inherited, so a component without density sets it to 0, as the time picker does
+ * for AM and PM, or it would take that of a component around it.
  */
 
 @layer rio.theme, rio.base, rio.components;

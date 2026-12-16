@@ -9,12 +9,17 @@
 //   `min-width: 0` lets it: written, they add up as before, so the row shrinks them as it did, and
 //   the group keeps its width. The row shrinks them all but their padding, so a shrunk button with
 //   padding, as a label's, grows by less than 15% of the width it shows; an icon button, by 15%.
-// - A change of size (a button's `data-size`, or an icon button's `data-width`) resets the widths
-//   at once, even mid-press. A label that changes while a button is pressed isn't noticed until
-//   the next press: with an inline width on the button, nothing reports its own width changing.
+// - A change of size (a button's `data-size`, an icon button's `data-width`, or the density on the
+//   button or around it) resets the widths at once, even mid-press. No attribute here tells of a
+//   density around the group, so the height of each button's press target does
+//   (`touch-target.css`): at the default target size, every step changes it, where the button's own
+//   stops at 24px. A label that changes while a button is pressed isn't noticed until the next
+//   press: with an inline width on the button, nothing reports its own width changing.
 // - A button without a box (`display: none`) takes no room, so it isn't in the row: the buttons
 //   beside it that show are each other's neighbors. One that loses its box, or leaves the group,
-//   loses the width written on it, and starts afresh if it shows again.
+//   loses the width written on it, and starts afresh if it shows again. The buttons left share the
+//   row again from the next frame, on the spring: a press may take its own button away, and then no
+//   release comes to end it.
 
 import { isRtl } from '../primitives/direction/direction';
 import { hasBox } from '../primitives/focus/focus';
@@ -81,6 +86,26 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
 
   const springs = new Map<HTMLElement, Spring>();
   const natural = new Map<HTMLElement, number>();
+  /** The height of each button's press target when its width was last measured */
+  const heights = new Map<HTMLElement, string>();
+
+  const touchOf = (el: HTMLElement) => el.querySelector('.rio-touch-target');
+  const heightOf = (el: HTMLElement) => {
+    const touch = touchOf(el);
+    return touch ? getComputedStyle(touch).blockSize : '';
+  };
+  /** Whether a width was measured at a density its button no longer has */
+  const outdated = () => [...springs.keys()].some((el) => heightOf(el) !== heights.get(el));
+
+  let frame: number | undefined;
+  // The next frame: widths written in the callback would change the sizes it reports.
+  const resizes = new ResizeObserver(() => {
+    if (frame !== undefined || !outdated()) return;
+    frame = requestAnimationFrame(() => {
+      frame = undefined;
+      if (outdated()) layout();
+    });
+  });
 
   const setWidth = (el: HTMLElement, value: number | undefined) =>
     value === undefined
@@ -104,6 +129,8 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
         },
       });
       springs.set(el, spring);
+      const touch = touchOf(el);
+      if (touch) resizes.observe(touch);
     }
     return spring;
   };
@@ -123,7 +150,10 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     return width;
   };
 
-  /** Sets every button's target width. `instant` skips the springs, for changes of size. */
+  /**
+   * Sets every button's target width. `instant` skips the springs, for changes of size; a change of
+   * density skips them too.
+   */
   const layout = (instant = false) => {
     const all = items();
     // A button out of the row, hidden or gone, drops its spring and the width written on it.
@@ -132,9 +162,16 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
       release(el, spring);
       springs.delete(el);
       natural.delete(el);
+      heights.delete(el);
+      const touch = touchOf(el);
+      if (touch) resizes.unobserve(touch);
     }
+    instant ||= outdated();
     // Measure every time: the group's size or a button's may have changed since the last press.
-    for (const el of all) natural.set(el, measure(el));
+    for (const el of all) {
+      natural.set(el, measure(el));
+      heights.set(el, heightOf(el));
+    }
     const targets = new Map(all.map((el) => [el, natural.get(el)!]));
 
     const pressed = all.findIndex((el) => el.hasAttribute('data-pressed'));
@@ -181,6 +218,8 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     detach() {
       root.removeEventListener('keydown', onKeydown);
       observer.disconnect();
+      resizes.disconnect();
+      if (frame !== undefined) cancelAnimationFrame(frame);
       for (const [el, spring] of springs) release(el, spring);
     },
   };

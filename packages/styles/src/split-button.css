@@ -1,8 +1,8 @@
 /*
  * M3E split button: a leading button and a trailing menu button, 2px apart. Both are buttons
- * (`button.css`), so they keep the button's sizes, colors, elevation, disabled rules, state layer,
- * ripple, and touch target. This file adds what differs: the paddings, the trailing button's
- * width, the corners, and the menu icon. `createSplitButton` from `@rio-m3e/core` sets the
+ * (`button.css`), so they keep the button's sizes, density, colors, elevation, disabled rules,
+ * state layer, ripple, and touch target. This file adds what differs: the paddings, the trailing
+ * button's width, the corners, and the menu icon. `createSplitButton` from `@rio-m3e/core` sets the
  * attributes, and the buttons carry `data-size`, `data-variant`, and, on the trailing button,
  * `data-open`.
  *
@@ -122,7 +122,8 @@
     padding-inline: var(--_lead-start) var(--_lead-end);
   }
 
-  /* Trailing button: a square, or 48px wide when shorter, with the menu icon in it */
+  /* Trailing button: a square, or 48px wide when shorter, with the menu icon in it. Density takes
+     4px a step off its height, not its width. */
 
   .rio-split-button > .rio-split-button__trailing {
     --_start: var(--_inner-now);

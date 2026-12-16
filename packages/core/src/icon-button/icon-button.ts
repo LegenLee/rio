@@ -36,7 +36,7 @@ export interface IconButtonProps {
   color?: AccentColor;
   /**
    * Density, 0 to -3: each step takes 4px off its height and its width, down to 24px, and off its
-   * 48px target. Without it, the density around it (`--rio-density`).
+   * 48px target. Without it, the density around it, as on the button.
    */
   density?: Density;
   /** Makes it a toggle button, which reports `selected` changes. All four variants can toggle. */
@@ -153,7 +153,6 @@ export function createIconButton<E extends CancelableEvent = MouseEvent>(
     onClick: options.onClick,
     onChange: options.onChange,
     group: options.group,
-    density: () => props().density,
   });
 
   return {

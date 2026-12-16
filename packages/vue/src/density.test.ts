@@ -4,7 +4,6 @@
 // sets the variable.
 import type { Density } from '@rio-m3e/core';
 import '@rio-m3e/styles/app-bar.css';
-import '@rio-m3e/styles/button-group.css';
 import '@rio-m3e/styles/card.css';
 import '@rio-m3e/styles/date-picker.css';
 import '@rio-m3e/styles/dialog.css';
@@ -22,6 +21,7 @@ import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
 import Button from './button/Button.vue';
+import ButtonGroup from './button-group/ButtonGroup.vue';
 import Checkbox from './checkbox/Checkbox.vue';
 import DatePicker from './date-picker/DatePicker.vue';
 import BaselineAssistChip from './chip/BaselineAssistChip.vue';
@@ -190,6 +190,100 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'RioButton, small, the default: its height and its target; its width stays',
+    {
+      vnode: (density) => h(Button, { density, style: { inlineSize: '90px' } }, () => 'Send'),
+      measure: (c) => [
+        size(c, '.rio-button'),
+        size(c, '.rio-button', 'width'),
+        size(c, '.rio-button__touch'),
+        getComputedStyle(c.querySelector('.rio-button')!).paddingInlineStart,
+      ],
+      steps: [
+        [40, 90, 48, '16px'],
+        [36, 90, 44, '16px'],
+        [32, 90, 40, '16px'],
+        [28, 90, 36, '16px'],
+      ],
+    },
+  ],
+  [
+    'RioButton, extra small: down to 24px, while its target goes on to 36px',
+    {
+      vnode: (density) => h(Button, { density, size: 'xsmall' }, () => 'Send'),
+      measure: (c) => [size(c, '.rio-button'), size(c, '.rio-button__touch')],
+      steps: [
+        [32, 48],
+        [28, 44],
+        [24, 40],
+        [24, 36],
+      ],
+    },
+  ],
+  [
+    'RioButton, medium, large, and extra large: their heights; their targets are what shows',
+    {
+      vnode: (density) =>
+        h(
+          'div',
+          (['medium', 'large', 'xlarge'] as const).map((of) =>
+            h(Button, { density, size: of }, () => 'Send'),
+          ),
+        ),
+      measure: (c) =>
+        [...c.querySelectorAll<HTMLElement>('.rio-button')].flatMap((button) => [
+          button.offsetHeight,
+          // Over the border, inside which the target's 100% is
+          Math.max(button.offsetHeight, size(button, '.rio-button__touch')) === button.offsetHeight,
+        ]),
+      steps: [
+        [56, true, 96, true, 136, true],
+        [52, true, 92, true, 132, true],
+        [48, true, 88, true, 128, true],
+        [44, true, 84, true, 124, true],
+      ],
+    },
+  ],
+  [
+    'RioButtonGroup: its height, and its buttons’, down to theirs',
+    {
+      vnode: (density) =>
+        h(ButtonGroup, { density, variant: 'connected' }, () => [
+          h(Button, () => 'Day'),
+          h(Button, { size: 'xsmall' }, () => 'Week'),
+          h(IconButton, { label: 'Like' }, () => icon(mdiHeart)),
+        ]),
+      measure: (c) => [
+        size(c, '.rio-button-group'),
+        ...[...c.querySelectorAll<HTMLElement>('.rio-button')].map((b) => b.offsetHeight),
+      ],
+      steps: [
+        [40, 40, 32, 40],
+        [36, 36, 28, 36],
+        [32, 32, 24, 32],
+        [28, 28, 24, 28],
+      ],
+    },
+  ],
+  [
+    'RioSplitButton: its buttons’ heights and targets; the trailing one’s width stays',
+    {
+      vnode: (density) => h(SplitButton, { density, menuLabel: 'More' }, () => 'Save'),
+      measure: (c) => [
+        size(c, '.rio-split-button__leading'),
+        size(c, '.rio-split-button__trailing'),
+        size(c, '.rio-split-button__trailing', 'width'),
+        ...[...c.querySelectorAll<HTMLElement>('.rio-button__touch')].map((t) => t.offsetHeight),
+      ],
+      steps: [
+        [40, 40, 48, 48, 48],
+        [36, 36, 48, 44, 44],
+        [32, 32, 48, 40, 40],
+        [28, 28, 48, 36, 36],
+      ],
+    },
+  ],
+  [
     'RioIconButton, small: its height, its width, and its target',
     {
       vnode: (density) => h(IconButton, { density, label: 'Like' }, () => icon(mdiHeart)),
@@ -314,8 +408,11 @@ describe.each(CASES)('%s', (_, { vnode, measure, steps }) => {
 describe('the density around', () => {
   const checkbox = () => h(Checkbox, { 'aria-label': 'Done' });
 
-  test('past -3 it stops at -3; a value that isn’t an integer is left out', async () => {
+  test('past -3 it stops at -3, and over 0 at 0; a value that isn’t an integer is left out', async () => {
     expect(size(await mount(checkbox, -5), '.rio-checkbox')).toBe(36);
+    const button = () => h(Button, () => 'Send');
+    expect(size(await mount(button, -5), '.rio-button')).toBe(28);
+    expect(size(await mount(button, 1), '.rio-button')).toBe(40);
     expect(size(await mount(checkbox, -1.5), '.rio-checkbox')).toBe(48);
     expect(size(await mount(checkbox, 'compact'), '.rio-checkbox')).toBe(48);
     // Left out, it keeps the density around it.
@@ -326,7 +423,7 @@ describe('the density around', () => {
     expect(size(inside, '.rio-checkbox')).toBe(40);
   });
 
-  test('a chip set and a radio group give theirs to what is inside', async () => {
+  test('a chip set, a radio group, and a button group give theirs to what is inside', async () => {
     const chips = await mount(() =>
       h(ChipSet, { density: -2 }, () => h(BaselineAssistChip, () => 'Share')),
     );
@@ -337,6 +434,31 @@ describe('the density around', () => {
       ),
     );
     expect(size(radios, '.rio-radio')).toBe(36);
+    // One with its own keeps it.
+    const buttons = await mount(() =>
+      h(ButtonGroup, { density: -3 }, () => [
+        h(Button, () => 'Day'),
+        h(IconButton, { density: -1, label: 'Like' }, () => icon(mdiHeart)),
+      ]),
+    );
+    expect(size(buttons, '.rio-button:not(.rio-icon-button)')).toBe(28);
+    expect(size(buttons, '.rio-icon-button')).toBe(36);
+  });
+
+  test('a connected group’s small icon buttons are at least as wide as their targets', async () => {
+    const widths = [];
+    for (const density of STEPS) {
+      const container = await mount(() =>
+        h(
+          ButtonGroup,
+          { density, variant: 'connected', size: 'xsmall', style: { inlineSize: 'min-content' } },
+          () => ['A', 'B'].map((label) => h(IconButton, { label }, () => icon(mdiHeart))),
+        ),
+      );
+      widths.push(size(container, '.rio-icon-button', 'width'));
+      expect(size(container, '.rio-button__touch', 'width')).toBe(widths.at(-1));
+    }
+    expect(widths).toEqual([48, 44, 40, 36]);
   });
 
   test.each([
@@ -355,7 +477,6 @@ describe('the density around', () => {
     'rio-side-sheet__header',
     'rio-navigation-rail',
     'rio-toolbar',
-    'rio-button-group',
   ])('stops at a %s: what is inside counts from 0', async (className) => {
     const container = await mount(() => h('div', { class: className }, [h('span')]), -2);
     const inside = container.querySelector(`.${className} > span`)!;
@@ -518,27 +639,51 @@ describe('the density around', () => {
     }
   });
 
-  test('dense icon buttons keep round apart from square: half the height, and less', async () => {
+  /** The corners of a button, round, square, selected, and pressed, in the order of `SHAPES` */
+  const SHAPES = [
+    {},
+    { shape: 'square' },
+    { toggle: true, modelValue: true },
+    { 'data-pressed': '' },
+  ] as const;
+  const corners = async (
+    props: { density?: Density; size?: 'xsmall' | 'medium' },
+    style: Record<string, string> = {},
+  ) => {
     const container = await mount(() =>
-      h('div', [
-        h(IconButton, { density: -3, label: 'A' }, () => icon(mdiHeart)),
-        h(IconButton, { density: -2, size: 'xsmall', label: 'B' }, () => icon(mdiHeart)),
-        h(IconButton, { density: -2, size: 'xsmall', shape: 'square', label: 'C' }, () =>
-          icon(mdiHeart),
-        ),
-      ]),
+      h(
+        'div',
+        { style },
+        SHAPES.flatMap((shape) => [
+          h(Button, { ...props, ...shape }, () => 'Send'),
+          h(IconButton, { ...props, ...shape, label: 'Like' }, () => icon(mdiHeart)),
+        ]),
+      ),
     );
-    const radii = [...container.querySelectorAll('.rio-icon-button')].map(
-      (button) => getComputedStyle(button).borderStartStartRadius,
+    const radii = [...container.querySelectorAll('.rio-button')].map((button) =>
+      parseFloat(getComputedStyle(button).borderStartStartRadius),
     );
-    await vi.waitFor(() =>
-      expect(
-        [...container.querySelectorAll('.rio-icon-button')].map(
-          (button) => getComputedStyle(button).borderStartStartRadius,
-        ),
-      ).toEqual(['14px', '12px', '8px']),
-    );
-    expect(radii).toHaveLength(3);
+    const of = (from: number) => radii.filter((_, i) => i % 2 === from);
+    // A button and an icon button of a size have the same.
+    expect(of(0)).toEqual(of(1));
+    return of(0);
+  };
+
+  test('dense buttons keep round, half the height, apart from square, selected, and pressed', async () => {
+    expect(await corners({})).toEqual([20, 12, 12, 8]);
+    expect(await corners({ density: -2 })).toEqual([16, 12, 12, 8]);
+    expect(await corners({ density: -3 })).toEqual([14, 10, 10, 6]);
+    expect(await corners({ size: 'xsmall' })).toEqual([16, 12, 12, 8]);
+    expect(await corners({ size: 'xsmall', density: -1 })).toEqual([14, 10, 10, 6]);
+    expect(await corners({ size: 'xsmall', density: -3 })).toEqual([12, 8, 8, 4]);
+    expect(await corners({ size: 'medium', density: -3 })).toEqual([22, 16, 16, 12]);
+  });
+
+  test('at density 0, a theme’s bigger corners go up to round', async () => {
+    const theme = { '--rio-shape-corner-medium': '20px', '--rio-shape-corner-small': '18px' };
+    expect(await corners({}, theme)).toEqual([20, 20, 20, 18]);
+    expect(await corners({ size: 'xsmall' }, theme)).toEqual([16, 16, 16, 16]);
+    expect(await corners({ density: -1 }, theme)).toEqual([18, 14, 14, 10]);
   });
 
   test('a dense select’s list keeps a menu’s size', async () => {
@@ -562,6 +707,25 @@ describe('press targets', () => {
       0,
       '.rio-radio__input',
       (density) => h(RadioGroup, { label: 'Size' }, () => h(Radio, { value: 's', density })),
+    ],
+    ['small buttons', 8, '.rio-button__touch', (density) => h(Button, { density }, () => 'Send')],
+    [
+      'extra small buttons',
+      16,
+      '.rio-button__touch',
+      (density) => h(Button, { density, size: 'xsmall' }, () => 'Send'),
+    ],
+    [
+      'medium buttons',
+      0,
+      '.rio-button',
+      (density) => h(Button, { density, size: 'medium' }, () => 'Send'),
+    ],
+    [
+      'small split buttons',
+      8,
+      '.rio-split-button__trailing > .rio-button__touch',
+      (density) => h(SplitButton, { density, menuLabel: 'More' }, () => 'Save'),
     ],
     [
       'small icon buttons',
@@ -599,7 +763,7 @@ describe('press targets', () => {
     },
   );
 
-  test('a button in a dense text field, which has no density, keeps its 48px target', async () => {
+  test('a button in a dense text field’s icon place keeps its size and its 48px target', async () => {
     const container = await mount(() =>
       h(
         TextField,
@@ -611,7 +775,7 @@ describe('press targets', () => {
     expect(size(container, '.rio-button__touch')).toBe(48);
   });
 
-  test('a component’s density stays out of the targets of those without one inside it', async () => {
+  test('a component’s private `--_density` stays out of the targets of those inside it', async () => {
     const container = await mount(() =>
       // As any component with density sets it on its root
       h('div', { style: { '--_density': '-3' } }, [

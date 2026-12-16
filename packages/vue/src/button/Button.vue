@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { buttonDefaults, createButton, type ButtonProps } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
@@ -16,7 +17,7 @@ import type { ActionAttrs } from '../attrs/attrs';
 
 // No defaults here: core fills them in, after a button group around it has filled in its size and
 // shape.
-const { variant, size, shape, color, toggle, disabled, softDisabled, type, value, href } =
+const { variant, size, shape, color, density, toggle, disabled, softDisabled, type, value, href } =
   defineProps<Omit<ButtonProps, 'selected'> & /* @vue-ignore */ ActionAttrs>();
 /** Whether a toggle button is on, with `v-model`. The button keeps it when it isn't bound. */
 const selected = defineModel<boolean>({ default: buttonDefaults.selected });
@@ -43,6 +44,7 @@ const button = createButton({
       size,
       shape,
       color,
+      density,
       toggle,
       selected: selected.value,
       disabled,
