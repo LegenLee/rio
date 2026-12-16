@@ -114,6 +114,23 @@ describe('attachSpringProperty', () => {
     expect(applied[0]).toBeGreaterThan(29);
   });
 
+  test('detached from its own apply, it hands back to the stylesheet and writes no more', async () => {
+    setup('--test-target', 'box springy');
+    handle!.detach();
+    handle = attachSpringProperty(box, {
+      target: '--test-target',
+      apply: (value) => {
+        applied.push(value);
+        if (value !== undefined && applied.length === 1) handle!.detach();
+      },
+    });
+    applied = [];
+    await userEvent.hover(box);
+    await vi.waitFor(() => expect(applied).toContain(undefined));
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    expect(applied).toEqual([expect.any(Number), undefined]);
+  });
+
   test('without the transition, the spring stays still and the stylesheet shows the target', async () => {
     setup('--test-target', 'box unobserved');
     box.dataset.selected = 'true';

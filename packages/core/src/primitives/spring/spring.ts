@@ -123,8 +123,10 @@ export function createSpring(options: SpringOptions): Spring {
     frame = undefined;
     from = target;
     startVelocity = 0;
-    options.onUpdate(target);
-    options.onRest?.();
+    const reached = target;
+    options.onUpdate(reached);
+    // `onUpdate` may have sent the spring on, or had it jump elsewhere and rest there.
+    if (frame === undefined && target === reached) options.onRest?.();
   };
 
   const tick = () => {
@@ -133,8 +135,9 @@ export function createSpring(options: SpringOptions): Spring {
       settle();
       return;
     }
-    options.onUpdate(value);
+    // Asked for before `onUpdate`, which may stop the spring or turn it, and so cancel the frame.
     frame = requestAnimationFrame(tick);
+    options.onUpdate(value);
   };
 
   return {

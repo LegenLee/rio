@@ -22,6 +22,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Fixed
 
 - A press on the last 4px of the modal date picker's "Previous month" arrow went to "Next month", and one on the last 4px of the docked month button went to "Next month" too: the arrow's target reached over its neighbor. Each now takes the presses on itself.
+- A spring of `createSpring`'s stopped or turned from its own `onUpdate` heeds it at once. After `stop()` there, it updated once more and called `onRest`; after `jump()`, it did both twice; after `stop()` and a new `to()`, it updated twice a frame; and given a new target as it arrived, it called `onRest` while it moved on. `attachSpringProperty` detached from its own `apply` wrote one more value.
 
 ## [0.15.0] - 2026-12-12
 
