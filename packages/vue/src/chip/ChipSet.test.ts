@@ -316,7 +316,7 @@ describe('RioChipSet', () => {
     expect(set.scrollWidth).toBeGreaterThan(set.clientWidth);
   });
 
-  test('chips wrap to new rows 16px apart, where their 48px targets meet; with density too', async () => {
+  test('chips wrap to new rows 16px apart, where their targets meet, with density too', async () => {
     for (const [density, height] of [
       [undefined, 32],
       [-2, 24],
@@ -331,7 +331,7 @@ describe('RioChipSet', () => {
       const [touch1, touch2] = [one!, two!].map((el) =>
         el.querySelector('.rio-chip__touch')!.getBoundingClientRect(),
       );
-      expect(touch2!.top - touch1!.bottom).toBe(height - 32);
+      expect(touch2!.top - touch1!.bottom).toBe(0);
       screen.unmount();
     }
   });

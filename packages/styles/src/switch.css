@@ -191,17 +191,17 @@
   /* Parts */
 
   /*
-   * The input, transparent, over the whole track and out to the target size, centered, past the
-   * room a density leaves: the track is 32px tall. Physical, like `translate`: a logical start
-   * would flip in right-to-left layouts and push the target off the switch.
+   * The input, transparent, over the whole track and out to the target, centered: the track is
+   * 32px tall. Physical, like `translate`: a logical start would flip in right-to-left layouts and
+   * push the target off the switch.
    */
   .rio-switch__input {
     position: absolute;
     z-index: 1;
     top: 50%;
     left: 50%;
-    inline-size: max(var(--_track-width), var(--rio-target-size));
-    block-size: max(var(--_track-height), var(--rio-target-size));
+    inline-size: max(var(--_track-width), calc(var(--rio-target-size) + 4px * var(--_density)));
+    block-size: max(var(--_track-height), calc(var(--rio-target-size) + 4px * var(--_density)));
     margin: 0;
     translate: -50% -50%;
     opacity: 0;

@@ -109,8 +109,8 @@ export interface RadioProps {
    */
   color?: AccentColor;
   /**
-   * Density, 0 to -3: each step takes 4px off the room it lays out in and its state circle, while
-   * the target stays 48px. Without it, its group's, or the density around it (`--rio-density`).
+   * Density, 0 to -3: each step takes 4px off its 48px target, the room it lays out in, and off
+   * its state circle. Without it, its group's, or the density around it (`--rio-density`).
    */
   density?: Density;
   /** Native disabled: not focusable and not selectable. This is the spec's behavior. */
@@ -141,7 +141,7 @@ export interface RadioOptions {
 
 /** The radio button's markup, part by part. `radioSkeleton` says how the adapter nests them. */
 export interface RadioParts {
-  /** Lays out at the 48px target, with the radio button drawn in the middle. */
+  /** Lays out at the target, 48px, less with density, with the radio button in the middle. */
   root: () => PartAttrs;
   /**
    * The native `<input type="radio">`, invisible over the whole target. `attachCheckable` keeps

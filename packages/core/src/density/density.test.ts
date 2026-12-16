@@ -36,7 +36,7 @@ describe('density', () => {
     expect(field.parts.root().style).toBe('--rio-density: -2');
   });
 
-  test('a select and a tab list write it on their roots; a tab keeps a 48px touch part', () => {
+  test('a select and a tab list write it on their roots; a tab has a touch part', () => {
     const select = createSelect({
       props: () => ({ density: -3 }),
       options: () => [],

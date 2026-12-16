@@ -136,11 +136,6 @@
     min-inline-size: 90px;
   }
 
-  /* A scrolling row clips what reaches past it: a tab's target stays as tall as the tab. */
-  .rio-tabs[data-scrollable] .rio-tab__touch {
-    block-size: 100%;
-  }
-
   /*
    * The icon, the label, and an inline badge, centered in the tab, as tall as it: the primary
    * indicator sits at its bottom, as wide as it is. It keeps within the tab's padding, the label

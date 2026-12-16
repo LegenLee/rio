@@ -35,8 +35,8 @@ export interface IconButtonProps {
   /** The theme color its accent takes, in place of the spec's, as on the button. */
   color?: AccentColor;
   /**
-   * Density, 0 to -3: each step takes 4px off its height and its width, down to 24px, while the
-   * target stays 48px. Without it, the density around it (`--rio-density`).
+   * Density, 0 to -3: each step takes 4px off its height and its width, down to 24px, and off its
+   * 48px target. Without it, the density around it (`--rio-density`).
    */
   density?: Density;
   /** Makes it a toggle button, which reports `selected` changes. All four variants can toggle. */
@@ -98,7 +98,7 @@ export interface IconButtonOptions<E extends CancelableEvent = MouseEvent> {
  */
 export interface IconButtonParts {
   root: () => PartAttrs;
-  /** Extends small icon buttons to the 48px target. */
+  /** Extends small icon buttons to the target, 48px, less with density. */
   touch: () => PartAttrs;
   icon: () => PartAttrs;
 }

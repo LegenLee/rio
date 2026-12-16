@@ -35,6 +35,8 @@
     --_selected-round: var(--rio-shape-corner-medium);
     --_font: var(--rio-typescale-label-large);
     --_tracking: var(--rio-typescale-label-large-tracking);
+    /* No density: its target stays whole, also in a dense component (`base/touch-target.css`) */
+    --_density: 0;
 
     /* Round is half the height rather than corner-full (9999px), so it animates into other
        shapes. */
@@ -304,7 +306,6 @@
 
   /* Parts */
 
-  /* Extra small and small buttons are shorter than the spec's 48px minimum target. */
   .rio-button__icon {
     display: inline-flex;
     flex: none;

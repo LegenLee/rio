@@ -232,26 +232,12 @@
     cursor: text;
   }
 
-  /* A container that density makes shorter than the 48px target takes presses just above and below
-     it too. Behind the content, so the input keeps its own presses. */
-  .rio-text-field__container::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block: min(0px, calc((100% - 48px) / 2));
-    z-index: -1;
-  }
-
   /*
    * A text area can be made taller from the corner, but never shorter than its rows: the
-   * container's part sets `--rio-text-field-rows`, and the content's padding is 32px in all. With
-   * density, a text area stops at 48px: the container clips what reaches past it, the target too.
+   * container's part sets `--rio-text-field-rows`, and the content's padding is 32px in all.
    */
   .rio-text-field[data-multiline] .rio-text-field__container {
-    min-block-size: max(
-      48px,
-      calc(var(--rio-text-field-rows, 3) * 1lh + 32px + 4px * var(--_density))
-    );
+    min-block-size: calc(var(--rio-text-field-rows, 3) * 1lh + 32px + 4px * var(--_density));
   }
 
   .rio-text-field[data-multiline]:not([data-disabled]) .rio-text-field__container {

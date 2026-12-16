@@ -1,7 +1,7 @@
 // A component's `density`, and `--rio-density` around it: the spec's scale, 0 to -3, each step
-// taking 4px off what the component shrinks, down to its least, while what takes presses keeps its
-// 48px target. Each case measures the component at every step of its prop, and inside an element
-// that sets the variable.
+// taking 4px off what the component shrinks, down to its least, and off the 48px of what takes its
+// presses. Each case measures the component at every step of its prop, and inside an element that
+// sets the variable.
 import type { Density } from '@rio-m3e/core';
 import '@rio-m3e/styles/app-bar.css';
 import '@rio-m3e/styles/button-group.css';
@@ -21,6 +21,7 @@ import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
+import Button from './button/Button.vue';
 import Checkbox from './checkbox/Checkbox.vue';
 import DatePicker from './date-picker/DatePicker.vue';
 import BaselineAssistChip from './chip/BaselineAssistChip.vue';
@@ -32,10 +33,12 @@ import Radio from './radio/Radio.vue';
 import RadioGroup from './radio/RadioGroup.vue';
 import Select from './select/Select.vue';
 import SelectOption from './select/SelectOption.vue';
+import SplitButton from './split-button/SplitButton.vue';
 import Switch from './switch/Switch.vue';
 import Tab from './tabs/Tab.vue';
 import Tabs from './tabs/Tabs.vue';
 import TextField from './text-field/TextField.vue';
+import TimeInput from './time-picker/TimeInput.vue';
 import { icon } from './test/vrt';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
@@ -69,7 +72,7 @@ const size = (container: HTMLElement, selector: string, side: 'width' | 'height'
   return side === 'width' ? element.offsetWidth : element.offsetHeight;
 };
 
-/** Whether a press 1px above the element, at its middle, lands on it, inside the 48px target */
+/** Whether a press 1px above the element, at its middle, lands on it */
 const reachesAbove = (element: Element) => {
   const box = element.getBoundingClientRect();
   return element.ownerDocument.elementFromPoint(box.left + box.width / 2, box.top - 1) === element;
@@ -84,7 +87,7 @@ interface Case {
 
 const CASES: [string, Case][] = [
   [
-    'RioCheckbox: its room and its state circle; its target stays',
+    'RioCheckbox: its room, its state circle, and its target',
     {
       vnode: (density) => h(Checkbox, { density, 'aria-label': 'Done' }),
       measure: (c) => [
@@ -95,14 +98,14 @@ const CASES: [string, Case][] = [
       ],
       steps: [
         [48, 48, 40, 48],
-        [44, 44, 36, 48],
-        [40, 40, 32, 48],
-        [36, 36, 28, 48],
+        [44, 44, 36, 44],
+        [40, 40, 32, 40],
+        [36, 36, 28, 36],
       ],
     },
   ],
   [
-    'RioRadio: its room and its state circle; its target stays',
+    'RioRadio: its room, its state circle, and its target',
     {
       vnode: (density) =>
         h(RadioGroup, { label: 'Size' }, () =>
@@ -115,14 +118,14 @@ const CASES: [string, Case][] = [
       ],
       steps: [
         [48, 40, 48],
-        [44, 36, 48],
-        [40, 32, 48],
-        [36, 28, 48],
+        [44, 36, 44],
+        [40, 32, 40],
+        [36, 28, 36],
       ],
     },
   ],
   [
-    'RioSwitch: its room and its state circle, down to -2; the track and the target stay',
+    'RioSwitch: its room, its state circle, and its target, down to -2; the track stays',
     {
       vnode: (density) => h(Switch, { density, 'aria-label': 'Wi-Fi' }),
       measure: (c) => [
@@ -133,22 +136,22 @@ const CASES: [string, Case][] = [
       ],
       steps: [
         [48, 32, 40, 48],
-        [44, 32, 36, 48],
-        [40, 32, 32, 48],
-        [40, 32, 32, 48],
+        [44, 32, 36, 44],
+        [40, 32, 32, 40],
+        [40, 32, 32, 40],
       ],
     },
   ],
   [
-    'RioBaselineAssistChip: its height, down to 24px; its target stays',
+    'RioBaselineAssistChip: its height, down to 24px, and its target, down to 40px',
     {
       vnode: (density) => h(BaselineAssistChip, { density }, () => 'Share'),
       measure: (c) => [size(c, '.rio-chip'), size(c, '.rio-chip__touch')],
       steps: [
         [32, 48],
-        [28, 48],
-        [24, 48],
-        [24, 48],
+        [28, 44],
+        [24, 40],
+        [24, 40],
       ],
     },
   ],
@@ -187,7 +190,7 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioIconButton, small: its height and width; its target stays',
+    'RioIconButton, small: its height, its width, and its target',
     {
       vnode: (density) => h(IconButton, { density, label: 'Like' }, () => icon(mdiHeart)),
       measure: (c) => [
@@ -197,28 +200,32 @@ const CASES: [string, Case][] = [
       ],
       steps: [
         [40, 40, 48],
-        [36, 36, 48],
-        [32, 32, 48],
-        [28, 28, 48],
+        [36, 36, 44],
+        [32, 32, 40],
+        [28, 28, 36],
       ],
     },
   ],
   [
-    'RioIconButton, extra small: down to 24px',
+    'RioIconButton, extra small: down to 24px, while its target goes on to 36px',
     {
       vnode: (density) =>
         h(IconButton, { density, size: 'xsmall', label: 'Like' }, () => icon(mdiHeart)),
-      measure: (c) => [size(c, '.rio-icon-button'), size(c, '.rio-icon-button', 'width')],
+      measure: (c) => [
+        size(c, '.rio-icon-button'),
+        size(c, '.rio-icon-button', 'width'),
+        size(c, '.rio-button__touch'),
+      ],
       steps: [
-        [32, 32],
-        [28, 28],
-        [24, 24],
-        [24, 24],
+        [32, 32, 48],
+        [28, 28, 44],
+        [24, 24, 40],
+        [24, 24, 36],
       ],
     },
   ],
   [
-    'RioTabs: a tab’s height; its target stays',
+    'RioTabs: a tab’s height, and its target, as tall',
     {
       vnode: (density) =>
         h(Tabs, { density, label: 'Travel', modelValue: 'a' }, () => [
@@ -228,9 +235,9 @@ const CASES: [string, Case][] = [
       measure: (c) => [size(c, '.rio-tab'), size(c, '.rio-tab__touch')],
       steps: [
         [48, 48],
-        [44, 48],
-        [40, 48],
-        [36, 48],
+        [44, 44],
+        [40, 40],
+        [36, 36],
       ],
     },
   ],
@@ -246,7 +253,7 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioTextField, outlined: its height, where the label rests, and its target',
+    'RioTextField, outlined: its height and where the label rests; presses past it aren’t its own',
     {
       vnode: (density) => h(TextField, { density, variant: 'outlined', label: 'Name' }),
       measure: (c) => [
@@ -258,7 +265,7 @@ const CASES: [string, Case][] = [
         [56, '16px', false],
         [52, '14px', false],
         [48, '12px', false],
-        [44, '10px', true],
+        [44, '10px', false],
       ],
     },
   ],
@@ -355,15 +362,6 @@ describe('the density around', () => {
     expect(getComputedStyle(inside).getPropertyValue('--rio-density')).toBe('0');
   });
 
-  test('a press just above a dense text field focuses it', async () => {
-    const container = await mount(() => h(TextField, { variant: 'outlined', label: 'Name' }), -3);
-    const box = container.querySelector('.rio-text-field__container')!.getBoundingClientRect();
-    await userEvent.click(container.querySelector('.rio-text-field__container')!, {
-      position: { x: box.width / 2, y: -1 },
-    });
-    expect(document.activeElement).toBe(container.querySelector('input'));
-  });
-
   test('a dialog’s fields lay out at the default, unless they set their own', async () => {
     const state = reactive({ open: false });
     const container = await mount(
@@ -430,21 +428,26 @@ describe('the density around', () => {
     expect(row.scrollHeight).toBe(row.clientHeight);
   });
 
-  test('a scrolling chip set keeps its chips’ 48px targets, and doesn’t scroll down', async () => {
-    const container = await mount(() =>
-      h(ChipSet, { density: -2, scroll: true, 'aria-label': 'Filters' }, () =>
-        h(BaselineAssistChip, () => 'Share'),
-      ),
-    );
-    const set = container.querySelector<HTMLElement>('.rio-chip-set')!;
-    expect(set.scrollHeight).toBe(set.clientHeight);
-    const chip = container.querySelector('.rio-chip')!;
-    const box = chip.getBoundingClientRect();
-    const hit = document.elementFromPoint(box.left + box.width / 2, box.top + box.height / 2 - 23);
-    expect(chip.contains(hit)).toBe(true);
-  });
+  test.each([0, -1, -2] as const)(
+    'a scrolling chip set at density %i cuts off none of its chips’ targets, and doesn’t scroll down',
+    async (density) => {
+      const container = await mount(() =>
+        h(ChipSet, { density, scroll: true, 'aria-label': 'Filters' }, () =>
+          h(BaselineAssistChip, () => 'Share'),
+        ),
+      );
+      const set = container.querySelector<HTMLElement>('.rio-chip-set')!;
+      expect(set.scrollHeight).toBe(set.clientHeight);
+      const chip = container.querySelector('.rio-chip')!;
+      const target = chip.querySelector('.rio-chip__touch')!.getBoundingClientRect();
+      for (const y of [target.top + 1, target.bottom - 1]) {
+        const hit = document.elementFromPoint(target.left + target.width / 2, y);
+        expect(chip.contains(hit)).toBe(true);
+      }
+    },
+  );
 
-  test('a text area stops at 48px, growing or not, as its container clips the target', async () => {
+  test('a text area of one row takes the steps too, growing or not', async () => {
     const container = await mount(
       () =>
         h('div', [
@@ -462,7 +465,7 @@ describe('the density around', () => {
     const [grows, oneRow] = [
       ...container.querySelectorAll<HTMLElement>('.rio-text-field__container'),
     ];
-    expect([grows!.offsetHeight, oneRow!.offsetHeight]).toEqual([48, 48]);
+    expect([grows!.offsetHeight, oneRow!.offsetHeight]).toEqual([44, 44]);
   });
 
   test('a filled field with a label: the label 6px from the top at -1, and the text under it', async () => {
@@ -480,7 +483,7 @@ describe('the density around', () => {
   });
 
   test.each(['ltr', 'rtl'])(
-    'a dense checkbox’s and radio button’s 48px inputs sit at their middles, %s',
+    'a dense checkbox’s and radio button’s inputs sit at their middles, %s',
     async (dir) => {
       const container = await mount(() =>
         h('div', { dir }, [
@@ -538,7 +541,7 @@ describe('the density around', () => {
     expect(radii).toHaveLength(3);
   });
 
-  test('a dense select’s list keeps a menu’s size, and a press just above the field opens it', async () => {
+  test('a dense select’s list keeps a menu’s size', async () => {
     const container = await mount(() =>
       h(Select, { variant: 'outlined', label: 'Size', density: -3 }, () => [
         h(SelectOption, { value: 's', label: 'Small' }),
@@ -546,7 +549,186 @@ describe('the density around', () => {
     );
     const list = container.querySelector('.rio-select__listbox')!;
     expect(getComputedStyle(list).getPropertyValue('--rio-density')).toBe('0');
-    const field = container.querySelector<HTMLElement>('.rio-text-field__container')!;
-    expect(reachesAbove(field)).toBe(true);
+  });
+});
+
+describe('press targets', () => {
+  /** The components stacked as far apart as their 48px targets need at density 0 */
+  const STACKS: [string, number, string, (density: Density) => VNode][] = [
+    ['checkboxes', 0, '.rio-checkbox__input', (density) => h(Checkbox, { density })],
+    ['switches', 0, '.rio-switch__input', (density) => h(Switch, { density })],
+    [
+      'radio buttons',
+      0,
+      '.rio-radio__input',
+      (density) => h(RadioGroup, { label: 'Size' }, () => h(Radio, { value: 's', density })),
+    ],
+    [
+      'small icon buttons',
+      8,
+      '.rio-button__touch',
+      (density) => h(IconButton, { density, label: 'Like' }, () => icon(mdiHeart)),
+    ],
+    [
+      'extra small icon buttons',
+      16,
+      '.rio-button__touch',
+      (density) => h(IconButton, { density, size: 'xsmall', label: 'Like' }, () => icon(mdiHeart)),
+    ],
+    ['chips', 16, '.rio-chip__touch', (density) => h(BaselineAssistChip, { density }, () => 'Go')],
+  ];
+
+  test.each(STACKS)(
+    'stacked %s, %ipx apart, don’t overlap their targets at any density',
+    async (_, gap, target, vnode) => {
+      const between = [];
+      for (const density of STEPS) {
+        const container = await mount(() =>
+          h('div', { style: { display: 'grid', justifyItems: 'start', gap: `${gap}px` } }, [
+            vnode(density),
+            vnode(density),
+          ]),
+        );
+        const [one, two] = [...container.querySelectorAll(target)].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        between.push(two!.top - one!.bottom);
+      }
+      expect(between[0]).toBe(0);
+      expect(Math.min(...between)).toBe(0);
+    },
+  );
+
+  test('a button in a dense text field, which has no density, keeps its 48px target', async () => {
+    const container = await mount(() =>
+      h(
+        TextField,
+        { variant: 'outlined', label: 'Code', density: -3 },
+        { 'trailing-icon': () => h(Button, { size: 'xsmall' }, () => 'Send') },
+      ),
+    );
+    expect(size(container, '.rio-button')).toBe(32);
+    expect(size(container, '.rio-button__touch')).toBe(48);
+  });
+
+  test('a component’s density stays out of the targets of those without one inside it', async () => {
+    const container = await mount(() =>
+      // As any component with density sets it on its root
+      h('div', { style: { '--_density': '-3' } }, [
+        h(Button, { size: 'xsmall' }, () => 'Send'),
+        h(SplitButton, { size: 'xsmall', menuLabel: 'More' }, () => 'Save'),
+        h(TimeInput, { locale: 'en-US' }),
+        h(DatePicker, { label: 'Date' }),
+      ]),
+    );
+    await userEvent.click(container.querySelector('.rio-text-field__trailing-icon button')!);
+    await vi.waitFor(() =>
+      expect(container.querySelector('.rio-date-picker__touch')).not.toBeNull(),
+    );
+    for (const [selector, count] of [
+      ['.rio-button:not(.rio-icon-button) > .rio-button__touch', 3],
+      ['.rio-time-picker__touch', 2],
+      ['.rio-date-picker__touch', 28],
+    ] as const) {
+      const targets = [...container.querySelectorAll<HTMLElement>(selector)];
+      expect(targets.length, selector).toBeGreaterThanOrEqual(count);
+      expect(new Set(targets.map((el) => el.offsetHeight)), selector).toEqual(new Set([48]));
+    }
+  });
+
+  // Their widths shrink too, so the widths of their targets have to.
+  test.each([
+    ['checkboxes', 0, '.rio-checkbox__input', undefined],
+    ['small icon buttons', 8, '.rio-button__touch', 'small'],
+    ['extra small icon buttons', 16, '.rio-button__touch', 'xsmall'],
+  ] as const)(
+    '%s side by side, %ipx apart, don’t overlap their targets at any density',
+    async (_, gap, target, buttonSize) => {
+      const between = [];
+      for (const density of STEPS) {
+        const one = () =>
+          buttonSize
+            ? h(IconButton, { density, size: buttonSize, label: 'Like' }, () => icon(mdiHeart))
+            : h(Checkbox, { density });
+        const container = await mount(() =>
+          h('div', { style: { display: 'flex', gap: `${gap}px` } }, [one(), one()]),
+        );
+        const [left, right] = [...container.querySelectorAll(target)].map((el) =>
+          el.getBoundingClientRect(),
+        );
+        between.push(right!.left - left!.right);
+      }
+      expect(between[0]).toBe(0);
+      expect(Math.min(...between)).toBe(0);
+    },
+  );
+
+  test('a checkbox or a radio button an app makes smaller keeps its target', async () => {
+    const style = { inlineSize: '24px', blockSize: '24px' };
+    const container = await mount(() =>
+      h('div', [
+        h(Checkbox, { style }),
+        h(RadioGroup, { label: 'Size' }, () => h(Radio, { value: 's', style })),
+      ]),
+    );
+    for (const name of ['checkbox', 'radio']) {
+      expect(size(container, `.rio-${name}`), name).toBe(24);
+      for (const side of ['width', 'height'] as const)
+        expect(size(container, `.rio-${name}__input`, side), name).toBe(48);
+    }
+  });
+
+  describe('`--rio-target-size`, before density', () => {
+    /** The targets' widths and heights: the button, at -1 the icon button, and so on */
+    const targets = async (targetSize: string) => {
+      const container = await mount(() =>
+        h('div', { style: { '--rio-target-size': targetSize } }, [
+          h(Button, { size: 'xsmall' }, () => 'Send'),
+          h(IconButton, { density: -1, label: 'Like' }, () => icon(mdiHeart)),
+          h(BaselineAssistChip, () => 'Share'),
+          h(Checkbox, { density: -1 }),
+          h(Switch, { density: -1 }),
+        ]),
+      );
+      const both = (selector: string) => [
+        size(container, selector, 'width'),
+        size(container, selector),
+      ];
+      return {
+        button: size(container, '.rio-button:not(.rio-icon-button) > .rio-button__touch'),
+        iconButton: both('.rio-icon-button > .rio-button__touch'),
+        chip: size(container, '.rio-chip__touch'),
+        checkbox: both('.rio-checkbox__input'),
+        switch: both('.rio-switch__input'),
+      };
+    };
+
+    test('lower, it takes them all down, to what shows', async () => {
+      expect(await targets('44px')).toEqual({
+        button: 44,
+        iconButton: [40, 40],
+        chip: 44,
+        checkbox: [40, 40],
+        switch: [52, 40],
+      });
+      // Inside the 1px border of a button or a chip, which takes presses itself
+      expect(await targets('0px')).toEqual({
+        button: 30,
+        iconButton: [34, 34],
+        chip: 30,
+        checkbox: [24, 24],
+        switch: [52, 32],
+      });
+    });
+
+    test('over 48px, only what lays out in it grows', async () => {
+      expect(await targets('64px')).toEqual({
+        button: 48,
+        iconButton: [44, 44],
+        chip: 48,
+        checkbox: [60, 60],
+        switch: [60, 60],
+      });
+    });
   });
 });
