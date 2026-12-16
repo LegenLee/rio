@@ -154,6 +154,32 @@ createRio({
 });
 ```
 
+### Nested themes
+
+With the `RioThemeProvider` component, Rio can give a part of the page a theme of its own, for example to change the colors of certain elements only, or to turn dark mode off for them.
+
+```vue
+<script setup>
+import { RioAppBar, RioButton, RioThemeProvider } from '@rio-m3e/vue';
+</script>
+
+<template>
+  <div>
+    <RioAppBar headline="Parent Theme"></RioAppBar>
+    <main>
+      <RioButton color="secondary">Click me!</RioButton>
+      <RioThemeProvider :theme="{ sourceColor: '#99f6e4' }">
+        <div>
+          <RioButton color="secondary">Different color!</RioButton>
+        </div>
+      </RioThemeProvider>
+    </main>
+  </div>
+</template>
+```
+
+By default, `RioThemeProvider` inherits the app's theme. If you didn't pass a `theme` to `createRio()`, though, in most cases you need to give the provider a `sourceColor`.
+
 ## Icons
 
 Rio doesn't ship icons. Instead, it provides an API for adding SVG or font icons.  

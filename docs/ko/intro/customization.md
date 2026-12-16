@@ -156,7 +156,7 @@ Rio는 `RioThemeProvider` 컴포넌트로 특정 요소에만 색상을 변경�
 
 ```vue
 <script setup>
-import { RioAppBar, RioButton, RioThemeProvider } from "@rio-m3e/vue";
+import { RioAppBar, RioButton, RioThemeProvider } from '@rio-m3e/vue';
 </script>
 
 <template>
@@ -167,12 +167,14 @@ import { RioAppBar, RioButton, RioThemeProvider } from "@rio-m3e/vue";
       <RioThemeProvider :theme="{ sourceColor: '#99f6e4' }">
         <div>
           <RioButton color="secondary">Different color!</RioButton>
-        <div>
+        </div>
       </RioThemeProvider>
     </main>
   </div>
 </template>
 ```
+
+`RioThemeProvider`는 기본적으로 앱의 테마를 상속합니다. 그러나 `createRio()`에 `theme`를 넘기지 않았다면 대부분의 경우 Provider에 `sourceColor`를 지정해야 합니다.
 
 ## 아이콘
 
