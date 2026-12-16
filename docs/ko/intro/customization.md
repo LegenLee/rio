@@ -1,3 +1,9 @@
+<script setup>
+import NestedTheme from '/demos/intro/customization/NestedTheme.vue';
+import StaticColors from '/demos/intro/customization/StaticColors.vue';
+import Icons from '/demos/intro/customization/Icons.vue';
+</script>
+
 # 사용자 지정
 
 Rio는 Material 3의 시드 색상 기반 테마 기능을 지원하며, 이를 통해 개발자가 원하는 글꼴과 아이콘을 지정할 수 있습니다.
@@ -59,6 +65,12 @@ createRio({
   },
 });
 ```
+
+추가한 사용자 색상은 `color` prop을 받는 컴포넌트와 생성된 CSS 변수에서 사용할 수 있습니다.
+
+<<< @/demos/intro/customization/StaticColors.vue
+
+<Demo><StaticColors /></Demo>
 
 ### 색상 변형, 대비
 
@@ -154,25 +166,9 @@ createRio({
 
 Rio는 `RioThemeProvider` 컴포넌트로 특정 요소에만 색상을 변경하거나 다크 모드를 끄는 등 별도의 테마를 부여하는 기능을 제공합니다.
 
-```vue
-<script setup>
-import { RioAppBar, RioButton, RioThemeProvider } from '@rio-m3e/vue';
-</script>
+<<< @/demos/intro/customization/NestedTheme.vue
 
-<template>
-  <div>
-    <RioAppBar headline="Parent Theme"></RioAppBar>
-    <main>
-      <RioButton color="secondary">Click me!</RioButton>
-      <RioThemeProvider :theme="{ sourceColor: '#99f6e4' }">
-        <div>
-          <RioButton color="secondary">Different color!</RioButton>
-        </div>
-      </RioThemeProvider>
-    </main>
-  </div>
-</template>
-```
+<Demo><NestedTheme /></Demo>
 
 `RioThemeProvider`는 기본적으로 앱의 테마를 상속합니다. 그러나 `createRio()`에 `theme`를 넘기지 않았다면 대부분의 경우 Provider에 `sourceColor`를 지정해야 합니다.
 
@@ -260,29 +256,9 @@ createApp(App).use(createRio({ icons })).mount('#app');
 
 아이콘을 직접 그릴 경우 Vue SFC에서 아래와 같이 작성합니다.
 
-```vue
-<script setup>
-import { mdiHeart, mdiHeartOutline } from '@mdi/js';
-import { RioButton, RioIcon, RioIconButton, RioSwitch } from '@rio-m3e/vue';
-import { ref } from 'vue';
+<<< @/demos/intro/customization/Icons.vue
 
-const favorite = ref(false);
-const wifi = ref(true);
-</script>
-
-<template>
-  <RioButton variant="tonal">저장</RioButton>
-
-  <RioIconButton v-model="favorite" label="즐겨찾기에 추가" toggle variant="standard">
-    <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
-    <template #selected-icon>
-      <RioIcon :icon="{ type: 'svg', path: mdiHeart }" />
-    </template>
-  </RioIconButton>
-
-  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
-</template>
-```
+<Demo><Icons /></Demo>
 
 ### Material Symbols
 
@@ -371,9 +347,9 @@ const wifi = ref(true);
 </script>
 
 <template>
-  <RioButton variant="tonal">저장</RioButton>
+  <RioButton variant="tonal">Save</RioButton>
 
-  <RioIconButton v-model="favorite" label="즐겨찾기에 추가" toggle variant="standard">
+  <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
     <RioIcon icon="favorite" />
     <template #selected-icon>
       <RioIcon icon="favorite-filled" />

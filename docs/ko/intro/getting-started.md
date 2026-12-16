@@ -1,3 +1,7 @@
+<script setup>
+import Counter from '/demos/intro/getting-started/Counter.vue';
+</script>
+
 # 시작하기
 
 Rio는 **Node.js 22** 이상 버전을 지원합니다.  
@@ -91,10 +95,12 @@ const buttonLabel = computed(
 </template>
 ```
 
+<Demo><Counter /></Demo>
+
 ## CDN 설치 {#cdn-installation}
 
 번들러가 없는 Vue 앱의 경우 HTML의 `head` 블록에 아래의 내용을 추가해 주세요.  
-CDN 주소의 `{출시 버전}` 블록은 사용하실 버전을 작성해 주세요.
+CDN 주소의 `{released-version}` 블록은 사용하실 버전을 작성해 주세요.
 
 ### `importmap`으로 설치
 
@@ -102,13 +108,13 @@ CDN 주소의 `{출시 버전}` 블록은 사용하실 버전을 작성해 주�
 <meta charset="utf-8" />
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.css"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{released-version}/dist/browser/rio-vue.css"
 />
 <script type="importmap">
   {
     "imports": {
       "vue": "https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.esm-browser.prod.js",
-      "@rio-m3e/vue": "https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.js"
+      "@rio-m3e/vue": "https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{released-version}/dist/browser/rio-vue.js"
     }
   }
 </script>
@@ -126,10 +132,10 @@ CDN 주소의 `{출시 버전}` 블록은 사용하실 버전을 작성해 주�
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.css"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{released-version}/dist/browser/rio-vue.css"
 />
 <script src="https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.global.prod.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{released-version}/dist/browser/rio-vue.global.js"></script>
 
 <script>
   const { createApp, ref } = Vue;
@@ -157,6 +163,8 @@ export default defineComponent({
   template: `<RioButton @click="count++">{{ buttonLabel }}</RioButton>`,
 });
 ```
+
+<Demo><Counter /></Demo>
 
 ## 서버 사이드 렌더링
 

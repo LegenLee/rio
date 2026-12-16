@@ -2,6 +2,10 @@
 machineTranslatedFrom: ko
 ---
 
+<script setup>
+import Counter from '/demos/intro/getting-started/Counter.vue';
+</script>
+
 # Getting started
 
 Rio supports **Node.js 22** and later.  
@@ -95,10 +99,12 @@ const buttonLabel = computed(
 </template>
 ```
 
+<Demo><Counter /></Demo>
+
 ## CDN installation {#cdn-installation}
 
 For a Vue app without a bundler, add the following to the HTML's `head` block.  
-In the CDN URLs, replace the `{출시 버전}` block with the version you use.
+In the CDN URLs, replace the `{released-version}` block with the version you use.
 
 ### Install with `importmap`
 
@@ -106,13 +112,13 @@ In the CDN URLs, replace the `{출시 버전}` block with the version you use.
 <meta charset="utf-8" />
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.css"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{released-version}/dist/browser/rio-vue.css"
 />
 <script type="importmap">
   {
     "imports": {
       "vue": "https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.esm-browser.prod.js",
-      "@rio-m3e/vue": "https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.js"
+      "@rio-m3e/vue": "https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{released-version}/dist/browser/rio-vue.js"
     }
   }
 </script>
@@ -130,10 +136,10 @@ In the CDN URLs, replace the `{출시 버전}` block with the version you use.
 ```html
 <link
   rel="stylesheet"
-  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.css"
+  href="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{released-version}/dist/browser/rio-vue.css"
 />
 <script src="https://cdn.jsdelivr.net/npm/vue@3.5/dist/vue.global.prod.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{출시 버전}/dist/browser/rio-vue.global.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@rio-m3e/vue@{released-version}/dist/browser/rio-vue.global.js"></script>
 
 <script>
   const { createApp, ref } = Vue;
@@ -161,6 +167,8 @@ export default defineComponent({
   template: `<RioButton @click="count++">{{ buttonLabel }}</RioButton>`,
 });
 ```
+
+<Demo><Counter /></Demo>
 
 ## Server-side rendering
 

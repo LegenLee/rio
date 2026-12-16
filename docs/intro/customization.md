@@ -2,6 +2,12 @@
 machineTranslatedFrom: ko
 ---
 
+<script setup>
+import NestedTheme from '/demos/intro/customization/NestedTheme.vue';
+import StaticColors from '/demos/intro/customization/StaticColors.vue';
+import Icons from '/demos/intro/customization/Icons.vue';
+</script>
+
 # Customization
 
 Rio supports Material 3's theming from a seed color, and through it, developers can set the fonts and icons they want.
@@ -63,6 +69,12 @@ createRio({
   },
 });
 ```
+
+You can use the colors you added in components that take a `color` prop, and through the generated CSS variables.
+
+<<< @/demos/intro/customization/StaticColors.vue
+
+<Demo><StaticColors /></Demo>
 
 ### Color variants and contrast
 
@@ -158,25 +170,9 @@ createRio({
 
 With the `RioThemeProvider` component, Rio can give a part of the page a theme of its own, for example to change the colors of certain elements only, or to turn dark mode off for them.
 
-```vue
-<script setup>
-import { RioAppBar, RioButton, RioThemeProvider } from '@rio-m3e/vue';
-</script>
+<<< @/demos/intro/customization/NestedTheme.vue
 
-<template>
-  <div>
-    <RioAppBar headline="Parent Theme"></RioAppBar>
-    <main>
-      <RioButton color="secondary">Click me!</RioButton>
-      <RioThemeProvider :theme="{ sourceColor: '#99f6e4' }">
-        <div>
-          <RioButton color="secondary">Different color!</RioButton>
-        </div>
-      </RioThemeProvider>
-    </main>
-  </div>
-</template>
-```
+<Demo><NestedTheme /></Demo>
 
 By default, `RioThemeProvider` inherits the app's theme. If you didn't pass a `theme` to `createRio()`, though, in most cases you need to give the provider a `sourceColor`.
 
@@ -264,29 +260,9 @@ createApp(App).use(createRio({ icons })).mount('#app');
 
 To draw an icon yourself, write it in a Vue SFC as below.
 
-```vue
-<script setup>
-import { mdiHeart, mdiHeartOutline } from '@mdi/js';
-import { RioButton, RioIcon, RioIconButton, RioSwitch } from '@rio-m3e/vue';
-import { ref } from 'vue';
+<<< @/demos/intro/customization/Icons.vue
 
-const favorite = ref(false);
-const wifi = ref(true);
-</script>
-
-<template>
-  <RioButton variant="tonal">저장</RioButton>
-
-  <RioIconButton v-model="favorite" label="즐겨찾기에 추가" toggle variant="standard">
-    <RioIcon :icon="{ type: 'svg', path: mdiHeartOutline }" />
-    <template #selected-icon>
-      <RioIcon :icon="{ type: 'svg', path: mdiHeart }" />
-    </template>
-  </RioIconButton>
-
-  <label><RioSwitch v-model="wifi" /> Wi-Fi</label>
-</template>
-```
+<Demo><Icons /></Demo>
 
 ### Material Symbols
 
@@ -375,9 +351,9 @@ const wifi = ref(true);
 </script>
 
 <template>
-  <RioButton variant="tonal">저장</RioButton>
+  <RioButton variant="tonal">Save</RioButton>
 
-  <RioIconButton v-model="favorite" label="즐겨찾기에 추가" toggle variant="standard">
+  <RioIconButton v-model="favorite" label="Add to favorites" toggle variant="standard">
     <RioIcon icon="favorite" />
     <template #selected-icon>
       <RioIcon icon="favorite-filled" />
