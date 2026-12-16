@@ -10,6 +10,7 @@ import {
   type SelectionChange,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/reorder.css';
 import '@rio-m3e/styles/list.css';
 import { provide, ref, useTemplateRef } from 'vue';
@@ -46,6 +47,7 @@ const {
   controlPosition,
   label,
   color,
+  density,
   reorderable,
   mouseSwipe,
   locale,
@@ -78,6 +80,7 @@ const list = createList({
       controlPosition,
       label,
       color,
+      density,
       reorderable,
       mouseSwipe,
       locale: resolvedLocale.value,

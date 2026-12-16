@@ -12,6 +12,11 @@
  * corners are 4px, 12px under the pointer, and 16px focused, pressed, or selected, springing from
  * one to the other; a segmented list's ends keep 16px. The focus ring sits 3px inside the item.
  *
+ * Density (`base/density.css`) takes 2px a step off the padding above and below, and with it 4px off
+ * the least heights: one line is 56, 52, 48, and 44px from 0 to -3. The padding at the sides, the
+ * gaps, the leading elements, and the text stay. The spec's spacing page shows it on items of two
+ * lines. What an item holds takes the list's density too.
+ *
  * Colors: the selected item's secondary container and on-secondary container go through the accent
  * variables (`base/accent.css`), which a `color` prop sets on the item or its list, with the spec's
  * roles as the fallbacks. A control in a selected item takes the on-container color then.
@@ -37,6 +42,7 @@
     --_outer: var(--rio-shape-corner-large);
     --_lead: var(--rio-color-on-surface-variant);
     --_container: var(--rio-color-surface);
+    --_density: clamp(-3, var(--rio-density, 0), 0);
 
     position: relative;
     isolation: isolate;
@@ -44,8 +50,8 @@
     align-items: center;
     gap: 12px;
     box-sizing: border-box;
-    min-block-size: 56px;
-    padding: 10px 16px;
+    min-block-size: calc(56px + 4px * var(--_density));
+    padding: calc(10px + 2px * var(--_density)) 16px;
     background-color: var(--_container);
     color: var(--rio-color-on-surface);
     font: var(--rio-typescale-body-large);
@@ -67,13 +73,13 @@
   }
 
   .rio-list-item[data-lines='2'] {
-    min-block-size: 72px;
+    min-block-size: calc(72px + 4px * var(--_density));
   }
 
   /* Three lines align to the top. */
   .rio-list-item[data-lines='3'] {
     align-items: flex-start;
-    min-block-size: 88px;
+    min-block-size: calc(88px + 4px * var(--_density));
   }
 
   /* A segmented list's ends keep their round outer corners. */
@@ -142,7 +148,7 @@
   }
 
   /* A checkbox, a radio button, or a switch there lays out at its own size, with no room for a
-     target (`base/target-size.css`), so a one-line option stays 56px. */
+     target (`base/target-size.css`), so a one-line option stays 56px, or less with density. */
   .rio-list-item[data-kind='option'] > :is(.rio-list-item__leading, .rio-list-item__trailing) {
     --rio-target-size: 0px;
   }
@@ -285,7 +291,7 @@
    * corners (Compose's `ListTokens`, `ItemDraggedContainerExpressiveShape`), hovered or not. Its
    * handle sits at its end, after the trailing element, over an action's press area, in on-surface
    * variant, its icon 20px as the trailing element's, in a 48px target that reaches into the
-   * padding.
+   * padding. Density takes 4px a step off the target, so it doesn't reach into the next item's.
    */
   .rio-list-item:is([data-kind])[data-reorder-dragged]:not([data-disabled]) {
     --_radius: var(--rio-shape-corner-large);
@@ -311,21 +317,21 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    margin: -14px;
-    padding: 14px;
+    margin: calc(-14px - 2px * var(--_density));
+    padding: calc(14px + 2px * var(--_density));
     color: var(--rio-color-on-surface-variant);
   }
 
   /*
    * After a trailing element with something that takes presses, as an icon button, the handle sits
    * 18px from it, where the item's 12px gap would put its target 2px into the element: the handle's
-   * 48px target meets an icon button's, which reaches 4px past its 40px container. An option's
-   * trailing element takes no presses.
+   * 48px target meets an icon button's, which reaches 4px past its 40px container. With density,
+   * the 18px stay, and the targets move apart. An option's trailing element takes no presses.
    */
   .rio-list-item:not([data-kind='option'])
     > .rio-list-item__trailing:has(:is(a[href], button, input, select, textarea, [tabindex]))
     + .rio-list-item__handle {
-    margin-inline-start: -8px;
+    margin-inline-start: calc(-8px - 2px * var(--_density));
   }
 
   .rio-list-item__handle > :is(svg, :where(.rio-icon)) {

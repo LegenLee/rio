@@ -29,6 +29,8 @@ import BaselineInputChip from './chip/BaselineInputChip.vue';
 import ChipSet from './chip/ChipSet.vue';
 import Dialog from './dialog/Dialog.vue';
 import IconButton from './icon-button/IconButton.vue';
+import List from './list/List.vue';
+import ListItem from './list/ListItem.vue';
 import Radio from './radio/Radio.vue';
 import RadioGroup from './radio/RadioGroup.vue';
 import Select from './select/Select.vue';
@@ -319,6 +321,66 @@ const CASES: [string, Case][] = [
     },
   ],
   [
+    'RioList: its items of one, two, and three lines, and the paddings above, below, and beside',
+    {
+      vnode: (density) =>
+        h(List, { density }, () => [
+          h(ListItem, () => 'One'),
+          h(ListItem, {}, { default: () => 'Two', supporting: () => 'Lines' }),
+          h(
+            ListItem,
+            {},
+            {
+              default: () => 'Three',
+              overline: () => 'Over',
+              supporting: () => 'Under',
+            },
+          ),
+        ]),
+      measure: (c) => [
+        ...[...c.querySelectorAll<HTMLElement>('.rio-list-item')].map((item) => item.offsetHeight),
+        getComputedStyle(c.querySelector('.rio-list-item')!).padding,
+      ],
+      steps: [
+        [56, 72, 88, '10px 16px'],
+        [52, 68, 84, '8px 16px'],
+        [48, 64, 80, '6px 16px'],
+        [44, 60, 76, '4px 16px'],
+      ],
+    },
+  ],
+  [
+    'RioList: an item as tall as an avatar and the paddings, and an option as its control is small',
+    {
+      vnode: (density) =>
+        h('div', [
+          h(List, { density }, () =>
+            h(
+              ListItem,
+              {},
+              {
+                default: () => 'Ada',
+                leading: () => h('img', { alt: '', style: 'width: 40px; height: 40px' }),
+              },
+            ),
+          ),
+          h(List, { density, selection: 'multiple', label: 'Tags' }, () =>
+            h(ListItem, { value: 'a' }, () => 'Work'),
+          ),
+        ]),
+      measure: (c) => [
+        ...[...c.querySelectorAll<HTMLElement>('.rio-list-item')].map((item) => item.offsetHeight),
+        size(c, '.rio-checkbox'),
+      ],
+      steps: [
+        [60, 56, 24],
+        [56, 52, 24],
+        [52, 48, 24],
+        [48, 44, 24],
+      ],
+    },
+  ],
+  [
     'RioTabs: a tab’s height, and its target, as tall',
     {
       vnode: (density) =>
@@ -413,6 +475,9 @@ describe('the density around', () => {
     const button = () => h(Button, () => 'Send');
     expect(size(await mount(button, -5), '.rio-button')).toBe(28);
     expect(size(await mount(button, 1), '.rio-button')).toBe(40);
+    const list = () => h(List, () => h(ListItem, () => 'Inbox'));
+    expect(size(await mount(list, -5), '.rio-list-item')).toBe(44);
+    expect(size(await mount(list, 1), '.rio-list-item')).toBe(56);
     expect(size(await mount(checkbox, -1.5), '.rio-checkbox')).toBe(48);
     expect(size(await mount(checkbox, 'compact'), '.rio-checkbox')).toBe(48);
     // Left out, it keeps the density around it.
@@ -443,6 +508,36 @@ describe('the density around', () => {
     );
     expect(size(buttons, '.rio-button:not(.rio-icon-button)')).toBe(28);
     expect(size(buttons, '.rio-icon-button')).toBe(36);
+  });
+
+  test('a list gives its density to what its items hold, unless that sets its own', async () => {
+    const container = await mount(() =>
+      h(List, { density: -3 }, () => [
+        h(
+          ListItem,
+          { href: '#wifi' },
+          { default: () => 'Wi-Fi', trailing: () => h(Switch, { 'aria-label': 'On' }) },
+        ),
+        h(
+          ListItem,
+          { href: '#inbox' },
+          { default: () => 'Inbox', trailing: () => h(IconButton, { label: 'Sort' }, () => 'S') },
+        ),
+        h(
+          ListItem,
+          { href: '#sent' },
+          {
+            default: () => 'Sent',
+            trailing: () => h(IconButton, { label: 'Pin', density: 0 }, () => 'P'),
+          },
+        ),
+      ]),
+    );
+    expect(size(container, '.rio-switch')).toBe(40);
+    const buttons = [...container.querySelectorAll<HTMLElement>('.rio-icon-button')];
+    expect(buttons.map((button) => button.offsetHeight)).toEqual([28, 40]);
+    const items = [...container.querySelectorAll<HTMLElement>('.rio-list-item')];
+    expect(items.map((item) => item.offsetHeight)).toEqual([48, 44, 48]);
   });
 
   test('a connected group’s small icon buttons are at least as wide as their targets', async () => {
@@ -762,6 +857,67 @@ describe('press targets', () => {
       expect(Math.min(...between)).toBe(0);
     },
   );
+
+  test.each([
+    ['standard', 8],
+    ['segmented', 10],
+  ] as const)(
+    'a %s list’s handles keep their targets %ipx apart, each in its own item, at any density',
+    async (variant, apart) => {
+      const heights = [];
+      for (const density of STEPS) {
+        const container = await mount(() =>
+          h(List, { density, variant, reorderable: true }, () =>
+            ['A', 'B'].map((name) =>
+              h(
+                ListItem,
+                { key: name },
+                { default: () => name, handle: () => h('svg', { viewBox: '0 0 24 24' }) },
+              ),
+            ),
+          ),
+        );
+        const boxes = (selector: string) =>
+          [...container.querySelectorAll(selector)].map((el) => el.getBoundingClientRect());
+        const [one, two] = boxes('.rio-list-item__handle');
+        const [item] = boxes('.rio-list-item');
+        heights.push([one!.width, one!.height]);
+        expect(two!.top - one!.bottom).toBe(apart);
+        expect([one!.top - item!.top, item!.bottom - one!.bottom]).toEqual([4, 4]);
+        // Its icon stays 16px from the item's end.
+        expect(item!.right - boxes('.rio-list-item__handle svg')[0]!.right).toBe(16);
+      }
+      expect(heights).toEqual([
+        [48, 48],
+        [44, 44],
+        [40, 40],
+        [36, 36],
+      ]);
+    },
+  );
+
+  test('a list’s handle stays 18px from a trailing icon button, its target clear of the button’s', async () => {
+    const between = [];
+    for (const density of STEPS) {
+      const container = await mount(() =>
+        h(List, { density, reorderable: true }, () =>
+          h(
+            ListItem,
+            {},
+            {
+              default: () => 'Inbox',
+              trailing: () => h(IconButton, { label: 'Sort' }, () => 'S'),
+              handle: () => h('svg', { viewBox: '0 0 24 24' }),
+            },
+          ),
+        ),
+      );
+      const box = (selector: string) => container.querySelector(selector)!.getBoundingClientRect();
+      expect(box('.rio-list-item__handle svg').left - box('.rio-icon-button').right).toBe(18);
+      between.push(box('.rio-list-item__handle').left - box('.rio-button__touch').right);
+    }
+    expect(between).toEqual([0, 2, 4, 6]);
+  });
 
   test('a button in a dense text field’s icon place keeps its size and its 48px target', async () => {
     const container = await mount(() =>

@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { createButton } from '../button/button';
 import { createButtonGroup } from '../button-group/button-group';
 import { createCheckbox, type CheckboxProps } from '../checkbox/checkbox';
+import { createList } from '../list/list';
 import { messagesFor } from '../locale/messages';
 import { createIconButton } from '../icon-button/icon-button';
 import { createSelect } from '../select/select';
@@ -77,6 +78,17 @@ describe('density', () => {
       messages: () => messagesFor('en').textField,
     });
     expect(field.parts.root().style).toBe('--rio-density: -2');
+  });
+
+  test('a list writes it on its root, beside its color', () => {
+    const list = createList({
+      props: () => ({ color: 'error', density: -2 }),
+      tabStop: () => undefined,
+      onChange: () => {},
+    });
+    expect(list.parts.root().style).toMatch(
+      /^--rio-accent: var\(--rio-color-error\);.*; --rio-density: -2$/,
+    );
   });
 
   test('a select and a tab list write it on their roots; a tab has a touch part', () => {

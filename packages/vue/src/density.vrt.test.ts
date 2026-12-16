@@ -1,6 +1,6 @@
 // The density scale, 0 to -3, one row a step: the components that take it, each with the state or
 // the label that shows what shrinks.
-import { mdiClose, mdiHeart, mdiMenuDown, mdiShareVariant } from '@mdi/js';
+import { mdiClose, mdiDrag, mdiHeart, mdiMenuDown, mdiShareVariant } from '@mdi/js';
 import type { Density } from '@rio-m3e/core';
 import { describe, expect, test } from 'vitest';
 import { h, type VNode } from 'vue';
@@ -10,6 +10,8 @@ import Checkbox from './checkbox/Checkbox.vue';
 import BaselineAssistChip from './chip/BaselineAssistChip.vue';
 import BaselineInputChip from './chip/BaselineInputChip.vue';
 import IconButton from './icon-button/IconButton.vue';
+import List from './list/List.vue';
+import ListItem from './list/ListItem.vue';
 import Radio from './radio/Radio.vue';
 import RadioGroup from './radio/RadioGroup.vue';
 import SplitButton from './split-button/SplitButton.vue';
@@ -38,6 +40,53 @@ const buttons = (density: Density): VNode[] => [
     h(IconButton, { value: 'c', variant: 'tonal', label: 'Like' }, () => icon(mdiHeart)),
   ]),
 ];
+
+/** Lists at one step of the scale: one, two, and three lines, a button and a handle, and options */
+const lists = (density: Density): VNode =>
+  h('div', { style: { display: 'grid', gap: '12px', inlineSize: '220px', alignSelf: 'start' } }, [
+    h(List, { density, variant: 'segmented', reorderable: true }, () => [
+      h(
+        ListItem,
+        {},
+        {
+          default: () => `Density ${density}`,
+          trailing: () =>
+            h(IconButton, { label: 'Like', variant: 'standard' }, () => icon(mdiHeart)),
+          handle: () => icon(mdiDrag),
+        },
+      ),
+      h(
+        ListItem,
+        {},
+        {
+          default: () => 'Two lines',
+          supporting: () => 'Supporting text',
+          leading: () =>
+            h('span', {
+              style: {
+                inlineSize: '40px',
+                blockSize: '40px',
+                borderRadius: '50%',
+                background: 'var(--rio-color-primary-container)',
+              },
+            }),
+        },
+      ),
+      h(
+        ListItem,
+        {},
+        {
+          default: () => 'Three lines',
+          overline: () => 'Overline',
+          supporting: () => 'Supporting text',
+        },
+      ),
+    ]),
+    h(List, { density, selection: 'multiple', modelValue: ['a'], label: 'Tags' }, () => [
+      h(ListItem, { value: 'a' }, () => 'Work'),
+      h(ListItem, { value: 'b' }, () => 'Home'),
+    ]),
+  ]);
 
 /** The components at one step of the scale, after the step's number */
 const row = (density: Density): VNode[] => [
@@ -84,5 +133,12 @@ describe('density', () => {
       buttons(-3),
     ]);
     await expect.element(gallery).toMatchScreenshot('density-buttons');
+  });
+
+  test('lists, 0, -1, -2, and -3', async () => {
+    const gallery = await renderGallery('light', () => [
+      [lists(0), lists(-1), lists(-2), lists(-3)],
+    ]);
+    await expect.element(gallery).toMatchScreenshot('density-lists');
   });
 });
