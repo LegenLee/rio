@@ -6,6 +6,10 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- `@rio-m3e/vue` passes on `@rio-m3e/core`'s springs, for components of the app's own: `attachSpringProperty`, which springs a value toward the target the stylesheet sets for each state, `createSpring`, which animates a number, `readSpringParams`, which reads a motion token's spring from the theme, and `prefersReducedMotion`, with the types `Spring`, `SpringOptions`, `SpringParams`, `SpringPropertyHandle`, and `SpringPropertyOptions`.
+
 ### Changed
 
 - **BREAKING**: `createRio` without a `theme` follows the system's light or dark mode, as with a theme of the app's: the default theme writes `color-scheme: light dark` on `:root`, where it left `color-scheme` to the page, so its colors took their light values unless the page set one. On a dark system, that also turns the page's own canvas, default text, scrollbars, and form controls dark. A `color-scheme` the page sets outside Rio's layers, or in a layer after `rio`, still wins. For light only, give `theme: { colorScheme: 'light' }`, or set `color-scheme: light` on `:root`. An app whose dark mode sets `color-scheme` only with its dark class, as `.dark { color-scheme: dark }`, sets `color-scheme: light` on `:root` too, before that rule, or its light mode follows the system. A page that sets its `color-scheme` in a layer before `rio` gives `theme: { colorScheme: false }`, or `theme: false` where it writes its own theme in `rio.theme`, as with `createThemeCss`, which a theme given to `createRio` would win over.

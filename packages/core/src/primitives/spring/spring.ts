@@ -99,7 +99,11 @@ export interface Spring {
 
 const now = () => performance.now() / 1000;
 
-/** A spring that animates a single number with `requestAnimationFrame`. */
+/**
+ * A spring that animates a single number with `requestAnimationFrame`. It doesn't look at reduced
+ * motion: for spatial motion, `jump` to the target rather than go `to` it while
+ * `prefersReducedMotion()`, as `attachSpringProperty` does.
+ */
 export function createSpring(options: SpringOptions): Spring {
   const precision = options.precision ?? 0.01;
   let from = options.value;

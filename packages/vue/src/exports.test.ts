@@ -41,6 +41,11 @@ const APP_FUNCTIONS = [
   'serializeFeatures',
   'starPolygon',
   'transformPolygon',
+  // Springs and reduced motion, for components of the app's own
+  'attachSpringProperty',
+  'createSpring',
+  'prefersReducedMotion',
+  'readSpringParams',
   // The theme's variables, values, and colors
   'colorVar',
   'createColorScheme',
