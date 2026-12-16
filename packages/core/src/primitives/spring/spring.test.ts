@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import {
   createSpring,
   readSpringParams,
@@ -98,6 +98,31 @@ describe('createSpring', () => {
     expect(spring.moving).toBe(false);
   });
 
+  test('an onUpdate that throws leaves it able to move again', () => {
+    // Frames run by hand, so the error comes to the test and not to the page.
+    let next: FrameRequestCallback | undefined;
+    const request = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((callback) => ((next = callback), 1));
+    onTestFinished(() => request.mockRestore());
+    const frame = () => {
+      const callback = next;
+      next = undefined;
+      callback?.(0);
+    };
+    let broken = true;
+    const onUpdate = vi.fn(() => {
+      if (broken) throw new Error('broken');
+    });
+    const spring = createSpring({ value: 0, onUpdate });
+    spring.to(100, UNDERDAMPED);
+    expect(frame).toThrow('broken');
+    broken = false;
+    spring.to(50, UNDERDAMPED);
+    frame();
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+  });
+
   describe('turned from its own onUpdate', () => {
     /** Heads to 100, calls `turn` once past 30, and records the updates and rests since. */
     const turned = async (turn: (spring: Spring) => void) => {
@@ -148,9 +173,12 @@ describe('createSpring', () => {
     });
 
     test.each([
-      ['a new target', 0, (spring: Spring) => spring.to(0, CRITICAL)],
-      ['a jump', 50, (spring: Spring) => spring.jump(50)],
-    ])('%s as it arrives rests there alone', async (_, end, turn) => {
+      ['stop', [], (spring: Spring) => spring.stop()],
+      ['a jump', [50], (spring: Spring) => spring.jump(50)],
+      ['a jump to where it is', [100], (spring: Spring) => spring.jump(100)],
+      ['a new target', [0], (spring: Spring) => spring.to(0, CRITICAL)],
+      ['a push', [100], (spring: Spring) => spring.to(100, CRITICAL, 800)],
+    ])('%s as it arrives rests only where that ends: %o', async (_, ends, turn) => {
       const rests: number[] = [];
       let arrived = false;
       const spring: Spring = createSpring({
@@ -164,7 +192,7 @@ describe('createSpring', () => {
       });
       spring.to(100, CRITICAL);
       await vi.waitFor(() => expect(arrived && !spring.moving).toBe(true), { timeout: 2000 });
-      expect(rests).toEqual([end]);
+      expect(rests).toEqual(ends);
     });
   });
 });

@@ -114,8 +114,12 @@ describe('attachSpringProperty', () => {
     expect(applied[0]).toBeGreaterThan(29);
   });
 
-  test('detached from its own apply, it hands back to the stylesheet and writes no more', async () => {
-    setup('--test-target', 'box springy');
+  // Without a spring in the theme, as under reduced motion, it jumps.
+  test.each([
+    ['springing', 'box springy'],
+    ['jumping', 'box'],
+  ])('detached from its own apply while %s, it writes no more', async (_, className) => {
+    setup('--test-target', className);
     handle!.detach();
     handle = attachSpringProperty(box, {
       target: '--test-target',

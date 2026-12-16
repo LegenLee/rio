@@ -93,7 +93,7 @@ export interface Spring {
   to(target: number, params: SpringParams, velocity?: number): void;
   /** Moves to a value at once, without animating. */
   jump(value: number): void;
-  /** Stops where it is. */
+  /** Stops where it is, without calling `onRest`. */
   stop(): void;
 }
 
@@ -112,6 +112,8 @@ export function createSpring(options: SpringOptions): Spring {
   let params: SpringParams | undefined;
   let startedAt = 0;
   let frame: number | undefined;
+  /** How many times `to`, `jump`, and `stop` were called: `settle` sees a call `onUpdate` makes */
+  let calls = 0;
 
   const state = (): SpringState =>
     params && frame !== undefined
@@ -123,10 +125,10 @@ export function createSpring(options: SpringOptions): Spring {
     frame = undefined;
     from = target;
     startVelocity = 0;
-    const reached = target;
-    options.onUpdate(reached);
-    // `onUpdate` may have sent the spring on, or had it jump elsewhere and rest there.
-    if (frame === undefined && target === reached) options.onRest?.();
+    const before = calls;
+    options.onUpdate(target);
+    // Stopped or sent on by `onUpdate`, it doesn't rest here.
+    if (calls === before) options.onRest?.();
   };
 
   const tick = () => {
@@ -154,6 +156,7 @@ export function createSpring(options: SpringOptions): Spring {
       return frame !== undefined;
     },
     to(next, nextParams, velocity) {
+      calls++;
       const current = state();
       from = current.value;
       startVelocity = velocity ?? current.velocity;
@@ -163,10 +166,12 @@ export function createSpring(options: SpringOptions): Spring {
       if (frame === undefined) frame = requestAnimationFrame(tick);
     },
     jump(value) {
+      calls++;
       target = value;
       settle();
     },
     stop() {
+      calls++;
       const { value } = state();
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;
