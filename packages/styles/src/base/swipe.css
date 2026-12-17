@@ -3,7 +3,9 @@
  * root (`data-swipe`): `--rio-swipe-offset`, which the swipe writes while it moves, or else
  * `--rio-swipe-rest`, where it rests, which the parts render. Both are lengths positive toward the
  * inline end, which mirror right to left through `--rio-dir-sign` (`base/direction.css`). The
- * swipe also writes how far the item has faded on its way out, `--rio-swipe-fade`.
+ * swipe also writes how far the item has faded on its way out, `--rio-swipe-fade`. None of the
+ * three is inherited, so an item that swipes inside another, as a list's in a card, keeps its own
+ * place while that one moves.
  *
  * - The root leaves moving up and down, and zooming, to the browser: the page scrolls.
  * - While a pointer drags it (`data-dragging`), the cursor grabs, and a mouse's drag selects no
@@ -21,9 +23,26 @@
 
 @layer rio.theme, rio.base, rio.components;
 
+@property --rio-swipe-offset {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --rio-swipe-rest {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --rio-swipe-fade {
+  syntax: '*';
+  inherits: false;
+}
+
 @layer rio.base {
   [data-swipe] {
+    /* For the parts inside, which read where the root is from these */
     --_swipe-offset: var(--rio-swipe-offset, var(--rio-swipe-rest, 0px));
+    --_swipe-fade: var(--rio-swipe-fade, 0);
 
     position: relative;
     isolation: isolate;
@@ -44,7 +63,7 @@
   /* Fading on its way out: the part that moves, or what in it isn't its actions */
   [data-swipe-surface]:not(:has(> [data-swipe-actions])),
   [data-swipe-surface]:has(> [data-swipe-actions]) > :not([data-swipe-actions]) {
-    opacity: calc(1 - var(--rio-swipe-fade, 0));
+    opacity: calc(1 - var(--_swipe-fade));
   }
 
   [data-swipe-actions] {

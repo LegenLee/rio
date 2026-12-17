@@ -10,6 +10,8 @@ import CardActions from './CardActions.vue';
 import CardContent from './CardContent.vue';
 import CardHeader from './CardHeader.vue';
 import CardMedia from './CardMedia.vue';
+import List from '../list/List.vue';
+import ListItem from '../list/ListItem.vue';
 import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
 import Tooltip from '../tooltip/Tooltip.vue';
 
@@ -409,6 +411,68 @@ describe('RioCard, swiped', () => {
       expect(side === 'start' ? button.left - root.left : root.right - button.right, side).toBe(8);
       release();
       await vi.waitFor(() => expect(wrapper().hasAttribute('data-swiping')).toBe(false));
+    }
+  });
+
+  test('an item that swipes inside it keeps its own place, however the card moves', async () => {
+    const state = reactive({
+      card: undefined as SwipeSide | undefined,
+      item: undefined as SwipeSide | undefined,
+    });
+    const action = () =>
+      h('button', { type: 'button', style: { inlineSize: '40px', blockSize: '40px' } }, 'A');
+    const item = () =>
+      h(
+        ListItem,
+        {
+          revealed: state.item,
+          'onUpdate:revealed': (side: SwipeSide | undefined) => (state.item = side),
+        },
+        { default: () => 'Inbox', 'swipe-end': action },
+      );
+    const { container } = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, ...INSTANT, ...NO_SPRINGS, inlineSize: '280px' } }, [
+            h(
+              Card,
+              {
+                swipe: 'reveal-dismiss',
+                revealed: state.card,
+                'onUpdate:revealed': (side: SwipeSide | undefined) => (state.card = side),
+              },
+              {
+                default: () => h(CardContent, null, () => h(List, null, item)),
+                'swipe-start': action,
+              },
+            ),
+          ]),
+      ),
+    );
+    const find = (selector: string) => container.querySelector<HTMLElement>(selector)!;
+    const card = find('.rio-card');
+    const places = () => ({
+      card: rect(card).left - rect(find('.rio-card-swipe')).left,
+      item: rect(find('.rio-list-item')).left - rect(find('.rio-list')).left,
+      opacity: style(find('.rio-list-item__text')).opacity,
+    });
+    for (const [revealed, place] of [
+      [undefined, 0],
+      ['end', -42],
+    ] as const) {
+      state.item = revealed;
+      await vi.waitFor(() => expect(places()).toEqual({ card: 0, item: place, opacity: '1' }));
+      // The card under a finger, as far as it fades, and then open
+      const { release } = await swipe(card, 250, { release: false });
+      expect(places()).toEqual({ card: 250, item: place, opacity: '1' });
+      expect(Number(style(card).opacity)).toBeLessThan(1);
+      release();
+      state.card = undefined;
+      await vi.waitFor(() => expect(places().card).toBe(0));
+      state.card = 'start';
+      await vi.waitFor(() => expect(places()).toEqual({ card: 56, item: place, opacity: '1' }));
+      state.card = undefined;
+      await vi.waitFor(() => expect(places().card).toBe(0));
     }
   });
 
