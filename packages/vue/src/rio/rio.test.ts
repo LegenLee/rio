@@ -1,4 +1,4 @@
-import type { PartialMessages } from '@rio-m3e/core';
+import type { PartialMessages, TimePickerMessages } from '@rio-m3e/core';
 import { RIO_LAYER_ORDER, createThemeCss, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { createApp, defineComponent, h, ref, type Component } from 'vue';
@@ -234,6 +234,20 @@ describe('createRio, the language', () => {
     expect(period.getAttribute('aria-label')).toBe('오전 또는 오후 선택');
     messages.value = { ja: { timePicker: { hour: '時間' } } };
     await vi.waitFor(() => expect(hour!.getAttribute('aria-label')).toBe('時間'));
+  });
+
+  test('a component’s `messages` replace any of them; one given as undefined leaves the one under it', async () => {
+    const own = ref<Partial<TimePickerMessages>>({ hour: 'Own hour', minute: undefined });
+    const { host } = mount(
+      { locale: 'en', messages: { en: { timePicker: { hour: 'App hour' } } } },
+      () => h(TimeInput, { modelValue: '19:05', hourCycle: 24, messages: own.value }),
+    );
+    const labels = () =>
+      [...host.querySelectorAll('input')].map((input) => input.getAttribute('aria-label'));
+    // The minute's is Rio's, and then the hour's the app's.
+    expect(labels()).toEqual(['Own hour', 'Minute']);
+    own.value = { hour: undefined, minute: 'Own minute' };
+    await vi.waitFor(() => expect(labels()).toEqual(['App hour', 'Own minute']));
   });
 
   test('without a fallback, a language without a table gets English, with the app’s own over it', () => {

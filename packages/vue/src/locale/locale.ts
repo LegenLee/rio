@@ -26,7 +26,11 @@ export function useMessages<Group extends keyof RioMessages>(
   own: () => Partial<RioMessages[Group]> | undefined,
 ): ComputedRef<RioMessages[Group]> {
   const options = inject(messagesKey, undefined);
-  return computed(() => ({ ...messagesFor(locale.value, options?.value)[group], ...own() }));
+  return computed(() => {
+    // A message given as undefined leaves the one under it, as in the app's tables.
+    const given = Object.entries(own() ?? {}).filter(([, message]) => message !== undefined);
+    return { ...messagesFor(locale.value, options?.value)[group], ...Object.fromEntries(given) };
+  });
 }
 
 /** The language and messages a container provides to the items inside it */
