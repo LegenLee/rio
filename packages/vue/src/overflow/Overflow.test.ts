@@ -7,8 +7,10 @@ import AppBar from '../app-bar/AppBar.vue';
 import ButtonGroup from '../button-group/ButtonGroup.vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
+import LocaleProvider from '../locale/LocaleProvider.vue';
 import MenuItem from '../menu/MenuItem.vue';
 import Fab from '../fab/Fab.vue';
+import { createRio } from '../rio/rio';
 import Search from '../search/Search.vue';
 import TextField from '../text-field/TextField.vue';
 import Toolbar from '../toolbar/Toolbar.vue';
@@ -707,5 +709,92 @@ describe('an overflow menu, in a button group and an app bar', () => {
     await settle();
     expect(shownIn(bar)).toEqual(['Search']);
     expect(more(bar).getClientRects().length).toBe(1);
+  });
+});
+
+describe('what the “More options” button and its menu are called', () => {
+  const BUTTONS = () => ['Alpha', 'Beta', 'Gamma'].map((label) => action(label, []));
+  type Props = Record<string, unknown>;
+  const HOSTS: [string, (props: Props) => VNode][] = [
+    [
+      'RioAppBar',
+      (props) => h(AppBar, { headline: 'Inbox', maxItems: 2, ...props }, { trailing: BUTTONS }),
+    ],
+    ['RioToolbar', (props) => h(Toolbar, { maxItems: 2, ...props }, BUTTONS)],
+    [
+      'RioToolbar with a FAB',
+      (props) =>
+        h(
+          Toolbar,
+          { type: 'floating', maxItems: 2, ...props },
+          { default: BUTTONS, fab: () => h(Fab, { label: 'Compose' }, () => '+') },
+        ),
+    ],
+    ['RioButtonGroup', (props) => h(ButtonGroup, { maxItems: 2, ...props }, BUTTONS)],
+  ];
+  /** The names the button, its tooltip, and its menu have */
+  const names = () => {
+    const overflow = document.querySelector('.rio-overflow')!;
+    return [
+      more(document.body).getAttribute('aria-label'),
+      overflow.querySelector('.rio-tooltip')!.textContent!.trim(),
+      overflow.querySelector('.rio-menu')!.getAttribute('aria-label'),
+    ];
+  };
+
+  test.each(HOSTS)(
+    '%s: its own `messages`, then its `locale`, before what is around it',
+    async (_, host) => {
+      const props = ref<Props>({});
+      await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: { ...theme, inlineSize: '600px' } }, [
+              h(LocaleProvider, { locale: 'ko' }, () => host({ overflow: true, ...props.value })),
+            ]),
+        ),
+        {
+          global: {
+            plugins: [
+              createRio({
+                theme: false,
+                locale: 'de',
+                messages: {
+                  ko: { overflow: { more: '앱의 더보기' } },
+                  en: { overflow: { more: 'More of the app' } },
+                },
+              }),
+            ],
+          },
+        },
+      );
+      const isNamed = (name: string) =>
+        vi.waitFor(() => expect(names()).toEqual([name, name, name]));
+      await isNamed('앱의 더보기');
+      props.value = { locale: 'en' };
+      await isNamed('More of the app');
+      props.value = { locale: 'en', messages: { more: 'Text options' } };
+      await isNamed('Text options');
+      props.value = { messages: { more: 'More for text' } };
+      await isNamed('More for text');
+      props.value = { messages: {} };
+      await isNamed('앱의 더보기');
+    },
+  );
+
+  test('the items in the menu keep the language around it, as in the row', async () => {
+    const badge = () => h(MenuItem, { badge: 5 }, () => 'Mail');
+    await inBox(
+      () =>
+        h(LocaleProvider, { locale: 'en' }, () =>
+          h(Toolbar, { overflow: true, maxItems: 1, locale: 'ar-EG' }, () => [
+            h(OverflowItem, null, { default: () => h(IconButton, { label: 'Mail' }), menu: badge }),
+            action('Alpha', []),
+          ]),
+        ),
+      600,
+    );
+    await settle();
+    expect(document.querySelector('.rio-menu .rio-badge')!.textContent!.trim()).toBe('5');
   });
 });

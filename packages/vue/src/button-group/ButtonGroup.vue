@@ -4,6 +4,7 @@ import {
   createButtonGroup,
   type ButtonGroupProps,
   type ButtonGroupSelected,
+  type OverflowMessages,
   type SelectionChange,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/button-group.css';
@@ -29,6 +30,13 @@ export interface Props<T extends ButtonGroupSelected, R extends boolean> extends
   required?: R & boolean;
   /** The modifiers given to `v-model`, as `.trim` */
   modelModifiers?: ModelModifiers;
+  /**
+   * A language tag, for the "More options" button's name. Without it, the one provided, or the
+   * page's.
+   */
+  locale?: string;
+  /** Replaces the "More options" button's name. */
+  messages?: Partial<OverflowMessages>;
 }
 
 // No defaults here: core fills them in.
@@ -44,6 +52,8 @@ const {
   maxItems,
   disabled,
   modelValue,
+  locale,
+  messages,
 } = defineProps<Props<T, R>>();
 defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
 const model = useValueModel(() => modelValue);
@@ -90,7 +100,7 @@ useAttached(root, (element) => attachButtonGroup(element));
 <template>
   <div ref="root" v-bind="group.parts.root()">
     <slot />
-    <OverflowMenu v-if="more.enabled()" :host="more">
+    <OverflowMenu v-if="more.enabled()" :host="more" :locale="locale" :messages="messages">
       <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>
     </OverflowMenu>
   </div>

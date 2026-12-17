@@ -1,5 +1,11 @@
 <script setup lang="ts">
-import { appBarTrailingRoom, attachAppBar, createAppBar, type AppBarProps } from '@rio-m3e/core';
+import {
+  appBarTrailingRoom,
+  attachAppBar,
+  createAppBar,
+  type AppBarProps,
+  type OverflowMessages,
+} from '@rio-m3e/core';
 import '@rio-m3e/styles/app-bar.css';
 import OverflowMenu from '../overflow/OverflowMenu.vue';
 import { useOverflowHost } from '../overflow/overflow';
@@ -17,6 +23,13 @@ interface Props extends AppBarProps {
    * window, or in the body where the body scrolls itself.
    */
   scrollTarget?: HTMLElement | null;
+  /**
+   * A language tag, for the "More options" button's name. Without it, the one provided, or the
+   * page's.
+   */
+  locale?: string;
+  /** Replaces the "More options" button's name. */
+  messages?: Partial<OverflowMessages>;
 }
 
 // No defaults here: core fills them in. `scrolled` stays undefined when absent, which means the
@@ -32,6 +45,8 @@ const {
   headline,
   subtitle,
   scrollTarget,
+  locale,
+  messages,
 } = defineProps<Props>();
 const slots = defineSlots<{
   /** A leading button, such as Back or a menu */
@@ -126,7 +141,7 @@ const more = useOverflowHost({
     </div>
     <div v-if="bar.showsTrailing()" ref="trailing" v-bind="bar.parts.trailing()">
       <slot name="trailing" />
-      <OverflowMenu v-if="more.enabled()" :host="more">
+      <OverflowMenu v-if="more.enabled()" :host="more" :locale="locale" :messages="messages">
         <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>
       </OverflowMenu>
     </div>
