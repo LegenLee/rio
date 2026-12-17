@@ -4,6 +4,9 @@ import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { createApp, defineComponent, h, ref, type Component } from 'vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import LocaleProvider from '../locale/LocaleProvider.vue';
+import { useLocale, useMessages } from '../locale/locale';
+import NavigationBar from '../navigation-bar/NavigationBar.vue';
+import NavigationBarItem from '../navigation-bar/NavigationBarItem.vue';
 import TimeInput from '../time-picker/TimeInput.vue';
 import { createRio, type RioOptions, type RioThemeOptions } from './rio';
 
@@ -250,6 +253,40 @@ describe('createRio, the language', () => {
     await vi.waitFor(() => expect(labels()).toEqual(['App hour', 'Own minute']));
   });
 
+  test('a component’s `messages` written anew render the items inside only as the text changes', async () => {
+    const word = ref('새 소식');
+    const appRenders = ref(0);
+    const updated = new Set<string | undefined>();
+    const host = document.body.appendChild(document.createElement('div'));
+    const app = createApp(() => [
+      h('output', appRenders.value),
+      h(NavigationBar, { modelValue: 'a', messages: { newNotification: word.value } }, () =>
+        h(NavigationBarItem, { value: 'a', label: '받은편지함', badge: true }),
+      ),
+    ]);
+    app.use(createRio({ locale: 'ko' }));
+    app.mixin({
+      updated() {
+        updated.add(this.$options.__name);
+      },
+    });
+    app.mount(host);
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    const name = () => host.querySelector('[aria-label*="받은편지함"]')?.getAttribute('aria-label');
+    expect(name()).toBe('받은편지함, 새 소식');
+    appRenders.value++;
+    await vi.waitFor(() => expect(host.querySelector('output')!.textContent).toBe('1'));
+    // The bar takes a new object, as any prop's; what draws the item reads the same text.
+    expect([...updated]).toContain('NavigationBar');
+    expect([...updated]).not.toContain('DestinationItem');
+    word.value = '새 메일';
+    await vi.waitFor(() => expect(name()).toBe('받은편지함, 새 메일'));
+    expect([...updated]).toContain('DestinationItem');
+  });
+
   test('without a fallback, a language without a table gets English, with the app’s own over it', () => {
     const { host } = mount(
       { locale: 'sw', messages: { en: { timePicker: { minute: 'Minutes' } } } },
@@ -339,6 +376,32 @@ describe('RioLocaleProvider’s messages', () => {
       ),
     );
     expect(labels(host)).toEqual(['바깥 시', '분']);
+  });
+
+  test('written anew on each render, as with `t()`, render what is inside only as the text changes', async () => {
+    const hour = ref('시');
+    const appRenders = ref(0);
+    const rendered = vi.fn();
+    const Hour = defineComponent(() => {
+      const text = useMessages(
+        'timePicker',
+        useLocale(() => undefined),
+        () => undefined,
+      );
+      return () => {
+        rendered(text.value.hour);
+        return text.value.hour;
+      };
+    });
+    const { host } = mount({ locale: 'ko' }, () => [
+      h('output', appRenders.value),
+      h(LocaleProvider, { messages: table('ko', { hour: hour.value }) }, () => h(Hour)),
+    ]);
+    appRenders.value++;
+    await vi.waitFor(() => expect(host.querySelector('output')!.textContent).toBe('1'));
+    expect(rendered.mock.calls).toEqual([['시']]);
+    hour.value = '시각';
+    await vi.waitFor(() => expect(rendered.mock.calls).toEqual([['시'], ['시각']]));
   });
 
   test('without `createRio`, and as they change', async () => {
