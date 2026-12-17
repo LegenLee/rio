@@ -65,7 +65,8 @@ export interface RioPlugin {
 
 /**
  * Rio for a whole app: `app.use(createRio({ theme: { sourceColor: '#6750a4' }, locale: 'ko' }))`.
- * A `RioLocaleProvider` inside, or a component's own `locale`, takes over the language from it.
+ * A `RioLocaleProvider` inside, or a component's own `locale` and `messages`, takes over the
+ * language and the messages from it.
  */
 export function createRio(options: RioOptions = {}): RioPlugin {
   /** The page's stylesheet, with the line heights for the script of the app's language */

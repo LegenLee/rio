@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { firstDayOfWeek, languageOf, resolveLocale } from './locale';
-import { formatMessage, messagesFor } from './messages';
+import { formatMessage, messagesFor, type MessageOptions } from './messages';
 
 describe('resolveLocale', () => {
   afterEach(() => vi.unstubAllGlobals());
@@ -107,12 +107,78 @@ describe('messages', () => {
     expect(messagesFor('en').datePicker.cancel).toBe('Cancel');
   });
 
+  test('the app’s tags match in any case', () => {
+    const messages = { 'KO-kr': { timePicker: { ok: '적용' } } };
+    expect(messagesFor('ko-KR', { messages }).timePicker.ok).toBe('적용');
+  });
+
   test('a message given as undefined, as a lookup that found nothing gives it, leaves the one under it', () => {
     const messages = { ja: { timePicker: { ok: undefined, cancel: 'キャンセル' } } };
     expect(messagesFor('ja', { messages }).timePicker.ok).toBe('OK');
     expect(
       messagesFor('ko', { messages: { ko: { timePicker: { ok: undefined } } } }).timePicker.ok,
     ).toBe('확인');
+  });
+
+  describe('inside other options (`outer`), as a provider inside another', () => {
+    /** The `ok` of the time picker, as each of `tables` gives it, the outermost first */
+    const okOf = (
+      locale: string,
+      tables: Record<string, string | undefined>[],
+      fallbackLocale?: string,
+    ) =>
+      messagesFor(
+        locale,
+        tables.reduce<MessageOptions>(
+          (outer, table) => ({
+            messages: Object.fromEntries(
+              Object.entries(table).map(([tag, ok]) => [tag, { timePicker: { ok } }]),
+            ),
+            outer,
+          }),
+          { fallbackLocale },
+        ),
+      ).timePicker.ok;
+
+    test('the inner ones go over the outer, which fill in what they leave out', () => {
+      const outer = { messages: { ko: { timePicker: { ok: '적용', cancel: '닫기' } } } };
+      const middle = { messages: { ko: { timePicker: { ok: '저장' } } }, outer };
+      const inner = { messages: { ko: { datePicker: { ok: '선택' } } }, outer: middle };
+      const { timePicker, datePicker } = messagesFor('ko-KR', inner);
+      expect([timePicker.ok, timePicker.cancel, timePicker.hour]).toEqual(['저장', '닫기', '시']);
+      expect([datePicker.ok, datePicker.cancel]).toEqual(['선택', '취소']);
+      expect(okOf('ko', [{ ko: '적용' }, { ko: undefined }])).toBe('적용');
+      // The options around them are left as they were.
+      expect(messagesFor('ko', outer).timePicker.ok).toBe('적용');
+    });
+
+    test('the inner ones win whichever tag they are for: a language’s over an outer region’s', () => {
+      expect(okOf('en-GB', [{ 'en-GB': 'Outer' }, { en: 'Inner' }])).toBe('Inner');
+      expect(okOf('en-GB', [{ en: 'Outer' }, { 'en-GB': 'Inner' }])).toBe('Inner');
+      // Within one, the region's
+      expect(okOf('en-GB', [{ en: 'Outer' }, { 'en-GB': 'Region', en: 'Language' }])).toBe(
+        'Region',
+      );
+      expect(okOf('en-US', [{ en: 'Outer' }, { 'en-GB': 'Inner' }])).toBe('Outer');
+    });
+
+    test('the language’s own go over the fallback’s, wherever each is', () => {
+      expect(okOf('ja', [{ ja: 'Outer ja' }, { ko: 'Inner ko' }], 'ko')).toBe('Outer ja');
+      expect(okOf('ja', [{ ko: 'Outer ko' }, { ko: 'Inner ko' }], 'ko')).toBe('Inner ko');
+      expect(okOf('ja', [{ ko: 'Outer ko' }, { en: 'Inner en' }], 'ko')).toBe('Outer ko');
+      expect(okOf('ja', [{}, { en: 'Inner en' }])).toBe('Inner en');
+    });
+
+    test('the fallback language is the innermost given', () => {
+      const outer = { fallbackLocale: 'ko' };
+      expect(messagesFor('ja', { outer }).timePicker.ok).toBe('확인');
+      expect(messagesFor('ja', { outer: { outer } }).timePicker.ok).toBe('확인');
+      expect(messagesFor('ja', { fallbackLocale: 'en', outer }).timePicker.ok).toBe('OK');
+    });
+
+    test('without any of the app’s, Rio’s own tables come back as they are', () => {
+      expect(messagesFor('ko', { outer: { outer: {} } })).toBe(messagesFor('ko'));
+    });
   });
 
   test('placeholders are filled in, and unknown ones left', () => {

@@ -228,7 +228,7 @@ packages/
       interaction.ts        drawing the shape every frame while it loops (DOM, tested through the Vue component)
       loading-indicator.test.ts
     locale/
-      locale.ts             the language a component uses, and the first day of its week (see docs/intro/languages.md)
+      locale.ts             the language a component uses, and the first day of its week (see docs/intro/localization.md)
       messages.ts           the message tables' shape, lookup, and placeholders
       messages/             one table per language: en.ts, ko.ts
       locale.test.ts
@@ -468,7 +468,7 @@ packages/
       inner-button.ts       innerButtonProps: an icon button a component holds, core's InnerButton, as RioIconButton's props
       inner-button.test.ts
     locale/
-      LocaleProvider.vue    RioLocaleProvider: the language for the components inside
+      LocaleProvider.vue    RioLocaleProvider: the language and the messages for the components inside
       locale.ts             useLocale and useMessages: a component's language and its text, from its props or what is provided; useItemText, an item's, from its container or its own
     list/
       List.vue              the list, which keeps the selection and the tab stop, and tells of a reorderable list's moves
@@ -703,7 +703,7 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
 - **One normalize function per adapter** turns a bundle into its framework's props. For Vue it changes nothing, since `v-bind` takes HTML attributes as they are. A React adapter would map `class` to `className`, `tabindex` to `tabIndex`, `style` to an object, and `''` booleans to `true`. How an adapter reads a bundle is its own business; only the bundle's shape is fixed.
 - **The app's attributes and a part's meet in `mergePartAttrs`**, wherever an adapter passes the app's attributes to an element of the component's own, such as a text field's input. A part's `undefined` means Rio sets nothing there, not that the app's value goes, so the app's value stays. A value the part sets wins, except in an id list (`aria-describedby`, `aria-labelledby`, ...), where the app's ids come first and the part's follow: an app's own description of an input and Rio's supporting text both reach assistive technology. In `aria-labelledby` the names add up too: an app's own label and Rio's `label` make one name. `class` and `style` are merged the framework's way. `packages/vue/src/attrs.test.ts` holds every such component to it.
   - On a component's root, the framework's own way of passing attributes on applies instead. In Vue, its fallthrough lets the app's values win there, Rio's included, id lists too: an app's `aria-labelledby` on a dialog replaces the headline's id rather than adding to it.
-- **Text a component shows comes from `core`'s message tables** (`locale/messages/`), in the language the adapter resolves: the component's own `locale`, or one provided the framework's way (in Vue, `RioLocaleProvider` and `createRio`, through `provide`; in React, a context), with `resolveLocale` filling in the rest. The app's own tables and fallback language reach `messagesFor` the same way. A component's `messages` prop replaces any of its text. Dates and numbers go through `Intl` in the same language. See `docs/intro/languages.md`.
+- **Text a component shows comes from `core`'s message tables** (`locale/messages/`), in the language the adapter resolves: the component's own `locale`, or one provided the framework's way (in Vue, `RioLocaleProvider` and `createRio`, through `provide`; in React, a context), with `resolveLocale` filling in the rest. The app's own tables and fallback language reach `messagesFor` the same way. A provider inside gives its tables with the options around it as their `outer`, rather than merging the two, and `messagesFor` lays them over one another: the inner ones win whichever tag they are for, and the language's own, wherever they are, go over the fallback's. A component's `messages` prop replaces any of its text. Dates and numbers go through `Intl` in the same language. See `docs/intro/localization.md`.
 - **A value the types allow but the component can't take is warned of in the console**, from `core`, so every adapter's app hears of it: `console.warn`, with `[Rio] ` first, naming the prop, the value, and what the component takes instead, as a bottom sheet's `detent` of the other variant. Once as the value comes, not on each read: `core` reads its props on every render. In every build, as Rio has no development build of its own to keep them to, as Vue's warnings are. Only the app's mistake warns: a value the component can't take for now, because of what the page lays out, as a height a short sheet doesn't have, falls back without a word.
 - **Why HTML**: HTML attributes are the DOM standard rather than any framework's convention, so `core` stays framework-neutral, and each adapter's normalize function absorbs the differences.
 

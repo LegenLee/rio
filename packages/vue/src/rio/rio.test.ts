@@ -262,3 +262,107 @@ describe('createRio, the language', () => {
     ]);
   });
 });
+
+describe('RioLocaleProvider’s messages', () => {
+  /** A table with the names of a time input's fields, in one language */
+  const table = (tag: string, timePicker: PartialMessages['timePicker']) => ({
+    [tag]: { timePicker },
+  });
+  const input = (props: Record<string, unknown> = {}) =>
+    h(TimeInput, { modelValue: '19:05', hourCycle: 24, ...props });
+  const labels = (host: Element) =>
+    [...host.querySelectorAll('input')].map((field) => field.getAttribute('aria-label'));
+
+  test('go over the app’s, an inner provider’s over an outer’s, and a component’s own over all', () => {
+    const { host } = mount(
+      {
+        locale: 'ko',
+        messages: table('ko', { hour: '앱의 시', minute: '앱의 분' }),
+      },
+      () => [
+        input(),
+        h(LocaleProvider, { messages: table('ko', { hour: '바깥 시' }) }, () => [
+          input(),
+          h(LocaleProvider, { messages: table('ko', { minute: '안쪽 분' }) }, () => [
+            input(),
+            input({ messages: { hour: '제 시' } }),
+          ]),
+        ]),
+      ],
+    );
+    expect(labels(host)).toEqual([
+      '앱의 시',
+      '앱의 분',
+      '바깥 시',
+      '앱의 분',
+      '바깥 시',
+      '안쪽 분',
+      '제 시',
+      '안쪽 분',
+    ]);
+  });
+
+  test('an inner provider’s for a language go over an outer’s for its region', () => {
+    const { host } = mount({ locale: 'en-GB', messages: table('en-GB', { hour: 'App' }) }, () =>
+      h(LocaleProvider, { messages: table('en-GB', { hour: 'Outer', minute: 'Outer' }) }, () =>
+        h(LocaleProvider, { messages: table('en', { hour: 'Inner' }) }, () => input()),
+      ),
+    );
+    expect(labels(host)).toEqual(['Inner', 'Outer']);
+  });
+
+  test('with a `locale`, they are in that language; with one alone, the messages around stay', () => {
+    const messages = { ...table('ko', { hour: '앱의 시' }), ...table('en', { hour: 'App hour' }) };
+    const { host } = mount({ locale: 'ko', messages }, () => [
+      h(LocaleProvider, { locale: 'en' }, () => input()),
+      h(LocaleProvider, { locale: 'en', messages: table('en', { hour: 'Inner hour' }) }, () => [
+        input(),
+        // A component's own language takes its table.
+        input({ locale: 'ko' }),
+      ]),
+    ]);
+    expect(labels(host)).toEqual(['App hour', 'Minute', 'Inner hour', 'Minute', '앱의 시', '분']);
+  });
+
+  test('take the app’s fallback language', () => {
+    const { host } = mount({ locale: 'ja', fallbackLocale: 'ko' }, () =>
+      h(LocaleProvider, { messages: table('ja', { hour: '時' }) }, () => input()),
+    );
+    expect(labels(host)).toEqual(['時', '분']);
+  });
+
+  test('given as null, which Vue lets through, leave the messages around', () => {
+    const messages = null as unknown as undefined;
+    const { host } = mount({ locale: 'ko', messages }, () =>
+      h(LocaleProvider, { messages: table('ko', { hour: '바깥 시' }) }, () =>
+        h(LocaleProvider, { messages }, () => input()),
+      ),
+    );
+    expect(labels(host)).toEqual(['바깥 시', '분']);
+  });
+
+  test('without `createRio`, and as they change', async () => {
+    const outer = ref<Record<string, PartialMessages> | undefined>(table('en', { hour: 'Outer' }));
+    const inner = ref<Record<string, PartialMessages> | undefined>();
+    const host = document.body.appendChild(document.createElement('div'));
+    const app = createApp(() =>
+      h(LocaleProvider, { locale: 'en', messages: outer.value }, () =>
+        h(LocaleProvider, { messages: inner.value }, () => input()),
+      ),
+    );
+    app.mount(host);
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    const areNamed = (...names: string[]) => vi.waitFor(() => expect(labels(host)).toEqual(names));
+    await areNamed('Outer', 'Minute');
+    inner.value = table('en', { hour: undefined, minute: 'Inner' });
+    await areNamed('Outer', 'Inner');
+    outer.value = table('en', { hour: 'Changed' });
+    await areNamed('Changed', 'Inner');
+    outer.value = undefined;
+    inner.value = undefined;
+    await areNamed('Hour', 'Minute');
+  });
+});

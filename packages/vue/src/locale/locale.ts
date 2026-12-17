@@ -4,7 +4,7 @@ import { computed, inject, type ComputedRef, type InjectionKey, type Ref } from 
 /** The language a `RioLocaleProvider` or `createRio` gives the components inside */
 export const localeKey: InjectionKey<Ref<string | undefined>> = Symbol('RioLocale');
 
-/** The app's message tables and fallback language, from `createRio` */
+/** The app's message tables and fallback language, from `createRio`, with a `RioLocaleProvider`'s */
 export const messagesKey: InjectionKey<Ref<MessageOptions>> = Symbol('RioMessages');
 
 /**
@@ -17,8 +17,8 @@ export function useLocale(own: () => string | undefined) {
 }
 
 /**
- * A component's messages in its language: Rio's tables and the app's (`createRio`), with the
- * component's own `messages` over them. Call it in `setup`.
+ * A component's messages in its language: Rio's tables and the app's (`createRio`), the nearest
+ * `RioLocaleProvider`'s over them, and the component's own `messages` over all. Call it in `setup`.
  */
 export function useMessages<Group extends keyof RioMessages>(
   group: Group,
