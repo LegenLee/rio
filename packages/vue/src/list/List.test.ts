@@ -13,6 +13,7 @@ import { past, pressedButton } from '../test/press';
 import Slider from '../slider/Slider.vue';
 import Switch from '../switch/Switch.vue';
 import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
+import Tooltip from '../tooltip/Tooltip.vue';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
@@ -909,8 +910,10 @@ describe('RioListItem, swiped', () => {
     );
   const swipeable = async (
     props: Record<string, unknown> = {},
-    { listProps = {}, dir = 'ltr', start = false } = {},
+    { listProps = {}, dir = 'ltr', start = false, tooltips = false } = {},
   ) => {
+    const inTooltip = (action: VNode, text: string) =>
+      tooltips ? h(Tooltip, { text }, () => action) : action;
     const state = reactive({ revealed: undefined as SwipeSide | undefined });
     const onDismiss = vi.fn();
     const onArchive = vi.fn();
@@ -929,8 +932,11 @@ describe('RioListItem, swiped', () => {
                 },
                 {
                   default: () => 'Inbox',
-                  ...(start ? { 'swipe-start': () => button('Pin') } : {}),
-                  'swipe-end': () => [button('Flag'), button('Archive', onArchive)],
+                  ...(start ? { 'swipe-start': () => inTooltip(button('Pin'), 'Pin') } : {}),
+                  'swipe-end': () => [
+                    inTooltip(button('Flag'), 'Flag'),
+                    inTooltip(button('Archive', onArchive), 'Archive'),
+                  ],
                 },
               ),
               h(ListItem, { href: '#sent' }, { default: () => 'Sent' }),
@@ -994,6 +1000,68 @@ describe('RioListItem, swiped', () => {
     // Kept by the app, it comes back.
     await vi.waitFor(() => expect(rect(actions()!).width).toBe(0));
   });
+
+  test.each([
+    ['plain', false],
+    ['in tooltips', true],
+  ])('its actions keep their widths and spaces as it moves: %s', async (_, tooltips) => {
+    const { item, actions } = await swipeable(
+      { swipe: 'reveal-dismiss' },
+      { start: true, tooltips },
+    );
+    const widths = (side: string) =>
+      [...actions(side)!.querySelectorAll('button')].map((el) => rect(el).width);
+    // Short of them, they keep their widths, the outermost showing first.
+    const short = await swipe(item(), -60, { release: false });
+    const [flag, archive] = actions()!.querySelectorAll('button');
+    expect(widths('end')).toEqual([48, 48]);
+    expect(rect(archive!).right).toBe(rect(actions()!).right);
+    expect(rect(archive!).left - rect(flag!).right).toBe(2);
+    short.release();
+    // Past them, the outermost grows into the room.
+    const beyond = await swipe(item(), -200, { release: false });
+    const room = rect(actions()!).width;
+    expect(room).toBeGreaterThan(150);
+    expect(widths('end')).toEqual([48, room - 48 - 4]);
+    expect(rect(flag!).left - rect(item()).right).toBe(2);
+    beyond.release();
+    await vi.waitFor(() => expect(item().hasAttribute('data-swiping')).toBe(false));
+    const other = await swipe(item(), 200, { release: false });
+    const pin = actions('start')!.querySelector('button')!;
+    expect(rect(item()).left - rect(pin).right).toBe(2);
+    expect(rect(pin).width).toBe(rect(actions('start')!).width - 2);
+    expect(rect(pin).width).toBeGreaterThan(48);
+    other.release();
+  });
+
+  test.each([
+    ['start', false],
+    ['start', true],
+    ['end', false],
+    ['end', true],
+  ] as const)(
+    'open, it moves with its outermost action as that gets narrower: its %s’s, in tooltips: %s',
+    async (side, tooltips) => {
+      const { list, item, actions } = await swipeable({}, { start: true, tooltips });
+      const moved = () => Math.abs(rect(list).left - rect(item()).left);
+      const opened = side === 'start' ? 48 + 2 : 2 * (48 + 2);
+      await swipe(item(), side === 'start' ? 150 : -150);
+      await vi.waitFor(() => expect(moved()).toBe(opened));
+      // Past the observers' first calls, which tell the sizes as they start
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const outermost = [...actions(side)!.querySelectorAll('button')].at(
+        side === 'start' ? 0 : -1,
+      )!;
+      // Its width alone, with no render, as a text that gets shorter. A stylesheet's, as a render
+      // would write the button's own style over.
+      outermost.id = 'outermost';
+      const narrower = document.head.appendChild(document.createElement('style'));
+      onTestFinished(() => narrower.remove());
+      narrower.textContent = '#outermost { inline-size: 30px !important; overflow: hidden; }';
+      await vi.waitFor(() => expect(moved()).toBe(opened - 18));
+      expect(rect(outermost).width).toBe(30);
+    },
+  );
 
   test('an option doesn’t swipe: it holds no controls', async () => {
     const { item, actions } = await swipeable(

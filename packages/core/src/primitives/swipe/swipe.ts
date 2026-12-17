@@ -542,9 +542,7 @@ export function attachSwipe(root: HTMLElement, options: SwipeOptions): SwipeHand
   resize.observe(root);
 
   // Open, its actions may change size with no render, and the root not, as with the density around
-  // them. The outermost, where it grows into its room, tells of a narrower width only as its height
-  // changes too, as with density. The next frame: the place written in the callback would change the
-  // sizes it reports.
+  // them. The next frame: the place written in the callback would change the sizes it reports.
   let frame: number | undefined;
   const actionResizes = new ResizeObserver(() => {
     frame ??= view.requestAnimationFrame(() => {

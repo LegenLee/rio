@@ -584,9 +584,9 @@ describe('the density around', () => {
         [...container.querySelectorAll<HTMLElement>('.rio-icon-button')].map(
           (button) => button.offsetWidth,
         );
-      // Two 40px buttons and the spaces around them
-      await vi.waitFor(() => expect(opened()).toBeGreaterThan(80));
-      const spaces = opened() - 80;
+      // Two 40px buttons: 2px from the item and 2px apart, or 8px apart and from the card's edges
+      const spaces = name === 'an item' ? 4 : 24;
+      await vi.waitFor(() => expect(opened()).toBe(80 + spaces));
       // Past the observers' first calls, which tell the sizes as they start
       await new Promise((resolve) => setTimeout(resolve, 50));
       for (const [density, width] of [

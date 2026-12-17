@@ -11,6 +11,7 @@ import CardContent from './CardContent.vue';
 import CardHeader from './CardHeader.vue';
 import CardMedia from './CardMedia.vue';
 import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
+import Tooltip from '../tooltip/Tooltip.vue';
 
 const SOURCE = '#6750a4';
 const theme = createThemeVariables({ sourceColor: SOURCE });
@@ -317,10 +318,11 @@ describe('RioCard, swiped', () => {
     props: Record<string, unknown> = {},
     sides: ('start' | 'end')[] = ['start'],
     dir = 'ltr',
+    tooltips = false,
   ) => {
     const state = reactive({ revealed: props.revealed as SwipeSide | undefined, presses: 0 });
     const onDismiss = vi.fn();
-    const action = (label: string) => () =>
+    const button = (label: string) =>
       h(
         'button',
         {
@@ -330,6 +332,8 @@ describe('RioCard, swiped', () => {
         },
         label,
       );
+    const action = (label: string) => () =>
+      tooltips ? h(Tooltip, { text: label }, () => button(label)) : button(label);
     const screen = await render(
       defineComponent(
         () => () =>
@@ -384,6 +388,28 @@ describe('RioCard, swiped', () => {
     // Pressed right away: only the swipe's own click is swallowed.
     await userEvent.click(save);
     expect(state.presses).toBe(1);
+  });
+
+  test.each([
+    ['plain', false],
+    ['in a tooltip', true],
+  ])('its action sits 8px in, at its own width however far it goes: %s', async (_, tooltips) => {
+    const { wrapper, card, actions } = await swipeable(
+      { swipe: 'reveal-dismiss' },
+      ['start', 'end'],
+      'ltr',
+      tooltips,
+    );
+    for (const side of ['start', 'end'] as const) {
+      const { release } = await swipe(card(), side === 'start' ? 130 : -130, { release: false });
+      const root = rect(wrapper());
+      const button = rect(actions(side).querySelector('button')!);
+      expect(button.width, side).toBe(40);
+      expect(button.top - root.top, side).toBe(8);
+      expect(side === 'start' ? button.left - root.left : root.right - button.right, side).toBe(8);
+      release();
+      await vi.waitFor(() => expect(wrapper().hasAttribute('data-swiping')).toBe(false));
+    }
   });
 
   test('swiped back, or closed by the app, the card is back in its place', async () => {

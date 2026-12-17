@@ -195,16 +195,22 @@
     box-shadow: inset 0 0 0 1px var(--rio-color-outline-variant);
   }
 
-  .rio-card-swipe > .rio-card-swipe__actions[data-swipe-actions] > * {
+  .rio-card-swipe > .rio-card-swipe__actions[data-swipe-actions] > *,
+  .rio-card-swipe
+    > .rio-card-swipe__actions[data-swipe-actions]
+    > .rio-tooltip-trigger
+    > :first-child {
     flex-grow: 0;
     margin-block-start: 8px;
   }
 
-  .rio-card-swipe__actions > :first-child {
+  .rio-card-swipe__actions > :first-child,
+  .rio-card-swipe__actions > .rio-tooltip-trigger:first-child > :first-child {
     margin-inline-start: 8px;
   }
 
-  .rio-card-swipe__actions > :last-child {
+  .rio-card-swipe__actions > :last-child,
+  .rio-card-swipe__actions > .rio-tooltip-trigger:last-child > :first-child {
     margin-inline-end: 8px;
   }
 

@@ -12,9 +12,11 @@
  *   element in it, as a card in the root around it.
  * - The actions (`data-swipe-actions`) sit behind it at their edge, as wide as the room it leaves
  *   there, so a closed item shows none of them. They lay out from the edge at their own widths, so
- *   the outermost shows first; past their width, as the item swipes away, the outermost grows
- *   into the room. In the part that moves, they move back by as much, and stay in place. A padding
- *   or a border would show while closed, so they have none: spacing goes on what is in them.
+ *   the outermost shows first; while the item moves past their width, as it swipes away, the
+ *   outermost grows into the room. At rest it doesn't, so its size is its own, which the swipe
+ *   follows. In the part that moves, they move back by as much, and stay in place. A padding or a
+ *   border would show while closed, so they have none: spacing goes on what is in them. An action in
+ *   a tooltip, whose element has no box (`tooltip.css`), lays out as one without.
  */
 
 @layer rio.theme, rio.base, rio.components;
@@ -69,12 +71,15 @@
     translate: calc(-1 * var(--_swipe-offset) * var(--rio-dir-sign, 1)) 0;
   }
 
-  [data-swipe-actions] > * {
+  [data-swipe-actions] > *,
+  [data-swipe-actions] > .rio-tooltip-trigger > :first-child {
     flex: none;
   }
 
-  [data-swipe-actions='start'] > :first-child,
-  [data-swipe-actions='end'] > :last-child {
+  [data-swiping] [data-swipe-actions='start'] > :first-child,
+  [data-swiping] [data-swipe-actions='start'] > .rio-tooltip-trigger:first-child > :first-child,
+  [data-swiping] [data-swipe-actions='end'] > :last-child,
+  [data-swiping] [data-swipe-actions='end'] > .rio-tooltip-trigger:last-child > :first-child {
     flex-grow: 1;
   }
 }
