@@ -39,7 +39,7 @@ const SIDEBAR: SidebarGroup[] = [
         link: '/styles/elevation',
       },
       {
-        text: { root: 'Shape and morph', ko: '모양과 변형' },
+        text: { root: 'Shape and morph', ko: '도형과 변형' },
         link: '/styles/shape-and-morph',
       },
       {
