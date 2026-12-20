@@ -427,7 +427,9 @@ Options can be given as a ref or a getter function, besides a plain value.
 
 ### Aliases (`IconAlias`)
 
+::: info
 When the nearest parent's `dir` is `rtl`, the icons of `previous`, `next`, `submenu`, `collapse-rail`, and `back` are drawn mirrored, except those drawn in a slot. Keep this in mind, and register left-to-right icons for them.
+:::
 
 | Alias                          | Where it's used                                                                                                                                            |
 | ------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |

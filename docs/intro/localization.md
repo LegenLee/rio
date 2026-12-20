@@ -21,8 +21,9 @@ The language is applied in the order below.
 5. The browser's language (`navigator.language`)
 6. English (`'en'`)
 
-> [!info]
-> In server-side rendering, the document's and the browser's languages can't be read, so the text may show in English. In that case, set `locale` in `createRio()`.
+::: info
+In server-side rendering, the document's and the browser's languages can't be read, so the text may show in English. In that case, set `locale` in `createRio()`.
+:::
 
 ## [vue-i18n](https://vue-i18n.intlify.dev/) integration
 
@@ -130,7 +131,7 @@ For `createRio()`'s `locale`, `fallbackLocale`, and `messages` options, see [Cus
 
 ### Messages {#messages}
 
-Among messages written in the same place, those of a language tag with a region, such as `'en-GB'`, come before those of the tag without one.
+Among messages written in the same place, those of a language tag with a region, such as `'en-GB'`, take precedence over those of the tag without one.
 Parts in braces, such as `{label}`, are filled in by Rio with values, so don't change them when writing messages.
 
 | Group                               | Type                     | Components                                                                       |

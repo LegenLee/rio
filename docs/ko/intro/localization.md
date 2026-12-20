@@ -17,8 +17,9 @@ Rio는 `RioDatePicker`의 표시 텍스트나 접근성 라벨 같은 문자열�
 5. 브라우저의 언어(`navigator.language`)
 6. 영어(`'en'`)
 
-> [!info]
-> 서버 사이드 렌더링에서는 문서와 브라우저의 언어를 읽을 수 없어 영어로 표시될 수 있습니다. 그럴 경우 `createRio()`에 `locale`을 지정해 주세요.
+::: info
+서버 사이드 렌더링에서는 문서와 브라우저의 언어를 읽을 수 없어 영어로 표시될 수 있습니다. 그럴 경우 `createRio()`에 `locale`을 지정해 주세요.
+:::
 
 ## [vue-i18n](https://vue-i18n.intlify.dev/) 연동
 

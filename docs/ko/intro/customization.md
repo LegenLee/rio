@@ -423,14 +423,16 @@ const wifi = ref(true);
 
 ### 별칭(`IconAlias`)
 
-`previous`, `next`, `submenu`, `collapse-rail`, `back`은 가장 가까운 부모의 dir이 `rtl`일 때 슬롯으로 그린 것을 제외한 아이콘을 좌우 반전하여 그립니다. 이 점을 유의하여 왼쪽에서 오른쪽 방향의 아이콘을 등록해 주세요.
+::: info
+`previous`, `next`, `submenu`, `collapse-rail`, `back`은 가장 가까운 부모의 `dir`이 `rtl`일 때 슬롯으로 그린 것을 제외한 아이콘을 좌우 반전하여 그립니다. 이 점을 유의하여 왼쪽에서 오른쪽 방향의 아이콘을 등록해 주세요.
+:::
 
 | 별칭                           | 쓰이는 곳                                                                                                                         |
 | ------------------------------ | --------------------------------------------------------------------------------------------------------------------------------- |
 | `dropdown`                     | `RioSelect`의 화살표, 메뉴가 있는 `RioFilterChip`의 화살표, `RioDatePicker`, `RioDatePickerDialog`의 월-연도 펼치기 화살표 버튼   |
 | `previous`, `next`             | `RioDatePicker`, `RioDatePickerDialog`의 이전 달, 다음 달 화살표 버튼                                                             |
 | `edit`, `calendar`             | `RioDatePickerDialog`, `RioDateRangePickerDialog`의 직접 입력 전환, 달력 전환 버튼, `RioDatePicker`의 달력 버튼                   |
-| `keyboard`, `clock`, `swipe`   | `RioTimePickerDialog`의 직접 입력 전환, 다이얼 전환, 스크롤 필드 전환, `RioTimeScroll`은 직접 입력 전환, 스와이프.                |
+| `keyboard`, `clock`, `swipe`   | `RioTimePickerDialog`의 직접 입력 전환, 다이얼 전환, 스크롤 필드 전환, `RioTimeScroll`은 직접 입력 전환, 스와이프                 |
 | `remove`                       | `RioInputChip`과 제거할 수 있는 `RioFilterChip`의 제거 버튼                                                                       |
 | `menu`                         | `RioSplitButton`의 메뉴 버튼                                                                                                      |
 | `check`                        | 선택된 `RioFilterChip`의 체크 표시                                                                                                |
