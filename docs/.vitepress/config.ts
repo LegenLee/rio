@@ -81,7 +81,7 @@ export default defineConfig({
           warningLabel: '주의',
           cautionLabel: '경고',
           dangerLabel: '위험',
-          detailsLabel: '자세히',
+          detailsLabel: '자세히 보기',
         },
       },
       themeConfig: {
