@@ -15,7 +15,7 @@ const text = useTexts({
        navigation. The router leaves links with a target to the browser. -->
   <div class="hero-actions">
     <RioButton :href="page('intro/getting-started.md')">{{ text.start }}</RioButton>
-    <RioButton variant="tonal" :href="page('components/button.md')">{{
+    <RioButton variant="tonal" :href="page('components/overview.md')">{{
       text.components
     }}</RioButton>
     <RioButton variant="tonal" :href="github" target="_blank" rel="noreferrer">GitHub</RioButton>
