@@ -42,6 +42,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - A spring of `createSpring`'s stopped or turned from its own `onUpdate` heeds it at once. After `stop()` there, it updated once more and called `onRest`; after `jump()`, it did both twice; after `stop()` and a new `to()`, it updated twice a frame; and given a new target as it arrived, it called `onRest` while it moved on. `attachSpringProperty` detached from its own `apply` wrote one more value.
 - A spring of `createSpring`'s whose `onUpdate` throws an error moves again. The error left it still for good: a new `to()` did nothing.
 - An actionable `RioCard` shows its state layer and ripple over its content, where its media and other images covered them, so a hovered, focused, or pressed card showed them only around its images. They tint its text too.
+- A `RioSelect` opened by a press shows no focus ring on the option it focuses, as on the field. In Chromium, after a key, or as the page's first input, it showed one.
 
 ## [0.15.0] - 2026-12-12
 

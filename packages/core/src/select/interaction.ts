@@ -5,7 +5,8 @@
 //   it. A press on something inside that takes the focus itself, such as an icon button, is left
 //   to it.
 // - The list opens below the field, or above it without room there, at least as wide as the field
-//   (`select.css`). The focus moves into it, to the selected option, or else the first.
+//   (`select.css`). The focus moves into it, to the selected option, or else the first; from a
+//   press, with no focus ring, as on the field.
 // - On the field: Down, Up, Enter, Space, and Alt+Down open the list. Home and End open it on the
 //   first and the last option, and letters on the next option whose label starts with them.
 // - In the list: Up and Down move between the options, stopping at the ends. Home and End go to
@@ -123,8 +124,11 @@ export function attachSelect(
   };
 
   let target: Target = 'selected';
-  const open = (at: Target = 'selected') => {
+  /** Whether the list opens from a press, whose focus shows no ring */
+  let pressed = false;
+  const open = (at: Target = 'selected', press = false) => {
     target = at;
+    pressed = press;
     options.onOpenChange(true);
   };
   const focusTarget = () => {
@@ -139,7 +143,12 @@ export function attachSelect(
             ? all.length - 1
             : Math.max(selected, 0);
     target = 'selected';
-    all[index]?.focus();
+    // In Chromium, a focus from the script shows a ring unless the browser's own last focus came
+    // from a pointer, with no key since. The press gave it none, as the field took the focus from
+    // the script, so the option asks for none itself. A press the list didn't open for is over
+    // once the focus has left the field.
+    const quiet = pressed && document.activeElement === field;
+    all[index]?.focus(quiet ? { focusVisible: false } : undefined);
   };
 
   const search = createTypeahead();
@@ -257,7 +266,8 @@ export function attachSelect(
   const onClick = (event: MouseEvent) => {
     if (options.blocked() || !ownPress(event)) return;
     if (isOpen()) options.onOpenChange(false);
-    else open();
+    // `detail` is 0 for a click with no pointer, as from assistive technology.
+    else open('selected', event.detail !== 0);
   };
 
   // The options' labels, reported when an option or its text changes
@@ -309,6 +319,7 @@ export function attachSelect(
       } else if (!next) {
         const hadFocus = listbox.contains(document.activeElement);
         target = 'selected';
+        pressed = false;
         overlay.hide();
         search.reset();
         if (hadFocus) field.focus();
