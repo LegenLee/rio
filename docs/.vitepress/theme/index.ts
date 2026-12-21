@@ -10,6 +10,8 @@ import { useData, type Theme } from 'vitepress';
 import DefaultTheme from 'vitepress/theme-without-fonts';
 import { defineComponent, h } from 'vue';
 import { icons } from './icons/mdi';
+import ComponentCard from './components/ComponentCard.vue';
+import ComponentGrid from './components/ComponentGrid.vue';
 import Demo from './components/Demo.vue';
 import HeroActions from './components/HeroActions.vue';
 import MachineTranslated from './components/MachineTranslated.vue';
@@ -46,6 +48,9 @@ export default {
   Layout,
   enhanceApp({ app }) {
     app.component('Demo', Demo);
+    // The components overview's cards (components/overview.md)
+    app.component('ComponentGrid', ComponentGrid);
+    app.component('ComponentCard', ComponentCard);
     // `::: code-group` renders as these (see code-group.ts).
     app.component('RioCodeGroup', RioCodeGroup);
     app.component('RioTabPanel', RioTabPanel);

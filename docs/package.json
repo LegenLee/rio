@@ -6,6 +6,7 @@
     "dev": "vitepress dev",
     "build": "vitepress build",
     "preview": "vitepress preview",
+    "thumbnails": "node thumbnails/capture.mjs",
     "typecheck": "vue-tsc -p ."
   },
   "dependencies": {

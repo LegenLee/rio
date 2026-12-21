@@ -52,6 +52,10 @@ const SIDEBAR: SidebarGroup[] = [
       },
     ],
   },
+  {
+    text: { root: 'Components', ko: '컴포넌트' },
+    items: [{ text: { root: 'Overview', ko: '개요' }, link: '/components/overview' }],
+  },
 ];
 
 export default defineConfig({
