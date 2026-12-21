@@ -18,7 +18,7 @@
  * which a `color` prop sets, with primary's roles as the fallbacks. Off, it keeps its neutral ones.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @property --rio-switch-handle-x-target {
   syntax: '<length>';

@@ -14,7 +14,7 @@
  * on the radio button or on its group, with primary as the fallback.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-radio-group {

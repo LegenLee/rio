@@ -9,7 +9,7 @@
  * measurements. The scrim is 32% of the scrim color, as a dialog's.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /*

@@ -14,7 +14,7 @@
  * them change (see "Primitives" in CONVENTIONS.md, and button.css).
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @property --rio-corner-morph-target {
   syntax: '<length>';

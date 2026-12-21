@@ -11,7 +11,7 @@
  * change in standard groups is JavaScript (`attachButtonGroup` from `@rio-m3e/core`).
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-button-group {

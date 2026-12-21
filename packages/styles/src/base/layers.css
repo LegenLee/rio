@@ -1,0 +1,10 @@
+/*
+ * The order of Rio's cascade layers: the theme, then what the components share, then the
+ * components. Every other stylesheet imports this one first. A bundler that keeps one copy of an
+ * imported file, as webpack, puts it before the first of them, so no minifier finds the statement
+ * repeated; one that inlines each import, as Vite, puts it at the top of each. Either way, no
+ * stylesheet's blocks come before the order. A page puts `rio` among its own layers by declaring
+ * it before any of Rio's stylesheets loads.
+ */
+
+@layer rio.theme, rio.base, rio.components;

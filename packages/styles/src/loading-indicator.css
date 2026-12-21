@@ -12,7 +12,7 @@
  * container, go through the accent variables (`base/accent.css`), which a `color` prop sets.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-loading-indicator {

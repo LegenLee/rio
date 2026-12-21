@@ -27,7 +27,7 @@
  * slide beside the icon, and the label under it.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /*

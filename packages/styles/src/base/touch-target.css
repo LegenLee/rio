@@ -13,7 +13,7 @@
  * for AM and PM, or it would take that of a component around it.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   .rio-touch-target {

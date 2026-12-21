@@ -14,7 +14,7 @@
  * on-surface at the disabled opacity, without a state layer.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /* The row: the container, with its divider inside its bottom edge, under the indicator */

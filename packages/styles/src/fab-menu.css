@@ -16,7 +16,7 @@
  * (`rio.components`).
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /* The button and the items are placed in it; an app's own place for it, as `fixed`, comes

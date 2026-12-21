@@ -12,7 +12,7 @@
  * isn't one is left out, and the element keeps the size around it, 48px at the root.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @property --rio-target-size {
   syntax: '<length>';

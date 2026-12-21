@@ -118,7 +118,8 @@ export function createThemeVariables(options: ThemeOptions): Record<ThemeVar, st
 }
 
 /**
- * The order of Rio's cascade layers, which each of its stylesheets declares first: the theme, then
+ * The order of Rio's cascade layers, which `@rio-m3e/styles/base/layers.css` declares and every
+ * other stylesheet imports first, and which a theme's stylesheet declares first: the theme, then
  * what the components share, then the components. A page puts `rio` among its own layers by
  * declaring it before any of Rio's stylesheets loads.
  */

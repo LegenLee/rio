@@ -22,7 +22,7 @@
  * roles as the fallbacks. A control in a selected item takes the on-container color then.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-list {

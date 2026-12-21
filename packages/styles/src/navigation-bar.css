@@ -29,7 +29,7 @@
  * its style instead.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-navigation-bar {

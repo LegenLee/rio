@@ -19,7 +19,7 @@
  * (`base/accent.css`), which a `color` prop sets, with the spec's roles as the fallbacks.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 /* The handles' widths narrow while pressed or focused; registered, so the gaps follow them. */
 @property --rio-slider-handle-width {

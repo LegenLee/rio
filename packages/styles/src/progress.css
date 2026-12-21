@@ -13,7 +13,7 @@
  * variables (`base/accent.css`), which a `color` prop sets, with the spec's roles as the fallbacks.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 /* Registered, so they animate: the progress, the wave's height, and the moving indicators' ends */
 @property --rio-progress-value {
