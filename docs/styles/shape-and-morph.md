@@ -17,7 +17,7 @@ You can also, for example, set the order of shapes the loading indicator goes th
 ## Corner morph
 
 Rio's components change their corner radius with spring motion when pressed or selected.  
-Corner morphing is the components' behavior, and no API for it is provided at the moment.
+Corner morphing is the components' behavior, and no API that the app's elements can use is provided for it at the moment.
 
 <Demo><CornerMorph /></Demo>
 
