@@ -2,6 +2,11 @@
 machineTranslatedFrom: ko
 ---
 
+<script setup>
+import Scale from '/demos/styles/typography/Scale.vue';
+import Emphasized from '/demos/styles/typography/Emphasized.vue';
+</script>
+
 # Typography
 
 Rio provides [Material 3's type scale](https://m3.material.io/styles/typography/type-scale-tokens) as CSS variables.  
@@ -9,7 +14,13 @@ The typefaces and line heights follow the app's theme.
 
 ## Type scale
 
-The type scale has 15 styles: five roles, `display`, `headline`, `title`, `body`, and `label`, each in `large`, `medium`, and `small`.
+The type scale provides 15 styles: five roles, `display`, `headline`, `title`, `body`, and `label`, each in `large`, `medium`, and `small`.
+
+<Demo><Scale /></Demo>
+
+::: details
+<<< @/demos/styles/typography/Scale.vue
+:::
 
 | Style             | Typeface | Size / line height | Weight | Letter spacing | Where Rio uses it                                                                            |
 | ----------------- | -------- | ------------------ | ------ | -------------- | -------------------------------------------------------------------------------------------- |
@@ -34,9 +45,15 @@ The CSS variables hold them in rem (16px = 1rem), so they follow the browser's f
 
 ## Emphasized styles
 
-Some components (for example, `RioScrollField`'s selected value) set their text in a bolder style. These are called emphasized styles, and they are the existing styles in a heavier weight.
+Some components (for example, `RioScrollField`'s selected value) set their text in a bolder style. These are called **emphasized styles**: the existing styles with a bolder font.
 
 You can use them, together with the baseline styles, on text that has to stand out, such as selected items, key actions, and headings.
+
+<Demo><Emphasized /></Demo>
+
+::: details
+<<< @/demos/styles/typography/Emphasized.vue
+:::
 
 ## Typefaces
 

@@ -1,3 +1,8 @@
+<script setup>
+import Scale from '/demos/styles/typography/Scale.vue';
+import Emphasized from '/demos/styles/typography/Emphasized.vue';
+</script>
+
 # 타이포그래피
 
 Rio는 [Material 3의 타입 스케일](https://m3.material.io/styles/typography/type-scale-tokens)을 CSS 변수로 제공합니다.  
@@ -5,7 +10,13 @@ Rio는 [Material 3의 타입 스케일](https://m3.material.io/styles/typography
 
 ## 타입 스케일
 
-타입 스케일은 `display`, `headline`, `title`, `body`, `label`의 다섯 역할을 각각 `large`, `medium`, `small`로 나눈 15가지 스타일입니다.
+타입 스케일은 `display`, `headline`, `title`, `body`, `label`의 다섯 역할을 각각 `large`, `medium`, `small`로 나눈 15가지 스타일을 제공합니다.
+
+<Demo><Scale /></Demo>
+
+::: details
+<<< @/demos/styles/typography/Scale.vue
+:::
 
 | 스타일            | 글꼴    | 크기 / 줄 높이 | 굵기 | 자간  | Rio에서 쓰이는 곳                                                                    |
 | ----------------- | ------- | -------------- | ---- | ----- | ------------------------------------------------------------------------------------ |
@@ -30,9 +41,15 @@ CSS 변수에는 rem으로 들어가므로(16px = 1rem), 브라우저의 글자 
 
 ## 강조 스타일
 
-몇몇 컴포넌트(예시로 `RioScrollField`의 선택된 값)는 굵은 스타일의 글씨를 사용합니다. 이를 강조 스타일이라 하며, 기존 스타일에서 굵기가 굵어진 방식입니다.
+몇몇 컴포넌트(예시로 `RioScrollField`의 선택된 값)는 굵은 스타일의 글씨를 사용합니다. 이를 **강조 스타일**이라 하며, 기존 스타일에서 글꼴이 굵은 스타일입니다.
 
 대표적으로 선택된 항목, 핵심 동작, 제목처럼 눈에 띄어야 하는 텍스트에 기본 스타일과 함께 사용할 수 있습니다.
+
+<Demo><Emphasized /></Demo>
+
+::: details
+<<< @/demos/styles/typography/Emphasized.vue
+:::
 
 ## 글꼴
 
