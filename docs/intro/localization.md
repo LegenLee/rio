@@ -90,7 +90,7 @@ createRio({
 });
 ```
 
-### Per provider
+### Per provider {#per-provider}
 
 Rio provides the `RioLocaleProvider` component to change the localization of a separate area.  
 To give only the children of a particular element different localization, write it as below.

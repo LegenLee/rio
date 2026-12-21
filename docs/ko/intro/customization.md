@@ -44,7 +44,7 @@ createRio({
 });
 ```
 
-### 사용자 색상 추가
+### 사용자 색상 추가 {#adding-custom-colors}
 
 Material 3 색상 이외에도 사용자 색상을 추가하려면 아래와 같이 작성해 주세요.
 
@@ -88,7 +88,7 @@ createRio({
 });
 ```
 
-### 글꼴
+### 글꼴 {#fonts}
 
 기본으로 지정된 Roboto 말고 Noto Sans, Pretendard 같은 별도의 앱 글꼴을 사용하려면 아래와 같이 작성해 주세요.
 
@@ -162,7 +162,7 @@ createRio({
 });
 ```
 
-### 중첩 테마
+### 중첩 테마 {#nested-themes}
 
 Rio는 `RioThemeProvider` 컴포넌트로 특정 요소에만 색상을 변경하거나 다크 모드를 끄는 등 별도의 테마를 부여하는 기능을 제공합니다.
 
@@ -172,7 +172,7 @@ Rio는 `RioThemeProvider` 컴포넌트로 특정 요소에만 색상을 변경�
 
 `RioThemeProvider`는 기본적으로 앱의 테마를 상속합니다. 그러나 `createRio()`에 `theme`를 넘기지 않았다면 대부분의 경우 Provider에 `sourceColor`를 지정해야 합니다.
 
-## 아이콘
+## 아이콘 {#icons}
 
 Rio는 아이콘을 기본적으로 제공하지 않습니다. 대신 SVG 또는 폰트 아이콘을 추가할 수 있는 API를 제공하고 있습니다.  
 대부분의 아이콘 라이브러리를 추가하여 사용하실 수 있으나, 동작이 확인된 `Material Design Icons`, `Material Symbols`를 추가하여 사용하길 권장드립니다.
@@ -370,13 +370,13 @@ const wifi = ref(true);
 
 - `RioOptions`
 
-| 옵션             | 타입                              | 기본값                             | 설명                                                                                                      |
-| ---------------- | --------------------------------- | ---------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `theme`          | `object \| false`                 | 기본 테마                          | 앱 테마([`theme`](#theme) 참고). 지정하지 않으면 모든 옵션이 기본값인 테마를, `false`면 테마를 쓰지 않음. |
-| `locale`         | `string`                          | 문서 언어 → 브라우저 언어 → `'en'` | 앱 언어. `'ko'`, `'en-GB'` 같은 언어 태그                                                                 |
-| `fallbackLocale` | `string`                          | `'en'`                             | Rio에 메시지가 없는 언어일 때 대신 쓸 언어                                                                |
-| `messages`       | `Record<string, PartialMessages>` | -                                  | 언어 태그별 메시지. Rio에 없는 언어를 추가하거나 Rio의 메시지를 변경.                                     |
-| `icons`          | `object`                          | -                                  | 앱 아이콘([`icons`](#icons) 참고)                                                                         |
+| 옵션             | 타입                              | 기본값                             | 설명                                                                                                              |
+| ---------------- | --------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `theme`          | `object \| false`                 | 기본 테마                          | 앱 테마([`theme`](#theme-options) 참고). 지정하지 않으면 모든 옵션이 기본값인 테마를, `false`면 테마를 쓰지 않음. |
+| `locale`         | `string`                          | 문서 언어 → 브라우저 언어 → `'en'` | 앱 언어. `'ko'`, `'en-GB'` 같은 언어 태그                                                                         |
+| `fallbackLocale` | `string`                          | `'en'`                             | Rio에 메시지가 없는 언어일 때 대신 쓸 언어                                                                        |
+| `messages`       | `Record<string, PartialMessages>` | -                                  | 언어 태그별 메시지. Rio에 없는 언어를 추가하거나 Rio의 메시지를 변경.                                             |
+| `icons`          | `object`                          | -                                  | 앱 아이콘([`icons`](#icons-options) 참고)                                                                         |
 
 #### 반환 타입
 
@@ -387,13 +387,13 @@ const wifi = ref(true);
 | `install(app)` | `Function` | `app.use()`가 호출하는 설치 함수                                |
 | `css`          | `string`   | 서버 렌더링용 테마 스타일시트. `theme: false`면 빈 문자열로 옴. |
 
-### `theme`
+### `theme` {#theme-options}
 
 | 옵션             | 타입                                                               | 기본값                 | 설명                                                                                                                                                                                                                    |
 | ---------------- | ------------------------------------------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `sourceColor`    | `string`                                                           | `'#6750a4'`            | 입력한 시드 색상(`#rgb`, `#rrggbb`)을 기반으로 각 역할 색상 팔레트 생성.                                                                                                                                                |
 | `keyColors`      | `{ primary?: string, … }`                                          | `sourceColor`에서 파생 | 생성된 색상 팔레트에서 `primary`, `secondary`, `tertiary`, `neutral`, `neutralVariant`, `error` 역할 색상을 제공.                                                                                                       |
-| `staticColors`   | `Record<string, string \| { color: string, harmonize?: boolean }>` | -                      | 사용자가 추가하는 색상. `--rio-color-<이름>`, `--rio-color-on-<이름>`, `--rio-color-<이름>-container`, `--rio-color-on-<이름>-container` 변수를 생성. `harmonize`가 `true`면 시드 색상으로 조금 물들며 기본값은 `true`. |
+| `staticColors`   | `Record<string, string \| { color: string, harmonize?: boolean }>` | -                      | 사용자가 추가하는 색상. `--rio-color-<name>`, `--rio-color-on-<name>`, `--rio-color-<name>-container`, `--rio-color-on-<name>-container` 변수를 생성. `harmonize`가 `true`면 시드 색상으로 조금 물들며 기본값은 `true`. |
 | `variant`        | `'tonal-spot' \| 'vibrant' \| 'neutral' \| 'expressive'`           | `'tonal-spot'`         | 색상 변형                                                                                                                                                                                                               |
 | `contrast`       | `number`                                                           | `0`                    | 색상 대비. `-1`(낮음)부터 시작하여 `0`(표준), `1`(높음) 사이까지의 값을 받음.                                                                                                                                           |
 | `colorScheme`    | `'light dark' \| 'light' \| 'dark' \| false`                       | `'light dark'`         | 라이트/다크 모드. root에 CSS `color-scheme`를 추가. `false`면 추가하지 않음.                                                                                                                                            |
@@ -403,7 +403,7 @@ const wifi = ref(true);
 | `motion`         | `'expressive' \| 'standard'`                                       | `'expressive'`         | 모션 스킴. `'standard'`는 튀지 않는 스프링 모션을 제공.                                                                                                                                                                 |
 | `shapes`         | `{ medium?: number, … }`                                           | -                      | 모서리 반경 단계별 크기(px). 단계는 `extra-small`, `small`, `medium`, `large`, `large-increased`, `extra-large`, `extra-large-increased`, `extra-extra-large`.                                                          |
 
-### `icons`
+### `icons` {#icons-options}
 
 | 옵션      | 타입                                                 | 설명                                                                             |
 | --------- | ---------------------------------------------------- | -------------------------------------------------------------------------------- |

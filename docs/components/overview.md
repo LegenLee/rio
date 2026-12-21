@@ -14,7 +14,7 @@ Every component can be imported from `@rio-m3e/vue`. For how to use them, see [G
   <ComponentCard id="button-group" title="Button group">Groups buttons.</ComponentCard>
   <ComponentCard id="icon-button" title="Icon button">Runs an action.</ComponentCard>
   <ComponentCard id="fab" title="FAB">Runs the screen's primary action.</ComponentCard>
-  <ComponentCard id="fab-menu" title="FAB menu">Opens two to six action buttons from a FAB.</ComponentCard>
+  <ComponentCard id="fab-menu" title="FAB menu">Opens 2 to 6 action buttons from a FAB.</ComponentCard>
   <ComponentCard id="split-button" title="Split button">A button for the main action, joined with a button that opens a menu.</ComponentCard>
   <ComponentCard id="menu" title="Menu">A list of choices that opens from a button or another element.</ComponentCard>
 </ComponentGrid>

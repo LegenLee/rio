@@ -8,7 +8,7 @@ import Interruption from '/demos/styles/spring-animation/Interruption.vue';
 Rio는 [Material 3 Expressive의 모션 물리 시스템](https://m3.material.io/styles/motion/overview)에 따라 컴포넌트를 스프링으로 움직이거나 전환합니다.  
 Material 3 Expressive의 스프링은 움직이는 도중 도착점이 바뀌어도 지금의 위치와 속도에서 이어서 움직이는 특징이 있습니다.
 
-## 모션 토큰
+## 모션 토큰 {#motion-tokens}
 
 모션 토큰은 빠르기(`fast`, `default`, `slow`)와 종류(`spatial`, `effects`)로 총 여섯 가지 조합이 있습니다.
 
@@ -59,11 +59,11 @@ createRio({
 </RioThemeProvider>
 ```
 
-`motion` 옵션은 [사용자 지정](../intro/customization.md#theme)을 확인해 주세요.
+`motion` 옵션은 [사용자 지정](../intro/customization.md#theme-options)을 확인해 주세요.
 
 `RioSplitButton`의 메뉴 아이콘과 스와이프한 항목이 제자리로 돌아오는 모션은 테마와 관계없이 `standard` 스킴의 스프링을 사용합니다.
 
-## 모션 줄이기
+## 모션 줄이기 {#reduced-motion}
 
 시스템의 모션 줄이기 설정(CSS의 `prefers-reduced-motion`)이 켜져 있으면 `spatial` 모션은 바로 끝나지만, `effects` 모션은 그대로 남습니다.  
 Rio의 컴포넌트가 있는 페이지에서는 모션 줄이기 설정이 켜지면 `spatial` 토큰의 변수가 `0ms`로 바뀝니다.  
@@ -71,7 +71,7 @@ Rio의 컴포넌트가 있는 페이지에서는 모션 줄이기 설정이 켜�
 
 ## CSS에서 사용
 
-`--rio-motion-<토큰>` 변수에는 스프링을 흉내 낸 곡선의 시간과 `cubic-bezier()`가 들어 있어 `transition`과 `animation`에 바로 넣을 수 있습니다.
+`--rio-motion-<token>` 변수에는 스프링을 흉내 낸 곡선의 시간과 `cubic-bezier()`가 들어 있어 `transition`과 `animation`에 바로 넣을 수 있습니다.
 
 ```css
 .panel {
@@ -89,10 +89,10 @@ Rio의 컴포넌트가 있는 페이지에서는 모션 줄이기 설정이 켜�
 | `--rio-motion-fast-spatial-damping`   | `0.6`                                       | 스프링의 감쇠비 |
 | `--rio-motion-fast-spatial-stiffness` | `800`                                       | 스프링의 강성   |
 
-`spatial` 토큰은 테마의 스킴과 상관없이 `standard` 스킴의 스프링도 `--rio-motion-standard-<토큰>-damping`, `--rio-motion-standard-<토큰>-stiffness`로 제공합니다.
+`spatial` 토큰은 테마의 스킴과 상관없이 `standard` 스킴의 스프링도 `--rio-motion-standard-<token>-damping`, `--rio-motion-standard-<token>-stiffness`로 제공합니다.
 
 ::: warning
-`transition`은 도중에 목표가 바뀌면 속도를 이어받지 못 합니다. Expressive의 스프링처럼 누르거나 끄는 동작을 따라가야 한다면 [JavaScript의 스프링](#스프링으로-숫자-움직이기)을 사용해 주세요.
+`transition`은 도중에 목표가 바뀌면 속도를 이어받지 못 합니다. Expressive의 스프링처럼 누르거나 끄는 동작을 따라가야 한다면 [JavaScript의 스프링](#moving-a-number-with-a-spring)을 사용해 주세요.
 :::
 
 아래의 예시에서 `transition`과 스프링을 비교해 볼 수 있습니다.  
@@ -120,7 +120,7 @@ Rio의 컴포넌트가 있는 페이지에서는 모션 줄이기 설정이 켜�
 ## Tailwind CSS에서 사용
 
 Rio는 모션 유틸리티를 따로 제공하지 않습니다.  
-Tailwind CSS 4와 같이 사용할 경우 `duration-(<변수>)`, `ease-(<변수>)`에 `-duration`, `-easing` 변수를 넣어 주세요.
+Tailwind CSS 4와 같이 사용할 경우 `duration-(<variable>)`, `ease-(<variable>)`에 `-duration`, `-easing` 변수를 넣어 주세요.
 
 ```html
 <div
@@ -153,7 +153,7 @@ import { standardSpringVar } from '@rio-m3e/vue';
 standardSpringVar('fast-spatial', 'damping'); // '--rio-motion-standard-fast-spatial-damping'
 ```
 
-### 스프링으로 숫자 움직이기
+### 스프링으로 숫자 움직이기 {#moving-a-number-with-a-spring}
 
 - `createSpring()`은 숫자 하나를 스프링으로 움직이며, 매 프레임 `onUpdate`로 값을 넘깁니다.
 - `to()`로 목표를 바꾸면 지금의 위치와 속도에서 이어서 움직입니다.
@@ -262,7 +262,7 @@ onBeforeUnmount(() => spring.detach());
 ```
 
 - 목표(`target`)는 `@property`로 등록한 `<length>` 또는 `<angle>` 변수여야 하며, 값은 px 또는 deg로 읽습니다.
-- `transition`에 `<목표> 1ms step-end`를 넣어 주세요. 스프링은 이 `transition`으로 목표가 바뀐 것을 알아채는데, 이 값이 없을 경우 애니메이션 없이 바로 바뀝니다.
+- `transition`에 `<target> 1ms step-end`를 넣어 주세요. 스프링은 이 `transition`으로 목표가 바뀐 것을 알아채는데, 이 값이 없을 경우 애니메이션 없이 바로 바뀝니다.
 - `apply`는 움직이는 동안 값을 받고 멈추면 `undefined`를 받습니다. 멈춘 뒤에는 CSS의 목표 값이 그대로 보입니다.
 - 움직일 속성은 위의 예시처럼 `var(--knob-x, var(--knob-x-target))`로 목표에서 가져와 주세요. 그렇지 않으면 스프링이 움직이기 전에 새 값이 한 프레임 보입니다.
 - `token`으로 스프링을 고를 수 있으며 기본값은 `'fast-spatial'`입니다. `'standard-fast-spatial'`처럼 `standard-`를 붙이면 테마와 관계없이 `standard` 스킴의 스프링을 사용합니다.

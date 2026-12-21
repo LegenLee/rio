@@ -26,7 +26,7 @@ Rio는 [Material 3의 위계 단계](https://m3.material.io/styles/elevation/ove
 
 ## CSS에서 사용
 
-`--rio-elevation-level<단계>` 변수를 `box-shadow`에 넣어 주세요.
+`--rio-elevation-level<n>` 변수를 `box-shadow`에 넣어 주세요.
 
 ```css
 .album {

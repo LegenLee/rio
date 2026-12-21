@@ -12,14 +12,14 @@ import Interruption from '/demos/styles/spring-animation/Interruption.vue';
 Rio moves and transitions its components with springs, following [Material 3 Expressive's motion physics system](https://m3.material.io/styles/motion/overview).  
 Material 3 Expressive's springs keep moving from their current position and velocity, even when the destination changes along the way.
 
-## Motion tokens
+## Motion tokens {#motion-tokens}
 
 Motion tokens come in six combinations of speed (`fast`, `default`, `slow`) and type (`spatial`, `effects`).
 
 - `spatial`: motion that moves an element, such as its position, size, rotation, and corner radius. It can go slightly past the target and come back.
 - `effects`: motion that changes how an element looks, such as its color and opacity. It doesn't go past the target.
 
-A spring is defined by its damping ratio and stiffness. With a damping ratio of 1, it stops without bouncing, and the lower the ratio, the more it bounces.
+A spring is defined by its damping ratio and stiffness. With a damping ratio of 1, it stops without bouncing, and the further below 1, the more it bounces.
 
 | Token             | expressive (damping ratio / stiffness) | standard (damping ratio / stiffness) | Where Rio uses it                                                                                     |
 | ----------------- | -------------------------------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------- |
@@ -67,7 +67,7 @@ For the `motion` option, see [Customization](../intro/customization.md#theme-opt
 
 The motion of `RioSplitButton`'s menu icon, and that of a swiped item returning to its place, use the `standard` scheme's springs whatever the theme.
 
-## Reduced motion
+## Reduced motion {#reduced-motion}
 
 With the system's reduced motion setting (CSS's `prefers-reduced-motion`) on, `spatial` motion ends at once, but `effects` motion stays.  
 On a page with Rio's components, turning the reduced motion setting on changes the `spatial` tokens' variables to `0ms`.  
@@ -157,7 +157,7 @@ import { standardSpringVar } from '@rio-m3e/vue';
 standardSpringVar('fast-spatial', 'damping'); // '--rio-motion-standard-fast-spatial-damping'
 ```
 
-### Moving a number with a spring
+### Moving a number with a spring {#moving-a-number-with-a-spring}
 
 - `createSpring()` moves a single number with a spring and passes the value to `onUpdate` on every frame.
 - When you change the target with `to()`, it keeps moving from its current position and velocity.
@@ -196,12 +196,12 @@ onBeforeUnmount(() => spring.stop());
 For `spatial` motion, when `prefersReducedMotion()` is `true`, move straight to the target with `jump()` instead of `to()`, as in the example above.
 :::
 
-| Option      | Type                      | Default | Description                                                                                                                        |
-| ----------- | ------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `value`     | `number`                  | -       | Starting value                                                                                                                     |
-| `onUpdate`  | `(value: number) => void` | -       | Called on every frame while moving, and once more with the target value when it stops.                                             |
-| `onRest`    | `() => void`              | -       | Called when the spring stops                                                                                                       |
-| `precision` | `number`                  | `0.01`  | The spring counts as stopped when it is closer to the target than this and slower than ten times this per second. Suits px values. |
+| Option      | Type                      | Default | Description                                                                                                                       |
+| ----------- | ------------------------- | ------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `value`     | `number`                  | -       | Starting value                                                                                                                    |
+| `onUpdate`  | `(value: number) => void` | -       | Called on every frame while moving, and once more with the target value when it stops.                                            |
+| `onRest`    | `() => void`              | -       | Called when the spring stops                                                                                                      |
+| `precision` | `number`                  | `0.01`  | The spring counts as stopped when it is closer to the target than this and slower than 10 times this per second. Suits px values. |
 
 | Method, property                | Description                                                                                                           |
 | ------------------------------- | --------------------------------------------------------------------------------------------------------------------- |

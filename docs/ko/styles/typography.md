@@ -63,7 +63,7 @@ CSS 변수에는 rem으로 들어가므로(16px = 1rem), 브라우저의 글자 
 글꼴은 테마의 `typefaces`로 바꿀 수 있으며, 바꾼 글꼴은 Rio 컴포넌트와 이 변수를 쓰는 앱의 요소에 함께 적용됩니다.
 
 ::: info
-앞서 [시작하기](../intro/getting-started.md#글꼴-설치)에서 설명했듯 Rio는 글꼴을 직접 포함하지 않으니 직접 설치하셔야 합니다.
+앞서 [시작하기](../intro/getting-started.md#install-the-font)에서 설명했듯 Rio는 글꼴을 직접 포함하지 않으니 직접 설치하셔야 합니다.
 :::
 
 ```js
@@ -79,7 +79,7 @@ createRio({
 });
 ```
 
-`typefaces` 옵션은 [사용자 지정](../intro/customization.md#글꼴)을 확인해 주세요.
+`typefaces` 옵션은 [사용자 지정](../intro/customization.md#fonts)을 확인해 주세요.
 
 ### 가변 글꼴
 
@@ -171,7 +171,7 @@ createRio({
 
 ## CSS에서 사용
 
-`--rio-typescale-<스타일>` 변수에는 굵기, 크기, 줄 높이, 글꼴이 `font` 단축 속성의 값으로 들어 있습니다.  
+`--rio-typescale-<style>` 변수에는 굵기, 크기, 줄 높이, 글꼴이 `font` 단축 속성의 값으로 들어 있습니다.  
 자간은 `font`에 포함되지 않으므로 `-tracking` 변수를 `letter-spacing`에 함께 넣어 주세요.
 
 ```css
@@ -181,7 +181,7 @@ createRio({
 }
 ```
 
-강조 스타일은 `--rio-typescale-emphasized-<스타일>` 변수를 사용해 주세요.
+강조 스타일은 `--rio-typescale-emphasized-<style>` 변수를 사용해 주세요.
 
 ```css
 .selected {
@@ -236,8 +236,8 @@ Tailwind CSS 4를 사용한다면 아래의 예시처럼 `tailwindcss`보다 먼
 @import 'tailwindcss';
 ```
 
-`text-<스타일>` 유틸리티로 크기, 줄 높이, 자간, 굵기를 지정할 수 있으며, 강조 스타일은 `text-emphasized-<스타일>`을 사용해 주세요.  
-`text-<스타일>`은 글꼴을 지정하지 않으므로 `font-brand`(`display`, `headline`, `title-large`) 또는 `font-plain`(나머지)과 함께 사용해 주세요.
+`text-<style>` 유틸리티로 크기, 줄 높이, 자간, 굵기를 지정할 수 있으며, 강조 스타일은 `text-emphasized-<style>`을 사용해 주세요.  
+`text-<style>`은 글꼴을 지정하지 않으므로 `font-brand`(`display`, `headline`, `title-large`) 또는 `font-plain`(나머지)과 함께 사용해 주세요.
 
 ```html
 <h2 class="font-brand text-headline-small">...</h2>

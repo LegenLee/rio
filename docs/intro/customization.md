@@ -48,7 +48,7 @@ createRio({
 });
 ```
 
-### Adding custom colors
+### Adding custom colors {#adding-custom-colors}
 
 To add colors of your own besides Material 3's, write it as below.
 
@@ -92,7 +92,7 @@ createRio({
 });
 ```
 
-### Fonts
+### Fonts {#fonts}
 
 To use a font of the app's own, such as Noto Sans or Pretendard, instead of the default Roboto, write it as below.
 
@@ -166,7 +166,7 @@ createRio({
 });
 ```
 
-### Nested themes
+### Nested themes {#nested-themes}
 
 With the `RioThemeProvider` component, Rio can give a part of the page a theme of its own, for example to change the colors of certain elements only, or to turn dark mode off for them.
 
@@ -176,7 +176,7 @@ With the `RioThemeProvider` component, Rio can give a part of the page a theme o
 
 By default, `RioThemeProvider` inherits the app's theme. If you didn't pass a `theme` to `createRio()`, though, in most cases you need to give the provider a `sourceColor`.
 
-## Icons
+## Icons {#icons}
 
 Rio doesn't ship icons. Instead, it provides an API for adding SVG or font icons.  
 You can add and use most icon libraries, but we recommend `Material Design Icons` and `Material Symbols`, which are confirmed to work.

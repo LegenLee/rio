@@ -30,7 +30,7 @@ Rio는 [Material 3의 모서리 둥글기 단계](https://m3.material.io/styles/
 
 ## CSS에서 사용
 
-`--rio-shape-corner-<단계>` 변수를 `border-radius`에 넣어 주세요.
+`--rio-shape-corner-<step>` 변수를 `border-radius`에 넣어 주세요.
 
 ```css
 .album {
@@ -76,7 +76,7 @@ Tailwind CSS 4를 사용한다면 아래의 예시처럼 `tailwindcss`보다 먼
 @import 'tailwindcss';
 ```
 
-`rounded-<단계>` 유틸리티로 모서리를 지정할 수 있으며 `rounded-t-extra-large`, `rounded-ss-large` 같은 모서리별 유틸리티도 사용할 수 있습니다.  
+`rounded-<step>` 유틸리티로 모서리를 지정할 수 있으며 `rounded-t-extra-large`, `rounded-ss-large` 같은 모서리별 유틸리티도 사용할 수 있습니다.  
 `none`과 `full`은 Tailwind의 `rounded-none`, `rounded-full`을 사용해 주세요.
 
 ```html
@@ -110,7 +110,7 @@ createRio({
 </RioThemeProvider>
 ```
 
-`shapes` 옵션은 [사용자 지정](../intro/customization.md#theme)을 확인해 주세요.
+`shapes` 옵션은 [사용자 지정](../intro/customization.md#theme-options)을 확인해 주세요.
 
 ## JavaScript에서 사용
 

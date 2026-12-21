@@ -28,7 +28,7 @@ import Icons from '/demos/components/switch/Icons.vue';
 
 `selected-icon` 슬롯은 켜졌을 때, `unselected-icon` 슬롯은 꺼졌을 때 핸들 안에 아이콘을 그립니다. 켜졌을 때만 아이콘을 보이려면 `selected-icon`만 채워 주세요. 아이콘이 보이는 동안에는 꺼진 핸들도 16px에서 24px로 커집니다.
 
-Rio는 아이콘을 포함하지 않으므로 앱의 아이콘을 넣어야 합니다. 자세한 내용은 [사용자 지정](../intro/customization.md#아이콘)을 확인해 주세요.
+Rio는 아이콘을 포함하지 않으므로 앱의 아이콘을 넣어야 합니다. 자세한 내용은 [사용자 지정](../intro/customization.md#icons)을 확인해 주세요.
 
 <Demo><Icons /></Demo>
 
@@ -38,7 +38,7 @@ Rio는 아이콘을 포함하지 않으므로 앱의 아이콘을 넣어야 합�
 
 ## 색상
 
-`color`로 켜진 스위치의 primary를 테마의 다른 색상으로 바꿉니다. `'secondary'`, `'tertiary'`, `'error'`, 또는 테마에 추가한 사용자 색상의 이름을 받습니다. 아래 예제의 `'success'`는 이 문서의 테마에 추가한 사용자 색상입니다. 사용자 색상은 [사용자 지정](../intro/customization.md#사용자-색상-추가)을 확인해 주세요.
+`color`로 켜진 스위치의 primary를 테마의 다른 색상으로 바꿉니다. `'secondary'`, `'tertiary'`, `'error'`, 또는 테마에 추가한 사용자 색상의 이름을 받습니다. 아래 예제의 `'success'`는 이 문서의 테마에 추가한 사용자 색상입니다. 사용자 색상은 [사용자 지정](../intro/customization.md#adding-custom-colors)을 확인해 주세요.
 
 꺼진 스위치는 `color`와 관계없이 같은 색상을 씁니다. 테마에 없는 이름이면 primary를 씁니다.
 
@@ -159,9 +159,9 @@ Rio가 스펙 위에 정한 것과 그 이유입니다.
 
 ### 모션
 
-- 핸들의 위치와 크기는 `fast-spatial` 스프링으로 움직입니다. 바꾸면 조금 지나쳤다가 자리를 잡고, 누르면 핸들이 28px로 커집니다. 스프링은 [스프링 애니메이션](../styles/spring-animation.md#모션-토큰)을 확인해 주세요.
+- 핸들의 위치와 크기는 `fast-spatial` 스프링으로 움직입니다. 바꾸면 조금 지나쳤다가 자리를 잡고, 누르면 핸들이 28px로 커집니다. 스프링은 [스프링 애니메이션](../styles/spring-animation.md#motion-tokens)을 확인해 주세요.
 - 색상은 `fast-effects` 곡선으로 바뀝니다.
-- [모션 줄이기](../styles/spring-animation.md#모션-줄이기)를 켜면 핸들은 바로 제자리로 가고, 색상은 그대로 바뀝니다.
+- [모션 줄이기](../styles/spring-animation.md#reduced-motion)를 켜면 핸들은 바로 제자리로 가고, 색상은 그대로 바뀝니다.
 
 ### 리플과 상태 레이어
 

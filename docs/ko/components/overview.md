@@ -1,7 +1,7 @@
 # 컴포넌트 개요
 
 Rio는 Material 3 Expressive의 컴포넌트를 Vue 컴포넌트로 제공합니다.  
-모든 컴포넌트는 `@rio-m3e/vue`에서 가져올 수 있습니다. 사용법은 [시작하기](../intro/getting-started.md#컴포넌트-사용)를 확인해 주세요.
+모든 컴포넌트는 `@rio-m3e/vue`에서 가져올 수 있습니다. 사용법은 [시작하기](../intro/getting-started.md#use-the-components)를 확인해 주세요.
 
 ## 액션
 
@@ -67,6 +67,6 @@ Rio는 Material 3 Expressive의 컴포넌트를 Vue 컴포넌트로 제공합니
 
 <ComponentGrid>
   <ComponentCard id="icon" title="아이콘">앱에서 가져온 SVG 아이콘이나 아이콘 글꼴을 그립니다.</ComponentCard>
-  <ComponentCard id="theme-provider" title="테마 제공자" page="intro/customization.md#중첩-테마">특정 영역의 테마를 바꿉니다.</ComponentCard>
-  <ComponentCard id="locale-provider" title="언어 제공자" page="intro/localization.md#provider-단위">특정 영역의 언어와 메시지를 바꿉니다.</ComponentCard>
+  <ComponentCard id="theme-provider" title="테마 제공자" page="intro/customization.md#nested-themes">특정 영역의 테마를 바꿉니다.</ComponentCard>
+  <ComponentCard id="locale-provider" title="언어 제공자" page="intro/localization.md#per-provider">특정 영역의 언어와 메시지를 바꿉니다.</ComponentCard>
 </ComponentGrid>

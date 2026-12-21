@@ -36,7 +36,7 @@ yarn add @rio-m3e/vue
 
 :::
 
-### Install the font
+### Install the font {#install-the-font}
 
 By default, Rio uses **Roboto** if it is installed. For the components to display properly, we recommend installing **Roboto**. For more on fonts, see [Customization](./customization.md).
 
@@ -79,7 +79,7 @@ const rio = createRio();
 createApp(App).use(rio).mount('#app');
 ```
 
-## Use the components
+## Use the components {#use-the-components}
 
 Import the components by hand, and use them right away.
 

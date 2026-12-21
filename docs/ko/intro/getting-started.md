@@ -32,7 +32,7 @@ yarn add @rio-m3e/vue
 
 :::
 
-### 글꼴 설치
+### 글꼴 설치 {#install-the-font}
 
 Rio는 기본적으로 **Roboto**가 설치되었다면 **Roboto**를 사용합니다. 컴포넌트의 원활한 표시를 위해 **Roboto**를 설치하시길 권장드립니다. 글꼴에 대한 자세한 내용은 [사용자 지정](./customization.md)을 확인해 주세요.
 
@@ -75,7 +75,7 @@ const rio = createRio();
 createApp(App).use(rio).mount('#app');
 ```
 
-## 컴포넌트 사용
+## 컴포넌트 사용 {#use-the-components}
 
 컴포넌트를 수동으로 import하여 바로 사용하실 수 있습니다.
 

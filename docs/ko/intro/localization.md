@@ -86,7 +86,7 @@ createRio({
 });
 ```
 
-### Provider 단위
+### Provider 단위 {#per-provider}
 
 Rio는 `RioLocaleProvider` 컴포넌트로 별도 영역의 다국어를 변경하는 기능을 제공합니다.  
 특정 요소의 자식에만 다국어 정보를 다르게 가져가려면 아래와 같이 작성해 주세요.
