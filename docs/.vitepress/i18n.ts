@@ -14,9 +14,15 @@ export interface NavItem {
   shared?: boolean;
 }
 
-export interface SidebarGroup {
+/** A group inside a sidebar group, which folds, as the components of one kind */
+export interface SidebarSubgroup {
   text: Label;
   items: NavItem[];
+}
+
+export interface SidebarGroup {
+  text: Label;
+  items: (NavItem | SidebarSubgroup)[];
 }
 
 /** The link in a language: the same page, under `/ko/` in Korean unless the page is shared */
@@ -28,5 +34,13 @@ export function navIn(locale: Locale, nav: NavItem[]): { text: string; link: str
 }
 
 export function sidebarIn(locale: Locale, sidebar: SidebarGroup[]): DefaultTheme.SidebarItem[] {
-  return sidebar.map((group) => ({ text: group.text[locale], items: navIn(locale, group.items) }));
+  return sidebar.map((group) => ({
+    text: group.text[locale],
+    items: group.items.map((item) =>
+      'items' in item
+        ? // Folded at first; VitePress unfolds the one that holds the open page.
+          { text: item.text[locale], collapsed: true, items: navIn(locale, item.items) }
+        : { text: item.text[locale], link: linkIn(locale, item) },
+    ),
+  }));
 }

@@ -54,7 +54,86 @@ const SIDEBAR: SidebarGroup[] = [
   },
   {
     text: { root: 'Components', ko: '컴포넌트' },
-    items: [{ text: { root: 'Overview', ko: '개요' }, link: '/components/overview' }],
+    items: [
+      { text: { root: 'Overview', ko: '개요' }, link: '/components/overview' },
+      // The overview's sections (components/overview.md), with the same components in each
+      {
+        text: { root: 'Actions', ko: '액션' },
+        items: [
+          { text: { root: 'Button', ko: '버튼' }, link: '/components/button' },
+          { text: { root: 'Button group', ko: '버튼 그룹' }, link: '/components/button-group' },
+          { text: { root: 'Icon button', ko: '아이콘 버튼' }, link: '/components/icon-button' },
+          { text: { root: 'FAB', ko: 'FAB' }, link: '/components/fab' },
+          { text: { root: 'FAB menu', ko: 'FAB 메뉴' }, link: '/components/fab-menu' },
+          { text: { root: 'Split button', ko: '분할 버튼' }, link: '/components/split-button' },
+          { text: { root: 'Menu', ko: '메뉴' }, link: '/components/menu' },
+        ],
+      },
+      {
+        text: { root: 'Form controls', ko: '폼 컨트롤' },
+        items: [
+          { text: { root: 'Checkbox', ko: '체크박스' }, link: '/components/checkbox' },
+          { text: { root: 'Chip', ko: '칩' }, link: '/components/chip' },
+          { text: { root: 'Date picker', ko: '날짜 선택기' }, link: '/components/date-picker' },
+          { text: { root: 'Radio button', ko: '라디오 버튼' }, link: '/components/radio-button' },
+          { text: { root: 'Scroll field', ko: '스크롤 필드' }, link: '/components/scroll-field' },
+          { text: { root: 'Select', ko: '셀렉트' }, link: '/components/select' },
+          { text: { root: 'Slider', ko: '슬라이더' }, link: '/components/slider' },
+          { text: { root: 'Switch', ko: '스위치' }, link: '/components/switch' },
+          { text: { root: 'Text field', ko: '텍스트 필드' }, link: '/components/text-field' },
+          { text: { root: 'Time picker', ko: '시간 선택기' }, link: '/components/time-picker' },
+        ],
+      },
+      {
+        text: { root: 'Layout', ko: '레이아웃' },
+        items: [
+          { text: { root: 'App bar', ko: '앱 바' }, link: '/components/app-bar' },
+          { text: { root: 'Bottom sheet', ko: '바텀 시트' }, link: '/components/bottom-sheet' },
+          { text: { root: 'Divider', ko: '구분선' }, link: '/components/divider' },
+          {
+            text: { root: 'Navigation bar', ko: '내비게이션 바' },
+            link: '/components/navigation-bar',
+          },
+          {
+            text: { root: 'Navigation rail', ko: '내비게이션 레일' },
+            link: '/components/navigation-rail',
+          },
+          { text: { root: 'Search', ko: '검색' }, link: '/components/search' },
+          { text: { root: 'Side sheet', ko: '사이드 시트' }, link: '/components/side-sheet' },
+          { text: { root: 'Tabs', ko: '탭' }, link: '/components/tabs' },
+          { text: { root: 'Toolbar', ko: '툴바' }, link: '/components/toolbar' },
+        ],
+      },
+      {
+        text: { root: 'Content', ko: '콘텐츠' },
+        items: [
+          { text: { root: 'Card', ko: '카드' }, link: '/components/card' },
+          { text: { root: 'Carousel', ko: '캐러셀' }, link: '/components/carousel' },
+          { text: { root: 'List', ko: '리스트' }, link: '/components/list' },
+        ],
+      },
+      {
+        text: { root: 'Feedback', ko: '피드백' },
+        items: [
+          { text: { root: 'Badge', ko: '배지' }, link: '/components/badge' },
+          { text: { root: 'Dialog', ko: '대화상자' }, link: '/components/dialog' },
+          {
+            text: { root: 'Loading indicator', ko: '로딩 인디케이터' },
+            link: '/components/loading-indicator',
+          },
+          {
+            text: { root: 'Progress indicator', ko: '진행 표시기' },
+            link: '/components/progress-indicator',
+          },
+          { text: { root: 'Snackbar', ko: '스낵바' }, link: '/components/snackbar' },
+          { text: { root: 'Tooltip', ko: '툴팁' }, link: '/components/tooltip' },
+        ],
+      },
+      {
+        text: { root: 'Other', ko: '기타' },
+        items: [{ text: { root: 'Icon', ko: '아이콘' }, link: '/components/icon' }],
+      },
+    ],
   },
 ];
 
