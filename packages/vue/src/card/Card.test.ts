@@ -215,6 +215,18 @@ describe('RioCard', () => {
     expect(button!.hasAttribute('data-ripple')).toBe(true);
   });
 
+  test('the state layer and the ripple over the content, so media doesn’t hide them', async () => {
+    const { cards } = await show(() => [
+      h(Card, { href: '#' }, () => [
+        h(CardMedia, null, () => h('div', { style: { blockSize: '40px', background: 'red' } })),
+        h(CardHeader, { headline: 'Paris' }),
+      ]),
+    ]);
+    const [card] = cards();
+    const layer = (pseudo: string) => getComputedStyle(card!, pseudo).zIndex;
+    expect([layer('::before'), layer('::after')]).toEqual(['1', '1']);
+  });
+
   test('the keys: Space down scrolls nothing; modifiers, and keys from inside, are left alone', async () => {
     const onClick = vi.fn();
     const { cards } = await show(() => [
