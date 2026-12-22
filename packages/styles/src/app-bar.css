@@ -72,9 +72,14 @@
     justify-content: flex-end;
   }
 
-  /* An icon button takes a 48px place, its 40px container in the middle, with a tooltip too. */
+  /*
+   * An icon button takes a 48px place, its 40px container in the middle, with a tooltip too, and in
+   * an overflow item of the app's own (`.rio-overflow-item`), which only the trailing ones have.
+   */
   :is(.rio-app-bar__leading, .rio-app-bar__trailing) > .rio-icon-button,
-  :is(.rio-app-bar__leading, .rio-app-bar__trailing) > .rio-tooltip-trigger > .rio-icon-button {
+  :is(.rio-app-bar__leading, .rio-app-bar__trailing) > .rio-tooltip-trigger > .rio-icon-button,
+  .rio-app-bar__trailing > .rio-overflow-item > .rio-icon-button,
+  .rio-app-bar__trailing > .rio-overflow-item > .rio-tooltip-trigger > .rio-icon-button {
     margin-inline: 4px;
   }
 

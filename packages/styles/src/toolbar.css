@@ -110,9 +110,9 @@
   /*
    * An icon button smaller than 48px takes a 48px place, its container in the middle, as the spec's
    * measurements lay a toolbar's items out: the space between items, and at the ends, is between
-   * their 48px targets, which don't overlap. So does one in a tooltip, and the overflow menu's
-   * button. A vertical toolbar's places go down it. A text button is 48px across or more, and keeps
-   * its width.
+   * their 48px targets, which don't overlap. So does one in a tooltip, one in an overflow item of
+   * the app's own (`.rio-overflow-item`), and the overflow menu's button. A vertical toolbar's
+   * places go down it. A text button is 48px across or more, and keeps its width.
    */
   .rio-toolbar .rio-icon-button {
     /* Small, default width: 40px across and tall */
@@ -153,6 +153,8 @@
   :is(
       .rio-toolbar,
       .rio-toolbar > .rio-tooltip-trigger,
+      .rio-toolbar > .rio-overflow-item,
+      .rio-toolbar > .rio-overflow-item > .rio-tooltip-trigger,
       .rio-toolbar > .rio-overflow > .rio-tooltip-trigger
     )
     > .rio-icon-button {
@@ -162,6 +164,8 @@
   :is(
       .rio-toolbar[data-orientation='vertical'],
       .rio-toolbar[data-orientation='vertical'] > .rio-tooltip-trigger,
+      .rio-toolbar[data-orientation='vertical'] > .rio-overflow-item,
+      .rio-toolbar[data-orientation='vertical'] > .rio-overflow-item > .rio-tooltip-trigger,
       .rio-toolbar[data-orientation='vertical'] > .rio-overflow > .rio-tooltip-trigger
     )
     > .rio-icon-button {

@@ -1566,6 +1566,23 @@ describe('RioList, reorderable', () => {
     expect(handle.contains(document.elementFromPoint(past(box.right, 5), y))).toBe(true);
   });
 
+  test('after an option’s trailing control, which takes no presses, the handle sits 12px from it', async () => {
+    const { container } = await setup(
+      { selection: 'multiple', reorderable: true, modelValue: [] },
+      () => [
+        h(
+          ListItem,
+          { value: 'inbox' },
+          { default: () => 'Inbox', handle: () => h('svg', { viewBox: '0 0 24 24' }) },
+        ),
+      ],
+    );
+    const trailing = container.querySelector('.rio-list-item__trailing')!;
+    expect(trailing.querySelector('input[type="checkbox"]')).not.toBeNull();
+    const icon = container.querySelector('.rio-list-item__handle svg')!;
+    expect(rect(icon).left - rect(trailing).right).toBe(12);
+  });
+
   test('Alt and an arrow move the focused item a place; it keeps the focus, and its place is heard', async () => {
     const { labels, items } = await reorderable();
     const link = items()[1]!.querySelector('a')!;

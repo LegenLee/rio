@@ -9,6 +9,7 @@ import Fab from '../fab/Fab.vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
+import OverflowItem from '../overflow/OverflowItem.vue';
 import { scrollAndRead, scrollBox } from '../test/scroll';
 import { past, pressedButton } from '../test/press';
 import { keyboardFocus } from '../test/vrt';
@@ -266,6 +267,28 @@ describe('RioToolbar', () => {
       expect([style.marginTop, style.marginBottom]).toEqual(['4px', '4px']);
       expect([style.marginLeft, style.marginRight]).toEqual(['0px', '0px']);
     });
+
+    test.each(['horizontal', 'vertical'] as const)(
+      'an icon button in a RioOverflowItem takes its 48px place, in a tooltip too, %s',
+      async (orientation) => {
+        const { toolbar, named } = await setup({ type: 'floating', orientation }, () => {
+          const [bold, italic, underline] = formatting();
+          return [
+            h(OverflowItem, null, () => bold),
+            h(OverflowItem, null, () => h(Tooltip, { text: 'Slanted' }, () => italic)),
+            h(OverflowItem, null, () => underline),
+          ];
+        });
+        const box = toolbar.getBoundingClientRect();
+        expect([box.width, box.height]).toEqual(orientation === 'vertical' ? [64, 168] : [168, 64]);
+        // Along the toolbar: 8px to the first 48px place, and 4px between them
+        const starts = ['Bold', 'Italic', 'Underline'].map((name) => {
+          const button = named(name).getBoundingClientRect();
+          return orientation === 'vertical' ? button.top - box.top : button.left - box.left;
+        });
+        expect(starts).toEqual([12, 64, 116]);
+      },
+    );
 
     test('flat takes the shadow off; vertical is 64px wide', async () => {
       const flat = await setup({ type: 'floating', flat: true });
