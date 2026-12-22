@@ -4,7 +4,7 @@ import { ref } from 'vue';
 
 const sent = ref('');
 const submit = (event) => {
-  sent.value = new URLSearchParams(new FormData(event.target)).toString() || 'Nothing';
+  sent.value = new URLSearchParams(new FormData(event.target)).toString();
 };
 </script>
 
