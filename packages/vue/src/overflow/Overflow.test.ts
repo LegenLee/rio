@@ -125,6 +125,27 @@ describe('an overflow menu, in a toolbar', () => {
     expect(focusedLabel()).toBe(LABELS.at(-1));
   });
 
+  test('the row widening with the menu open: the focus stays in it while items are left, then goes to the last button, and the menu closes', async () => {
+    const { box, row } = await toolbar(160);
+    const menu = document.querySelector<HTMLElement>('.rio-overflow .rio-menu')!;
+    const label = () => document.activeElement?.querySelector('.rio-menu-item__label')?.textContent;
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(label()?.trim()).toBe('Copy'));
+    box.value = 280;
+    await vi.waitFor(() => expect(menuItems()).toEqual(LABELS.slice(2)));
+    await vi.waitFor(() => expect(label()?.trim()).toBe('Paste'));
+    box.value = 900;
+    await vi.waitFor(() => expect(shownIn(row)).toEqual(LABELS));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(LABELS.at(-1));
+    expect(menu.matches(':popover-open')).toBe(false);
+    // Narrow again, it stays closed.
+    box.value = 160;
+    await vi.waitFor(() => expect(more(row).getClientRects().length).toBe(1));
+    await settle();
+    expect(menu.matches(':popover-open')).toBe(false);
+    expect(more(row).getAttribute('aria-expanded')).toBe('false');
+  });
+
   test('maxItems: past it, one fewer shows, the button taking the last place', async () => {
     const { row } = await toolbar(900, { maxItems: 4 });
     expect(shownIn(row)).toEqual(LABELS.slice(0, 3));
@@ -188,6 +209,23 @@ describe('an overflow menu, in a toolbar', () => {
     expect(row.querySelector('.rio-overflow-item [data-overflowed]')).toBeNull();
     await userEvent.click(more(row));
     await vi.waitFor(() => expect(menuItems()).toEqual(['Inner item', 'Paste']));
+  });
+
+  test('the button going with the focus as every item fits, the last button takes it, in RioOverflowItem too', async () => {
+    const box = await inBox(
+      () =>
+        h(Toolbar, { overflow: true, 'aria-label': 'Text' }, () => [
+          ...LABELS.slice(0, 5).map((label) => h(OverflowItem, null, () => action(label, []))),
+          h(OverflowItem, null, () => h('span', 'Saved')),
+        ]),
+      160,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await vi.waitFor(() => expect(more(row).getClientRects().length).toBe(1));
+    more(row).focus();
+    box.value = 900;
+    await vi.waitFor(() => expect(shownIn(row)).toEqual(LABELS.slice(0, 5)));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(LABELS[4]);
   });
 
   test('a button group stays whole; in RioOverflowItem, it goes as one', async () => {

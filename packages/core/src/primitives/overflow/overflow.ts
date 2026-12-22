@@ -16,7 +16,10 @@
 //   `maxItems`, a whole number from 1, caps how many show: past it, `maxItems - 1` show, and the
 //   indicator takes the last place.
 // - An item that goes with the focus gives it to the indicator; the indicator, going with the focus
-//   as every item fits again, gives it to the last item.
+//   as every item fits again, on it or in the menu it opened, which goes with it, gives it to the
+//   last item: to the item itself, or, where it doesn't take the focus, as an element around the
+//   app's own buttons, to the last thing in it Tab stops at. An item with nothing to take it, as
+//   one of text or a disabled button, leaves it to the one before.
 // - It measures again as the container, its parent, the items, or the window change size, and
 //   after each render (`update`), in the next frame: measuring shows and hides items, which inside
 //   a `ResizeObserver` callback would ask for another round in the same frame. While the
@@ -27,6 +30,7 @@
 
 import { boxesIn } from '../boxes/boxes';
 import { inDocumentOrder } from '../document-order/document-order';
+import { hasBox, tabbablesIn } from '../focus/focus';
 import { inOverlayWithin } from '../overlay/overlay';
 import { zoomOf } from '../zoom/zoom';
 import { parsePx } from '../../utils/css';
@@ -126,6 +130,19 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
     return max === undefined || Number.isNaN(max) ? undefined : Math.max(1, Math.floor(max));
   };
 
+  /** Focuses the last of the items that takes the focus, itself or through what it holds. */
+  const focusLast = (items: readonly HTMLElement[]) => {
+    for (const item of [...items].reverse()) {
+      item.focus();
+      if (document.activeElement === item) return;
+      const inside = tabbablesIn(item).at(-1);
+      if (inside) {
+        inside.focus();
+        return;
+      }
+    }
+  };
+
   const measure = () => {
     frame = undefined;
     if (detached || options.held?.()) return;
@@ -159,8 +176,9 @@ export function attachOverflow(container: HTMLElement, options: OverflowOptions)
     if (going.some((item) => item.contains(focused)) && indicator) {
       container.setAttribute(OVERFLOWING, '');
       indicator.focus();
-    } else if (!going.length && indicator?.contains(focused) && items.length) {
-      items.at(-1)!.focus();
+    } else if (!going.length && focused && container.contains(focused) && !hasBox(focused)) {
+      // Every item shows here, so what has no box is what left the row with the indicator.
+      focusLast(items);
     }
     for (const item of going) item.setAttribute(OVERFLOWED, '');
     // The adapter renders it from what is reported; it is as it was until then.

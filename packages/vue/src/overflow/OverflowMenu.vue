@@ -3,7 +3,7 @@
 // overflow menu has them. An item chosen there clicks the button it stands for, hidden in the row.
 import { createOverflowMenu, type OverflowMessages } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/overflow.css';
-import { provide, ref, useTemplateRef, watchEffect } from 'vue';
+import { provide, ref, useTemplateRef, watch, watchEffect } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { innerButtonProps } from '../icon-button/inner-button';
 import RioIcon from '../icon/Icon.vue';
@@ -42,6 +42,7 @@ const menu = createOverflowMenu({
   onOpenChange: (next) => (open.value = next),
   onChoose: (record) => record.element()?.click(),
 });
+watch(() => host.overflowed.value, menu.handleOverflowedChange);
 // The host measures the button, and the menu opens from it.
 const indicator = useTemplateRef<{ $el: HTMLElement }>('indicator');
 watchEffect(() => (host.indicator.value = indicator.value?.$el ?? null));

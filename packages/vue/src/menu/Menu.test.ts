@@ -268,6 +268,108 @@ describe('RioMenu', () => {
     await vi.waitFor(() => expect(state.open).toBe(false));
   });
 
+  test('an item going with the focus leaves it to the one in its place, or to the last', async () => {
+    const labels = reactive(['Cut', 'Copy', 'Paste', 'Print', 'Delete']);
+    const { opened, isOpen } = await setup({
+      items: () => labels.map((label) => h(MenuItem, { key: label }, () => label)),
+    });
+    await opened();
+    await userEvent.keyboard('{ArrowDown}{ArrowDown}');
+    expect(focusedText()).toBe('Paste');
+    // Another going before it leaves the focus where it is, now in second place.
+    labels.splice(0, 1);
+    await nextTick();
+    expect(focusedText()).toBe('Paste');
+    labels.splice(1, 1);
+    await vi.waitFor(() => expect(focusedText()).toBe('Print'));
+    await userEvent.keyboard('{End}');
+    labels.pop();
+    await vi.waitFor(() => expect(focusedText()).toBe('Print'));
+    expect(isOpen()).toBe(true);
+  });
+
+  test('an item going without the focus, or as the menu closes, brings no focus into it', async () => {
+    const labels = reactive(['Cut', 'Copy', 'Paste']);
+    const { state, screen, menu, opened } = await setup({
+      items: () => labels.map((label) => h(MenuItem, { key: label }, () => label)),
+    });
+    await opened();
+    const after = screen.getByRole('button', { name: 'After' }).element() as HTMLElement;
+    after.focus();
+    labels.shift();
+    await nextTick();
+    expect(document.activeElement).toBe(after);
+    menu().querySelector<HTMLElement>('[role="menuitem"]')!.focus();
+    // Closed, it still shows, as while it fades out, but its items can take the focus, which
+    // Chromium keeps from them in the fade.
+    menu().style.cssText += 'display: block; transition: none;';
+    labels.shift();
+    state.open = false;
+    await nextTick();
+    expect(menu().getClientRects().length).toBe(1);
+    expect(menu().contains(document.activeElement)).toBe(false);
+  });
+
+  test('opened again empty, its items coming later, it leaves the focus where it is', async () => {
+    const labels = reactive<string[]>([]);
+    const { state, menu, isOpen } = await setup({
+      props: { anchor: { x: 40, y: 40 } },
+      items: () => labels.map((label) => h(MenuItem, { key: label }, () => label)),
+    });
+    const items = () => menu().querySelectorAll<HTMLElement>('[role="menuitem"]');
+    const fill = async () => {
+      (document.activeElement as HTMLElement).blur();
+      state.open = true;
+      await vi.waitFor(() => expect(isOpen()).toBe(true));
+      labels.push('Cut', 'Copy', 'Paste');
+      await nextTick();
+    };
+    await fill();
+    items()[2]!.focus();
+    state.open = false;
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
+    labels.length = 0;
+    await nextTick();
+    await fill();
+    expect(items().length).toBe(3);
+    expect(document.activeElement).toBe(document.body);
+  });
+
+  test('opened afresh at a new point, an item going still leaves the focus to the next', async () => {
+    const labels = reactive(['Cut', 'Copy', 'Paste']);
+    const props = reactive({ anchor: { x: 40, y: 40 } });
+    const { state, isOpen } = await setup({
+      props,
+      items: () => labels.map((label) => h(MenuItem, { key: label }, () => label)),
+    });
+    state.open = true;
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    expect(focusedText()).toBe('Cut');
+    props.anchor = { x: 90, y: 60 };
+    await nextTick();
+    expect(isOpen()).toBe(true);
+    expect(focusedText()).toBe('Cut');
+    labels.shift();
+    await nextTick();
+    expect(focusedText()).toBe('Copy');
+  });
+
+  test('an item going from a group with the focus leaves it to the one in its place', async () => {
+    const labels = reactive(['Cut', 'Copy', 'Paste']);
+    const { opened } = await setup({
+      items: () => [
+        h(MenuGroup, { label: 'Edit' }, () =>
+          labels.map((label) => h(MenuItem, { key: label }, () => label)),
+        ),
+      ],
+    });
+    await opened();
+    expect(focusedText()).toBe('Cut');
+    labels.shift();
+    await nextTick();
+    expect(focusedText()).toBe('Copy');
+  });
+
   test('Tab closes it and moves on from the anchor', async () => {
     const { state, opened } = await setup();
     await opened();

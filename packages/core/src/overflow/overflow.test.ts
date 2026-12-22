@@ -9,11 +9,11 @@ const items: OverflowMenuItem[] = [
   { id: 3, selected: () => false },
 ];
 
-const setup = (open = false) => {
+const setup = (open = false, overflowed = items) => {
   const onChoose = vi.fn();
   const onOpenChange = vi.fn();
   const menu = createOverflowMenu({
-    overflowed: () => items,
+    overflowed: () => overflowed,
     variant: () => 'standard',
     open: () => open,
     messages: () => messagesFor('en').overflow,
@@ -42,6 +42,16 @@ describe('createOverflowMenu', () => {
     const open = setup(true);
     open.menu.handleButtonClick();
     expect(open.onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  test('open with no item left, it closes', () => {
+    const empty = setup(true, []);
+    empty.menu.handleOverflowedChange();
+    expect(empty.onOpenChange.mock.calls).toEqual([[false]]);
+    for (const { menu, onOpenChange } of [setup(true), setup(false, [])]) {
+      menu.handleOverflowedChange();
+      expect(onOpenChange).not.toHaveBeenCalled();
+    }
   });
 
   test('toggles are the menu’s selection; a plain item has no value', () => {
