@@ -164,6 +164,15 @@ describe('RioDatePicker, docked', () => {
     await vi.waitFor(() => expect(input.value).toBe('01/02/2026'));
   });
 
+  test('reserveSpace keeps the line below the field without a supporting text', async () => {
+    const heightWith = async (props: Record<string, unknown>) => {
+      const { input } = await setup({ props: { supportingText: '', ...props } });
+      return input.closest('.rio-text-field')!.getBoundingClientRect().height;
+    };
+    expect(await heightWith({})).toBe(56);
+    expect(await heightWith({ reserveSpace: true })).toBe(76);
+  });
+
   test('text that isn’t a date shows the error and leaves the value', async () => {
     const { screen, state, input } = await setup({ value: '2026-11-27' });
     await userEvent.clear(input);

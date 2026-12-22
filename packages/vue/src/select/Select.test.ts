@@ -608,6 +608,14 @@ describe('RioSelect', () => {
     );
   });
 
+  test('reserveSpace: the field is as tall as with an error, a line below it kept', async () => {
+    const heightWith = async (props: Partial<SelectProps>) =>
+      rect((await setup(props)).root).height;
+    expect(await heightWith({})).toBe(56);
+    expect(await heightWith({ reserveSpace: true })).toBe(76);
+    expect(await heightWith({ reserveSpace: true, error: true, errorText: 'Required' })).toBe(76);
+  });
+
   describe('multiple', () => {
     test('a multi-select list stays open, and toggles each option', async () => {
       const { screen, state, field, listbox, opened, isOpen } = await setup({ multiple: true });

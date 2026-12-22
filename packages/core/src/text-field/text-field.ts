@@ -45,6 +45,11 @@ export interface TextFieldProps {
    */
   errorText?: string;
   /**
+   * Keeps the line below the field while it is empty, so an error, a supporting text, or the
+   * counter that comes doesn't move what is below: room for one line. Defaults to false.
+   */
+  reserveSpace?: boolean;
+  /**
    * The theme color it takes in place of primary while focused: `'secondary'`, `'tertiary'`, or a
    * static color of the theme. Without it, primary. `error` comes before it.
    */
@@ -76,6 +81,7 @@ export const textFieldDefaults = {
   rows: 3,
   grow: false,
   error: false,
+  reserveSpace: false,
   required: false,
   disabled: false,
   readonly: false,
@@ -160,7 +166,10 @@ export interface TextFieldParts {
   textarea: () => PartAttrs;
   suffix: () => PartAttrs;
   trailingIcon: () => PartAttrs;
-  /** The line below the field: the supporting or error text, and the counter */
+  /**
+   * The line below the field: the supporting or error text, and the counter. Empty with neither,
+   * where `reserveSpace` keeps it.
+   */
   supporting: () => PartAttrs;
   /** Holds `supportingTextNow()`. */
   supportingText: () => PartAttrs;
@@ -338,7 +347,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
   const showingError = () => errorTextNow() !== undefined;
   const supportingTextNow = () => errorTextNow() ?? props().supportingText ?? '';
   const showsSupportingText = () => supportingTextNow() !== '';
-  const showsSupporting = () => showsSupportingText() || showsCounter();
+  const showsSupporting = () => showsSupportingText() || showsCounter() || props().reserveSpace;
 
   const labelText = () => `${props().label ?? ''}${props().required ? '*' : ''}`;
 

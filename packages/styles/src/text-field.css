@@ -474,12 +474,15 @@
       color var(--rio-motion-fast-effects);
   }
 
-  /* The line below: the supporting or error text, and the counter at the end */
+  /* The line below: the supporting or error text, and the counter at the end. It is a line tall
+     while empty too, as `reserveSpace` keeps it. */
 
   .rio-text-field__supporting {
     display: flex;
     justify-content: flex-end;
     gap: 16px;
+    box-sizing: border-box;
+    min-block-size: calc(4px + 1lh);
     padding: 4px 16px 0;
     color: var(--_supporting);
     font: var(--rio-typescale-body-small);

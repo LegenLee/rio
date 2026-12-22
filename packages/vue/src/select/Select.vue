@@ -47,6 +47,7 @@ const {
   supportingText,
   error,
   errorText,
+  reserveSpace,
   color,
   density,
   required,
@@ -106,6 +107,7 @@ const select = createSelect({
       supportingText,
       error,
       errorText,
+      reserveSpace,
       color,
       density,
       required,
@@ -227,6 +229,7 @@ const rest = useRestAttrs();
     <div v-if="select.showsSupporting()" v-bind="select.parts.supporting()">
       <!-- A new element for the error text, so it arrives with its alert role. -->
       <span
+        v-if="select.showsSupportingText()"
         :key="select.showsErrorText() ? 'error' : 'supporting'"
         v-bind="select.parts.supportingText()"
         >{{ select.supportingTextNow() }}</span

@@ -1891,6 +1891,11 @@ describe('RioTextField', () => {
       { supportingText: 'Hint' },
       { leadingIcon: false, trailingIcon: false },
     ],
+    [
+      'with the line below kept while empty',
+      { label: 'Name', reserveSpace: true },
+      { leadingIcon: false, trailingIcon: false },
+    ],
   ])('%s', async (_, props, content) => {
     const screen = await render(TextField, {
       props,
@@ -2003,6 +2008,12 @@ describe('RioSelect', () => {
       { modelValue: 2, supportingText: 'Hint' },
       plain,
       true,
+    ],
+    [
+      'with the line below kept while empty',
+      { label: 'Size', modelValue: 's', reserveSpace: true },
+      plain,
+      false,
     ],
   ])('%s', async (_, props, content, custom) => {
     const screen = await render(Select, {

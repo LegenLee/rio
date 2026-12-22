@@ -44,6 +44,11 @@ export interface SelectProps {
   /** Takes the supporting text's place while `error` is set, and is announced. */
   errorText?: string;
   /**
+   * Keeps the line below the field while it is empty, so an error or a supporting text that comes
+   * doesn't move what is below, as on the text field: room for one line. Defaults to false.
+   */
+  reserveSpace?: boolean;
+  /**
    * The theme color the field takes in place of primary while focused or open: `'secondary'`,
    * `'tertiary'`, or a static color of the theme. Without it, primary. The list keeps a menu's
    * colors, and `error` comes before it.
@@ -79,6 +84,7 @@ export const selectDefaults = {
   multiple: false,
   open: false,
   error: false,
+  reserveSpace: false,
   required: false,
   disabled: false,
   softDisabled: false,
@@ -176,7 +182,12 @@ export interface SelectParts {
   native: () => PartAttrs;
 }
 
-type SelectWhen = 'showsOutline' | 'showsLabel' | 'showsLeadingIcon' | 'showsSupporting';
+type SelectWhen =
+  | 'showsOutline'
+  | 'showsLabel'
+  | 'showsLeadingIcon'
+  | 'showsSupporting'
+  | 'showsSupportingText';
 
 /** The icons a select's slots show by default, by slot, named without `-icon` */
 export const SELECT_ICON = { dropdown: 'dropdown' } as const satisfies Record<string, IconAlias>;
@@ -233,7 +244,9 @@ export const selectSkeleton: PartNode<keyof SelectParts, SelectWhen> = {
       part: 'supporting',
       tag: 'div',
       when: 'showsSupporting',
-      children: [{ part: 'supportingText', tag: 'span', content: true }],
+      children: [
+        { part: 'supportingText', tag: 'span', when: 'showsSupportingText', content: true },
+      ],
     },
   ],
 };
@@ -310,7 +323,8 @@ export function createSelect(options: SelectOptions): SelectApi {
   const showingError = () => props().error && !!props().errorText;
   const supportingTextNow = () =>
     showingError() ? props().errorText! : (props().supportingText ?? '');
-  const showsSupporting = () => supportingTextNow() !== '';
+  const showsSupportingText = () => supportingTextNow() !== '';
+  const showsSupporting = () => showsSupportingText() || props().reserveSpace;
   const blocked = () => isBlocked(props());
   const setOpen = (open: boolean) => {
     if (open && blocked()) return;
@@ -356,7 +370,7 @@ export function createSelect(options: SelectOptions): SelectApi {
           'aria-required': p.required ? 'true' : undefined,
           'aria-invalid': p.error ? 'true' : undefined,
           'aria-disabled': blocked() ? 'true' : undefined,
-          'aria-describedby': showsSupporting() ? ids.supportingText : undefined,
+          'aria-describedby': showsSupportingText() ? ids.supportingText : undefined,
         };
       },
       value: () => ({ class: 'rio-select__value' }),
@@ -400,6 +414,7 @@ export function createSelect(options: SelectOptions): SelectApi {
     showsLabel,
     showsLeadingIcon: () => content().leadingIcon,
     showsSupporting,
+    showsSupportingText,
     labelText: () => `${props().label ?? ''}${props().required ? '*' : ''}`,
     supportingTextNow,
     showsErrorText: showingError,
