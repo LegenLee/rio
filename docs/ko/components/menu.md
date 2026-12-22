@@ -14,7 +14,7 @@ import Context from '/demos/components/menu/Context.vue';
 
 ## 기본 사용
 
-메뉴를 여는 버튼은 앱에서 만들고, `anchor`에 그 버튼의 템플릿 ref를 넘겨 주세요. 메뉴가 열렸는지 여부는 `v-model:open`으로 연결합니다.
+메뉴를 여는 버튼은 앱에서 만들고, `anchor`에 그 버튼의 템플릿 ref를 넘겨 주세요. 메뉴가 열렸는지 여부는 `v-model:open`에 연결됩니다.
 
 <Demo><Basic /></Demo>
 
@@ -32,7 +32,7 @@ import Context from '/demos/components/menu/Context.vue';
 
 ## 선택
 
-`selection`을 지정하면 `value`가 있는 항목을 선택할 수 있으며, 선택한 값은 `v-model`로 연결합니다.
+`selection`을 지정하면 `value`가 있는 항목을 선택할 수 있으며, 선택한 값은 `v-model`에 연결됩니다.
 
 - `single`: 하나만 선택할 수 있고, 선택하면 메뉴가 닫힙니다.
 - `multiple`: 여러 개를 선택할 수 있고, 선택해도 메뉴가 닫히지 않습니다. `v-model`의 값은 배열입니다.
@@ -216,12 +216,12 @@ Material 3의 [메뉴 가이드라인](https://m3.material.io/components/menus/g
 
 | 이름         | 타입                                                  | 기본값       | 설명                                                                                               |
 | ------------ | ----------------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
-| `open`       | `boolean`                                             | `false`      | 메뉴가 열렸는지 여부. `v-model:open`으로 연결.                                                     |
+| `open`       | `boolean`                                             | `false`      | 메뉴가 열렸는지 여부. `v-model:open`에 연결.                                                       |
 | `anchor`     | `HTMLElement`, 컴포넌트 ref 또는 `{ x, y, element? }` | -            | 메뉴가 열리는 기준. 요소나 컴포넌트, 또는 화면의 좌표.                                             |
 | `label`      | `string`                                              | -            | 스크린 리더가 읽는 메뉴의 이름                                                                     |
 | `variant`    | `'standard' \| 'vibrant'`                             | `'standard'` | 색상                                                                                               |
 | `selection`  | `'none' \| 'single' \| 'multiple'`                    | `'none'`     | 선택 방식                                                                                          |
-| `modelValue` | `string \| number` 또는 그 배열                       | -            | 선택한 값. `selection`이 `'multiple'`이면 배열. `v-model`로 연결하지 않으면 메뉴가 값을 직접 관리. |
+| `modelValue` | `string \| number` 또는 그 배열                       | -            | 선택한 값. `selection`이 `'multiple'`이면 배열. `v-model`에 연결하지 않으면 메뉴가 값을 직접 관리. |
 | `side`       | `'top' \| 'bottom' \| 'start' \| 'end'`               | `'bottom'`   | 메뉴가 열리는 방향                                                                                 |
 | `align`      | `'start' \| 'center' \| 'end'`                        | `'start'`    | 기준과 맞출 가장자리                                                                               |
 | `offset`     | `number`                                              | `0`          | 기준과 메뉴의 간격(px)                                                                             |

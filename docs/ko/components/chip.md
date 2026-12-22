@@ -41,7 +41,7 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 <<< @/demos/components/chip/Single.vue
 :::
 
-### 메뉴를 여는 칩 {#menu}
+### 메뉴 칩 {#menu}
 
 `menu`를 지정한 칩은 누르면 선택되는 대신 메뉴를 엽니다.  
 칩과 [`RioMenu`](./menu.md)의 `v-model:open`에 같은 값을 연결하고, 조건이 적용되었는지에 따라 칩의 켜짐 여부를 직접 지정해 주세요.
@@ -52,7 +52,7 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 <<< @/demos/components/chip/Menu.vue
 :::
 
-### 삭제할 수 있는 칩 {#removable}
+### 삭제 가능한 칩 {#removable}
 
 `removable`을 지정하면 칩의 끝에 삭제 버튼이 생깁니다.  
 삭제 버튼을 누르면 `remove` 이벤트만 발생하므로, 앱에서 목록과 선택한 값을 함께 정리해 주세요.
@@ -76,7 +76,7 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 
 `icon` 대신 `avatar` 슬롯에 이미지를 넣으면 칩 앞에 프로필 사진 등을 원형으로 보여 줍니다.
 
-## 도움 칩과 제안 칩 {#assist-and-suggestion}
+## 도움 칩과 제안 칩 (기본형) {#assist-and-suggestion}
 
 `RioBaselineAssistChip`은 일정 추가처럼 내용과 관련된 동작에, `RioBaselineSuggestionChip`은 추천 답장처럼 앱이 만들어 낸 제안에 사용됩니다.  
 `href`를 지정하면 `<a>` 요소로 그립니다. 라우터와 함께 쓰는 방법은 [버튼](./button.md#links)을 확인해 주세요.
@@ -88,7 +88,7 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 :::
 
 ::: warning
-Material 3 Expressive는 두 칩 대신 `xsmall` 크기의 [버튼](./button.md)을 사용하도록 권장합니다.
+Material 3 Expressive는 도움 칩과 제안 칩 대신 `xsmall` 크기의 [버튼](./button.md)을 사용하도록 권장합니다.
 :::
 
 ## 기본형 칩 {#baseline}
@@ -214,7 +214,8 @@ Material 3의 [칩 가이드라인](https://m3.material.io/components/chips/guid
 
 - 칩은 하나만 두지 말고 세트로 보여 주세요.
 - 화면의 주요 동작이나 마지막 단계에는 칩 대신 [버튼](./button.md)을 사용해 주세요.
-- 텍스트는 20자 이하로 적어 주세요. 필터 칩에는 "이미지 제외"처럼 부정하는 표현을 피해 주세요.
+- 텍스트는 20자 이하로 적어 주세요.
+- 필터 칩에는 "이미지 제외"와 같은 부정형 동사 사용을 피해 주세요.
 - 한 화면에 단일 선택 세트와 다중 선택 세트를 섞지 마세요.
 - `elevated`는 이미지나 복잡한 배경 위에서만 사용해 주세요.
 - `density`는 꼭 필요한 곳에서만 낮춰 주세요. 터치 영역이 권장 크기인 48px보다 작아집니다.
@@ -239,7 +240,7 @@ Material 3의 [칩 가이드라인](https://m3.material.io/components/chips/guid
 | 이름         | 타입                               | 기본값   | 설명                                                                                               |
 | ------------ | ---------------------------------- | -------- | -------------------------------------------------------------------------------------------------- |
 | `selection`  | `'none' \| 'single' \| 'multiple'` | `'none'` | 선택 방식                                                                                          |
-| `modelValue` | `string \| number` 또는 그 배열    | -        | 선택한 값. `selection`이 `'multiple'`이면 배열. `v-model`로 연결하지 않으면 세트가 값을 직접 관리. |
+| `modelValue` | `string \| number` 또는 그 배열    | -        | 선택한 값. `selection`이 `'multiple'`이면 배열. `v-model`에 연결하지 않으면 세트가 값을 직접 관리. |
 | `required`   | `boolean`                          | `false`  | 마지막으로 남은 선택을 풀 수 없게 함.                                                              |
 | `scroll`     | `boolean`                          | `false`  | 줄을 나누지 않고 가로로 스크롤                                                                     |
 | `color`      | `AccentColor`                      | -        | 칩의 색상                                                                                          |
@@ -265,10 +266,10 @@ Material 3의 [칩 가이드라인](https://m3.material.io/components/chips/guid
 
 | 이름           | 타입                    | 기본값  | 설명                                                                                                                                         |
 | -------------- | ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `boolean`               | `false` | 켜짐 여부. `v-model`로 연결하지 않으면 칩이 값을 직접 관리.                                                                                  |
+| `modelValue`   | `boolean`               | `false` | 켜짐 여부. `v-model`에 연결하지 않으면 칩이 값을 직접 관리.                                                                                  |
 | `value`        | `string \| number`      | -       | 세트에서 칩을 구분하는 값                                                                                                                    |
 | `menu`         | `boolean`               | `false` | 누르면 선택하는 대신 메뉴를 엶.                                                                                                              |
-| `open`         | `boolean`               | `false` | 메뉴가 열렸는지 여부. `v-model:open`으로 연결.                                                                                               |
+| `open`         | `boolean`               | `false` | 메뉴가 열렸는지 여부. `v-model:open`에 연결.                                                                                                 |
 | `removable`    | `boolean`               | `false` | 삭제 버튼을 표시                                                                                                                             |
 | `elevated`     | `boolean`               | `false` | 외곽선 대신 그림자를 그림.                                                                                                                   |
 | `color`        | `AccentColor`           | -       | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |

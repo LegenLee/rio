@@ -72,7 +72,7 @@ import Editing from '/demos/components/scroll-field/Editing.vue';
 
 ## 색상과 비활성화
 
-`color`로 직접 입력할 때의 외곽선과 텍스트, 커서의 색상을 바꿀 수 있습니다.  
+`color`로 직접 입력할 때의 외곽선과 텍스트, 입력 커서의 색상을 바꿀 수 있습니다.  
 `disabled`와 `soft-disabled`의 차이는 [버튼](./button.md#disabled)과 같습니다.
 
 ## 접근성 {#accessibility}
@@ -113,12 +113,12 @@ Material 3가 규정하는 스크롤 필드 명세입니다.
 
 ### 색상
 
-| 요소                              | 색상                       |
-| --------------------------------- | -------------------------- |
-| 배경                              | `surface-container-lowest` |
-| 선택된 값                         | `on-surface`               |
-| 나머지 값                         | `outline`                  |
-| 직접 입력할 때의 외곽선, 값, 커서 | `primary`                  |
+| 요소                                   | 색상                       |
+| -------------------------------------- | -------------------------- |
+| 배경                                   | `surface-container-lowest` |
+| 선택된 값                              | `on-surface`               |
+| 나머지 값                              | `outline`                  |
+| 직접 입력할 때의 외곽선, 값, 입력 커서 | `primary`                  |
 
 비활성화된 필드는 38%의 불투명도로 그립니다.
 
@@ -128,7 +128,6 @@ Material 3의 [스크롤 필드 가이드라인](https://m3.material.io/componen
 
 - 네 자리 이하의 값에 사용해 주세요. 목록이 아주 길다면 간격을 넓히거나 [텍스트 필드](./text-field.md)를 사용해 주세요.
 - 되도록 대화상자가 아닌 화면의 내용과 함께 배치해 주세요.
-- 위아래의 값이 잘려 보이게 하여 스크롤할 수 있음을 알려 주세요.
 
 ## Rio에서
 
@@ -150,7 +149,7 @@ Material 3의 [스크롤 필드 가이드라인](https://m3.material.io/componen
 
 | 이름           | 타입                             | 기본값            | 설명                                                                                                     |
 | -------------- | -------------------------------- | ----------------- | -------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `number \| string`               | 첫 번째 값        | 선택한 값. `v-model`로 연결하지 않으면 필드가 값을 직접 관리.                                            |
+| `modelValue`   | `number \| string`               | 첫 번째 값        | 선택한 값. `v-model`에 연결하지 않으면 필드가 값을 직접 관리.                                            |
 | `label`        | `string`                         | -                 | 스크린 리더가 읽는 필드의 이름                                                                           |
 | `min`, `max`   | `number`                         | `0`, `100`        | 숫자의 범위                                                                                              |
 | `step`         | `number`                         | `1`               | 숫자의 간격                                                                                              |
@@ -158,8 +157,8 @@ Material 3의 [스크롤 필드 가이드라인](https://m3.material.io/componen
 | `format`       | `(value) => string`              | -                 | 값을 표시할 텍스트로 바꾸는 함수                                                                         |
 | `loop`         | `boolean`                        | `false`           | 끝없이 반복                                                                                              |
 | `size`         | `'small' \| 'medium' \| 'large'` | 가장 긴 값에 맞춤 | 크기                                                                                                     |
-| `editing`      | `boolean`                        | `false`           | 직접 입력하는지 여부. `v-model:editing`으로 연결.                                                        |
-| `invalid`      | `boolean`                        | `false`           | 오류로 표시할지 여부. `v-model:invalid`로 연결.                                                          |
+| `editing`      | `boolean`                        | `false`           | 직접 입력하는지 여부. `v-model:editing`에 연결.                                                          |
+| `invalid`      | `boolean`                        | `false`           | 오류로 표시할지 여부. `v-model:invalid`에 연결.                                                          |
 | `name`         | `string`                         | -                 | 폼에 제출할 이름                                                                                         |
 | `color`        | `AccentColor`                    | `'primary'`       | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. |
 | `locale`       | `string`                         | 앱 언어           | 숫자를 표시할 언어                                                                                       |

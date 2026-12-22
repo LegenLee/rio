@@ -62,7 +62,7 @@ import Disabled from '/demos/components/button/Disabled.vue';
 
 ## 토글 버튼 {#toggle}
 
-`toggle`을 지정하면 켜고 끌 수 있는 버튼이 됩니다. 켜짐 여부는 `v-model`로 연결합니다.  
+`toggle`을 지정하면 켜고 끌 수 있는 버튼이 됩니다. 켜짐 여부는 `v-model`에 연결됩니다.  
 `v-model`에 따라 모양과 색상이 변경되며 `true`일 때 `round`는 `square`의 모서리로, `square`는 `round`의 모서리로 바뀝니다.
 
 <Demo><Toggle /></Demo>
@@ -211,7 +211,7 @@ Material 3가 규정하는 버튼 명세입니다.
 | `color`        | `AccentColor`                                               | -          | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
 | `density`      | `0 \| -1 \| -2 \| -3`                                       | -          | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                    |
 | `toggle`       | `boolean`                                                   | `false`    | 토글 버튼으로 사용. `variant`가 `'text'`거나 `href`가 있으면 무시.                                                                           |
-| `modelValue`   | `boolean`                                                   | `false`    | 토글 버튼의 켜짐 여부. `v-model`로 연결하지 않으면 버튼이 값을 직접 관리.                                                                    |
+| `modelValue`   | `boolean`                                                   | `false`    | 토글 버튼의 켜짐 여부. `v-model`에 연결하지 않으면 버튼이 값을 직접 관리.                                                                    |
 | `disabled`     | `boolean`                                                   | `false`    | 비활성화                                                                                                                                     |
 | `softDisabled` | `boolean`                                                   | `false`    | 포커스를 받을 수 있는 비활성화                                                                                                               |
 | `type`         | `'button' \| 'submit' \| 'reset'`                           | `'button'` | 폼에서의 역할. `href`가 있으면 무시.                                                                                                         |

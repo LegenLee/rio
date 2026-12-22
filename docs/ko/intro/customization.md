@@ -424,7 +424,7 @@ const wifi = ref(true);
 ### 별칭(`IconAlias`)
 
 ::: info
-`previous`, `next`, `submenu`, `collapse-rail`, `back`은 가장 가까운 부모의 `dir`이 `rtl`일 때 슬롯으로 그린 것을 제외한 아이콘을 좌우 반전하여 그립니다. 이 점을 유의하여 왼쪽에서 오른쪽 방향의 아이콘을 등록해 주세요.
+`previous`, `next`, `submenu`, `collapse-rail`, `back`은 가장 가까운 상위 요소의 `dir`이 `rtl`일 때 슬롯으로 그린 것을 제외한 아이콘을 좌우 반전하여 그립니다. 이 점을 유의하여 왼쪽에서 오른쪽 방향의 아이콘을 등록해 주세요.
 :::
 
 | 별칭                           | 쓰이는 곳                                                                                                                         |

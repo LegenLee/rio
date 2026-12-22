@@ -113,7 +113,7 @@ Material 3의 [FAB 메뉴 가이드라인](https://m3.material.io/components/fab
 | 이름      | 타입                             | 기본값      | 설명                                                                                                     |
 | --------- | -------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
 | `label`   | `string`                         | (필수)      | 스크린 리더가 읽는 메뉴의 이름                                                                           |
-| `open`    | `boolean`                        | `false`     | 메뉴가 열렸는지 여부. `v-model:open`으로 연결하지 않으면 메뉴가 값을 직접 관리.                          |
+| `open`    | `boolean`                        | `false`     | 메뉴가 열렸는지 여부. `v-model:open`에 연결하지 않으면 메뉴가 값을 직접 관리.                            |
 | `size`    | `'small' \| 'medium' \| 'large'` | `'small'`   | FAB의 크기                                                                                               |
 | `variant` | `'tonal' \| 'filled'`            | `'tonal'`   | FAB가 색상을 쓰는 방식                                                                                   |
 | `color`   | `AccentColor`                    | `'primary'` | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. |

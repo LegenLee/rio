@@ -12,7 +12,7 @@ import Disabled from '/demos/components/checkbox/Disabled.vue';
 
 ## 기본 사용
 
-체크 여부는 `v-model`로 연결합니다.  
+체크 여부는 `v-model`에 연결됩니다.  
 체크박스와 텍스트를 `<label>` 요소로 감싸면 텍스트를 눌러도 체크할 수 있습니다.
 
 <Demo><Basic /></Demo>
@@ -24,7 +24,8 @@ import Disabled from '/demos/components/checkbox/Disabled.vue';
 ## 부분 선택 {#indeterminate}
 
 `indeterminate`를 지정하면 체크 표시 대신 가로줄을 그립니다. 하위 항목 중 일부만 체크된 상위 체크박스에 사용할 수 있습니다.  
-부분 선택된 체크박스를 누르면 항상 체크됩니다. `indeterminate`의 값은 바뀌지 않으므로 예시처럼 하위 항목의 상태로 계산해 주세요.
+`indeterminate`는 사용자의 입력으로 변경되지 않으며, 하위 체크 항목 상태에서 계산하여 넘겨야 합니다.  
+아래의 예시에서는 부분 선택된 체크박스를 누르면 하위 체크박스가 모두 선택되며, 모두 선택되었을 때 누르면 모두 선택 해제됩니다.
 
 <Demo><Indeterminate /></Demo>
 
@@ -78,7 +79,7 @@ HTML 체크박스처럼 체크되어 있으면 `name`에 지정한 이름으로 
 ```
 
 ::: info
-폼을 초기화해도 체크박스의 값은 바뀌지 않습니다. 폼의 `reset` 이벤트에서 `v-model`로 연결한 값을 직접 되돌려 주세요.
+폼을 초기화해도 체크박스의 값은 바뀌지 않습니다. 폼의 `reset` 이벤트에서 `v-model`에 연결된 값을 직접 되돌려 주세요.
 :::
 
 ## 밀도 {#density}
@@ -163,7 +164,7 @@ Material 3의 [체크박스 가이드라인](https://m3.material.io/components/c
 
 | 이름            | 타입                  | 기본값      | 설명                                                                                                     |
 | --------------- | --------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
-| `modelValue`    | `boolean`             | `false`     | 체크 여부. `v-model`로 연결하지 않으면 체크박스가 값을 직접 관리.                                        |
+| `modelValue`    | `boolean`             | `false`     | 체크 여부. `v-model`에 연결하지 않으면 체크박스가 값을 직접 관리.                                        |
 | `indeterminate` | `boolean`             | `false`     | 부분 선택으로 표시                                                                                       |
 | `error`         | `boolean`             | `false`     | 오류로 표시                                                                                              |
 | `color`         | `AccentColor`         | `'primary'` | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. |

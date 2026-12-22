@@ -13,8 +13,8 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 
 ## 기본 사용
 
-입력한 텍스트는 `v-model`로 연결하고, 필드의 이름은 `label`로 지정해 주세요. 텍스트를 입력하면 이름이 필드의 위쪽으로 옮겨집니다.  
-`variant`로 필드의 모습을 고를 수 있습니다. 기본값은 `filled`이며, `outlined`는 외곽선만 그려 덜 강조됩니다.
+필드의 이름은 `label`로 지정할 수 있으며, 입력한 텍스트는 `v-model`에 연결됩니다.  
+`variant`로 필드의 모습을 고를 수 있습니다. 기본값은 `filled`입니다.
 
 <Demo><Variants /></Demo>
 
@@ -29,7 +29,7 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 ## 아이콘과 앞뒤 텍스트 {#icons}
 
 `leading-icon`과 `trailing-icon` 슬롯에 아이콘이나 [아이콘 버튼](./icon-button.md)을 넣을 수 있습니다.  
-`prefix`와 `suffix`에는 통화 기호나 단위처럼 입력한 텍스트의 앞뒤에 붙일 텍스트를 넣어 주세요. `v-model`의 값에는 포함되지 않습니다.
+`prefix`와 `suffix`에는 통화 기호나 단위처럼 입력한 텍스트의 앞뒤에 붙일 텍스트를 넣을 수 있습니다. 해당 텍스트는 `v-model`에 영향을 주지 않습니다.
 
 <Demo><Icons /></Demo>
 
@@ -40,7 +40,8 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 ## 보조 텍스트와 오류 {#supporting-text}
 
 `supporting-text`로 필드 아래에 설명을 넣을 수 있습니다.  
-`error`를 지정하면 필드를 오류 색상으로 그리고, 보조 텍스트 대신 `error-text`를 보여 줍니다. 오류 아이콘은 `trailing-icon` 슬롯에 직접 넣어 주세요.
+`error`를 지정하면 필드가 오류 색상으로 변경되고, 표시 중인 보조 텍스트 대신 `error-text`를 보여 줍니다.  
+오류 아이콘은 `trailing-icon` 슬롯에 직접 지정해야 합니다.
 
 <Demo><Supporting /></Demo>
 
@@ -49,6 +50,12 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 :::
 
 `maxlength`를 지정하면 입력할 수 있는 글자 수를 제한하고, 입력한 글자 수를 필드 아래에 표시합니다.
+
+보조 텍스트가 없는 필드는 오류 텍스트가 나타날 때 아래의 내용이 밀립니다. `reserve-space`를 지정하면 필드 아래에 보조 텍스트 한 줄만큼 미리 공간을 비워 두어 이를 방지할 수 있습니다.
+
+```vue
+<RioTextField v-model="email" label="Email" type="email" required reserve-space />
+```
 
 ## 폼 검증 {#validation}
 
@@ -65,7 +72,7 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 
 ## 여러 줄 입력 {#multiline}
 
-`multiline`을 지정하면 여러 줄을 입력할 수 있습니다. 높이는 `rows`로 정한 줄 수만큼이며, 넘치면 필드 안에서 스크롤됩니다.  
+`multiline`을 지정하면 여러 줄을 입력할 수 있습니다. 높이는 `rows`로 정한 줄 수만큼 높아지며, 넘치면 필드 안에서 스크롤됩니다.  
 `grow`를 함께 지정하면 입력한 만큼 높이가 늘어납니다. `max-rows`로 최대 줄 수를 정할 수 있습니다.
 
 <Demo><TextArea /></Demo>
@@ -76,7 +83,7 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 
 ## 색상
 
-`color`로 포커스했을 때의 이름과 밑줄, 외곽선, 커서의 색상을 바꿀 수 있습니다. 오류일 때는 오류 색상을 유지합니다.
+`color`로 포커스했을 때의 이름과 밑줄, 외곽선, 입력 커서의 색상을 바꿀 수 있습니다. 오류일 때는 오류 색상을 유지합니다.
 
 ```vue
 <RioTextField v-model="name" label="Name" color="tertiary" />
@@ -93,7 +100,7 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 <<< @/demos/components/text-field/Disabled.vue
 :::
 
-다른 컴포넌트와 달리 `soft-disabled`는 없습니다. 대신 `readonly`를 사용해 주세요.
+다른 컴포넌트와 달리 `soft-disabled` 속성이 없습니다. 대신 `readonly`를 사용해 주세요.
 
 ## 밀도 {#density}
 
@@ -150,11 +157,11 @@ Material 3가 규정하는 텍스트 필드 명세입니다.
 | 밑줄, 외곽선                     | `on-surface-variant` 1px    | `outline` 1px        |
 | 밑줄, 외곽선(포커스)             | `primary` 2px               | `primary` 3px        |
 | 이름                             | `on-surface-variant`        | `on-surface-variant` |
-| 이름(포커스), 커서               | `primary`                   | `primary`            |
+| 이름(포커스), 입력 커서          | `primary`                   | `primary`            |
 | 입력한 텍스트                    | `on-surface`                | `on-surface`         |
 | 보조 텍스트, 아이콘, 앞뒤 텍스트 | `on-surface-variant`        | `on-surface-variant` |
 
-오류일 때는 이름과 밑줄, 외곽선, 커서, 오류 텍스트, 뒤쪽 아이콘이 `error`입니다.  
+오류일 때는 이름과 밑줄, 외곽선, 입력 커서, 오류 텍스트, 뒤쪽 아이콘이 `error`입니다.  
 비활성화된 필드는 텍스트와 아이콘이 `on-surface` 38%, 배경이 `on-surface` 4%, 외곽선이 `on-surface` 12%입니다.
 
 ## 권장 사항
@@ -163,6 +170,7 @@ Material 3의 [텍스트 필드 가이드라인](https://m3.material.io/componen
 
 - 모든 필드에 `label`을 지정하고, 잘리지 않도록 짧게 적어 주세요.
 - 한 영역 안에서는 `filled`와 `outlined`를 섞지 마세요.
+- 보조 텍스트와 오류 텍스트는 되도록 한 줄에 들어가도록 짧게 적어 주세요.
 - 오류 텍스트에는 무엇이 잘못되었는지보다 어떻게 고칠 수 있는지 적어 주세요. 오류 아이콘도 함께 보여 주세요.
 - 웹에서는 늘어나는 필드(`grow`)보다 높이가 고정된 `multiline`을 사용해 주세요.
 - 넓은 화면에서 필드가 화면 전체를 채우지 않게 해 주세요.
@@ -187,13 +195,14 @@ Material 3의 [텍스트 필드 가이드라인](https://m3.material.io/componen
 
 | 이름                 | 타입                         | 기본값      | 설명                                                                                                     |
 | -------------------- | ---------------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
-| `modelValue`         | `string \| number`           | `''`        | 입력한 텍스트. `type="number"`면 숫자. `v-model`로 연결하지 않으면 필드가 값을 직접 관리.                |
+| `modelValue`         | `string \| number`           | `''`        | 입력한 텍스트. `type="number"`면 숫자. `v-model`에 연결하지 않으면 필드가 값을 직접 관리.                |
 | `label`              | `string`                     | -           | 필드의 이름                                                                                              |
 | `variant`            | `'filled' \| 'outlined'`     | `'filled'`  | 필드의 모습                                                                                              |
 | `prefix`, `suffix`   | `string`                     | -           | 입력한 텍스트의 앞뒤에 붙일 텍스트                                                                       |
 | `supportingText`     | `string`                     | -           | 필드 아래의 설명                                                                                         |
 | `error`              | `boolean`                    | `false`     | 오류로 표시                                                                                              |
 | `errorText`          | `string`                     | -           | `error`일 때 설명 대신 보여 줄 텍스트                                                                    |
+| `reserveSpace`       | `boolean`                    | `false`     | 설명, 오류, 글자 수가 표시될 한 줄을 비어 있어도 유지                                                    |
 | `validationMessages` | `boolean`                    | `true`      | 브라우저의 검증 오류를 필드 아래에 표시                                                                  |
 | `maxlength`          | `number`                     | -           | 최대 글자 수. 지정하면 글자 수를 표시.                                                                   |
 | `multiline`          | `boolean`                    | `false`     | 여러 줄을 입력                                                                                           |

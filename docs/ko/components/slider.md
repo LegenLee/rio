@@ -15,7 +15,7 @@ import Disabled from '/demos/components/slider/Disabled.vue';
 
 ## 기본 사용
 
-값은 `v-model`로 연결하며, 손잡이를 끄는 동안 계속 바뀝니다.  
+값은 `v-model`에 연결되며, 손잡이를 끄는 동안 계속 바뀝니다.  
 `min`과 `max`로 범위를, `step`으로 간격을 정합니다. 기본값은 0부터 100까지 1씩입니다.
 
 <Demo><Basic /></Demo>
@@ -24,12 +24,12 @@ import Disabled from '/demos/components/slider/Disabled.vue';
 <<< @/demos/components/slider/Basic.vue
 :::
 
-끄는 동안이 아니라 조작을 마쳤을 때의 값이 필요하다면 `change` 이벤트를 사용해 주세요.
+끌고 있는 도중이 아니라 조작을 마쳤을 때의 값이 필요하다면 `change` 이벤트를 사용해 주세요.
 
 ## 정지점과 값 표시 {#stops}
 
 `stops`를 지정하면 `step`마다 정지점을 그립니다.  
-`value-indicator`를 지정하면 손잡이를 누르거나 키보드로 포커스했을 때 값을 보여 줍니다. 값은 슬라이더 밖에 그려지므로 위쪽에 자리를 비워 두세요.
+`value-indicator`를 지정하면 손잡이를 누르거나 키보드로 포커스했을 때 값을 보여 줍니다. 값은 손잡이 위에 툴팁으로 그려지기 때문에 위의 요소가 가려질 수 있습니다.
 
 <Demo><Stops /></Demo>
 
@@ -45,7 +45,7 @@ import Disabled from '/demos/components/slider/Disabled.vue';
 
 ## 가운데에서 시작 {#centered}
 
-`centered`를 지정하면 범위의 가운데부터 손잡이까지 색을 채웁니다. 좌우 균형처럼 가운데가 기본값인 설정에 사용할 수 있습니다.
+`centered`를 지정하면 트랙의 색이 가운데부터 손잡이까지 채워집니다. 스피커 좌우 균형과 같이 가운데가 기본값인 설정에 사용할 수 있습니다.
 
 <Demo><Centered /></Demo>
 
@@ -68,13 +68,13 @@ import Disabled from '/demos/components/slider/Disabled.vue';
 `size`로 다섯 가지 크기를 고를 수 있습니다. 기본값은 `xsmall`입니다.  
 `medium` 이상의 슬라이더는 `icon` 슬롯에 넣은 아이콘을 트랙 안에 보여 줍니다. `xsmall`과 `small`, `centered`, `RioRangeSlider`에는 보이지 않습니다.
 
+슬라이더의 너비는 상위 요소의 크기를 따라갑니다.
+
 <Demo><Sizes /></Demo>
 
 ::: details
 <<< @/demos/components/slider/Sizes.vue
 :::
-
-슬라이더의 너비는 상위 요소를 가득 채웁니다.
 
 ## 세로 방향 {#vertical}
 
@@ -209,7 +209,7 @@ Material 3의 [슬라이더 가이드라인](https://m3.material.io/components/s
 
 | 이름         | 타입      | 기본값  | 설명                                                       |
 | ------------ | --------- | ------- | ---------------------------------------------------------- |
-| `modelValue` | `number`  | `min`   | 값. `v-model`로 연결하지 않으면 슬라이더가 값을 직접 관리. |
+| `modelValue` | `number`  | `min`   | 값. `v-model`에 연결하지 않으면 슬라이더가 값을 직접 관리. |
 | `centered`   | `boolean` | `false` | 가운데부터 색을 채움.                                      |
 
 #### 이벤트
@@ -217,6 +217,7 @@ Material 3의 [슬라이더 가이드라인](https://m3.material.io/components/s
 | 이름                | 값       | 설명                                        |
 | ------------------- | -------- | ------------------------------------------- |
 | `update:modelValue` | `number` | 사용자가 값을 바꿀 때. 끄는 동안 계속 발생. |
+| `change`            | `Event`  | 사용자가 조작을 마쳤을 때                   |
 
 #### 슬롯
 
@@ -232,7 +233,7 @@ Material 3의 [슬라이더 가이드라인](https://m3.material.io/components/s
 
 | 이름         | 타입                      | 기본값       | 설명                                                                    |
 | ------------ | ------------------------- | ------------ | ----------------------------------------------------------------------- |
-| `modelValue` | `[number, number]`        | `[min, max]` | 최솟값과 최댓값. `v-model`로 연결하지 않으면 슬라이더가 값을 직접 관리. |
+| `modelValue` | `[number, number]`        | `[min, max]` | 최솟값과 최댓값. `v-model`에 연결하지 않으면 슬라이더가 값을 직접 관리. |
 | `name`       | `string`                  | -            | 폼에 제출할 이름. 최솟값, 최댓값 순으로 제출.                           |
 | `messages`   | `Partial<SliderMessages>` | -            | 두 손잡이를 읽는 [메시지](../intro/localization.md#messages)            |
 
@@ -241,6 +242,7 @@ Material 3의 [슬라이더 가이드라인](https://m3.material.io/components/s
 | 이름                | 값                 | 설명                                        |
 | ------------------- | ------------------ | ------------------------------------------- |
 | `update:modelValue` | `[number, number]` | 사용자가 값을 바꿀 때. 끄는 동안 계속 발생. |
+| `change`            | `Event`            | 사용자가 조작을 마쳤을 때                   |
 
 ## 출처
 

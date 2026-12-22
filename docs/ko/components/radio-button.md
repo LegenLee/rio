@@ -10,7 +10,7 @@ import Disabled from '/demos/components/radio-button/Disabled.vue';
 
 ## 기본 사용
 
-`RioRadioGroup` 안에 `RioRadio`를 넣고, 각 라디오 버튼에 `value`를 지정해 주세요. 선택한 값은 그룹의 `v-model`로 연결합니다.  
+`RioRadioGroup` 안에 `RioRadio`를 넣고, 각 라디오 버튼에 `value`를 지정해 주세요. 선택한 값은 그룹의 `v-model`에 연결됩니다.  
 라디오 버튼과 텍스트를 `<label>` 요소로 감싸면 텍스트를 눌러도 선택할 수 있습니다.
 
 <Demo column><Basic /></Demo>
@@ -19,7 +19,7 @@ import Disabled from '/demos/components/radio-button/Disabled.vue';
 <<< @/demos/components/radio-button/Basic.vue
 :::
 
-한 번 선택하면 다른 선택지로 바꿀 수만 있고 선택을 풀 수는 없습니다.
+라디오 버튼은 한 번 선택하면 해제할 수 없습니다. 필요한 경우 "없음" 항목을 넣거나, 대신 체크박스나 버튼 그룹 등을 사용하길 권장합니다.
 
 ## 색상
 
@@ -57,7 +57,7 @@ import Disabled from '/demos/components/radio-button/Disabled.vue';
 ```
 
 ::: info
-폼을 초기화해도 선택은 바뀌지 않습니다. 폼의 `reset` 이벤트에서 `v-model`로 연결한 값을 직접 되돌려 주세요.
+폼을 초기화해도 선택은 바뀌지 않습니다. 폼의 `reset` 이벤트에서 `v-model`에 연결된 값을 직접 되돌려 주세요.
 :::
 
 ## 밀도 {#density}
@@ -139,7 +139,7 @@ Material 3의 [라디오 버튼 가이드라인](https://m3.material.io/componen
 
 | 이름         | 타입                  | 기본값      | 설명                                                                                                     |
 | ------------ | --------------------- | ----------- | -------------------------------------------------------------------------------------------------------- |
-| `modelValue` | `string \| number`    | -           | 선택한 라디오 버튼의 `value`. `v-model`로 연결하지 않으면 그룹이 값을 직접 관리.                         |
+| `modelValue` | `string \| number`    | -           | 선택한 라디오 버튼의 `value`. `v-model`에 연결하지 않으면 그룹이 값을 직접 관리.                         |
 | `label`      | `string`              | -           | 스크린 리더가 읽는 그룹의 이름                                                                           |
 | `name`       | `string`              | 고유한 이름 | 폼에 제출할 이름                                                                                         |
 | `color`      | `AccentColor`         | `'primary'` | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. |

@@ -14,7 +14,7 @@ import Language from '/demos/components/date-picker/Language.vue';
 ## 기본 사용
 
 `RioDatePicker`는 날짜를 입력하는 필드와 그 아래에 열리는 달력을 함께 제공합니다.  
-날짜는 `v-model`로 연결하며, `2026-12-24`처럼 `YYYY-MM-DD` 형식의 문자열입니다. 달력에서 고른 날짜는 확인 버튼을 눌러야 반영됩니다.
+날짜는 `v-model`에 연결되며, `2026-12-24`와 같은 `YYYY-MM-DD` 형식의 문자열입니다. 달력에서 고른 날짜는 확인 버튼을 눌러야 반영됩니다.
 
 <Demo><Docked /></Demo>
 
@@ -30,8 +30,8 @@ import Language from '/demos/components/date-picker/Language.vue';
 
 ## 대화상자로 열기 {#modal}
 
-`variant="modal"`을 지정하면 달력을 대화상자로 엽니다. 자리가 좁은 화면에 알맞습니다.  
-생년월일처럼 먼 날짜를 고를 때는 `initial-mode="input"`을 지정해 직접 입력하는 화면부터 보여 주세요.
+대화상자로 열어야 할 경우 `variant="modal"`을 지정하면 달력을 대화상자로 엽니다.  
+생년월일처럼 먼 날짜를 고를 때는 `initial-mode="input"`을 지정하여 직접 입력하는 화면으로 열 수 있습니다.
 
 <Demo><Modal /></Demo>
 
@@ -41,7 +41,8 @@ import Language from '/demos/components/date-picker/Language.vue';
 
 ### 필드 없이 열기 {#dialog}
 
-필드가 필요하지 않다면 `RioDatePickerDialog`를 사용해 주세요. 대화상자를 여는 버튼은 앱에서 만들고 `v-model:open`으로 연결합니다.
+필드가 필요하지 않다면 `RioDatePickerDialog`를 사용해 주세요.  
+대화상자의 열림 상태는 `v-model:open`에 연결됩니다.
 
 <Demo><Dialog /></Demo>
 
@@ -63,7 +64,7 @@ import Language from '/demos/components/date-picker/Language.vue';
 
 ## 기간 선택 {#range}
 
-`RioDateRangePickerDialog`는 시작일과 종료일을 고르는 대화상자입니다. 두 날짜는 `v-model:start`와 `v-model:end`로 각각 연결합니다.
+`RioDateRangePickerDialog`는 시작일과 종료일을 고르는 대화상자입니다. 두 날짜는 `v-model:start`와 `v-model:end`에 각각 연결됩니다.
 
 <Demo><Range /></Demo>
 
@@ -73,7 +74,7 @@ import Language from '/demos/components/date-picker/Language.vue';
 
 `variant`의 기본값은 `adaptive`입니다. 종료일 없이 시작일만 고르고 확인을 누를 수도 있습니다.
 
-## 선택할 수 있는 날짜 제한 {#limits}
+## 날짜 범위 제한 {#limits}
 
 `min`과 `max`로 날짜의 범위를 정할 수 있습니다.  
 주말처럼 특정한 날짜를 제외하려면 `is-date-disabled`에 날짜를 받아 `true`나 `false`를 돌려주는 함수를 넘겨 주세요.
@@ -86,8 +87,8 @@ import Language from '/demos/components/date-picker/Language.vue';
 
 ## 언어 {#language}
 
-달과 요일의 이름, 날짜를 적는 순서, 한 주의 시작 요일은 앱의 언어를 따릅니다. `locale`로 선택기 하나의 언어만 바꿀 수 있습니다.  
-한 주의 시작 요일만 바꾸려면 `first-day-of-week`에 1(월요일)부터 7(일요일)까지의 숫자를 넘겨 주세요.
+달과 요일 이름, 날짜 형식, 한 주의 시작 요일은 앱의 언어를 따릅니다. 컴포넌트의 `locale`에 언어를 넘겨 컴포넌트의 언어를 바꿀 수 있습니다.  
+별개로 한 주의 시작 요일을 바꾸려면 `first-day-of-week`에 1(월요일)부터 7(일요일)까지의 숫자를 넘겨 주세요.
 
 <Demo><Language /></Demo>
 
@@ -95,7 +96,7 @@ import Language from '/demos/components/date-picker/Language.vue';
 <<< @/demos/components/date-picker/Language.vue
 :::
 
-앱 전체의 언어를 설정하는 방법은 [다국어화](../intro/localization.md)을 확인해 주세요.
+앱 전체의 언어를 설정하는 방법은 [다국어화](../intro/localization.md)를 확인해 주세요.
 
 ## 색상
 
@@ -202,20 +203,21 @@ Material 3의 [날짜 선택기 가이드라인](https://m3.material.io/componen
 
 #### Props
 
-| 이름             | 타입                                     | 기본값       | 설명                                                                              |
-| ---------------- | ---------------------------------------- | ------------ | --------------------------------------------------------------------------------- |
-| `modelValue`     | `string`                                 | -            | 날짜. `v-model`로 연결하지 않으면 선택기가 값을 직접 관리.                        |
-| `open`           | `boolean`                                | `false`      | 달력이 열렸는지 여부. `v-model:open`으로 연결하지 않으면 선택기가 값을 직접 관리. |
-| `label`          | `string`                                 | -            | 필드의 이름                                                                       |
-| `variant`        | `'docked' \| 'modal'`                    | `'docked'`   | 달력을 필드 아래에 열지, 대화상자로 열지                                          |
-| `dialogVariant`  | `'basic' \| 'full-screen' \| 'adaptive'` | `'basic'`    | `variant`가 `'modal'`일 때 대화상자의 모습                                        |
-| `fieldVariant`   | `'filled' \| 'outlined'`                 | `'outlined'` | 필드의 모습                                                                       |
-| `supportingText` | `string`                                 | 날짜 형식    | 필드 아래의 설명                                                                  |
-| `error`          | `boolean`                                | `false`      | 오류로 표시                                                                       |
-| `errorText`      | `string`                                 | -            | `error`일 때 설명 대신 보여 줄 텍스트                                             |
-| `required`       | `boolean`                                | `false`      | 필수 입력. 이름 뒤에 별표를 표시.                                                 |
-| `disabled`       | `boolean`                                | `false`      | 비활성화                                                                          |
-| `name`           | `string`                                 | -            | 폼에 제출할 이름. `YYYY-MM-DD` 형식으로 제출.                                     |
+| 이름             | 타입                                     | 기본값       | 설명                                                                            |
+| ---------------- | ---------------------------------------- | ------------ | ------------------------------------------------------------------------------- |
+| `modelValue`     | `string`                                 | -            | 날짜. `v-model`에 연결하지 않으면 선택기가 값을 직접 관리.                      |
+| `open`           | `boolean`                                | `false`      | 달력이 열렸는지 여부. `v-model:open`에 연결하지 않으면 선택기가 값을 직접 관리. |
+| `label`          | `string`                                 | -            | 필드의 이름                                                                     |
+| `variant`        | `'docked' \| 'modal'`                    | `'docked'`   | 달력을 필드 아래에 열지, 대화상자로 열지                                        |
+| `dialogVariant`  | `'basic' \| 'full-screen' \| 'adaptive'` | `'basic'`    | `variant`가 `'modal'`일 때 대화상자의 모습                                      |
+| `fieldVariant`   | `'filled' \| 'outlined'`                 | `'outlined'` | 필드의 모습                                                                     |
+| `supportingText` | `string`                                 | 날짜 형식    | 필드 아래의 설명                                                                |
+| `error`          | `boolean`                                | `false`      | 오류로 표시                                                                     |
+| `errorText`      | `string`                                 | -            | `error`일 때 설명 대신 보여 줄 텍스트                                           |
+| `reserveSpace`   | `boolean`                                | `false`      | `supportingText`를 빈 문자열로 지정해도 필드 아래의 한 줄을 유지                |
+| `required`       | `boolean`                                | `false`      | 필수 입력. 이름 뒤에 별표를 표시.                                               |
+| `disabled`       | `boolean`                                | `false`      | 비활성화                                                                        |
+| `name`           | `string`                                 | -            | 폼에 제출할 이름. `YYYY-MM-DD` 형식으로 제출.                                   |
 
 #### 이벤트
 
@@ -228,11 +230,11 @@ Material 3의 [날짜 선택기 가이드라인](https://m3.material.io/componen
 
 #### Props
 
-| 이름         | 타입                                     | 기본값    | 설명                                               |
-| ------------ | ---------------------------------------- | --------- | -------------------------------------------------- |
-| `modelValue` | `string`                                 | -         | 날짜. `v-model`로 연결.                            |
-| `open`       | `boolean`                                | `false`   | 대화상자가 열렸는지 여부. `v-model:open`으로 연결. |
-| `variant`    | `'basic' \| 'full-screen' \| 'adaptive'` | `'basic'` | 대화상자의 모습                                    |
+| 이름         | 타입                                     | 기본값    | 설명                                             |
+| ------------ | ---------------------------------------- | --------- | ------------------------------------------------ |
+| `modelValue` | `string`                                 | -         | 날짜. `v-model`에 연결.                          |
+| `open`       | `boolean`                                | `false`   | 대화상자가 열렸는지 여부. `v-model:open`에 연결. |
+| `variant`    | `'basic' \| 'full-screen' \| 'adaptive'` | `'basic'` | 대화상자의 모습                                  |
 
 #### 이벤트
 
@@ -247,8 +249,8 @@ Material 3의 [날짜 선택기 가이드라인](https://m3.material.io/componen
 
 | 이름           | 타입                                     | 기본값       | 설명                                                     |
 | -------------- | ---------------------------------------- | ------------ | -------------------------------------------------------- |
-| `start`, `end` | `string`                                 | -            | 시작일과 종료일. `v-model:start`와 `v-model:end`로 연결. |
-| `open`         | `boolean`                                | `false`      | 대화상자가 열렸는지 여부. `v-model:open`으로 연결.       |
+| `start`, `end` | `string`                                 | -            | 시작일과 종료일. `v-model:start`와 `v-model:end`에 연결. |
+| `open`         | `boolean`                                | `false`      | 대화상자가 열렸는지 여부. `v-model:open`에 연결.         |
 | `variant`      | `'basic' \| 'full-screen' \| 'adaptive'` | `'adaptive'` | 대화상자의 모습                                          |
 
 #### 이벤트
@@ -260,7 +262,7 @@ Material 3의 [날짜 선택기 가이드라인](https://m3.material.io/componen
 
 ### 슬롯 {#slots}
 
-채우지 않은 슬롯은 [별칭](../intro/customization.md#icons-options)로 등록한 아이콘을 사용합니다. `RioDateRangePickerDialog`에는 `edit-icon`, `calendar-icon`, `close-icon`만 있습니다.
+채우지 않은 슬롯은 [별칭](../intro/customization.md#icons-options)으로 등록한 아이콘을 사용합니다. `RioDateRangePickerDialog`에는 `edit-icon`, `calendar-icon`, `close-icon`만 있습니다.
 
 | 이름                         | 별칭               | 설명                                               |
 | ---------------------------- | ------------------ | -------------------------------------------------- |

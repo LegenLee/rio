@@ -13,7 +13,8 @@ import Form from '/demos/components/select/Form.vue';
 
 ## 기본 사용
 
-`RioSelect` 안에 `RioSelectOption`을 넣고, 각 옵션의 `value`에는 값을, `label`에는 텍스트를 지정해 주세요. 선택한 값은 `v-model`로 연결합니다.  
+`RioSelect` 안에 `RioSelectOption`을 넣어 사용합니다.  
+각 옵션의 `value`에는 값을, `label`에는 표시될 텍스트를 지정할 수 있습니다. 선택한 값은 셀렉트의 `v-model`에 연결됩니다.  
 `variant`로 필드의 모습을 고를 수 있습니다. 기본값은 `filled`입니다.
 
 <Demo><Variants /></Demo>
@@ -28,7 +29,7 @@ import Form from '/demos/components/select/Form.vue';
 
 필드의 너비는 가장 긴 옵션에 맞춰집니다. 다른 너비를 사용하려면 `class`나 `style`로 지정해 주세요.
 
-## 옵션 꾸미기 {#options}
+## 옵션에 내용 추가 {#options}
 
 옵션에는 `icon`, `supporting-text`, `trailing-text`, `trailing-icon` 슬롯으로 [메뉴](./menu.md)의 항목과 같은 내용을 넣을 수 있습니다.
 
@@ -42,7 +43,7 @@ import Form from '/demos/components/select/Form.vue';
 
 ## 다중 선택 {#multiple}
 
-`multiple`을 지정하면 여러 옵션을 선택할 수 있으며, `v-model`의 값은 배열이 됩니다. 옵션을 선택해도 메뉴는 닫히지 않습니다.  
+`multiple`을 지정하면 여러 옵션을 선택할 수 있으며, `v-model`의 값은 배열이 됩니다. 이 경우 옵션을 선택해도 메뉴가 닫히지 않습니다.  
 필드에는 선택한 옵션의 텍스트를 쉼표로 이어 보여 줍니다.
 
 <Demo><Multiple /></Demo>
@@ -63,13 +64,19 @@ import Form from '/demos/components/select/Form.vue';
 ## 보조 텍스트와 오류 {#supporting-text}
 
 `supporting-text`로 필드 아래에 설명을 넣을 수 있습니다.  
-`error`를 지정하면 필드를 오류 색상으로 그리고, 보조 텍스트 대신 `error-text`를 보여 줍니다.
+`error`를 지정하면 필드가 오류 색상으로 변경되고, 표시 중인 보조 텍스트 대신 `error-text`를 보여 줍니다.
 
 <Demo><Supporting /></Demo>
 
 ::: details
 <<< @/demos/components/select/Supporting.vue
 :::
+
+보조 텍스트가 없는 필드는 오류 텍스트가 나타날 때 아래의 내용이 밀립니다. `reserve-space`를 지정하면 필드 아래에 보조 텍스트 한 줄만큼 미리 공간을 비워 두어 이를 방지할 수 있습니다.
+
+```vue
+<RioSelect label="Size" :error="!size" error-text="Choose a size" reserve-space>...</RioSelect>
+```
 
 ## 색상
 
@@ -104,7 +111,7 @@ import Form from '/demos/components/select/Form.vue';
 :::
 
 ::: info
-폼을 초기화해도 셀렉트의 값은 바뀌지 않습니다. 폼의 `reset` 이벤트에서 `v-model`로 연결한 값을 직접 되돌려 주세요.
+폼을 초기화해도 셀렉트의 값은 바뀌지 않습니다. 폼의 `reset` 이벤트에서 `v-model`에 연결된 값을 직접 되돌려 주세요.
 :::
 
 ## 밀도 {#density}
@@ -177,14 +184,15 @@ Material 3의 [메뉴 가이드라인](https://m3.material.io/components/menus/g
 
 | 이름             | 타입                            | 기본값       | 설명                                                                                                     |
 | ---------------- | ------------------------------- | ------------ | -------------------------------------------------------------------------------------------------------- |
-| `modelValue`     | `string \| number` 또는 그 배열 | -            | 선택한 값. `multiple`이면 배열. `v-model`로 연결하지 않으면 셀렉트가 값을 직접 관리.                     |
-| `open`           | `boolean`                       | `false`      | 메뉴가 열렸는지 여부. `v-model:open`으로 연결하지 않으면 셀렉트가 값을 직접 관리.                        |
+| `modelValue`     | `string \| number` 또는 그 배열 | -            | 선택한 값. `multiple`이면 배열. `v-model`에 연결하지 않으면 셀렉트가 값을 직접 관리.                     |
+| `open`           | `boolean`                       | `false`      | 메뉴가 열렸는지 여부. `v-model:open`에 연결하지 않으면 셀렉트가 값을 직접 관리.                          |
 | `label`          | `string`                        | -            | 필드의 이름                                                                                              |
 | `variant`        | `'filled' \| 'outlined'`        | `'filled'`   | 필드의 모습                                                                                              |
 | `multiple`       | `boolean`                       | `false`      | 여러 옵션을 선택                                                                                         |
 | `supportingText` | `string`                        | -            | 필드 아래의 설명                                                                                         |
 | `error`          | `boolean`                       | `false`      | 오류로 표시                                                                                              |
 | `errorText`      | `string`                        | -            | `error`일 때 설명 대신 보여 줄 텍스트                                                                    |
+| `reserveSpace`   | `boolean`                       | `false`      | 설명이나 오류가 표시될 한 줄을 비어 있어도 유지                                                          |
 | `color`          | `AccentColor`                   | `'primary'`  | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. |
 | `density`        | `0 \| -1 \| -2 \| -3`           | -            | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                |
 | `menuVariant`    | `'standard' \| 'vibrant'`       | `'standard'` | 메뉴의 색상                                                                                              |

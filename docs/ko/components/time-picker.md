@@ -11,7 +11,8 @@ import HourCycle from '/demos/components/time-picker/HourCycle.vue';
 
 ## 기본 사용
 
-시간은 `v-model`로 연결하며, 화면에 보이는 방식과 관계없이 `19:05`처럼 24시간제 `HH:MM` 형식의 문자열입니다.  
+선택한 시간은 `v-model`에 연결됩니다.  
+연결된 값은 `19:05`처럼 24시간제 `HH:MM` 형식의 문자열입니다.  
 화면 안에 바로 배치할 때는 아래의 두 컴포넌트를 사용할 수 있습니다.
 
 ### 직접 입력 {#input}
@@ -40,8 +41,9 @@ import HourCycle from '/demos/components/time-picker/HourCycle.vue';
 
 ## 대화상자로 열기 {#dialog}
 
-`RioTimePickerDialog`는 시간을 고르는 대화상자입니다. 대화상자를 여는 버튼은 앱에서 만들고 `v-model:open`으로 연결합니다. 고른 시간은 확인 버튼을 눌러야 반영됩니다.  
-`picker`로 시간을 고르는 방식을 정할 수 있습니다. 기본값은 다이얼(`dial`)이며, `scroll`을 지정하면 스크롤로 고릅니다.
+대화상자로 열어야 할 경우 `RioTimePickerDialog`를 사용할 수 있습니다.  
+대화상자의 열림 상태는 `v-model:open`에 연결되며, 고른 시간은 확인 버튼을 눌러야 반영됩니다.  
+`picker`로 시간을 고르는 방식을 정할 수 있습니다. 기본값은 다이얼(`dial`) 방식이며, `scroll`을 지정하면 스크롤 방식으로 고릅니다.
 
 <Demo><Dialog /></Demo>
 
@@ -49,9 +51,9 @@ import HourCycle from '/demos/components/time-picker/HourCycle.vue';
 <<< @/demos/components/time-picker/Dialog.vue
 :::
 
-직접 입력하는 화면부터 보여 주려면 `initial-mode="input"`을 지정해 주세요.
+직접 입력하는 화면으로 열려면 `initial-mode="input"`을 지정해 주세요.
 
-다이얼은 시와 분의 아래에 놓이며, 창의 높이가 560px보다 낮으면 옆에 놓입니다. `layout`에 `vertical`이나 `horizontal`을 지정하면 한쪽으로 고정됩니다.
+다이얼은 기본으로 시와 분 영역 아래에 놓이며, 창의 높이가 560px보다 낮으면 옆에 놓입니다. `layout`에 `vertical`이나 `horizontal`을 지정하여 위치를 고정할 수 있습니다.
 
 ## 12시간제와 24시간제 {#hour-cycle}
 
@@ -63,7 +65,7 @@ import HourCycle from '/demos/components/time-picker/HourCycle.vue';
 <<< @/demos/components/time-picker/HourCycle.vue
 :::
 
-`locale`로 선택기 하나의 언어만 바꿀 수도 있습니다. 앱 전체의 언어를 설정하는 방법은 [다국어화](../intro/localization.md)을 확인해 주세요.
+`locale`로 선택기 하나의 언어만 바꿀 수도 있습니다. 앱 전체의 언어를 설정하는 방법은 [다국어화](../intro/localization.md)를 확인해 주세요.
 
 ## 색상
 
@@ -158,7 +160,7 @@ Material 3의 [시간 선택기 가이드라인](https://m3.material.io/componen
 
 | 이름         | 타입                          | 기본값      | 설명                                                                                                                                         |
 | ------------ | ----------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue` | `string`                      | -           | 시간. 24시간제 `HH:MM`. `v-model`로 연결.                                                                                                    |
+| `modelValue` | `string`                      | -           | 시간. 24시간제 `HH:MM`. `v-model`에 연결.                                                                                                    |
 | `hourCycle`  | `12 \| 24`                    | 언어를 따름 | 12시간제나 24시간제로 고정                                                                                                                   |
 | `color`      | `AccentColor`                 | -           | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
 | `locale`     | `string`                      | 앱 언어     | 언어                                                                                                                                         |
@@ -168,12 +170,12 @@ Material 3의 [시간 선택기 가이드라인](https://m3.material.io/componen
 
 #### Props
 
-| 이름          | 타입                                   | 기본값     | 설명                                               |
-| ------------- | -------------------------------------- | ---------- | -------------------------------------------------- |
-| `open`        | `boolean`                              | `false`    | 대화상자가 열렸는지 여부. `v-model:open`으로 연결. |
-| `picker`      | `'dial' \| 'scroll'`                   | `'dial'`   | 시간을 고르는 방식                                 |
-| `initialMode` | `'picker' \| 'input'`                  | `'picker'` | 대화상자가 열릴 때 보여 줄 화면                    |
-| `layout`      | `'auto' \| 'vertical' \| 'horizontal'` | `'auto'`   | 다이얼의 위치                                      |
+| 이름          | 타입                                   | 기본값     | 설명                                             |
+| ------------- | -------------------------------------- | ---------- | ------------------------------------------------ |
+| `open`        | `boolean`                              | `false`    | 대화상자가 열렸는지 여부. `v-model:open`에 연결. |
+| `picker`      | `'dial' \| 'scroll'`                   | `'dial'`   | 시간을 고르는 방식                               |
+| `initialMode` | `'picker' \| 'input'`                  | `'picker'` | 대화상자가 열릴 때 보여 줄 화면                  |
+| `layout`      | `'auto' \| 'vertical' \| 'horizontal'` | `'auto'`   | 다이얼의 위치                                    |
 
 ### 이벤트 {#events}
 
@@ -184,7 +186,7 @@ Material 3의 [시간 선택기 가이드라인](https://m3.material.io/componen
 
 ### 슬롯 {#slots}
 
-채우지 않은 슬롯은 [별칭](../intro/customization.md#icons-options)로 등록한 아이콘을 사용합니다. `RioTimeInput`에는 슬롯이 없습니다.
+채우지 않은 슬롯은 [별칭](../intro/customization.md#icons-options)으로 등록한 아이콘을 사용합니다. `RioTimeInput`에는 슬롯이 없습니다.
 
 | 이름            | 별칭       | 설명                                                           |
 | --------------- | ---------- | -------------------------------------------------------------- |

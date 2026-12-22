@@ -12,7 +12,7 @@ import Form from '/demos/components/switch/Form.vue';
 
 ## 기본 사용
 
-켜짐 여부는 `v-model`로 연결합니다.  
+켜짐 여부는 `v-model`에 연결됩니다.  
 스위치와 텍스트를 `<label>` 요소로 감싸면 텍스트를 눌러도 스위치가 바뀝니다.
 
 <Demo><Basic /></Demo>
@@ -73,7 +73,7 @@ import Form from '/demos/components/switch/Form.vue';
 :::
 
 ::: info
-폼을 초기화해도 스위치의 값은 바뀌지 않습니다. 폼의 `reset` 이벤트에서 `v-model`로 연결한 값을 직접 되돌려 주세요.
+폼을 초기화해도 스위치의 값은 바뀌지 않습니다. 폼의 `reset` 이벤트에서 `v-model`에 연결된 값을 직접 되돌려 주세요.
 :::
 
 ## 크기와 밀도 {#size-and-density}
@@ -180,7 +180,7 @@ Material 3의 [스위치 가이드라인](https://m3.material.io/components/swit
 
 | 이름           | 타입                  | 기본값      | 설명                                                                                                                 |
 | -------------- | --------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `boolean`             | `false`     | 켜짐 여부. `v-model`로 연결하지 않으면 스위치가 값을 직접 관리.                                                      |
+| `modelValue`   | `boolean`             | `false`     | 켜짐 여부. `v-model`에 연결하지 않으면 스위치가 값을 직접 관리.                                                      |
 | `color`        | `AccentColor`         | `'primary'` | 켜졌을 때의 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. |
 | `density`      | `0 \| -1 \| -2 \| -3` | -           | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                            |
 | `disabled`     | `boolean`             | `false`     | 비활성화                                                                                                             |

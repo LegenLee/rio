@@ -41,7 +41,7 @@ Rio는 [Material 3의 모서리 둥글기 단계](https://m3.material.io/styles/
 ### 모서리별로 다르게 지정
 
 모서리마다 다른 단계를 주려면 `border-start-start-radius` 같은 속성을 사용해 주세요.  
-가장 가까운 부모의 `dir` 속성에 따라 모양이 방향에 맞게 뒤집힙니다.
+가장 가까운 상위 요소의 `dir` 속성에 따라 모양이 방향에 맞게 뒤집힙니다.
 
 ```css
 .panel {

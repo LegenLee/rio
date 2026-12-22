@@ -168,7 +168,7 @@ Material 3의 [버튼 그룹 가이드라인](https://m3.material.io/components/
 | `color`      | `AccentColor`                                            | -            | 버튼의 색상                                                                                        |
 | `density`    | `0 \| -1 \| -2 \| -3`                                    | -            | 버튼의 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                   |
 | `selection`  | `'none' \| 'single' \| 'multiple'`                       | `'none'`     | 선택 방식                                                                                          |
-| `modelValue` | `string \| number` 또는 그 배열                          | -            | 선택한 값. `selection`이 `'multiple'`이면 배열. `v-model`로 연결하지 않으면 그룹이 값을 직접 관리. |
+| `modelValue` | `string \| number` 또는 그 배열                          | -            | 선택한 값. `selection`이 `'multiple'`이면 배열. `v-model`에 연결하지 않으면 그룹이 값을 직접 관리. |
 | `required`   | `boolean`                                                | `false`      | 마지막으로 남은 선택을 풀 수 없게 함.                                                              |
 | `overflow`   | `boolean`                                                | `false`      | 자리가 부족한 버튼을 메뉴로 옮김.                                                                  |
 | `maxItems`   | `number`                                                 | -            | `overflow`일 때 보이는 버튼의 최대 개수. 넘으면 "옵션 더보기" 버튼도 이 개수에 포함.               |

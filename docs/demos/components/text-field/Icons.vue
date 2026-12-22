@@ -4,7 +4,7 @@ import { RioIcon, RioIconButton, RioTextField } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
 const query = ref('Jazz');
-const site = ref('rio');
+const site = ref('google');
 </script>
 
 <template>

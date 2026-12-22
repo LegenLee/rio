@@ -1,12 +1,19 @@
 <script setup>
 import { mdiAccount } from '@mdi/js';
-import { RioChipSet, RioIcon, RioInputChip } from '@rio-m3e/vue';
+import { RioButton, RioChipSet, RioIcon, RioInputChip } from '@rio-m3e/vue';
 import { ref } from 'vue';
 
-const people = ref(['Ada Lovelace', 'Grace Hopper', 'Alan Turing']);
-const tags = ref(['Design', 'Research']);
+const allPeople = ['Ada Lovelace', 'Grace Hopper', 'Alan Turing'];
+const allTags = ['Design', 'Research'];
+const people = ref(allPeople);
+const tags = ref(allTags);
 const opened = ref('');
 const without = (list, name) => list.filter((each) => each !== name);
+const reset = () => {
+  people.value = allPeople;
+  tags.value = allTags;
+  opened.value = '';
+};
 </script>
 
 <template>
@@ -31,4 +38,5 @@ const without = (list, name) => list.filter((each) => each !== name);
     </RioInputChip>
   </RioChipSet>
   <span v-if="opened">Opened {{ opened }}</span>
+  <RioButton variant="text" @click="reset">Reset</RioButton>
 </template>
