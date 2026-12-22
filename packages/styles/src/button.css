@@ -68,6 +68,8 @@
     gap: var(--_gap);
     box-sizing: border-box;
     block-size: var(--_dense-height);
+    /* A flex column with long content doesn't shrink it; a row may still shrink its width. */
+    min-block-size: var(--_dense-height);
     padding-inline: var(--_padding);
     border: var(--_outline-width) solid var(--_outline);
     /*

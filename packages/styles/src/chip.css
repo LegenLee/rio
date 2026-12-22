@@ -52,6 +52,8 @@
     gap: var(--_gap);
     box-sizing: border-box;
     block-size: var(--_height);
+    /* A flex column with long content doesn't shrink it. */
+    min-block-size: var(--_height);
     margin: 0;
     padding-block: 0;
     padding-inline: calc(var(--_start) - 1px) calc(var(--_end) - 1px);
@@ -400,6 +402,8 @@
   .rio-chip-set[data-scroll] {
     flex-wrap: nowrap;
     overflow-x: auto;
+    /* As it scrolls, a flex column with long content would shrink it below its chips' height. */
+    min-block-size: min-content;
     /* Room for the focus rings, which the scrolling would cut off, and above and below for the
        targets, which reach 8px past the chips at every density */
     margin: -8px -6px;

@@ -36,6 +36,8 @@
     --_content: var(--rio-on-accent-container, var(--rio-color-on-primary-container));
 
     display: inline-block;
+    /* A flex box with long content doesn't shrink it, as a FAB. */
+    flex-shrink: 0;
     box-sizing: border-box;
     inline-size: var(--_size);
     block-size: var(--_size);

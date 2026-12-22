@@ -25,6 +25,14 @@
     padding: 0;
   }
 
+  /*
+   * Its width is fixed too, so a flex row doesn't shrink it either. In a button group or a toolbar
+   * too narrow for its buttons, it still shrinks toward its icon, so they fit where they can.
+   */
+  .rio-button.rio-icon-button:where(:not(:is(.rio-button-group, .rio-toolbar) *)) {
+    flex-shrink: 0;
+  }
+
   /* Sizes: icon size and the padding beside it for each width */
 
   .rio-button.rio-icon-button:where([data-size='xsmall']) {
