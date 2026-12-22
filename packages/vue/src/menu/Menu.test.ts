@@ -19,6 +19,7 @@ import {
   ref,
   type Component,
   type VNode,
+  watch,
 } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
@@ -288,9 +289,9 @@ describe('RioMenu', () => {
     expect(isOpen()).toBe(true);
   });
 
-  test('an item going without the focus, or as the menu closes, brings no focus into it', async () => {
+  test('an item going without the focus, or as the menu closes, brings none into it, and the close gives it to the anchor', async () => {
     const labels = reactive(['Cut', 'Copy', 'Paste']);
-    const { state, screen, menu, opened } = await setup({
+    const { state, screen, menu, opened, trigger } = await setup({
       items: () => labels.map((label) => h(MenuItem, { key: label }, () => label)),
     });
     await opened();
@@ -307,7 +308,7 @@ describe('RioMenu', () => {
     state.open = false;
     await nextTick();
     expect(menu().getClientRects().length).toBe(1);
-    expect(menu().contains(document.activeElement)).toBe(false);
+    expect(document.activeElement).toBe(trigger());
   });
 
   test('opened again empty, its items coming later, it leaves the focus where it is', async () => {
@@ -368,6 +369,86 @@ describe('RioMenu', () => {
     labels.shift();
     await nextTick();
     expect(focusedText()).toBe('Copy');
+  });
+
+  test.each(['the keyboard', 'a press'])(
+    'an item another takes the place of as it is chosen, with %s: the focus goes back to the anchor',
+    async (by) => {
+      const pinned = ref(false);
+      const { screen, opened, isOpen, trigger } = await setup({
+        items: () => [
+          pinned.value
+            ? h(MenuItem, { key: 'unpin', onClick: () => (pinned.value = false) }, () => 'Unpin')
+            : h(MenuItem, { key: 'pin', onClick: () => (pinned.value = true) }, () => 'Pin'),
+          h(MenuItem, { key: 'delete' }, () => 'Delete'),
+        ],
+      });
+      await opened();
+      expect(focusedText()).toBe('Pin');
+      if (by === 'a press') await userEvent.click(screen.getByRole('menuitem', { name: 'Pin' }));
+      else await userEvent.keyboard('{Enter}');
+      await vi.waitFor(() => expect(isOpen()).toBe(false));
+      expect(pinned.value).toBe(true);
+      expect(document.activeElement).toBe(trigger());
+    },
+  );
+
+  test('a submenu’s item another takes the place of as it is chosen: the focus goes back to the anchor', async () => {
+    const pinned = ref(false);
+    const { menu, opened, isOpen, trigger } = await setup({
+      items: () => [
+        h(SubMenu, { label: 'More' }, () =>
+          h(
+            MenuItem,
+            { key: String(pinned.value), onClick: () => (pinned.value = !pinned.value) },
+            () => (pinned.value ? 'Unpin' : 'Pin'),
+          ),
+        ),
+      ],
+    });
+    await opened();
+    await userEvent.keyboard('{ArrowRight}');
+    await vi.waitFor(() => expect(focusedText()).toBe('Pin'));
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
+    expect(menu().textContent).toContain('Unpin');
+    expect(document.activeElement).toBe(trigger());
+  });
+
+  test('an item that moves the focus elsewhere as it is chosen leaves it there', async () => {
+    const renaming = ref(false);
+    const rename = () => {
+      // The change first, so the menu closes in the render it asks for, right after the focus moved
+      renaming.value = true;
+      after.focus();
+    };
+    const { screen, opened, isOpen } = await setup({
+      items: () => [h(MenuItem, { disabled: renaming.value, onClick: rename }, () => 'Rename')],
+    });
+    const after = screen.getByRole('button', { name: 'After' }).element() as HTMLElement;
+    await opened();
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
+    expect(document.activeElement).toBe(after);
+  });
+
+  test('its items going as a click outside closes it, the focus stays where the click put it', async () => {
+    // Rendered only while it is open, as `v-if` does
+    const shown = ref(true);
+    const { state, menu, opened } = await setup({
+      items: () => (shown.value ? plainItems() : []),
+    });
+    await opened();
+    watch(
+      () => state.open,
+      (open) => (shown.value = open),
+      { flush: 'sync' },
+    );
+    await userEvent.click(document.documentElement, { position: { x: 5, y: 5 } });
+    await vi.waitFor(() => expect(state.open).toBe(false));
+    await nextTick();
+    expect(menu().querySelector('[role="menuitem"]')).toBe(null);
+    expect(document.activeElement).toBe(document.body);
   });
 
   test('Tab closes it and moves on from the anchor', async () => {

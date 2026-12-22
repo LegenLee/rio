@@ -63,7 +63,7 @@ packages/
         drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, carousel, and swipe
         swallow-click.ts    swallowing the click that follows a drag, for drag and the list's reorder (not exported)
       focus/
-        focus.ts            tabbablesIn: what Tab stops at, for dialog, focus-return, bottom sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for focus-return, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone (not exported)
+        focus.ts            tabbablesIn: what Tab stops at, for dialog, focus-return, bottom sheet, search, toolbar, carousel, snackbar, and tab-wrap; isVisible, for focus-return, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone; attachFocusWithin, whether a list that closes had the focus, for menu, FAB menu, and select (not exported)
         focus.test.ts       with utils' FOCUSABLE_SELECTOR and TEXT_ENTRY_SELECTOR, which match elements
       focus-return/
         focus-return.ts     the focus given back to the element outside that had it last, as an element goes out of reach with the focus in it, and handed over as a sheet's element changes with `modal`, for the sheets (not exported)

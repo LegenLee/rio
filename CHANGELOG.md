@@ -48,6 +48,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - The "More options" button of a toolbar, a button group, or an app bar, leaving the row with the focus as every item fits again, gives it to the last button also where that is in a `RioOverflowItem`, or where what comes last takes no focus, as a disabled button. The focus was lost to the page.
 - The "More options" menu of a toolbar, a button group, or an app bar closes as the row widens until every item fits again, and gives the focus in it to the last button. It lost the focus to the page and stayed open unseen: it took the next press of Escape, and showed again as the row narrowed. For adapters: `createOverflowMenu` gives `handleOverflowedChange`, to call as the items in the menu change.
 - An item that goes from an open `RioMenu` with the focus, as one of a "More options" menu that fits the row again, leaves it to the item that takes its place, or to the last. The focus was lost to the page, and the arrow keys with it.
+- Choosing an item of a `RioMenu` that another takes the place of, as a "Pin" that turns into "Unpin" with `v-if` and `v-else`, gives the focus back to the menu's anchor as the menu closes, in a submenu too. So does one of a `RioFabMenu`, to its button, an option of a `RioSelect`, to the field, and a button in a "More options" menu, to that menu's button, or, where every button fits the row now, to the last. The focus was lost to the page.
 
 ## [0.15.0] - 2026-12-12
 

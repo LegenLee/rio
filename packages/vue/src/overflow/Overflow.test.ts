@@ -146,6 +146,87 @@ describe('an overflow menu, in a toolbar', () => {
     expect(more(row).getAttribute('aria-expanded')).toBe('false');
   });
 
+  test('a button another takes the place of as it is chosen in the menu: the focus goes back to the “More options” button', async () => {
+    const playing = ref(false);
+    await inBox(
+      () =>
+        h(Toolbar, { overflow: true, maxItems: 4, 'aria-label': 'Player' }, () => [
+          ...LABELS.slice(0, 5).map((label) => action(label, [])),
+          action(playing.value ? 'Pause' : 'Play', [], {
+            key: String(playing.value),
+            onClick: () => (playing.value = !playing.value),
+          }),
+        ]),
+      900,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems().at(-1)).toBe('Play'));
+    await userEvent.keyboard('{End}{Enter}');
+    await vi.waitFor(() => expect(playing.value).toBe(true));
+    await settle();
+    expect(menuItems()).toEqual([]);
+    expect(document.activeElement).toBe(more(row));
+  });
+
+  test('the only button in the menu, another taking its place as it is chosen: the focus goes back to the “More options” button', async () => {
+    const playing = ref(false);
+    await inBox(
+      () =>
+        h(Toolbar, { type: 'docked', overflow: true, 'aria-label': 'Player' }, () => [
+          action('Cut', []),
+          h(
+            Button,
+            {
+              key: String(playing.value),
+              style: 'inline-size: 150px',
+              onClick: () => (playing.value = !playing.value),
+            },
+            () => (playing.value ? 'Pause' : 'Play'),
+          ),
+        ]),
+      200,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Play']));
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(playing.value).toBe(true));
+    await settle();
+    expect(menuItems()).toEqual([]);
+    expect(shownIn(row)).toEqual(['Cut']);
+    expect(document.activeElement).toBe(more(row));
+  });
+
+  test('the only button in the menu, a short one taking its place, which fits: it gets the focus', async () => {
+    const short = ref(false);
+    await inBox(
+      () =>
+        h(Toolbar, { type: 'docked', overflow: true, 'aria-label': 'Player' }, () => [
+          action('Cut', []),
+          short.value
+            ? action('Pause', [], { key: 'pause' })
+            : h(
+                Button,
+                { key: 'play', style: 'inline-size: 150px', onClick: () => (short.value = true) },
+                () => 'Play',
+              ),
+        ]),
+      200,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Play']));
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(shownIn(row)).toEqual(['Cut', 'Pause']));
+    await settle();
+    expect(more(row).getClientRects().length).toBe(0);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause');
+  });
+
   test('maxItems: past it, one fewer shows, the button taking the last place', async () => {
     const { row } = await toolbar(900, { maxItems: 4 });
     expect(shownIn(row)).toEqual(LABELS.slice(0, 3));

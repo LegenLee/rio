@@ -159,7 +159,9 @@ export function useOverflowHost(options: OverflowHostOptions): OverflowHost {
     overflowed,
     indicator,
     enabled,
-    overflowing: () => enabled() && overflowed.value.length > 0,
+    // As last measured, not by the records: one that another takes the place of leaves none until
+    // the next measurement, and the menu, closing in between, gives the focus back to the button.
+    overflowing: () => enabled() && gone.value.length > 0,
     indicatorVariant: () => options.overflow().indicatorVariant,
   };
 }

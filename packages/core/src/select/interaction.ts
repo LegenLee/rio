@@ -14,7 +14,8 @@
 //   and Space choose the option; a space while letters are being typed is part of the search.
 //   Disabled options take the focus too.
 // - Escape and Alt+Up close the list without changing the selection. Tab closes it too, and the
-//   focus moves on from the field. Closing with the focus in the list gives it back to the field.
+//   focus moves on from the field. Closing with the focus in the list gives it back to the field,
+//   also where the chosen option went with the choice.
 // - The hidden native `<select>` holds the same selection. A change it makes on its own, as the
 //   browser's autofill does, is reported. When the browser focuses it, as a failed `required`
 //   check does, the focus goes on to the field. A form's reset puts it back in line with the
@@ -29,6 +30,7 @@ import {
   attachAnchoredPosition,
   type AnchoredPlacement,
 } from '../primitives/anchored-position/anchored-position';
+import { attachFocusWithin } from '../primitives/focus/focus';
 import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { MENU_CLASS } from '../menu/menu';
@@ -150,6 +152,8 @@ export function attachSelect(
     const quiet = pressed && document.activeElement === field;
     all[index]?.focus(quiet ? { focusVisible: false } : undefined);
   };
+
+  const focus = attachFocusWithin(listbox);
 
   const search = createTypeahead();
   /** Letters move to the next match, from the focused option, or the selected one on the field */
@@ -317,7 +321,7 @@ export function attachSelect(
         anchored.update();
         focusTarget();
       } else if (!next) {
-        const hadFocus = listbox.contains(document.activeElement);
+        const hadFocus = focus.held();
         target = 'selected';
         pressed = false;
         overlay.hide();
@@ -339,6 +343,7 @@ export function attachSelect(
       container.removeEventListener('click', onClick);
       native.removeEventListener('change', onNativeChange);
       native.removeEventListener('focus', onNativeFocus);
+      focus.detach();
       overlay.detach();
       anchored.detach();
     },

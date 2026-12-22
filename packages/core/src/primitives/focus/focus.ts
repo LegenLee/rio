@@ -1,5 +1,6 @@
 // What the focus can reach in the DOM: the elements Tab stops at, and whether an element is shown,
-// or has a box at all.
+// or has a box at all. And where the focus is: nowhere, or in an element, also as what had it there
+// has just gone.
 
 const TABBABLE = [
   'a[href]',
@@ -61,4 +62,37 @@ export const tabbablesIn = (root: HTMLElement) => {
 export function focusIsNowhere(document: Document): boolean {
   const active = document.activeElement;
   return !active || active === document.body || !active.isConnected;
+}
+
+export interface FocusWithinHandle {
+  /** Whether the focus is in the element, or was until what had it there went, just now */
+  held(): boolean;
+  detach(): void;
+}
+
+/**
+ * Follows the focus in `root`, for a list that closes in the render that takes out the item chosen
+ * in it, as one that another takes the place of: the focus is nowhere by then, and `held()` still
+ * tells that it was in the list, so the list gives it back. Not once the focus has left on its own,
+ * as with a click elsewhere.
+ */
+export function attachFocusWithin(root: HTMLElement): FocusWithinHandle {
+  const document = root.ownerDocument;
+  /** Whether the focus is inside, as last seen */
+  let inside = false;
+  const onFocusIn = () => (inside = true);
+  // Chromium sends `focusout` as the focused element leaves the page, where another browser may
+  // send nothing. Settled a microtask later, after the render that took the element out.
+  const onFocusOut = () => {
+    queueMicrotask(() => (inside = root.contains(document.activeElement)));
+  };
+  root.addEventListener('focusin', onFocusIn);
+  root.addEventListener('focusout', onFocusOut);
+  return {
+    held: () => root.contains(document.activeElement) || (inside && focusIsNowhere(document)),
+    detach() {
+      root.removeEventListener('focusin', onFocusIn);
+      root.removeEventListener('focusout', onFocusOut);
+    },
+  };
 }

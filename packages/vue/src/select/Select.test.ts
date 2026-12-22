@@ -3,7 +3,7 @@ import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { createApp, createSSRApp, defineComponent, h, reactive, type VNode } from 'vue';
+import { createApp, createSSRApp, defineComponent, h, reactive, ref, type VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import Select from './Select.vue';
 import SelectOption from './SelectOption.vue';
@@ -159,6 +159,28 @@ describe('RioSelect', () => {
     expect(shown(field)).toBe('Medium');
     expect(root.hasAttribute('data-populated')).toBe(true);
   });
+
+  test.each(['a press', 'the keyboard'])(
+    'an option another takes the place of as it is chosen, with %s: the focus goes back to the field',
+    async (by) => {
+      const chosen = ref(false);
+      const option = () =>
+        h(
+          SelectOption,
+          { key: String(chosen.value), value: 'small', onClick: () => (chosen.value = true) },
+          () => (chosen.value ? 'Small, chosen' : 'Small'),
+        );
+      const { screen, state, field, opened, isOpen } = await setup({ options: () => [option()] });
+      await opened();
+      expect(focusedText()).toBe('Small');
+      if (by === 'a press') await userEvent.click(screen.getByRole('option', { name: 'Small' }));
+      else await userEvent.keyboard('{Enter}');
+      await vi.waitFor(() => expect(isOpen()).toBe(false));
+      expect(state.selected).toBe('small');
+      expect(shown(field)).toBe('Small, chosen');
+      expect(document.activeElement).toBe(field);
+    },
+  );
 
   test('it opens on the selected option, which reports itself selected', async () => {
     const { screen, opened } = await setup({ selected: 'extra large' });
