@@ -10,7 +10,7 @@
  * ripple.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @property --rio-ripple-x {
   syntax: '<length>';

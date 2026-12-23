@@ -126,6 +126,7 @@ const turn = (name: CalendarArrow) => {
             v-bind="calendar.parts.monthButton()"
             @click="calendar.toggleView('months')"
           >
+            <span v-bind="calendar.parts.touch()" />
             {{ calendar.monthText() }}
             <span v-bind="calendar.parts.dropdownIcon()"
               ><slot name="dropdown-icon"><RioIcon :alias="CALENDAR_ICON.dropdown" /></slot
@@ -152,6 +153,7 @@ const turn = (name: CalendarArrow) => {
             v-bind="calendar.parts.yearButton()"
             @click="calendar.toggleView('years')"
           >
+            <span v-bind="calendar.parts.touch()" />
             {{ calendar.yearText() }}
             <span v-bind="calendar.parts.dropdownIcon()"
               ><slot name="dropdown-icon"><RioIcon :alias="CALENDAR_ICON.dropdown" /></slot
@@ -167,6 +169,7 @@ const turn = (name: CalendarArrow) => {
       </template>
       <template v-else>
         <button v-ripple v-bind="calendar.parts.yearButton()" @click="calendar.toggleView('years')">
+          <span v-bind="calendar.parts.touch()" />
           {{ calendar.yearText() }}
           <span v-bind="calendar.parts.dropdownIcon()"
             ><slot name="dropdown-icon"><RioIcon :alias="CALENDAR_ICON.dropdown" /></slot
@@ -207,6 +210,7 @@ const turn = (name: CalendarArrow) => {
               v-bind="calendar.parts.day(date)"
               @click="calendar.handleDayClick(date)"
             >
+              <span v-bind="calendar.parts.touch()" />
               {{ calendar.dayText(date) }}
             </button>
           </td>
@@ -230,6 +234,7 @@ const turn = (name: CalendarArrow) => {
                   v-bind="calendar.parts.day(date, page)"
                   @click="calendar.handleDayClick(date)"
                 >
+                  <span v-bind="calendar.parts.touch()" />
                   {{ calendar.dayText(date) }}
                 </button>
               </td>
@@ -258,6 +263,7 @@ const turn = (name: CalendarArrow) => {
           v-bind="calendar.parts.yearOption(option)"
           @click="calendar.chooseYear(option)"
         >
+          <span v-bind="calendar.parts.touch()" />
           {{ calendar.yearOptionText(option) }}
         </button>
       </template>

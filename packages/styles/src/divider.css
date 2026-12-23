@@ -6,7 +6,7 @@
  * inset, as one that lines up with text after an icon.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-divider {

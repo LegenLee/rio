@@ -16,7 +16,7 @@ import '@rio-m3e/styles/button.css';
 
 What moves, such as the ripple and the corner morph, is `@rio-m3e/core`'s, as `attachRipple` and `attachCornerMorph`.
 
-`base/` holds the four roles of a component's `color` (`accent.css`), the anchored positions of menus and tooltips, corner morphs, the density scale (`density.css`), the direction of the line (`direction.css`, for the stylesheets that lay out or draw differently right to left), the focus ring, overflow menus, reduced motion, moving items by a drag (`reorder.css`), the ripple, the state layer, swiping an item sideways (`swipe.css`), the target of checkboxes, radio buttons, and switches (`target-size.css`), and the touch target of the other components.
+`base/` holds the four roles of a component's `color` (`accent.css`), the anchored positions of menus and tooltips, corner morphs, the density scale (`density.css`), the direction of the line (`direction.css`, for the stylesheets that lay out or draw differently right to left), the focus ring, overflow menus, reduced motion, moving items by a drag (`reorder.css`), the ripple, the state layer, swiping an item sideways (`swipe.css`), the least size of what takes a press (`target-size.css`), and the touch target, which reaches it past what shows (`touch-target.css`).
 
 ## Cascade layers
 
@@ -28,7 +28,7 @@ Every stylesheet puts its rules in cascade layers under `rio`: the theme (`rio.t
 </style>
 ```
 
-`tailwind.css` is Rio's theme for Tailwind CSS 4: Tailwind's utilities, as `bg-primary` or `rounded-medium`, read Rio's variables, and it declares the order `@layer theme, base, rio, components, utilities;`. More in [Rio's CSS and the app's](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s).
+`tailwind.css` is Rio's theme for Tailwind CSS 4: Tailwind's utilities, as `bg-primary` or `rounded-medium`, read Rio's variables, and it declares the order `@layer theme, base, rio, components, utilities;`.
 
 ## License
 

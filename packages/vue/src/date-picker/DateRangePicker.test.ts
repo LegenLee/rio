@@ -3,6 +3,7 @@ import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive } from 'vue';
+import { past, pressedButton } from '../test/press';
 import DateRangePickerDialog from './DateRangePickerDialog.vue';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
@@ -256,6 +257,21 @@ describe('RioDateRangePickerDialog', () => {
     await open();
     await vi.waitFor(() => expect(focusedDate()).toBe('1850-06-01'));
     await expect.element(screen.getByRole('grid', { name: 'June 1850' })).toBeVisible();
+  });
+
+  test('a day takes presses across its 48px cell, which meets the next', async () => {
+    const { open, day } = await setup({}, '2025-08-17', '2025-08-23');
+    await open();
+    await vi.waitFor(() => expect(focusedDate()).toBe('2025-08-17'));
+    const box = day('2025-08-13').getBoundingClientRect();
+    const [x, y] = [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+    const pressed = (px: number, py: number) => pressedButton(px, py)?.dataset.date;
+    expect(box.width).toBe(40);
+    expect(pressed(past(box.left, -3), y)).toBe('2025-08-13');
+    expect(pressed(past(box.right, 3), y)).toBe('2025-08-13');
+    expect(pressed(x, past(box.top, -3))).toBe('2025-08-13');
+    expect(pressed(x, past(box.bottom, 3))).toBe('2025-08-13');
+    expect(pressed(past(box.right, 5), y)).toBe('2025-08-14');
   });
 
   test('the band under the range reaches the container’s edges where a row ends', async () => {

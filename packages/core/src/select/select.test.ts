@@ -236,6 +236,14 @@ describe('createSelect', () => {
     expect(select.parts.field()['aria-describedby']).toBe('s-supporting');
   });
 
+  test('reserveSpace keeps the line below while it is empty, describing nothing', () => {
+    const bare = setup({}).select;
+    expect([bare.showsSupporting(), bare.showsSupportingText()]).toEqual([false, false]);
+    const kept = setup({ reserveSpace: true }).select;
+    expect([kept.showsSupporting(), kept.showsSupportingText()]).toEqual([true, false]);
+    expect(kept.parts.field()['aria-describedby']).toBeUndefined();
+  });
+
   test('the list takes the menu’s color style and motion', () => {
     expect(setup({ menuVariant: 'vibrant', instant: true }).select.parts.listbox()).toMatchObject({
       class: 'rio-menu rio-select__listbox',

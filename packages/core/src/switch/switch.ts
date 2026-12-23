@@ -15,8 +15,8 @@ export interface SwitchProps {
    */
   color?: AccentColor;
   /**
-   * Density, 0 to -3: each step takes 4px off the room it lays out in and the state circle around
-   * the handle, down to -2, while the track and the 48px target keep their sizes. Without it, the
+   * Density, 0 to -3: each step takes 4px off its 48px target, the room it lays out in, and off the
+   * state circle around the handle, down to -2, while the track keeps its size. Without it, the
    * density around it (`--rio-density`).
    */
   density?: Density;
@@ -57,10 +57,10 @@ export interface SwitchOptions {
  * The switch's markup, part by part. `switchSkeleton` says how the adapter nests them.
  */
 export interface SwitchParts {
-  /** Lays out at the 48px target, with the track in the middle. */
+  /** Lays out at the target, 48px high, less with density, with the track in the middle. */
   root: () => PartAttrs;
   /**
-   * A native checkbox with the switch role, invisible over the track and out to the 48px target.
+   * A native checkbox with the switch role, invisible over the track and out to the target.
    * It takes the presses and the focus, and submits the switch with a form.
    */
   input: () => PartAttrs;

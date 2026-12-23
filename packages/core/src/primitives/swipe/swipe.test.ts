@@ -125,6 +125,14 @@ const swipe = async (dx: number, { hold = true } = {}) => {
   pointer('pointerup', 100 + dx);
 };
 
+/** Springs that take some 100ms to open the actions, or to close them */
+const useSprings = () => {
+  for (const scheme of ['', 'standard-']) {
+    root.style.setProperty(`--rio-motion-${scheme}fast-spatial-damping`, '1');
+    root.style.setProperty(`--rio-motion-${scheme}fast-spatial-stiffness`, '2000');
+  }
+};
+
 const offset = () => root.style.getPropertyValue('--rio-swipe-offset');
 
 /** Renders where the item rests, as an adapter's parts do, and syncs. */
@@ -305,6 +313,244 @@ describe('attachSwipe', () => {
     root.style.removeProperty('--rio-swipe-rest');
     handle!.sync();
     expect(offset()).toBe('80px');
+  });
+
+  describe('its actions change size, with no render', () => {
+    const buttonsOf = (side: SwipeSide) => [
+      ...root.querySelectorAll<HTMLElement>(`[data-swipe-actions="${side}"] button`),
+    ];
+    /** Makes each action of a side `width` px wide, where they were 40px, as a stylesheet would */
+    const resize = (side: SwipeSide, width: number) => {
+      for (const button of buttonsOf(side)) button.style.width = `${width}px`;
+    };
+    test('open, the item moves to their new width, narrower or wider', async () => {
+      const { onWidthsChange, onRevealedChange } = setup({ revealed: 'end' });
+      render();
+      // Past the observers' first calls, which tell the sizes as they start
+      await wait(50);
+      for (const width of [30, 50]) {
+        resize('end', width);
+        await vi.waitFor(() => expect(offset()).toBe(`${-2 * width}px`));
+        expect(onWidthsChange).toHaveBeenLastCalledWith({ start: 80, end: 2 * width });
+        // The parts render it, and the swipe gives way.
+        render();
+        expect(offset()).toBe('');
+      }
+      expect(onRevealedChange).not.toHaveBeenCalled();
+    });
+
+    test.each([
+      ['the first', 0],
+      ['the last', 1],
+    ])('any one of them moves it: %s', async (_, index) => {
+      setup({ revealed: 'end' });
+      await wait(50);
+      buttonsOf('end')[index]!.style.width = '30px';
+      await vi.waitFor(() => expect(offset()).toBe('-70px'));
+    });
+
+    test.each([
+      ['the first', 0],
+      ['the last', 1],
+    ])('%s hidden, and shown again, moves it too', async (_, index) => {
+      setup({ revealed: 'end' });
+      const button = buttonsOf('end')[index]!;
+      // Hidden at a render, and then with none
+      button.style.display = 'none';
+      handle!.sync();
+      expect(offset()).toBe('-40px');
+      for (const [display, width] of [
+        ['', 80],
+        ['none', 40],
+        ['', 80],
+      ] as const) {
+        await wait(50);
+        button.style.display = display;
+        await vi.waitFor(() => expect(offset()).toBe(`-${width}px`));
+      }
+    });
+
+    test('one in an element with no box of its own, as a tooltip’s, moves it too', async () => {
+      setup({ revealed: 'end' });
+      for (const button of buttonsOf('end')) {
+        const wrapper = document.createElement('span');
+        wrapper.style.display = 'contents';
+        button.replaceWith(wrapper);
+        wrapper.append(button);
+      }
+      render();
+      await wait(50);
+      resize('end', 30);
+      await vi.waitFor(() => expect(offset()).toBe('-60px'));
+    });
+
+    test('at rest, it asks for no frames', async () => {
+      setup({ revealed: 'end' });
+      await wait(50);
+      const frames = vi.spyOn(window, 'requestAnimationFrame');
+      onTestFinished(() => frames.mockRestore());
+      render();
+      await wait(50);
+      expect(frames).not.toHaveBeenCalled();
+    });
+
+    test('opened by a swipe, it does too, whatever the adapter has', async () => {
+      const { onRevealedChange } = setup();
+      // An app that leaves the open side as it was: that counts at the next render, as before.
+      onRevealedChange.mockImplementation(() => undefined);
+      await swipe(60);
+      expect(offset()).toBe('80px');
+      await wait(50);
+      resize('start', 30);
+      await vi.waitFor(() => expect(offset()).toBe('60px'));
+      handle!.sync();
+      expect(offset()).toBe('');
+    });
+
+    test('on its way to them, it rests at their new width', async () => {
+      const { onRevealedChange } = setup();
+      useSprings();
+      await swipe(60);
+      expect(root.dataset.swiping).toBe('');
+      resize('start', 30);
+      await vi.waitFor(() => expect(onRevealedChange).toHaveBeenCalledWith('start'));
+      expect(offset()).toBe('60px');
+      expect('swiping' in root.dataset).toBe(false);
+    });
+
+    test('under a finger, it stays there, and goes to their new width when let go', async () => {
+      setup({ revealed: 'start' });
+      pointer('pointerdown', 100);
+      pointer('pointermove', 110);
+      resize('start', 30);
+      await wait(50);
+      expect(offset()).toBe('90px');
+      pointer('pointerup', 110);
+      expect(offset()).toBe('60px');
+    });
+
+    test.each(['the app', 'a finger'])('closed by %s, it goes on to its place', async (by) => {
+      setup({ revealed: 'start' });
+      useSprings();
+      if (by === 'a finger') await swipe(-50);
+      else {
+        state.revealed = undefined;
+        handle!.sync();
+      }
+      expect(root.dataset.swiping).toBe('');
+      resize('start', 30);
+      await vi.waitFor(() => expect('swiping' in root.dataset).toBe(false));
+      await wait(50);
+      expect(offset()).toBe('');
+      expect(state.revealed).toBeUndefined();
+    });
+
+    test('closed, it measures nothing', async () => {
+      const { onWidthsChange } = setup();
+      resize('start', 30);
+      await wait(50);
+      expect(onWidthsChange).not.toHaveBeenCalled();
+      // Open and closed again, neither
+      state.revealed = 'start';
+      handle!.sync();
+      state.revealed = undefined;
+      handle!.sync();
+      onWidthsChange.mockClear();
+      resize('start', 20);
+      await wait(50);
+      expect(onWidthsChange).not.toHaveBeenCalled();
+      expect(offset()).toBe('');
+    });
+
+    test.each([2, 1])(
+      'those a render puts in are followed as those before: %i in place of two',
+      async (count) => {
+        setup({ revealed: 'start' });
+        const actions = root.querySelector<HTMLElement>('[data-swipe-actions="start"]')!;
+        const others = buttonsOf('start')
+          .slice(0, count)
+          .map((button) => button.cloneNode(true));
+        actions.replaceChildren(...others);
+        handle!.sync();
+        expect(offset()).toBe(`${count * 40}px`);
+        await wait(50);
+        resize('start', 30);
+        await vi.waitFor(() => expect(offset()).toBe(`${count * 30}px`));
+      },
+    );
+
+    test('detached, it writes nothing more', async () => {
+      const { onWidthsChange } = setup({ revealed: 'start' });
+      await wait(50);
+      resize('start', 30);
+      // Between the change's observer and the frame after it
+      await new Promise<void>((resolve) => {
+        const observer = new ResizeObserver(() => {
+          observer.disconnect();
+          handle!.detach();
+          resolve();
+        });
+        observer.observe(root);
+      });
+      onWidthsChange.mockClear();
+      await wait(50);
+      expect(offset()).toBe('');
+      expect(onWidthsChange).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('an adapter that renders at once, as the swipe reports', () => {
+    // Springs or none, the actions as wide as they were or narrower once it gets there
+    const CASES = [
+      { springs: false, width: 40 },
+      { springs: true, width: 40 },
+      { springs: true, width: 30 },
+    ];
+    /** Swipes it by `dx`, the start's actions `width` px wide each as it lets go, until it rests */
+    const swipeTo = async (dx: number, { springs, width }: (typeof CASES)[number]) => {
+      if (springs) useSprings();
+      await swipe(dx);
+      for (const button of root.querySelectorAll<HTMLElement>('button')) {
+        button.style.width = `${width}px`;
+      }
+      await vi.waitFor(() => expect('swiping' in root.dataset).toBe(false));
+      await wait(50);
+    };
+
+    test.each(CASES)('keeps it open: %o', async (options) => {
+      const { onRevealedChange } = setup();
+      onRevealedChange.mockImplementation((side) => {
+        state.revealed = side;
+        render();
+        return side;
+      });
+      await swipeTo(60, options);
+      expect(root.style.getPropertyValue('--rio-swipe-rest')).toBe(`${2 * options.width}px`);
+      expect(offset()).toBe('');
+      expect(onRevealedChange).toHaveBeenCalledOnce();
+    });
+
+    test.each(CASES)('keeps it closed, the side it opened refused: %o', async (options) => {
+      const { onRevealedChange } = setup();
+      onRevealedChange.mockImplementation((side) => {
+        handle!.sync();
+        return side;
+      });
+      await swipeTo(60, options);
+      expect(offset()).toBe('');
+      expect(onRevealedChange).toHaveBeenCalledOnce();
+    });
+
+    test('takes it out: the swipe writes nothing more', async () => {
+      const { onRevealedChange } = setup();
+      onRevealedChange.mockImplementation((side) => {
+        handle!.detach();
+        return side;
+      });
+      await swipe(60);
+      expect(onRevealedChange).toHaveBeenCalledWith('start');
+      expect(offset()).toBe('');
+    });
   });
 
   test('a mouse doesn’t swipe it, unless `mouse` says so', () => {

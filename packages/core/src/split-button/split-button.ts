@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
 import { createButton, type ButtonSize } from '../button/button';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
@@ -29,6 +30,11 @@ export interface SplitButtonProps {
   size?: ButtonSize;
   /** The theme color both buttons' accent takes, in place of the spec's, as on the button. */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3: each step takes 4px off both buttons' height, down to 24px, and off their
+   * 48px targets. Without it, the density around it (`--rio-density`).
+   */
+  density?: Density;
   /** Whether what the trailing button opens is open. */
   open?: boolean;
   /** What the trailing button opens. Defaults to `'menu'`. */
@@ -51,7 +57,7 @@ export const splitButtonDefaults = {
   disabled: false,
   softDisabled: false,
   type: 'button',
-} satisfies Omit<Required<SplitButtonProps>, 'menuLabel' | 'label' | 'color'>;
+} satisfies Omit<Required<SplitButtonProps>, 'menuLabel' | 'label' | 'color' | 'density'>;
 
 /** What the adapter has to put in the leading button, which only the adapter can see. */
 export interface SplitButtonContent {
@@ -84,7 +90,7 @@ export interface SplitButtonParts {
   leading: () => PartAttrs;
   /** The button that opens the menu. */
   trailing: () => PartAttrs;
-  /** Extends each button to the 48px target. Both buttons have one. */
+  /** Extends each button to the target, 48px, less with density. Both buttons have one. */
   touch: () => PartAttrs;
   icon: () => PartAttrs;
   label: () => PartAttrs;
@@ -165,10 +171,13 @@ export function createSplitButton<E extends CancelableEvent = MouseEvent>(
 
   return {
     parts: {
-      // On the root, which both buttons inherit it from.
+      // On the root, which both buttons inherit them from.
       root: () => ({
         class: 'rio-split-button',
-        style: partStyle(accentVars(props().color, { button: true })),
+        style: partStyle({
+          ...accentVars(props().color, { button: true }),
+          ...densityVars(props().density),
+        }),
       }),
       leading() {
         const root = leading.parts.root();

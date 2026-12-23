@@ -80,7 +80,7 @@ export { default as RioTooltip } from './tooltip/Tooltip.vue';
 
 // What an app uses beside the components, from core and tokens: the values the components take and
 // report, and their lists, icons, breakpoints, the shape library, and the theme's types, variables,
-// values, and colors. Not what an adapter is built from (see "Adapters" in docs/conventions.md).
+// values, and colors. Not what an adapter is built from (see "Adapters" in CONVENTIONS.md).
 export {
   APP_BAR_ALIGNS,
   APP_BAR_SCROLL_BEHAVIORS,
@@ -123,6 +123,7 @@ export {
   NAVIGATION_RAIL_ALIGNS,
   SCROLL_FIELD_SIZES,
   SEARCH_LAYOUTS,
+  SIDE_SHEET_SIDES,
   SLIDER_SIZES,
   SNACKBAR_ALIGNS,
   SNACKBAR_DURATIONS,
@@ -138,9 +139,11 @@ export {
   TOOLBAR_TYPES,
   TOOLBAR_VARIANTS,
   TOOLTIP_VARIANTS,
+  attachSpringProperty,
   breakpointQuery,
   circlePolygon,
   createMorph,
+  createSpring,
   cubicsPath,
   cubicsShape,
   featuresFromSvgPath,
@@ -152,6 +155,8 @@ export {
   polygonBounds,
   polygonFromFeatures,
   polygonMaxBounds,
+  prefersReducedMotion,
+  readSpringParams,
   rectanglePolygon,
   roundedPolygon,
   serializeFeatures,
@@ -253,6 +258,7 @@ export type {
   ShapeBounds,
   ShapePoint,
   SheetMessages,
+  SideSheetSide,
   SliderMessages,
   SliderSize,
   SnackbarAlign,
@@ -263,6 +269,11 @@ export type {
   SnackbarResult,
   SplitButtonPopup,
   SplitButtonVariant,
+  Spring,
+  SpringOptions,
+  SpringParams,
+  SpringPropertyHandle,
+  SpringPropertyOptions,
   StarPolygonOptions,
   SwipeMode,
   SwipeSide,

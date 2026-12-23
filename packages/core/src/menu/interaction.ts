@@ -1,6 +1,6 @@
 // The menu's behavior in the DOM: it shows in the top layer next to what opened it, takes the
 // keyboard, and moves the focus in and back out. Built on `attachOverlay` and
-// `attachAnchoredPosition` (see "Overlays" in docs/conventions.md).
+// `attachAnchoredPosition` (see "Overlays" in CONVENTIONS.md).
 //
 // - Opening places the menu, then focuses the selected item, or else the first.
 // - An anchor that is a menu button is the menu's trigger: Down on it asks to open the menu at its
@@ -11,9 +11,12 @@
 // - Up and Down move between the items, wrapping around, and Home and End go to the ends. Typing
 //   letters moves to the next item whose label starts with them.
 // - Disabled items take the focus too.
+// - An item that goes while the menu is open, as one of an overflow menu that fits its row again,
+//   leaves the focus it had to the item that takes its place, or to the last.
 // - Tab closes the menu and moves on from the element that opened it.
 // - Closing after a choice or Escape gives the focus back to the anchor, or to whatever had it
-//   before. A click elsewhere leaves the focus where the click put it.
+//   before, also where the chosen item went with the choice, as a "Pin" that turns into another
+//   item, "Unpin". A click elsewhere leaves the focus where the click put it.
 // - A right-click in an open menu opens nothing: the browser's own menu doesn't show over it. On a
 //   field that takes text, it does, for pasting and spelling.
 //
@@ -37,6 +40,7 @@ import {
   type AnchorPoint,
 } from '../primitives/anchored-position/anchored-position';
 import { isRtl } from '../primitives/direction/direction';
+import { attachFocusWithin, focusIsNowhere } from '../primitives/focus/focus';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { hasModifier } from '../utils/keyboard';
 import { resolveProps } from '../utils/object';
@@ -421,11 +425,29 @@ function setup(
     event.preventDefault();
   };
   root.addEventListener('contextmenu', onContextMenuIn);
+  /** The item that had the focus last, and its place among the items */
+  let lastFocused: { item: HTMLElement; at: number } | undefined;
   // The focus moving into the menu, from the keyboard, makes it the active one too.
   const onFocusIn = (event: FocusEvent) => {
-    if ((event.target as Element).closest('[role="menu"]') === root) shapeTree(root, root);
+    if ((event.target as Element).closest('[role="menu"]') !== root) return;
+    shapeTree(root, root);
+    const at = focused();
+    if (at >= 0) lastFocused = { item: event.target as HTMLElement, at };
   };
   root.addEventListener('focusin', onFocusIn);
+  /** The focus in the menu, or in a submenu */
+  const focus = attachFocusWithin(root);
+
+  const onItemsChange = () => {
+    if (!lastFocused || !root.matches(':popover-open')) return;
+    const all = items();
+    const at = all.indexOf(lastFocused.item);
+    if (at >= 0) lastFocused.at = at;
+    else if (focusIsNowhere(document)) all[Math.min(lastFocused.at, all.length - 1)]?.focus();
+  };
+  // Watched rather than read after a render: an app's own component may render its items alone.
+  const itemChanges = new MutationObserver(onItemsChange);
+  itemChanges.observe(root, { childList: true, subtree: true });
 
   /** Focuses the selected item, or else the first, or the last when the trigger's Up asked so. */
   const focusFirst = (from: 'first' | 'last' = 'first') => {
@@ -522,6 +544,8 @@ function setup(
   const show = (afresh = isNewAnchor()) => {
     const active = document.activeElement;
     if (!root.contains(active)) {
+      // What an item had the last time the menu was open is over.
+      lastFocused = undefined;
       opener = active instanceof document.defaultView!.HTMLElement ? active : null;
     }
     if (afresh) {
@@ -604,7 +628,7 @@ function setup(
         if (pressing) afterPress = () => wanted && !root.matches(':popover-open') && show();
         else show();
       } else if (!open) {
-        const hadFocus = root.contains(document.activeElement);
+        const hadFocus = focus.held();
         afterPress = undefined;
         reanchoring = false;
         overlay.hide();
@@ -654,6 +678,8 @@ function setup(
       root.removeEventListener('pointermove', onPointerMove);
       root.removeEventListener('contextmenu', onContextMenuIn);
       root.removeEventListener('focusin', onFocusIn);
+      focus.detach();
+      itemChanges.disconnect();
       endGrace(state);
       document.removeEventListener('contextmenu', onContextMenu, { capture: true });
       view.removeEventListener('contextmenu', onContextMenuDone);

@@ -153,6 +153,33 @@ describe('RioTextField', () => {
     expect(part('supporting-text')!.hasAttribute('role')).toBe(false);
   });
 
+  test('reserveSpace: an error that comes moves nothing below, where it did without', async () => {
+    const heights = async (props: Partial<TextFieldProps>) => {
+      const error = ref(false);
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h(TextField, {
+              label: 'Code',
+              ...props,
+              error: error.value,
+              errorText: 'Six characters',
+              style: { ...theme, inlineSize: '320px' },
+            }),
+        ),
+      );
+      const root = screen.container.querySelector<HTMLElement>('.rio-text-field')!;
+      const height = () => root.getBoundingClientRect().height;
+      const before = height();
+      error.value = true;
+      await nextTick();
+      expect(root.querySelector('[role="alert"]')!.textContent).toBe('Six characters');
+      return [before, height()];
+    };
+    expect(await heights({})).toEqual([56, 76]);
+    expect(await heights({ reserveSpace: true })).toEqual([76, 76]);
+  });
+
   test('maxlength limits the input and counts the characters', async () => {
     const { input, part } = await setup({ label: 'Code', maxlength: 6 });
     const counter = part('counter')!;

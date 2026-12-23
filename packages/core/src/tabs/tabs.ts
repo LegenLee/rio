@@ -345,7 +345,7 @@ export const TAB_CLASS = {
 export interface TabParts {
   /** The `tab`, a button */
   root: () => PartAttrs;
-  /** Extends a tab that density makes shorter to the 48px target. */
+  /** Extends a narrow tab to the target, 48px, less with density: a tab is as tall as it. */
   touch: () => PartAttrs;
   /** The icon, the label, and an inline badge, which the primary indicator is as wide as */
   content: () => PartAttrs;

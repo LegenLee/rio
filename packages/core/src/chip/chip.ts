@@ -32,8 +32,8 @@ interface ChipCommonProps {
    */
   color?: AccentColor;
   /**
-   * Density, 0 to -2: each step takes 4px off the chip's height, down to 24px, while the target
-   * stays 48px. Without it, its set's, or the density around it (`--rio-density`).
+   * Density, 0 to -2: each step takes 4px off the chip's height, down to 24px, and off its 48px
+   * target. Without it, its set's, or the density around it (`--rio-density`).
    */
   density?: Density;
   /** Native disabled: not focusable and not pressable. This is the spec's behavior. */
@@ -154,7 +154,7 @@ export interface ActionChipOptions<
 /** An assist or suggestion chip's markup, part by part. `actionChipSkeleton` nests them. */
 export interface ActionChipParts {
   root: () => PartAttrs;
-  /** Extends the 32px chip to the 48px target. */
+  /** Extends the 32px chip to the 48px target, both less with density. */
   touch: () => PartAttrs;
   /** Where the state layer and the ripple draw. */
   state: () => PartAttrs;

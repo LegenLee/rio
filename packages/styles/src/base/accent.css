@@ -9,7 +9,7 @@
  * The rule adds no specificity, so a `color` on the overlay itself still wins.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   :where([popover], dialog) {

@@ -1,130 +1,190 @@
-# Radio button
-
-`RioRadioGroup` and `RioRadio` from `@rio-m3e/vue`, built on `createRadioGroup`, `createRadio`, `attachRadioGroup`, and the `attachCheckable` primitive from `@rio-m3e/core` and `@rio-m3e/styles/radio.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
-
-> Last verified: 2026-11-16.
-
-## Examples
+---
+machineTranslatedFrom: ko
+---
 
 <script setup>
-import Basic from './demos/radio-button/Basic.vue';
+import Basic from '/demos/components/radio-button/Basic.vue';
+import Colors from '/demos/components/radio-button/Colors.vue';
+import Disabled from '/demos/components/radio-button/Disabled.vue';
 </script>
 
-### Basic
+# Radio button
 
-Click an option or its label, or Tab to the group and use the arrow keys.
+Radio buttons choose one of several options.
 
-<Demo><Basic /></Demo>
+## Basic usage
 
-::: details Code
-<<< ./demos/radio-button/Basic.vue
+Put `RioRadio`s in a `RioRadioGroup`, and give each radio button a `value`. Bind the selected value with the group's `v-model`.  
+Wrap a radio button and its text in a `<label>` element, and pressing the text selects it too.
+
+<Demo column><Basic /></Demo>
+
+::: details
+<<< @/demos/components/radio-button/Basic.vue
 :::
 
-A [dialog](./dialog.md#a-list-that-scrolls) also holds a group of radio buttons.
+Once selected, a radio button can't be cleared. If you need that, add a "None" option, or use checkboxes or a button group instead.
 
-## Spec
+## Color
 
-### Anatomy and measurements
+`color` changes the color of the selected radio button. Set on the group, it applies to every radio button, and a color set on a radio button itself comes before the group's.
 
-- A selected or unselected icon, with an adjacent label. "Always pair radio buttons with an adjacent label describing what the radio button selects."
+<Demo><Colors /></Demo>
 
-| Attribute   | Value       |
-| ----------- | ----------- |
-| Icon        | 20dp        |
-| State layer | 40dp, round |
-| Target      | 48dp        |
+::: details
+<<< @/demos/components/radio-button/Colors.vue
+:::
 
-### Color
+:::info
+The `success` in the example is a color added to the theme just for these docs. To add colors, see [Customization](../intro/customization.md#adding-custom-colors).
+:::
 
-| Element     | Unselected                                                       | Selected                         |
-| ----------- | ---------------------------------------------------------------- | -------------------------------- |
-| Icon        | on-surface-variant; on-surface when hovered, focused, or pressed | primary                          |
-| State layer | on-surface; primary when pressed                                 | primary; on-surface when pressed |
-| Disabled    | on-surface at 38%                                                | on-surface at 38%                |
+## Disabling
 
-- The pressed state layer takes the color of the state the press leads to.
-- "Use the color role on surface for adjacent text labels."
+There are two ways to disable a radio button.
 
-### Behavior and accessibility
+- `disabled`: it doesn't take focus, and doesn't submit its value with a form. Set on the group, it disables every radio button.
+- `soft-disabled`: it can't be selected, but takes focus. Use it, for example, to explain in a tooltip why the option is disabled.
 
-- "Only one radio button can be selected at a time." "Once a radio button is selected, the group can't be deselected"; offer a "Not applicable" option or a separate way to clear it.
-- "A radio button is successfully selected when a person clicks or taps either the radio button icon or the label." "Radio buttons should take effect immediately, unless they're in a dialog or page that needs to be saved."
-- Keyboard:
+<Demo><Disabled /></Demo>
 
-| Keys        | Actions                                                                                                                          |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| Tab         | "Moves focus into the group to the selected radio button, or the first if none are selected"                                     |
-| Shift + Tab | "Moves focus into the group to the selected radio button, or the last if none are selected"                                      |
-| Arrows      | "Moves focus and selects the previous or next radio button. Wraps focus and selection between the first and last radio buttons." |
-| Space       | "Selects a focused radio button. If already selected, does nothing."                                                             |
+::: details
+<<< @/demos/components/radio-button/Disabled.vue
+:::
 
-- "The accessibility label for a group of radio buttons is typically the same as its title. The role is Radio group." Each radio button's label is its adjacent text.
+## In a form
+
+With a `name` on the group, the selected `value` is submitted with the form under that name.
+
+```vue
+<RioRadioGroup v-model="size" label="Size" name="size">...</RioRadioGroup>
+```
+
+::: info
+Resetting the form doesn't change the selection. Restore the value bound with `v-model` yourself, in the form's `reset` event.
+:::
+
+## Density {#density}
+
+The circle is 20px, but the radio button takes up its touch target of 48px.  
+Where content is packed closely, lower `density` on the group or a radio button to reduce the touch target. The size of the circle doesn't change.
+
+| `density` | Touch target | State layer diameter |
+| --------- | ------------ | -------------------- |
+| `0`       | 48px         | 40px                 |
+| `-1`      | 44px         | 36px                 |
+| `-2`      | 40px         | 32px                 |
+| `-3`      | 36px         | 28px                 |
+
+## Accessibility {#accessibility}
+
+The group's `label` is its name, which screen readers read. If the group has a title on the screen, you can point to it with `aria-labelledby` instead of `label`.  
+Each radio button's name is the text of the `<label>` around it.
+
+For the accessibility of `soft-disabled`, see [Button](./button.md#accessibility).
+
+### Keyboard
+
+| Key         | Action                                                                                 |
+| ----------- | -------------------------------------------------------------------------------------- |
+| Tab         | Moves to the selected radio button, or to the first if none is selected                |
+| Shift + Tab | Moves to the selected radio button, or to the last if none is selected                 |
+| Arrow keys  | Moves to the previous or next radio button and selects it, wrapping around at the ends |
+| Space       | Selects the focused radio button                                                       |
+
+Browsers differ in what Shift + Tab does and in what happens at the ends, but Rio follows the spec in all of them.
+
+## Specs
+
+These are Material 3's specs for radio buttons.
+
+### Dimensions
+
+| Element      | Size |
+| ------------ | ---- |
+| Circle       | 20px |
+| State layer  | 40px |
+| Touch target | 48px |
+
+### Colors
+
+| Element                            | Off                  | On               |
+| ---------------------------------- | -------------------- | ---------------- |
+| Circle                             | `on-surface-variant` | `primary`        |
+| Circle (hovered, focused, pressed) | `on-surface`         | `primary`        |
+| State layer                        | `on-surface`         | `primary`        |
+| State layer (pressed)              | `primary`            | `on-surface`     |
+| Disabled                           | `on-surface` 38%     | `on-surface` 38% |
 
 ## Recommendations
 
-- "Use radio buttons when there are five or fewer options." Consider a menu when space is tight.
-- "Radio buttons should be vertically listed and have one option always selected." Avoid horizontal lists, nesting, and selecting more than one.
-- Don't apply density by default, which lowers the targets below 48 × 48 CSS pixels.
+This is the usage that Material 3's [radio button guidelines](https://m3.material.io/components/radio-button/guidelines) recommend.
+
+- Use them for five options or fewer. Where space is tight, consider a [menu](./menu.md) or a [select](./select.md).
+- List the options vertically, with one selected from the start.
+- If choosing nothing is fine, add an option such as "Not applicable".
+- Lower `density` only where you need to. The touch target becomes smaller than the recommended 48px.
 
 ## In Rio
 
-### API
+These are Rio's own choices, where the spec doesn't say.
 
-```vue
-<RioRadioGroup v-model="size" label="Size">
-  <label><RioRadio value="small" />Small</label>
-  <label><RioRadio value="medium" />Medium</label>
-</RioRadioGroup>
-```
+- **Layout**: it lays out at the size of its touch target, not of its circle, so that the touch targets of radio buttons stacked directly on each other don't overlap.
+- **Radio buttons outside a group**: a `RioRadio` without a group only shows the value of `selected`, and pressing it doesn't change it.
+- **Motion**: the dot in the middle grows in on the `fast-spatial` spring. With the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on, its size changes at once.
 
-| `RioRadioGroup` prop | Type                                                | Default      |
-| -------------------- | --------------------------------------------------- | ------------ |
-| `modelValue`         | the selected radio button's `value`, with `v-model` | —            |
-| `label`              | `string`: names the group, typically its title      | —            |
-| `color`              | `AccentColor`: a color of the theme, below          | —            |
-| `density`            | `Density`: 0 to -3, below                           | —            |
-| `name`               | `string`: the name a form submits the value under   | a unique one |
-| `disabled`           | `boolean`: disables every radio button in the group | `false`      |
+## API
 
-| `RioRadio` prop | Type                                        | Default |
-| --------------- | ------------------------------------------- | ------- |
-| `value`         | `string \| number`, required in a group     | —       |
-| `selected`      | `boolean`: outside a group, shows it        | `false` |
-| `color`         | `AccentColor`: a color of the theme, below  | —       |
-| `density`       | `Density`: 0 to -3, below                   | —       |
-| `disabled`      | `boolean`: native, not focusable            | `false` |
-| `softDisabled`  | `boolean`: `aria-disabled`, still focusable | `false` |
+### `RioRadioGroup`
 
-- **`color` takes a color of the theme in place of primary, in the ring and the dot** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. On `RioRadioGroup` it reaches every radio button inside, and a radio button's own `color` comes before it.
-- **`density` makes the radio button denser** (Rio's choice; section 9 of [foundations.md](../foundations.md)): each step, `-1` to `-3`, takes 4px off the room it lays out in and off its state circle, from 48px and 40px down to 36px and 28px. The input, which takes the presses, stays 48px across. On `RioRadioGroup` it reaches every radio button inside, and a radio button's own `density` comes before it; without either, the radio button takes `--rio-density` from around it.
+Other attributes, such as `aria-labelledby`, go to the group's root element.
 
-- **`RioRadioGroup` holds the selection**, as a button group does: it is a `role="radiogroup"` named by `label` (or the app's `aria-labelledby`), and gives the radio buttons inside a shared `name`. A `RioRadio` in a group without a `value` throws an error. Outside a group, a radio button only shows `selected`, and nothing changes it: it is for drawing a list item's state ([list.md](list.md)). It keeps the app's own `name` there, if any.
-- **Native `<input type="radio">`s** sit invisible over each 48px target, with the ring drawn under them. The browser moves the tab stop and the arrow keys within the group, wraps around, skips disabled ones, and submits the selected value with a form.
-- **The app wraps each in a `<label>` with its text**, as with the checkbox and the switch. The group stacks what it holds; the labels' layout is the app's.
-- **Attributes**: on `RioRadio`, `class` and `style` go to the root; every other attribute and listener goes to the input.
-- **Each lays out at the 48px target**, with the ring in the middle, so a stacked group's targets don't overlap. The ring sits 14px in from the root's edge. With density, the room is smaller, the ring sits 8px in at `-3`, and stacked targets overlap by up to 12px. `--rio-target-size` sets the target and the room, 48px by default (section 9 of [foundations.md](../foundations.md)): at 0, where something around it takes the presses, it lays out in 24px, the ring 2px in, with its input over it, as in a list box's options ([list.md](list.md)).
-- **The group keeps the selection while `v-model` doesn't bind it** (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)). A change the app turns down doesn't stick: every input shows the selection again once the change has been handled. A form's reset doesn't change it either; reset the selection in the app.
-- **Where engines differ from the spec's keyboard table, `attachRadioGroup` follows the table** (Rio's choice):
-  - Shift+Tab into a group with nothing selected focuses the last radio button. Chromium and Firefox 160 focus the first, WebKit the last; when keyboard focus from after the group lands on the first, the group moves it on to the last.
-  - At either end, the arrow keys wrap around to the other end and select it. Chromium does; WebKit stops at the ends. When the focus stays put, the group moves it.
-- A soft-disabled radio button takes the focus, even from the arrow keys, but isn't selected; the selection stays where it was.
-- **`disabled` on `RioRadioGroup` disables every radio button in it**, whatever its own `disabled`, as a disabled `<fieldset>` does: Tab passes over the group, and a form leaves its value out.
+#### Props
 
-### Motion
+| Name         | Type                  | Default       | Description                                                                                                             |
+| ------------ | --------------------- | ------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `modelValue` | `string \| number`    | -             | The selected radio button's `value`. If not bound with `v-model`, the group keeps the value itself.                     |
+| `label`      | `string`              | -             | The group's name, which screen readers read                                                                             |
+| `name`       | `string`              | A unique name | The name to submit under with a form                                                                                    |
+| `color`      | `AccentColor`         | `'primary'`   | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. |
+| `density`    | `0 \| -1 \| -2 \| -3` | -             | Density. Without it, follows its parent element's `--rio-density`.                                                      |
+| `disabled`   | `boolean`             | `false`       | Disables every radio button                                                                                             |
 
-- **Selecting grows the dot from the middle** (Rio's choice, after Material Web's radio button) on `fast-spatial`, fading in on `fast-effects`. Under reduced motion it appears at once.
+#### Events
 
-### Values and their sources
+| Name                | Value              | Description                         |
+| ------------------- | ------------------ | ----------------------------------- |
+| `update:modelValue` | `string \| number` | When the user changes the selection |
 
-- Sizes and colors come from Material Web's component tokens (`_md-comp-radio-button.scss`, Material 3 v34.0.21), which match the spec page. The ring and the dot are Material Web's: a 20px ring with a 2px stroke, and a 10px dot.
+#### Slots
+
+| Name      | Description                                            |
+| --------- | ------------------------------------------------------ |
+| `default` | `RioRadio`s, each wrapped in a `<label>` with its text |
+
+### `RioRadio`
+
+`class` and `style` go to the radio button's root element, and other attributes, such as `id` and `aria-label`, and event listeners go to the `<input>` inside.
+
+#### Props
+
+| Name           | Type                  | Default | Description                                                       |
+| -------------- | --------------------- | ------- | ----------------------------------------------------------------- |
+| `value`        | `string \| number`    | -       | The value when it is selected. Required in a group.               |
+| `selected`     | `boolean`             | `false` | Shows it as selected, outside a group                             |
+| `color`        | `AccentColor`         | -       | Color. Without it, follows the group's.                           |
+| `density`      | `0 \| -1 \| -2 \| -3` | -       | Density. Without it, follows the group's or its parent element's. |
+| `disabled`     | `boolean`             | `false` | Disables it                                                       |
+| `softDisabled` | `boolean`             | `false` | Disables it, but it can still take focus                          |
+
+#### CSS variables
+
+| Name                | Default | Description                                                          |
+| ------------------- | ------- | -------------------------------------------------------------------- |
+| `--rio-target-size` | `48px`  | The size of the touch target. Also applies to the components inside. |
+| `--rio-density`     | `0`     | Density. Also applies to the components inside.                      |
 
 ## Sources
 
-- [M3 Radio button – Overview](https://m3.material.io/components/radio-button/overview)
-- [M3 Radio button – Specs](https://m3.material.io/components/radio-button/specs)
-- [M3 Radio button – Guidelines](https://m3.material.io/components/radio-button/guidelines)
-- [M3 Radio button – Accessibility](https://m3.material.io/components/radio-button/accessibility)
-- [Material Web component tokens @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass) (`_md-comp-radio-button.scss`)
-- [Material Web `md-radio` @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/radio/internal) (`radio.ts`, `_radio.scss`): the ring, the dot, and its motion
-- [Compose Material3 `RadioButton.kt` @ 079e2e3](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/RadioButton.kt): `RadioButton` (public interface only)
-- [WAI-ARIA Authoring Practices: Radio Group Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/radio/)
+- Material 3 radio buttons: [Specs](https://m3.material.io/components/radio-button/specs), [Guidelines](https://m3.material.io/components/radio-button/guidelines), [Accessibility](https://m3.material.io/components/radio-button/accessibility)
+- Dimension and color tokens: [Material Web `_md-comp-radio-button.scss`](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass/_md-comp-radio-button.scss)

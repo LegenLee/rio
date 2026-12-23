@@ -1,7 +1,7 @@
 // The tooltip's behavior in the DOM. The trigger wraps both the element and the tooltip, so the
 // pointer moving from one to the other stays inside it, and the tooltip comes right after the
 // element in the focus order. Built on `attachOverlay` and `attachAnchoredPosition` (see "Overlays"
-// in docs/conventions.md).
+// in CONVENTIONS.md).
 //
 // Transient, the default:
 // - The pointer resting on the element for a moment shows the tooltip. Once a tooltip shows, the

@@ -22,12 +22,16 @@ const INSTANT = {
   '--rio-motion-fast-effects-duration': '0ms',
 };
 
-/** A page with its content and a sheet beside it, as an app would lay them out */
+/**
+ * A page with its content and a sheet beside it, before it with `side: 'start'`, as an app would lay
+ * them out
+ */
 const setup = async (
   props: Record<string, unknown> = {},
   { dir = 'ltr', actions = false, instant = true } = {},
 ) => {
   const state = reactive({ open: false, backs: 0, modal: !!props.modal });
+  const inOrder = <T>(parts: T[]) => (props.side === 'start' ? parts.reverse() : parts);
   const screen = await render(
     defineComponent(
       () => () =>
@@ -38,7 +42,7 @@ const setup = async (
             class: 'page',
             style: { ...theme, ...(instant ? INSTANT : {}), display: 'flex', blockSize: '400px' },
           },
-          [
+          inOrder([
             h('main', { style: { flex: '1', minInlineSize: '0' } }, [
               h('button', { onClick: () => (state.open = true) }, 'Filter'),
             ]),
@@ -64,7 +68,7 @@ const setup = async (
                   : {}),
               },
             ),
-          ],
+          ]),
         ),
     ),
   );
@@ -76,6 +80,18 @@ const setup = async (
 };
 
 const rect = (element: Element) => element.getBoundingClientRect();
+const frame = () => new Promise(requestAnimationFrame);
+
+/** What `read` finds in each frame, until it has found the same for ten frames */
+const readFrames = async <T>(read: () => T) => {
+  const found: T[] = [];
+  for (let same = 0; same < 10;) {
+    await frame();
+    found.push(read());
+    same = String(found.at(-2)) === String(found.at(-1)) ? same + 1 : 0;
+  }
+  return found;
+};
 
 describe('RioSideSheet', () => {
   describe('standard', () => {
@@ -146,6 +162,43 @@ describe('RioSideSheet', () => {
       expect(rect(sheet()).right - rect(part('headline')).right).toBe(24 + 1);
       expect(rect(part('close')).left - rect(sheet()).left).toBe(16);
     });
+
+    test.each(['ltr', 'rtl'])('at the start, before the content, %s', async (dir) => {
+      const { state, sheet, part, page } = await setup({ side: 'start' }, { dir });
+      state.open = true;
+      await vi.waitFor(() => expect(rect(sheet()).width).toBe(256));
+      const edge = dir === 'ltr' ? 'left' : 'right';
+      expect(rect(sheet())[edge]).toBe(page()[edge]);
+      // The divider on its inner edge, toward the content; the header as at the end
+      const { borderLeftWidth, borderRightWidth } = getComputedStyle(sheet().firstElementChild!);
+      expect([borderLeftWidth, borderRightWidth]).toEqual(
+        dir === 'ltr' ? ['0px', '1px'] : ['1px', '0px'],
+      );
+      expect(Math.abs(rect(part('headline'))[edge] - rect(sheet())[edge])).toBe(24);
+    });
+
+    test.each([
+      ['end', 'ltr', 'left'],
+      ['end', 'rtl', 'right'],
+      ['start', 'ltr', 'right'],
+      ['start', 'rtl', 'left'],
+    ] as const)(
+      'at the %s, %s, its divider stays at its inner edge as it opens and closes',
+      async (side, dir, inner) => {
+        const { state, sheet } = await setup({ side }, { dir, instant: false });
+        await frame();
+        await frame();
+        for (const open of [true, false]) {
+          state.open = open;
+          const frames = await readFrames(() => [
+            rect(sheet()).width,
+            Math.round(rect(sheet().firstElementChild!)[inner] - rect(sheet())[inner]),
+          ]);
+          expect(frames.some(([width]) => width! > 40 && width! < 216)).toBe(true);
+          expect(frames.filter(([, off]) => off !== 0)).toEqual([]);
+        }
+      },
+    );
 
     test('moved out first, the focus stays where it went as the sheet closes', async () => {
       const { state, button, sheet } = await setup();
@@ -248,6 +301,33 @@ describe('RioSideSheet', () => {
       expect(rect(sheet()).left).toBe(0);
       expect(getComputedStyle(sheet()).borderTopRightRadius).toBe('16px');
     });
+
+    test.each(['ltr', 'rtl'])(
+      'at the start, %s: from that edge, inner corners 16px',
+      async (dir) => {
+        const { sheet, button } = await setup(
+          { modal: true, side: 'start' },
+          { dir, instant: false },
+        );
+        await frame();
+        await frame();
+        button('Filter').click();
+        const ltr = dir === 'ltr';
+        const edge = () =>
+          ltr ? rect(sheet()).left : document.documentElement.clientWidth - rect(sheet()).right;
+        await vi.waitFor(() => expect((sheet() as HTMLDialogElement).open).toBe(true));
+        const frames = await readFrames(edge);
+        expect(frames[0]).toBeLessThan(-40);
+        expect(frames.at(-1)).toBe(0);
+        // Clockwise from the top left
+        expect(getComputedStyle(sheet()).borderRadius).toBe(
+          ltr ? '0px 16px 16px 0px' : '16px 0px 0px 16px',
+        );
+        button('Close').click();
+        const closing = await readFrames(edge);
+        expect(Math.min(...closing)).toBeLessThan(-40);
+      },
+    );
 
     test('turned standard while open, the focus in it moves with it, and goes back as it closes', async () => {
       const { state, sheet, button } = await setup({ modal: true });

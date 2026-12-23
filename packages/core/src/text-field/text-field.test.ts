@@ -82,6 +82,14 @@ describe('createTextField', () => {
     expect(setup({ supportingText: 'Hint', error: true }).supportingTextNow()).toBe('Hint');
   });
 
+  test('reserveSpace keeps the line below while it is empty, describing nothing', () => {
+    const bare = setup({ label: 'Code' });
+    expect([bare.showsSupporting(), bare.showsSupportingText()]).toEqual([false, false]);
+    const kept = setup({ label: 'Code', reserveSpace: true });
+    expect([kept.showsSupporting(), kept.showsSupportingText()]).toEqual([true, false]);
+    expect(kept.parts.input()['aria-describedby']).toBeUndefined();
+  });
+
   test('the counter counts the value against maxlength', () => {
     const field = setup({ value: 'abc', maxlength: 6 });
     expect(field.counterText()).toBe('3 / 6');

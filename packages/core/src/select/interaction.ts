@@ -1,11 +1,12 @@
 // The select's behavior in the DOM. The list is a popover in the top layer, placed below the
-// field, as a menu is (see "Overlays" in docs/conventions.md).
+// field, as a menu is (see "Overlays" in CONVENTIONS.md).
 //
 // - A press anywhere on the field's container opens the list, and a press while it is open closes
 //   it. A press on something inside that takes the focus itself, such as an icon button, is left
 //   to it.
 // - The list opens below the field, or above it without room there, at least as wide as the field
-//   (`select.css`). The focus moves into it, to the selected option, or else the first.
+//   (`select.css`). The focus moves into it, to the selected option, or else the first; from a
+//   press, with no focus ring, as on the field.
 // - On the field: Down, Up, Enter, Space, and Alt+Down open the list. Home and End open it on the
 //   first and the last option, and letters on the next option whose label starts with them.
 // - In the list: Up and Down move between the options, stopping at the ends. Home and End go to
@@ -13,7 +14,8 @@
 //   and Space choose the option; a space while letters are being typed is part of the search.
 //   Disabled options take the focus too.
 // - Escape and Alt+Up close the list without changing the selection. Tab closes it too, and the
-//   focus moves on from the field. Closing with the focus in the list gives it back to the field.
+//   focus moves on from the field. Closing with the focus in the list gives it back to the field,
+//   also where the chosen option went with the choice.
 // - The hidden native `<select>` holds the same selection. A change it makes on its own, as the
 //   browser's autofill does, is reported. When the browser focuses it, as a failed `required`
 //   check does, the focus goes on to the field. A form's reset puts it back in line with the
@@ -28,6 +30,7 @@ import {
   attachAnchoredPosition,
   type AnchoredPlacement,
 } from '../primitives/anchored-position/anchored-position';
+import { attachFocusWithin } from '../primitives/focus/focus';
 import { attachFormReset } from '../primitives/form-reset/form-reset';
 import { attachOverlay } from '../primitives/overlay/overlay';
 import { MENU_CLASS } from '../menu/menu';
@@ -123,8 +126,11 @@ export function attachSelect(
   };
 
   let target: Target = 'selected';
-  const open = (at: Target = 'selected') => {
+  /** Whether the list opens from a press, whose focus shows no ring */
+  let pressed = false;
+  const open = (at: Target = 'selected', press = false) => {
     target = at;
+    pressed = press;
     options.onOpenChange(true);
   };
   const focusTarget = () => {
@@ -139,8 +145,15 @@ export function attachSelect(
             ? all.length - 1
             : Math.max(selected, 0);
     target = 'selected';
-    all[index]?.focus();
+    // In Chromium, a focus from the script shows a ring unless the browser's own last focus came
+    // from a pointer, with no key since. The press gave it none, as the field took the focus from
+    // the script, so the option asks for none itself. A press the list didn't open for is over
+    // once the focus has left the field.
+    const quiet = pressed && document.activeElement === field;
+    all[index]?.focus(quiet ? { focusVisible: false } : undefined);
   };
+
+  const focus = attachFocusWithin(listbox);
 
   const search = createTypeahead();
   /** Letters move to the next match, from the focused option, or the selected one on the field */
@@ -257,7 +270,8 @@ export function attachSelect(
   const onClick = (event: MouseEvent) => {
     if (options.blocked() || !ownPress(event)) return;
     if (isOpen()) options.onOpenChange(false);
-    else open();
+    // `detail` is 0 for a click with no pointer, as from assistive technology.
+    else open('selected', event.detail !== 0);
   };
 
   // The options' labels, reported when an option or its text changes
@@ -307,8 +321,9 @@ export function attachSelect(
         anchored.update();
         focusTarget();
       } else if (!next) {
-        const hadFocus = listbox.contains(document.activeElement);
+        const hadFocus = focus.held();
         target = 'selected';
+        pressed = false;
         overlay.hide();
         search.reset();
         if (hadFocus) field.focus();
@@ -328,6 +343,7 @@ export function attachSelect(
       container.removeEventListener('click', onClick);
       native.removeEventListener('change', onNativeChange);
       native.removeEventListener('focus', onNativeFocus);
+      focus.detach();
       overlay.detach();
       anchored.detach();
     },

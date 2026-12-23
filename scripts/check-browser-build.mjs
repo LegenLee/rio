@@ -135,6 +135,21 @@ try {
         if (button.radius === '0px') fail('the button is square: no stylesheet');
       }
 
+      // The order of Rio's layers, once, before any rule, and no import left in the stylesheet
+      const layers = await tab.evaluate(() => {
+        const sheet = [...document.styleSheets].find((s) => s.href?.endsWith('/rio-vue.css'));
+        const rules = sheet ? [...sheet.cssRules] : [];
+        return {
+          first: rules[0]?.cssText,
+          order: window.RioVue.tokens?.RIO_LAYER_ORDER,
+          imports: rules.filter((rule) => rule instanceof CSSImportRule).length,
+        };
+      });
+      if (!layers.order || layers.first !== layers.order) {
+        fail(`rio-vue.css begins with ${layers.first}, not the order of Rio's layers`);
+      }
+      if (layers.imports) fail(`rio-vue.css has ${layers.imports} @import rules`);
+
       // Core and tokens, under their own names
       const namespaces = await tab.evaluate(() => ({
         compact: window.RioVue.core?.breakpointQuery?.('compact'),

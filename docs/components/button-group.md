@@ -1,197 +1,215 @@
-# Button group
-
-`RioButtonGroup` from `@rio-m3e/vue`, built on `createButtonGroup` and `attachButtonGroup` from `@rio-m3e/core` and `@rio-m3e/styles/button-group.css`. It holds `RioButton`s and `RioIconButton`s. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
-
-> Last verified: 2026-11-14.
-
-## Examples
+---
+machineTranslatedFrom: ko
+---
 
 <script setup>
-import Connected from './demos/button-group/Connected.vue';
-import MultiSelect from './demos/button-group/MultiSelect.vue';
-import Overflow from './demos/button-group/Overflow.vue';
-import Standard from './demos/button-group/Standard.vue';
+import Standard from '/demos/components/button-group/Standard.vue';
+import Connected from '/demos/components/button-group/Connected.vue';
+import SingleSelect from '/demos/components/button-group/SingleSelect.vue';
+import MultiSelect from '/demos/components/button-group/MultiSelect.vue';
+import Overflow from '/demos/components/button-group/Overflow.vue';
 </script>
 
-### Standard
+# Button group
 
-Press and hold a button: it grows, and its neighbors give way.
+A button group brings related [buttons](./button.md) and [icon buttons](./icon-button.md) together.
 
-<Demo><Standard /></Demo>
+## Basic usage
 
-::: details Code
-<<< ./demos/button-group/Standard.vue
+Put the buttons inside a `RioButtonGroup`.  
+In the default variant, a pressed button widens and the buttons beside it narrow.
+
+<Demo scroll><Standard /></Demo>
+
+::: details
+<<< @/demos/components/button-group/Standard.vue
 :::
 
-### Multi-select
+Set `size`, `shape`, `color`, and `density` once on the group, and they apply to every button. A value set on a button in the group takes precedence over the group's.
 
-<Demo><MultiSelect /></Demo>
-
-::: details Code
-<<< ./demos/button-group/MultiSelect.vue
-:::
-
-### Connected
-
-A connected group is as wide as the space it's given. The first group keeps one button selected.
+For a group whose buttons are joined, use `variant="connected"`.  
+The buttons in a connected group share the group's width equally.
 
 <Demo column><Connected /></Demo>
 
-::: details Code
-<<< ./demos/button-group/Connected.vue
+::: details
+<<< @/demos/components/button-group/Connected.vue
 :::
 
-### With an overflow menu
+## Single selection {#single}
 
-The trailing buttons that don't fit go into a menu. Drag the box's corner to narrow it.
+With `selection="single"`, only one of the buttons can be selected.  
+Give each button a `value`, and bind `v-model` on the group to get the selected value.
+
+<Demo><SingleSelect /></Demo>
+
+::: details
+<<< @/demos/components/button-group/SingleSelect.vue
+:::
+
+Pressing the selected button again clears the selection, and `v-model`'s value becomes `undefined`. With `required`, as on the first group in the example, one button always stays selected.
+
+## Multiple selection {#multiple}
+
+With `selection="multiple"`, several buttons can be selected. `v-model`'s value is an array of the selected `value`s.
+
+<Demo><MultiSelect /></Demo>
+
+::: details
+<<< @/demos/components/button-group/MultiSelect.vue
+:::
+
+::: info
+Buttons without a `value`, link buttons with an `href`, and `text` buttons can't be selected. On the buttons that can, `toggle` and `v-model` are ignored, and the group decides whether they are on.
+:::
+
+## When buttons don't fit {#overflow}
+
+With `overflow`, buttons that don't fit move into a "More options" menu, starting from the last. Choosing an item in the menu works as pressing its button does.  
+To try it, drag the bottom right corner of the example below to change its width.
 
 <Demo><Overflow /></Demo>
 
-::: details Code
-<<< ./demos/button-group/Overflow.vue
+::: details
+<<< @/demos/components/button-group/Overflow.vue
 :::
 
-## Spec
+`maxItems` sets the most buttons to show.
 
-### Variants and configurations
+### Putting other items in the menu {#overflow-item}
 
-| Axis          | Values                                          | Notes                                                     |
-| ------------- | ----------------------------------------------- | --------------------------------------------------------- |
-| Variant       | standard, connected                             | Both new in M3E. Connected replaces the segmented button. |
-| Size          | xsmall, small, medium, large, xlarge            | The size of the buttons inside                            |
-| Default shape | round, square                                   | Applied to every button in the group                      |
-| Selection     | single-select, multi-select, selection-required |                                                           |
-
-- "Button groups are invisible containers that add padding between buttons and modify button shape." They have no color properties; the buttons keep their own color styles.
-- "Button groups can contain buttons and icon buttons."
-
-### Standard
-
-| Token                    | xsmall | small | medium | large | xlarge |
-| ------------------------ | ------ | ----- | ------ | ----- | ------ |
-| Container height         | 32     | 40    | 56     | 96    | 136    |
-| Space between buttons    | 18     | 12    | 8      | 8     | 8      |
-| Pressed width multiplier | 15%    | 15%   | 15%    | 15%   | 15%    |
-
-- Values are in dp. The space keeps every button's target at least 48dp.
-- **Pressed**: "When a button is pressed, standard button groups modify the width and shape of that button and adjacent buttons." The width change is driven by the `fast-spatial` spring.
-- **Selected**: a toggle button's shape changes between square and round, and its color follows the button specs.
-- The group hugs the width of its buttons, and its padding lets them animate "without disrupting the product layout".
-
-### Connected
-
-| Token                   | xsmall      | small       | medium      | large  | xlarge          |
-| ----------------------- | ----------- | ----------- | ----------- | ------ | --------------- |
-| Space between buttons   | 2           | 2           | 2           | 2      | 2               |
-| Outer corners           | full        | full        | full        | full   | full            |
-| Inner corners           | small       | small       | small       | large  | large-increased |
-| Inner corners, pressed  | extra-small | extra-small | extra-small | medium | large           |
-| Inner corners, selected | 50%         | 50%         | 50%         | 50%    | 50%             |
-
-- Shape names are steps of the corner radius scale (small 8, large 16, large-increased 20, extra-small 4, medium 12).
-- "Connected button groups don't add any interaction between buttons when selected or activated. They only affect the shape of the button being selected or activated."
-- **Square connected groups** have the same 2dp spacing; the spec lists their outer corners per size (XS 4, S 8, M 8, L 16, XL 20).
-- "Extra small and small connected button groups have 48dp target areas and a minimum width of 48dp."
-- The connected group "should span the width of the page or surface it's placed on, increasing the button widths inside."
-
-### Accessibility
-
-- The container isn't focusable and needs no label. Label each button.
-- "Use Tab to navigate to a button group, the arrow keys to navigate between each item in the group, and Space or Enter to select a focused button." The keyboard table lists Tab as "Navigate between buttons" and the arrow keys as "Navigate inside the component".
-- Each button keeps a 48 × 48dp target; don't reduce the padding of extra small and small groups.
-
-## Recommendations
-
-- By default, all buttons in a standard group should be the same size and shape. Use multiple sizes only for hero moments, and a different shape only for a selected button or to add meaning.
-- Use connected groups for related options with single or multi-select toggle buttons; avoid them when no button can be toggled.
-- Avoid standard icon buttons and text buttons in groups, since they have no container. Don't mix color styles in a connected group.
-- Groups shouldn't wrap to a second line. In compact windows use smaller, narrower buttons; trailing buttons can collapse into an overflow menu at the end of the group.
-- In larger windows, consider a maximum width for connected groups.
-
-## In Rio
-
-### API
+To put another item in the menu in place of a button, wrap the button in a `RioOverflowItem`.  
+The default slot is drawn while it shows in the group, and the `menu` slot while it is in the menu.
 
 ```vue
-<RioButtonGroup>
-  <RioIconButton label="Previous" variant="tonal">
-    <RioIcon :icon="{ type: 'svg', path: mdiSkipPrevious }" />
-  </RioIconButton>
-  <RioIconButton label="Pause" width="wide">
-    <RioIcon :icon="{ type: 'svg', path: mdiPause }" />
-  </RioIconButton>
-  <RioIconButton label="Next" variant="tonal">
-    <RioIcon :icon="{ type: 'svg', path: mdiSkipNext }" />
-  </RioIconButton>
-</RioButtonGroup>
-
-<RioButtonGroup v-model="view" variant="connected" selection="single" required>
-  <RioButton value="day">Day</RioButton>
-  <RioButton value="week">Week</RioButton>
-  <RioButton value="month">Month</RioButton>
+<RioButtonGroup overflow>
+  <RioOverflowItem>
+    <RioButton>Move to</RioButton>
+    <template #menu>
+      <RioSubMenu label="Move to">...</RioSubMenu>
+    </template>
+  </RioOverflowItem>
 </RioButtonGroup>
 ```
 
-| Prop         | Type                                                                   | Default      |
-| ------------ | ---------------------------------------------------------------------- | ------------ |
-| `variant`    | `'standard' \| 'connected'`                                            | `'standard'` |
-| `size`       | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'`               | `'small'`    |
-| `shape`      | `'round' \| 'square'`                                                  | `'round'`    |
-| `color`      | `AccentColor`, a color of the theme, as on the button                  | —            |
-| `selection`  | `'none' \| 'single' \| 'multiple'`                                     | `'none'`     |
-| `required`   | `boolean`                                                              | `false`      |
-| `modelValue` | a value (`single`), or an array of values (`multiple`), with `v-model` | —            |
-| `overflow`   | `boolean`: the trailing buttons that don't fit go into a menu, below   | `false`      |
-| `maxItems`   | `number`: with `overflow`, the most buttons that show                  | —            |
-| `disabled`   | `boolean`: disables every button in the group                          | `false`      |
+## Disabling
 
-- Event: `update:modelValue`. The group keeps the selection while `v-model` doesn't bind it (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)).
-- **Buttons take the group's size, shape, and color** unless they set their own. A button can still opt out, for the spec's hero moments. The color is the button's ([its Colors section](button.md#colors)), which the group's buttons inherit from its root; a menu, dialog, or tooltip opened inside starts from the theme's colors again.
-- **Selection**: with `selection` set, every button with a `value` becomes a toggle whose state the group keeps; its own `toggle` and `v-model` are ignored. `single` turns the previous button off; `multiple` toggles each value in and out of an array. `required` keeps the last selected button on; without it, turning off a single selection's button sets `v-model` to `undefined`, so the ref takes `undefined` too, as `ref<'day' | 'week'>()`. Buttons without a `value` stay plain buttons. Selected buttons set `aria-pressed`. A link button (`href`) can't be selected: its `value` is ignored, and a click follows the link.
-- **`disabled` disables every button in the group**, whatever its own `disabled`, as a disabled `<fieldset>` does its controls: each is natively disabled, out of the tab order, and the "More options" button with them. A soft-disabled button in the group is disabled too.
-- The root is a `<div role="group">`. It isn't focusable.
-- A button may sit in a `RioTooltip`, as in a toolbar of icon buttons. The group looks through the tooltip's wrapper: the button counts for the arrow keys, the pressed widths, and a connected group's ends.
+`disabled` on the group disables every button. `:disabled="false"` on a button doesn't enable it then.  
+To disable only some of the buttons, set `disabled` on those buttons instead of the group.
 
-### Overflow menu
+```vue
+<RioButtonGroup disabled>...</RioButtonGroup>
+```
 
-- **`overflow` moves the trailing buttons that don't fit into a menu**, which a "More options" button at the end opens, as the spec has it ("Buttons at the trailing edge of the button group can be customized to collapse into an overflow menu at smaller breakpoints, and become visible again at larger sizes. Place the overflow menu at the trailing end of the group") and as Compose's `ButtonGroup` does. The group is at most as wide as what holds it. It works as a toolbar's does ([toolbar.md](toolbar.md#overflow-menu)): each button takes its place in the menu by its label and icon, a choice clicks it, and a selected button shows selected. **`maxItems`** caps how many show (Rio's choice: Compose's `ButtonGroup` has no `maxItemCount`; its `AppBarRow` does).
-- **The "More options" button is a filled icon button**, as Compose's `ButtonGroupDefaults.OverflowIndicator`, in the group's size and shape (Rio's choice). The arrow keys reach it after the buttons that show; the buttons in the menu leave the row, so the pressed widths and a connected group's last button go by the ones that show. The `more-icon` slot takes its icon, in place of the registered `more`.
+## Accessibility {#accessibility}
+
+Name the group with `aria-label`, so that screen readers can tell what its buttons are for.
 
 ### Keyboard
 
-- Tab reaches every button, and **Left and Right arrows move between them**, skipping disabled ones and stopping at the ends. In right-to-left layouts the arrows follow the visual order.
-- This reads the spec's table literally: Tab moves between buttons, and the arrows also move inside the group. A roving tab stop (one Tab stop for the whole group, as in a WAI-ARIA toolbar) would match the prose but not the table, and would change how buttons that used to stand alone are reached.
+| Key          | Action                                 |
+| ------------ | -------------------------------------- |
+| Tab          | Moves between the buttons              |
+| ← →          | Moves between the buttons in the group |
+| Space, Enter | Presses the focused button             |
 
-### Standard: pressed width
+The arrow keys skip disabled buttons, and stop at either end (Rio's choice).
 
-- `attachButtonGroup` watches the buttons' `data-pressed` (from the ripple), so pointer and keyboard presses both count. The pressed button grows by 15% of its width, and the buttons next to it give up half of that each, so the group keeps its width. The widths move on the `fast-spatial` spring and return when the press ends; at rest the inline width is removed.
-- Each neighbor gives up at most 15% of its own width, so a small button next to a large one stays legible. Compose limits this by the neighbor's content padding instead; Rio's limit also works for icon buttons, whose width isn't made of padding.
-- In a row too narrow for the group, whose buttons the row shrinks, as with the app's `min-width: 0`, the widths that move are the buttons' own, before the row shrinks them (Rio's choice). They add up as before, so the row shrinks them as it did and the group keeps its width. The row shrinks everything in a button but its padding, so a shrunk icon button still grows by 15% of the width it shows, and a button with a label by less.
-- **A change of size applies at once**, even during a press: when a button's `data-size` (or an icon button's `data-width`) changes, the widths are measured again and jump to their new targets instead of springing from the old ones. A label that changes while a button is pressed is only picked up at the next press.
-- **Under reduced motion the width change is skipped**, like the ripple's growing wave. The spec doesn't cover reduced motion; the effect only signals the press, which the color and shape still show.
+## Specs
 
-### Connected: corners
+These are Material 3's specs for button groups. The buttons' colors and heights follow the specs of each button.
 
-- Each button's start and end sides spring separately. The stylesheet sets `--rio-corner-morph-start-target` and `--rio-corner-morph-end-target` per position: the first button's start and the last button's end use the group's outer shape, and facing corners use the inner size, which tightens when pressed and opens up fully when selected. Sides follow the writing direction, so right-to-left layouts mirror them.
-- **Round groups** use half the button height for "full" and for the selected 50%, so the corners animate into each other.
-- **Square groups** use the inner size for the outer corners too. The spec's list of square outer corners matches the inner sizes, except at extra small (see below).
-- Buttons share the group's width equally, and extra small and small icon buttons keep a 48px minimum width.
+### `standard`
 
-### Values and their sources
+| Element                   | `xsmall` | `small` | `medium` | `large` | `xlarge` |
+| ------------------------- | -------- | ------- | -------- | ------- | -------- |
+| Between buttons           | 18px     | 12px    | 8px      | 8px     | 8px      |
+| Width gained when pressed | 15%      | 15%     | 15%      | 15%     | 15%      |
 
-- Spacing, heights, inner corners, and the width multiplier come from Material Web's component tokens (`_md-comp-button-group-standard-*.scss`, `_md-comp-button-group-connected-*.scss`, Material 3 v34.0.21). Compose's `ButtonGroupDefaults` and `ConnectedButtonGroupSmallTokens` agree for the small size.
-- **Sources disagree on extra small inner corners**: the spec page's measurements say 4dp, while Material Web's `_md-comp-button-group-connected-xsmall.scss` says `corner-value-small` (8dp). Rio uses the token, as it does for other values.
+### `connected`
 
-### Not yet
+| Element                  | `xsmall` | `small` | `medium` | `large` | `xlarge` |
+| ------------------------ | -------- | ------- | -------- | ------- | -------- |
+| Between buttons          | 2px      | 2px     | 2px      | 2px     | 2px      |
+| Inner corners            | 8px      | 8px     | 8px      | 16px    | 20px     |
+| Inner corners (pressed)  | 4px      | 4px     | 4px      | 12px    | 16px     |
+| Inner corners (selected) | 50%      | 50%     | 50%      | 50%     | 50%      |
 
-- **Vertical groups**: Compose has a sample; the spec doesn't describe them.
+In `xsmall` and `small`, the touch target and the minimum width of a button are 48px.
+
+## Recommendations
+
+This is the usage that Material 3's [button group guidelines](https://m3.material.io/components/button-groups/guidelines) recommend.
+
+- Use `connected` for choosing one or more of several related options. If none of the buttons can be selected, use `standard`.
+- Keep the buttons in a group the same size and shape. In `connected`, don't mix `variant`s either.
+- Don't put in `text` buttons or `standard` icon buttons, which have no background.
+- Don't break the buttons into two rows. On narrow screens, use smaller buttons or set `overflow`.
+- On wide screens, set a maximum width for `connected` groups.
+
+## In Rio
+
+These are Rio's own choices, where the spec doesn't say.
+
+- **Width when pressed**: the buttons beside it narrow by at most 15% of their own width, so that the text of a small button next to a large one stays readable.
+- **`connected` with the `square` shape**: the outer corners are the same size as the inner ones.
+- **Density**: only the buttons get smaller; the gaps between them stay.
+- **Motion**: the widths and corners move on the `fast-spatial` spring. With the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on, the corners change at once and the widths don't change.
+
+## API
+
+### `RioButtonGroup`
+
+Other attributes, such as `aria-label`, go to the group's root element.
+
+#### Props
+
+| Name         | Type                                                     | Default            | Description                                                                                                                 |
+| ------------ | -------------------------------------------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `variant`    | `'standard' \| 'connected'`                              | `'standard'`       | Whether the buttons are spaced apart or joined                                                                              |
+| `size`       | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`          | The buttons' size                                                                                                           |
+| `shape`      | `'round' \| 'square'`                                    | `'round'`          | The buttons' shape                                                                                                          |
+| `color`      | `AccentColor`                                            | -                  | The buttons' color                                                                                                          |
+| `density`    | `0 \| -1 \| -2 \| -3`                                    | -                  | The buttons' density. Without it, follows its parent element's `--rio-density`.                                             |
+| `selection`  | `'none' \| 'single' \| 'multiple'`                       | `'none'`           | How buttons are selected                                                                                                    |
+| `modelValue` | `string \| number`, or an array of them                  | -                  | The selected value. An array if `selection` is `'multiple'`. If not bound with `v-model`, the group keeps the value itself. |
+| `required`   | `boolean`                                                | `false`            | Keeps the last selection from being cleared.                                                                                |
+| `overflow`   | `boolean`                                                | `false`            | Moves the buttons that don't fit into a menu.                                                                               |
+| `maxItems`   | `number`                                                 | -                  | The most buttons to show with `overflow`. When there are more, the "More options" button counts toward it too.              |
+| `disabled`   | `boolean`                                                | `false`            | Disables every button                                                                                                       |
+| `locale`     | `string`                                                 | The app's language | The language of the "More options" button                                                                                   |
+| `messages`   | `Partial<OverflowMessages>`                              | -                  | The [messages](../intro/localization.md#messages) of the "More options" button                                              |
+
+#### Events
+
+| Name                | Value                                   | Description                         |
+| ------------------- | --------------------------------------- | ----------------------------------- |
+| `update:modelValue` | The selected value, or an array of them | When the user changes the selection |
+
+#### Slots
+
+| Name        | Description                                                                                                                                       |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default`   | `RioButton`, `RioIconButton`, `RioOverflowItem`                                                                                                   |
+| `more-icon` | The icon of the "More options" button. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `more` is used. |
+
+#### CSS variables
+
+| Name                | Default | Description                                                                                                   |
+| ------------------- | ------- | ------------------------------------------------------------------------------------------------------------- |
+| `--rio-target-size` | `48px`  | The minimum size of the touch target. Values above 48px count as 48px. Also applies to the components inside. |
+| `--rio-density`     | `0`     | Density. Also applies to the components inside.                                                               |
+
+### `RioOverflowItem`
+
+#### Slots
+
+| Name      | Description                                                                                                |
+| --------- | ---------------------------------------------------------------------------------------------------------- |
+| `default` | The content while it shows in the group                                                                    |
+| `menu`    | The content while it is in the menu. Items of a [menu](./menu.md), such as `RioMenuItem` and `RioSubMenu`. |
 
 ## Sources
 
-- [M3 Button groups – Overview](https://m3.material.io/components/button-groups/overview)
-- [M3 Button groups – Specs](https://m3.material.io/components/button-groups/specs)
-- [M3 Button groups – Guidelines](https://m3.material.io/components/button-groups/guidelines)
-- [M3 Button groups – Accessibility](https://m3.material.io/components/button-groups/accessibility)
-- [Material Web component tokens @ d872455](https://github.com/material-components/material-web/tree/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/latest/sass) (`_md-comp-button-group-*.scss`)
-- [Compose Material3 `ButtonGroup.kt` @ 079e2e3](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ButtonGroup.kt): `ButtonGroup` signature and `ButtonGroupDefaults` (public interface only)
-- [Compose Material3 `ConnectedButtonGroupSmallTokens.kt` @ 079e2e3](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ConnectedButtonGroupSmallTokens.kt)
+- Material 3 button groups: [Specs](https://m3.material.io/components/button-groups/specs), [Guidelines](https://m3.material.io/components/button-groups/guidelines), [Accessibility](https://m3.material.io/components/button-groups/accessibility)
+- Dimension tokens: [Material Web `_md-comp-button-group-*.scss`](https://github.com/material-components/material-web/tree/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/latest/sass)

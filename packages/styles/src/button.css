@@ -20,7 +20,7 @@
  * their specificity, as Rio's are in a cascade layer (`rio.components`).
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-button {
@@ -30,16 +30,30 @@
     --_icon-size: 20px;
     --_gap: 8px;
     --_outline-width: 1px;
-    --_square: var(--rio-shape-corner-medium);
-    --_pressed: var(--rio-shape-corner-small);
-    --_selected-round: var(--rio-shape-corner-medium);
     --_font: var(--rio-typescale-label-large);
     --_tracking: var(--rio-typescale-label-large-tracking);
 
+    /*
+     * Density (`base/density.css`): 4px less height per step, down to 24px. The paddings, the icon,
+     * and the text stay. The spec draws it for small connected button groups: 40, 36, 32, and 28px.
+     * The same steps at the other sizes, and the 24px, are Rio's.
+     */
+    --_density: clamp(-3, var(--rio-density, 0), 0);
+    --_dense-height: max(24px, calc(var(--_height) + 4px * var(--_density)));
+
     /* Round is half the height rather than corner-full (9999px), so it animates into other
        shapes. */
-    --_round: calc(var(--_height) / 2);
+    --_round: calc(var(--_dense-height) / 2);
     --_radius: var(--_round);
+    /* From density -1, square and selected corners stay 4px under round, and pressed ones 8px, so
+       the small sizes' still look apart from it. The larger sizes' are that far under anyway. */
+    --_under-round: calc(4px * min(1, -1 * var(--_density)));
+    --_square: min(var(--rio-shape-corner-medium), calc(var(--_round) - var(--_under-round)));
+    --_selected-round: min(
+      var(--rio-shape-corner-medium),
+      calc(var(--_round) - var(--_under-round))
+    );
+    --_pressed: min(var(--rio-shape-corner-small), calc(var(--_round) - 2 * var(--_under-round)));
 
     /* Color: filled, the default */
     --_container: var(--rio-accent, var(--rio-color-primary));
@@ -53,7 +67,9 @@
     justify-content: center;
     gap: var(--_gap);
     box-sizing: border-box;
-    block-size: var(--_height);
+    block-size: var(--_dense-height);
+    /* A flex column with long content doesn't shrink it; a row may still shrink its width. */
+    min-block-size: var(--_dense-height);
     padding-inline: var(--_padding);
     border: var(--_outline-width) solid var(--_outline);
     /*
@@ -304,7 +320,6 @@
 
   /* Parts */
 
-  /* Extra small and small buttons are shorter than the spec's 48px minimum target. */
   .rio-button__icon {
     display: inline-flex;
     flex: none;

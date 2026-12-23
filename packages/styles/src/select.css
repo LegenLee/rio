@@ -15,7 +15,7 @@
  * focus ring shows keyboard focus around the container instead.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-text-field.rio-select .rio-text-field__container {

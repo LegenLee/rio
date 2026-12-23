@@ -421,6 +421,52 @@ describe('RioTooltip', () => {
     });
   });
 
+  test('a plain tooltip in a rich one, in its text or among its actions, measures as one on its own', async () => {
+    const plain = (label: string) =>
+      h(Tooltip, { text: 'Opens in a new tab' }, () => h(Button, null, () => label));
+    await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, padding: '240px 80px', display: 'flex', gap: '16px' } }, [
+            plain('Alone'),
+            h(
+              Tooltip,
+              { variant: 'rich', persistent: true },
+              {
+                default: () => h(Button, null, () => 'Albums'),
+                content: () => ['Invite people. ', plain('In the text')],
+                actions: () => plain('In the actions'),
+              },
+            ),
+          ]),
+      ),
+    );
+    const button = (name: string) =>
+      [...document.querySelectorAll<HTMLElement>('button')].find(
+        (each) => each.textContent?.trim() === name,
+      )!;
+    /** The size of the tooltip of the button of that name, once it shows, and its text's place */
+    const measure = async (name: string) => {
+      const tooltip = button(name)
+        .closest('.rio-tooltip-trigger')!
+        .querySelector<HTMLElement>('.rio-tooltip')!;
+      await userEvent.hover(button(name));
+      await vi.waitFor(() => expect(tooltip.matches(':popover-open')).toBe(true));
+      const box = rect(tooltip);
+      const text = rect(tooltip.querySelector('.rio-tooltip__supporting-text')!);
+      return {
+        size: [box.width, box.height],
+        text: [text.left - box.left, text.top - box.top, text.width, text.height].map(Math.round),
+      };
+    };
+    const alone = await measure('Alone');
+    expect(alone.size[1]).toBe(24);
+    await userEvent.click(button('Albums'));
+    await vi.waitFor(() => expect(button('In the text').checkVisibility()).toBe(true));
+    expect(await measure('In the text')).toEqual(alone);
+    expect(await measure('In the actions')).toEqual(alone);
+  });
+
   test('an app that shows it late still has it closed by a press in between', async () => {
     // State set outside the framework's own events can render a task or more later, as React's
     // does: here 300ms later.

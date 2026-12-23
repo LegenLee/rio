@@ -10,7 +10,7 @@
  *   place; while a drag goes on (`data-reordering`), the pointer grabs.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   [data-reorderable] > * {

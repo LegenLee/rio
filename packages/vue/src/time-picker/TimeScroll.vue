@@ -4,6 +4,7 @@ import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
+import '@rio-m3e/styles/base/target-size.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/time-picker.css';
 import { useTemplateRef } from 'vue';

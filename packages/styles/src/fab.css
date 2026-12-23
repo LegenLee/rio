@@ -13,7 +13,7 @@
  * layer (`rio.components`).
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-fab {
@@ -32,6 +32,8 @@
     --_content: var(--rio-on-accent-container, var(--rio-color-on-primary-container));
 
     display: inline-flex;
+    /* A flex box with long content doesn't shrink it, nor cut an extended one's label off. */
+    flex-shrink: 0;
     align-items: center;
     justify-content: center;
     box-sizing: border-box;

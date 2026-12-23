@@ -3,7 +3,8 @@
 // menu holds them, behind a "More options" button at the end of the row (`base/overflow.css` shows
 // it while any have gone). An item chosen there stands for its button, hidden in the row, which the
 // adapter clicks, so the app's click, a toggle's change, or a link go as from the row. A toggle
-// shows as selected, and stays in the open menu, as the items of a menu with a selection do.
+// shows as selected, and stays in the open menu, as the items of a menu with a selection do. As
+// every item fits the row again, the open menu closes, so it doesn't come back as the row narrows.
 
 import type { OverflowMessages } from '../locale/messages';
 import type { MenuValue } from '../menu/menu';
@@ -89,6 +90,8 @@ export interface OverflowMenuApi<I extends OverflowMenuItem> {
   choose: (item: I) => void;
   /** Attach to the button's `click`: opens the menu, or closes it. */
   handleButtonClick: () => void;
+  /** Call it as the items in the menu (`overflowed`) change: closes the menu with none left. */
+  handleOverflowedChange: () => void;
 }
 
 /** An overflow menu: its parts, its "More options" button, and the choices it passes on */
@@ -121,6 +124,9 @@ export function createOverflowMenu<I extends OverflowMenuItem>(
       if (item.selected?.() === undefined) options.onChoose(item);
     },
     handleButtonClick: () => options.onOpenChange(!options.open()),
+    handleOverflowedChange() {
+      if (options.open() && !options.overflowed().length) options.onOpenChange(false);
+    },
   };
 }
 

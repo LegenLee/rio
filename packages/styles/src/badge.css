@@ -14,7 +14,7 @@
  * on-error container without one.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-badge {

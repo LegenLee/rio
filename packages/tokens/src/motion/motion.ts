@@ -118,7 +118,7 @@ export type StandardSpringVar =
 
 /**
  * CSS variable for a spatial token's spring in the standard scheme, set whatever the theme's
- * scheme is. In `@rio-m3e/core`, `readSpringParams(element, 'standard-fast-spatial')` reads it.
+ * scheme is. `readSpringParams(element, 'standard-fast-spatial')` reads it.
  */
 export function standardSpringVar(
   token: SpatialMotionToken,

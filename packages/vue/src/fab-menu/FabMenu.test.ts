@@ -10,7 +10,7 @@ import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, nextTick, ref } from 'vue';
+import { defineComponent, h, nextTick, ref, type VNode } from 'vue';
 import RioIcon from '../icon/Icon.vue';
 import { createRio } from '../rio/rio';
 import FabMenu from './FabMenu.vue';
@@ -43,6 +43,7 @@ interface Setup {
   style?: Record<string, string>;
   /** Where the menu goes, in the box */
   place?: Record<string, string>;
+  items?: () => VNode[];
 }
 
 const setup = async (props: Partial<FabMenuProps> = {}, options: Setup = {}) => {
@@ -81,14 +82,16 @@ const setup = async (props: Partial<FabMenuProps> = {}, options: Setup = {}) => 
               },
               {
                 icon: svg(mdiShareVariant),
-                default: () =>
-                  ITEMS.map(([label, path]) =>
-                    h(
-                      FabMenuItem,
-                      { label, onClick: () => chosen.push(label) },
-                      { icon: svg(path) },
-                    ),
-                  ),
+                default:
+                  options.items ??
+                  (() =>
+                    ITEMS.map(([label, path]) =>
+                      h(
+                        FabMenuItem,
+                        { label, onClick: () => chosen.push(label) },
+                        { icon: svg(path) },
+                      ),
+                    )),
               },
             ),
             h('button', null, 'After'),
@@ -177,6 +180,28 @@ describe('RioFabMenu', () => {
     expect(open.value).toBe(false);
     expect(document.activeElement).toBe(fab);
   });
+
+  test.each(['a press', 'the keyboard'])(
+    'an item another takes the place of as it is chosen, with %s: the focus goes back to the button',
+    async (by) => {
+      const pinned = ref(false);
+      const item = () => {
+        const label = pinned.value ? 'Unpin' : 'Pin';
+        return h(FabMenuItem, { key: label, label, onClick: () => (pinned.value = !pinned.value) });
+      };
+      const { fab, named, open } = await setup({ open: true }, { items: () => [item()] });
+      const pin = named('Pin');
+      if (by === 'a press') {
+        await userEvent.click(pin);
+      } else {
+        pin.focus();
+        await userEvent.keyboard('{Enter}');
+      }
+      expect(open.value).toBe(false);
+      expect(pin.isConnected).toBe(false);
+      expect(document.activeElement).toBe(fab);
+    },
+  );
 
   test('Escape closes it from an item or the button, and goes no further', async () => {
     const { fab, open } = await setup({ open: true });

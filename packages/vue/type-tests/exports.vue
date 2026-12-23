@@ -9,9 +9,11 @@ import {
   FAB_VARIANTS,
   breakpointQuery,
   colorVar,
+  createSpring,
   createThemeCss,
   cubicsPath,
   getMotionCurve,
+  getMotionSpring,
   materialShape,
   sourceColorsFromImage,
   sourceColorsFromPixels,
@@ -28,6 +30,8 @@ import {
   type SelectionChange,
   type SnackbarRequest,
   type SourceColorOptions,
+  type Spring,
+  type SpringParams,
   type TypeStyle,
 } from '@rio-m3e/vue';
 
@@ -46,6 +50,10 @@ const compact: string = breakpointQuery('compact');
 const heart: RoundedPolygon = materialShape('heart');
 const star: RoundedPolygon = starPolygon({ numVerticesPerRadius: 5 });
 const path: string = cubicsPath(heart.cubics);
+// Springs, which take a motion token's values
+const spring: Spring = createSpring({ value: 0, onUpdate: () => {} });
+const params: SpringParams = getMotionSpring('expressive', 'fast-spatial');
+spring.to(100, params);
 // The theme's
 const role: ColorRole = COLOR_ROLES[0];
 const color: string = colorVar('primary');
@@ -71,6 +79,7 @@ defineExpose({
   compact,
   star,
   path,
+  spring,
   role,
   color,
   style,

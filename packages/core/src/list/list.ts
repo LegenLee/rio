@@ -22,6 +22,7 @@
 //   `attachSwipe`). An option can't, as it holds no controls.
 
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import { formatMessage, type ListMessages } from '../locale/messages';
 import type { SwipeMode, SwipeSide, SwipeWidths } from '../primitives/swipe/swipe';
 import { numberFormat } from '../utils/intl';
@@ -98,6 +99,12 @@ export interface ListProps {
    * own `color` comes before it.
    */
   color?: AccentColor;
+  /**
+   * Density, 0 to -3, for the items and what they hold, as a control or a button, unless that sets
+   * its own: each step takes 2px off the space above and below an item's content, and 4px off its
+   * least height. Without it, the density around it (`--rio-density`).
+   */
+  density?: Density;
   /**
    * Lets the person move an item to another place: by a drag, from its handle at once or from
    * anywhere on it after a long press, or by Alt and an arrow. Defaults to false.
@@ -185,7 +192,7 @@ export function createList(options: ListOptions): ListApi {
           'aria-label': p.label,
           'data-variant': p.variant,
           'data-reorderable': p.reorderable ? '' : undefined,
-          style: partStyle(accentVars(p.color)),
+          style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
     },

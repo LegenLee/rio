@@ -7,10 +7,12 @@ import {
   type SplitButtonProps,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
+import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/direction.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/state-layer.css';
+import '@rio-m3e/styles/base/target-size.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/button.css';
 import '@rio-m3e/styles/split-button.css';
@@ -21,7 +23,7 @@ import RioIcon from '../icon/Icon.vue';
 import { useAttached } from '../attach/attach';
 
 // No defaults here: core fills them in.
-const { menuLabel, label, variant, size, color, popup, disabled, softDisabled, type } =
+const { menuLabel, label, variant, size, color, density, popup, disabled, softDisabled, type } =
   defineProps<Omit<SplitButtonProps, 'open'>>();
 /**
  * Whether what the trailing button opens is open, with `v-model:open`. The split button keeps it
@@ -54,6 +56,7 @@ const sb = createSplitButton({
       variant,
       size,
       color,
+      density,
       open: open.value,
       popup,
       disabled,

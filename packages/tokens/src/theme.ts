@@ -118,7 +118,8 @@ export function createThemeVariables(options: ThemeOptions): Record<ThemeVar, st
 }
 
 /**
- * The order of Rio's cascade layers, which each of its stylesheets declares first: the theme, then
+ * The order of Rio's cascade layers, which `@rio-m3e/styles/base/layers.css` declares and every
+ * other stylesheet imports first, and which a theme's stylesheet declares first: the theme, then
  * what the components share, then the components. A page puts `rio` among its own layers by
  * declaring it before any of Rio's stylesheets loads.
  */
@@ -164,10 +165,10 @@ function withLanguageHeight<O extends { languageHeight?: LanguageHeight }>(
  * (`attachThemeSheet`) and gives a server-rendered page. Without its own `languageHeight`, the
  * theme takes the line heights for the script of `language`, the app's language tag.
  * - The app's theme, in `rio.theme`, as `createThemeCss` writes it.
- * - Without one, the default theme: every option at its default, and no `color-scheme`, which stays
- *   the page's, so its colors take their light values unless the page sets one. It is in
- *   `rio.theme.default`, a layer inside `rio.theme`, so a theme the page writes itself, as with
- *   `createThemeCss`, wins over it, whichever stylesheet comes later.
+ * - Without one, the default theme: every option at its default, as a theme of the app's has them,
+ *   its `color-scheme` following the system's light or dark. It is in `rio.theme.default`, a layer
+ *   inside `rio.theme`, so a theme the page writes itself, as with `createThemeCss`, wins over it,
+ *   whichever stylesheet comes later.
  * - With `false`, nothing, for an app that writes its own and wants no default beneath it.
  */
 export function createPageThemeCss(
@@ -176,7 +177,7 @@ export function createPageThemeCss(
 ): string {
   if (theme === false) return '';
   if (theme) return createThemeCss(withLanguageHeight(theme, language));
-  const defaults: ThemeOptions = { colorScheme: false };
+  const defaults: ThemeOptions = {};
   return themeCss(withLanguageHeight(defaults, language), DEFAULT_THEME_LAYER);
 }
 

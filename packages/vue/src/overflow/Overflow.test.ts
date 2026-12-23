@@ -7,8 +7,10 @@ import AppBar from '../app-bar/AppBar.vue';
 import ButtonGroup from '../button-group/ButtonGroup.vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
+import LocaleProvider from '../locale/LocaleProvider.vue';
 import MenuItem from '../menu/MenuItem.vue';
 import Fab from '../fab/Fab.vue';
+import { createRio } from '../rio/rio';
 import Search from '../search/Search.vue';
 import TextField from '../text-field/TextField.vue';
 import Toolbar from '../toolbar/Toolbar.vue';
@@ -123,6 +125,108 @@ describe('an overflow menu, in a toolbar', () => {
     expect(focusedLabel()).toBe(LABELS.at(-1));
   });
 
+  test('the row widening with the menu open: the focus stays in it while items are left, then goes to the last button, and the menu closes', async () => {
+    const { box, row } = await toolbar(160);
+    const menu = document.querySelector<HTMLElement>('.rio-overflow .rio-menu')!;
+    const label = () => document.activeElement?.querySelector('.rio-menu-item__label')?.textContent;
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(label()?.trim()).toBe('Copy'));
+    box.value = 280;
+    await vi.waitFor(() => expect(menuItems()).toEqual(LABELS.slice(2)));
+    await vi.waitFor(() => expect(label()?.trim()).toBe('Paste'));
+    box.value = 900;
+    await vi.waitFor(() => expect(shownIn(row)).toEqual(LABELS));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(LABELS.at(-1));
+    expect(menu.matches(':popover-open')).toBe(false);
+    // Narrow again, it stays closed.
+    box.value = 160;
+    await vi.waitFor(() => expect(more(row).getClientRects().length).toBe(1));
+    await settle();
+    expect(menu.matches(':popover-open')).toBe(false);
+    expect(more(row).getAttribute('aria-expanded')).toBe('false');
+  });
+
+  test('a button another takes the place of as it is chosen in the menu: the focus goes back to the “More options” button', async () => {
+    const playing = ref(false);
+    await inBox(
+      () =>
+        h(Toolbar, { overflow: true, maxItems: 4, 'aria-label': 'Player' }, () => [
+          ...LABELS.slice(0, 5).map((label) => action(label, [])),
+          action(playing.value ? 'Pause' : 'Play', [], {
+            key: String(playing.value),
+            onClick: () => (playing.value = !playing.value),
+          }),
+        ]),
+      900,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems().at(-1)).toBe('Play'));
+    await userEvent.keyboard('{End}{Enter}');
+    await vi.waitFor(() => expect(playing.value).toBe(true));
+    await settle();
+    expect(menuItems()).toEqual([]);
+    expect(document.activeElement).toBe(more(row));
+  });
+
+  test('the only button in the menu, another taking its place as it is chosen: the focus goes back to the “More options” button', async () => {
+    const playing = ref(false);
+    await inBox(
+      () =>
+        h(Toolbar, { type: 'docked', overflow: true, 'aria-label': 'Player' }, () => [
+          action('Cut', []),
+          h(
+            Button,
+            {
+              key: String(playing.value),
+              style: 'inline-size: 150px',
+              onClick: () => (playing.value = !playing.value),
+            },
+            () => (playing.value ? 'Pause' : 'Play'),
+          ),
+        ]),
+      200,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Play']));
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(playing.value).toBe(true));
+    await settle();
+    expect(menuItems()).toEqual([]);
+    expect(shownIn(row)).toEqual(['Cut']);
+    expect(document.activeElement).toBe(more(row));
+  });
+
+  test('the only button in the menu, a short one taking its place, which fits: it gets the focus', async () => {
+    const short = ref(false);
+    await inBox(
+      () =>
+        h(Toolbar, { type: 'docked', overflow: true, 'aria-label': 'Player' }, () => [
+          action('Cut', []),
+          short.value
+            ? action('Pause', [], { key: 'pause' })
+            : h(
+                Button,
+                { key: 'play', style: 'inline-size: 150px', onClick: () => (short.value = true) },
+                () => 'Play',
+              ),
+        ]),
+      200,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await settle();
+    await userEvent.click(more(row));
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Play']));
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(shownIn(row)).toEqual(['Cut', 'Pause']));
+    await settle();
+    expect(more(row).getClientRects().length).toBe(0);
+    expect(document.activeElement?.getAttribute('aria-label')).toBe('Pause');
+  });
+
   test('maxItems: past it, one fewer shows, the button taking the last place', async () => {
     const { row } = await toolbar(900, { maxItems: 4 });
     expect(shownIn(row)).toEqual(LABELS.slice(0, 3));
@@ -186,6 +290,23 @@ describe('an overflow menu, in a toolbar', () => {
     expect(row.querySelector('.rio-overflow-item [data-overflowed]')).toBeNull();
     await userEvent.click(more(row));
     await vi.waitFor(() => expect(menuItems()).toEqual(['Inner item', 'Paste']));
+  });
+
+  test('the button going with the focus as every item fits, the last button takes it, in RioOverflowItem too', async () => {
+    const box = await inBox(
+      () =>
+        h(Toolbar, { overflow: true, 'aria-label': 'Text' }, () => [
+          ...LABELS.slice(0, 5).map((label) => h(OverflowItem, null, () => action(label, []))),
+          h(OverflowItem, null, () => h('span', 'Saved')),
+        ]),
+      160,
+    );
+    const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
+    await vi.waitFor(() => expect(more(row).getClientRects().length).toBe(1));
+    more(row).focus();
+    box.value = 900;
+    await vi.waitFor(() => expect(shownIn(row)).toEqual(LABELS.slice(0, 5)));
+    expect(document.activeElement?.getAttribute('aria-label')).toBe(LABELS[4]);
   });
 
   test('a button group stays whole; in RioOverflowItem, it goes as one', async () => {
@@ -707,5 +828,92 @@ describe('an overflow menu, in a button group and an app bar', () => {
     await settle();
     expect(shownIn(bar)).toEqual(['Search']);
     expect(more(bar).getClientRects().length).toBe(1);
+  });
+});
+
+describe('what the “More options” button and its menu are called', () => {
+  const BUTTONS = () => ['Alpha', 'Beta', 'Gamma'].map((label) => action(label, []));
+  type Props = Record<string, unknown>;
+  const HOSTS: [string, (props: Props) => VNode][] = [
+    [
+      'RioAppBar',
+      (props) => h(AppBar, { headline: 'Inbox', maxItems: 2, ...props }, { trailing: BUTTONS }),
+    ],
+    ['RioToolbar', (props) => h(Toolbar, { maxItems: 2, ...props }, BUTTONS)],
+    [
+      'RioToolbar with a FAB',
+      (props) =>
+        h(
+          Toolbar,
+          { type: 'floating', maxItems: 2, ...props },
+          { default: BUTTONS, fab: () => h(Fab, { label: 'Compose' }, () => '+') },
+        ),
+    ],
+    ['RioButtonGroup', (props) => h(ButtonGroup, { maxItems: 2, ...props }, BUTTONS)],
+  ];
+  /** The names the button, its tooltip, and its menu have */
+  const names = () => {
+    const overflow = document.querySelector('.rio-overflow')!;
+    return [
+      more(document.body).getAttribute('aria-label'),
+      overflow.querySelector('.rio-tooltip')!.textContent!.trim(),
+      overflow.querySelector('.rio-menu')!.getAttribute('aria-label'),
+    ];
+  };
+
+  test.each(HOSTS)(
+    '%s: its own `messages`, then its `locale`, before what is around it',
+    async (_, host) => {
+      const props = ref<Props>({});
+      await render(
+        defineComponent(
+          () => () =>
+            h('div', { style: { ...theme, inlineSize: '600px' } }, [
+              h(LocaleProvider, { locale: 'ko' }, () => host({ overflow: true, ...props.value })),
+            ]),
+        ),
+        {
+          global: {
+            plugins: [
+              createRio({
+                theme: false,
+                locale: 'de',
+                messages: {
+                  ko: { overflow: { more: '앱의 더보기' } },
+                  en: { overflow: { more: 'More of the app' } },
+                },
+              }),
+            ],
+          },
+        },
+      );
+      const isNamed = (name: string) =>
+        vi.waitFor(() => expect(names()).toEqual([name, name, name]));
+      await isNamed('앱의 더보기');
+      props.value = { locale: 'en' };
+      await isNamed('More of the app');
+      props.value = { locale: 'en', messages: { more: 'Text options' } };
+      await isNamed('Text options');
+      props.value = { messages: { more: 'More for text' } };
+      await isNamed('More for text');
+      props.value = { messages: {} };
+      await isNamed('앱의 더보기');
+    },
+  );
+
+  test('the items in the menu keep the language around it, as in the row', async () => {
+    const badge = () => h(MenuItem, { badge: 5 }, () => 'Mail');
+    await inBox(
+      () =>
+        h(LocaleProvider, { locale: 'en' }, () =>
+          h(Toolbar, { overflow: true, maxItems: 1, locale: 'ar-EG' }, () => [
+            h(OverflowItem, null, { default: () => h(IconButton, { label: 'Mail' }), menu: badge }),
+            action('Alpha', []),
+          ]),
+        ),
+      600,
+    );
+    await settle();
+    expect(document.querySelector('.rio-menu .rio-badge')!.textContent!.trim()).toBe('5');
   });
 });

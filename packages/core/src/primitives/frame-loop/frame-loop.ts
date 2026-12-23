@@ -20,8 +20,9 @@ export function attachFrameLoop(
   const tick = (time: number) => {
     frame = undefined;
     if (!running()) return;
-    if (hasBox(root)) draw(time);
+    // Asked for before `draw`, which may detach the loop, and so cancel the frame, or sync it.
     frame = requestAnimationFrame(tick);
+    if (hasBox(root)) draw(time);
   };
   const stop = () => {
     if (frame !== undefined) cancelAnimationFrame(frame);

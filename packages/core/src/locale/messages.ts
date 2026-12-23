@@ -232,9 +232,15 @@ export interface MessageOptions {
   messages?: Record<string, PartialMessages>;
   /**
    * For a language Rio has no table for, the language whose messages stand in for those the app's
-   * tables leave out. Defaults to English.
+   * tables leave out. Defaults to the one of the options around these (`outer`), then to English.
    */
   fallbackLocale?: string;
+  /**
+   * The options around these, as those of the app around a provider's for a part of it. The tables
+   * here go over theirs, whichever tags the two are for: one for `en` here over one for `en-GB`
+   * there.
+   */
+  outer?: MessageOptions;
 }
 
 const canonical = (tag: string) => {
@@ -245,28 +251,42 @@ const canonical = (tag: string) => {
   }
 };
 
-/** The tables for a language, the later ones going over the earlier: Rio's, then the app's */
-function tablesFor(locale: string, apps: MessageOptions['messages'] = {}): PartialMessages[] {
+/** The innermost fallback language given */
+const fallbackOf = ({ fallbackLocale, outer }: MessageOptions): string =>
+  fallbackLocale ?? (outer ? fallbackOf(outer) : 'en');
+
+/** The options with those around them, the outermost first */
+const fromOutermost = (options: MessageOptions): MessageOptions[] => [
+  ...(options.outer ? fromOutermost(options.outer) : []),
+  options,
+];
+
+/**
+ * The tables for a language, the later ones going over the earlier: Rio's, then the app's of each
+ * of `nested`, the outermost options first, a language's before its region's
+ */
+function tablesFor(locale: string, nested: MessageOptions[]): PartialMessages[] {
   const tag = canonical(locale);
   const language = languageOf(tag);
-  const app = (wanted: string) =>
-    Object.entries(apps).find(([key]) => canonical(key) === wanted)?.[1];
-  return [TABLES[language], app(language), tag === language ? undefined : app(tag)].filter(
-    (table) => table !== undefined,
-  );
+  const apps = nested.flatMap(({ messages }) => {
+    const app = (wanted: string) =>
+      Object.entries(messages ?? {}).find(([key]) => canonical(key) === wanted)?.[1];
+    return [app(language), tag === language ? undefined : app(tag)];
+  });
+  return [TABLES[language], ...apps].filter((table) => table !== undefined);
 }
 
 /**
  * The messages for a language: Rio's table, with the app's over it. A language Rio has no table
  * for takes what the app's tables leave out from the fallback language, then from English, so
- * every message has a text.
+ * every message has a text. Options inside others (`outer`) go over them, but the language's own
+ * messages, wherever they are, go over the fallback's.
  */
 export function messagesFor(locale: string, options: MessageOptions = {}): RioMessages {
+  const nested = fromOutermost(options);
   // Rio's own tables have every message, so only a language without one needs the fallback's.
-  const under = TABLES[languageOf(canonical(locale))]
-    ? []
-    : tablesFor(options.fallbackLocale ?? 'en', options.messages);
-  const tables = [...under, ...tablesFor(locale, options.messages)];
+  const under = TABLES[languageOf(canonical(locale))] ? [] : tablesFor(fallbackOf(options), nested);
+  const tables = [...under, ...tablesFor(locale, nested)];
   const last = tables.at(-1);
   if (!last) return en;
   if (tables.length === 1 && Object.values(TABLES).includes(last as RioMessages)) {

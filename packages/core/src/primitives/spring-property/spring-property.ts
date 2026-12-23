@@ -29,7 +29,13 @@ export interface SpringPropertyOptions {
   target: string;
   /** Writes the animated value (px or deg), or clears it with `undefined` at rest. */
   apply: (value: number | undefined) => void;
-  /** The motion token whose spring drives the value. Defaults to `'fast-spatial'`. */
+  /**
+   * The motion token whose spring drives the value: `'fast-spatial'` (the default),
+   * `'default-spatial'`, `'slow-spatial'`, `'fast-effects'`, `'default-effects'`, or
+   * `'slow-effects'`. A spatial one with `standard-` in front, as `'standard-fast-spatial'`, is the
+   * standard scheme's, whatever the theme's scheme. With a name the theme doesn't define, the value
+   * doesn't animate.
+   */
   token?: string;
 }
 
@@ -59,7 +65,12 @@ export const inlineVar =
 
 /**
  * Springs a value toward the target `element`'s stylesheet declares for its state, which the
- * stylesheet lists in its `transition` (see `target`), and hands it to `apply`.
+ * stylesheet lists in its `transition` (see `target`), and hands it to `apply`. Under reduced
+ * motion, the value goes straight to the target.
+ *
+ * The stylesheet draws the animated property from the target, not from the expression behind it, or
+ * the new value shows for a frame before the spring moves. Where `apply` writes `--x`, that is
+ * `translate: var(--x, var(--x-target))`.
  */
 export function attachSpringProperty(
   element: HTMLElement,

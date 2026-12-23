@@ -4,7 +4,7 @@ import { computed, inject, type ComputedRef, type InjectionKey, type Ref } from 
 /** The language a `RioLocaleProvider` or `createRio` gives the components inside */
 export const localeKey: InjectionKey<Ref<string | undefined>> = Symbol('RioLocale');
 
-/** The app's message tables and fallback language, from `createRio` */
+/** The app's message tables and fallback language, from `createRio`, with a `RioLocaleProvider`'s */
 export const messagesKey: InjectionKey<Ref<MessageOptions>> = Symbol('RioMessages');
 
 /**
@@ -16,9 +16,13 @@ export function useLocale(own: () => string | undefined) {
   return computed(() => resolveLocale(own() ?? provided?.value));
 }
 
+/** Whether two groups of messages say the same. A language's group has every message. */
+const isSame = <Messages extends object>(a: Messages, b: Messages) =>
+  (Object.keys(b) as (keyof Messages)[]).every((key) => a[key] === b[key]);
+
 /**
- * A component's messages in its language: Rio's tables and the app's (`createRio`), with the
- * component's own `messages` over them. Call it in `setup`.
+ * A component's messages in its language: Rio's tables and the app's (`createRio`), the nearest
+ * `RioLocaleProvider`'s over them, and the component's own `messages` over all. Call it in `setup`.
  */
 export function useMessages<Group extends keyof RioMessages>(
   group: Group,
@@ -26,7 +30,17 @@ export function useMessages<Group extends keyof RioMessages>(
   own: () => Partial<RioMessages[Group]> | undefined,
 ): ComputedRef<RioMessages[Group]> {
   const options = inject(messagesKey, undefined);
-  return computed(() => ({ ...messagesFor(locale.value, options?.value)[group], ...own() }));
+  return computed<RioMessages[Group]>((last) => {
+    // A message given as undefined leaves the one under it, as in the app's tables.
+    const given = Object.entries(own() ?? {}).filter(([, message]) => message !== undefined);
+    const text: RioMessages[Group] = {
+      ...messagesFor(locale.value, options?.value)[group],
+      ...Object.fromEntries(given),
+    };
+    // Tables written anew on each render, as with `t()` in a template, mostly say the same. The same
+    // text stays the same object, so what reads it renders again only when a message changes.
+    return last && isSame(last, text) ? last : text;
+  });
 }
 
 /** The language and messages a container provides to the items inside it */

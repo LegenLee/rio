@@ -1,8 +1,10 @@
 /*
  * M3 cards: a container for content and actions about one subject, elevated, filled, or outlined
  * (`data-variant`, which `createCard` from `@rio-m3e/core` sets). An actionable card, a link or a
- * button (`data-actionable`), has the state layer (`base/state-layer.css`) and the focus ring
- * (`base/focus-ring.css`), and rises on hover; a container card has neither.
+ * button (`data-actionable`), has the state layer (`base/state-layer.css`), the ripple
+ * (`base/ripple.css`), and the focus ring (`base/focus-ring.css`), and rises on hover; a container
+ * card has none of them. The state layer and the ripple go over the content, as media would hide
+ * them.
  *
  * The containers' values come from the spec's card tokens (`md.comp.elevated-card.*`,
  * `md.comp.filled-card.*`, `md.comp.outlined-card.*`): corners medium (12px); elevated on surface
@@ -16,7 +18,7 @@
  * every rule here, whatever their specificity, as Rio's are in a cascade layer (`rio.components`).
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /*
@@ -68,6 +70,12 @@
   .rio-card[data-actionable] {
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
+  }
+
+  /* The state layer and the ripple, over the content, as media under them would hide them */
+  .rio-card[data-actionable]::before,
+  .rio-card[data-actionable]::after {
+    z-index: 1;
   }
 
   @media (hover: hover) {
@@ -195,16 +203,22 @@
     box-shadow: inset 0 0 0 1px var(--rio-color-outline-variant);
   }
 
-  .rio-card-swipe > .rio-card-swipe__actions[data-swipe-actions] > * {
+  .rio-card-swipe > .rio-card-swipe__actions[data-swipe-actions] > *,
+  .rio-card-swipe
+    > .rio-card-swipe__actions[data-swipe-actions]
+    > .rio-tooltip-trigger
+    > :first-child {
     flex-grow: 0;
     margin-block-start: 8px;
   }
 
-  .rio-card-swipe__actions > :first-child {
+  .rio-card-swipe__actions > :first-child,
+  .rio-card-swipe__actions > .rio-tooltip-trigger:first-child > :first-child {
     margin-inline-start: 8px;
   }
 
-  .rio-card-swipe__actions > :last-child {
+  .rio-card-swipe__actions > :last-child,
+  .rio-card-swipe__actions > .rio-tooltip-trigger:last-child > :first-child {
     margin-inline-end: 8px;
   }
 

@@ -2,25 +2,18 @@
  * M3E button group: a row of buttons and icon buttons (`button.css`, `icon-button.css`). The group
  * has no color of its own. It carries `data-variant`, `data-size`, and `data-shape`, which
  * `createButtonGroup` from `@rio-m3e/core` sets; the size and shape reach the buttons through the
- * framework adapter, so these rules read the buttons' own `data-size` and `data-shape`.
+ * framework adapter, so these rules read the buttons' own `data-size` and `data-shape`. The group's
+ * density, or the one around it, reaches them by inheritance (`base/density.css`), and the group is
+ * as tall as they are.
  *
  * Values come from Material Web's component tokens (`_md-comp-button-group-standard-*.scss` and
  * `_md-comp-button-group-connected-*.scss`, Material 3 v34.0.21). The pressed button's width
  * change in standard groups is JavaScript (`attachButtonGroup` from `@rio-m3e/core`).
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
-  /*
-   * A group's buttons, which density doesn't make shorter, and its icon buttons, lay out for icon
-   * buttons at their default size: a density set around them stays outside (`base/density.css`).
-   * The rule adds no specificity.
-   */
-  :where(.rio-button-group) {
-    --rio-density: 0;
-  }
-
   .rio-button-group {
     /* Standard, small */
     --_between: 12px;
@@ -31,7 +24,8 @@
     vertical-align: middle;
   }
 
-  /* Standard: the space keeps every button's 48px target clear of its neighbors' */
+  /* Standard: the space keeps every button's 48px target clear of its neighbors'. With density, it
+     stays. */
 
   .rio-button-group:where([data-size='xsmall']) {
     --_between: 18px;
@@ -122,13 +116,14 @@
     --_inner-now: var(--_inner-pressed);
   }
 
-  /* Extra small and small icon buttons keep a 48px minimum width, matching their target. */
+  /* Extra small and small icon buttons keep a 48px minimum width, less with density, matching their
+     target. */
   .rio-button-group[data-variant='connected']
     > .rio-icon-button:where([data-size='xsmall'], [data-size='small']),
   .rio-button-group[data-variant='connected']
     > .rio-tooltip-trigger
     > .rio-icon-button:where([data-size='xsmall'], [data-size='small']) {
-    min-inline-size: 48px;
+    min-inline-size: calc(48px + 4px * var(--_density));
   }
 
   /*

@@ -9,11 +9,17 @@ const IMPORTS =
   /^\s*(?:import\s*(?:[^'";]*?\s*from\s*)?|export\s*[^'";]*?\s*from\s*)['"]([^'"]+)['"]/gm;
 /** Any stylesheet named anywhere in a module, however its imports are laid out */
 const STYLESHEETS = /['"](@rio-m3e\/styles\/[^'"]+\.css)['"]/g;
+/** The order of Rio's layers, which every other stylesheet imports first */
+const LAYERS = '@rio-m3e/styles/base/layers.css';
+/** A stylesheet's import of the layers' order, from `base/` or beside it */
+const LAYERS_IMPORT = /^@import '\.\/(?:base\/)?layers\.css';\n/m;
 
 /**
  * Writes the browser build's stylesheet, `browser/rio-vue.css`: the stylesheets the components
  * import, in the order a browser evaluates the published modules for the whole library, each where
  * it is first imported, depth first. That is the order a bundler gives an app that imports it all.
+ * The order of the layers comes once, first, in place of each stylesheet's import of it; any other
+ * import fails the build, as it would come after rules, where a browser ignores it.
  */
 function writeBrowserStylesheet(outDir: string) {
   const require = createRequire(import.meta.url);
@@ -40,9 +46,13 @@ function writeBrowserStylesheet(outDir: string) {
   );
   const missed = [...named].filter((sheet) => !sheets.includes(sheet));
   if (missed.length) throw new Error(`The browser stylesheet misses ${missed.join(', ')}`);
-  const css = sheets.map(
-    (sheet) => `/* ${sheet} */\n${readFileSync(require.resolve(sheet), 'utf8')}`,
-  );
+  const css = [LAYERS, ...sheets.filter((sheet) => sheet !== LAYERS)].map((sheet) => {
+    const text = readFileSync(require.resolve(sheet), 'utf8').replace(LAYERS_IMPORT, '');
+    if (/@import\b/.test(text.replace(/\/\*[\s\S]*?\*\//g, ''))) {
+      throw new Error(`${sheet} imports a stylesheet the browser stylesheet can't hold`);
+    }
+    return `/* ${sheet} */\n${text}`;
+  });
   mkdirSync(join(outDir, 'browser'), { recursive: true });
   writeFileSync(join(outDir, 'browser', 'rio-vue.css'), css.join('\n'));
 }

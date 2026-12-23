@@ -10,7 +10,10 @@ import CardActions from './CardActions.vue';
 import CardContent from './CardContent.vue';
 import CardHeader from './CardHeader.vue';
 import CardMedia from './CardMedia.vue';
+import List from '../list/List.vue';
+import ListItem from '../list/ListItem.vue';
 import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
+import Tooltip from '../tooltip/Tooltip.vue';
 
 const SOURCE = '#6750a4';
 const theme = createThemeVariables({ sourceColor: SOURCE });
@@ -212,6 +215,18 @@ describe('RioCard', () => {
     expect(button!.hasAttribute('data-ripple')).toBe(true);
   });
 
+  test('the state layer and the ripple over the content, so media doesn’t hide them', async () => {
+    const { cards } = await show(() => [
+      h(Card, { href: '#' }, () => [
+        h(CardMedia, null, () => h('div', { style: { blockSize: '40px', background: 'red' } })),
+        h(CardHeader, { headline: 'Paris' }),
+      ]),
+    ]);
+    const [card] = cards();
+    const layer = (pseudo: string) => getComputedStyle(card!, pseudo).zIndex;
+    expect([layer('::before'), layer('::after')]).toEqual(['1', '1']);
+  });
+
   test('the keys: Space down scrolls nothing; modifiers, and keys from inside, are left alone', async () => {
     const onClick = vi.fn();
     const { cards } = await show(() => [
@@ -317,10 +332,11 @@ describe('RioCard, swiped', () => {
     props: Record<string, unknown> = {},
     sides: ('start' | 'end')[] = ['start'],
     dir = 'ltr',
+    tooltips = false,
   ) => {
     const state = reactive({ revealed: props.revealed as SwipeSide | undefined, presses: 0 });
     const onDismiss = vi.fn();
-    const action = (label: string) => () =>
+    const button = (label: string) =>
       h(
         'button',
         {
@@ -330,6 +346,8 @@ describe('RioCard, swiped', () => {
         },
         label,
       );
+    const action = (label: string) => () =>
+      tooltips ? h(Tooltip, { text: label }, () => button(label)) : button(label);
     const screen = await render(
       defineComponent(
         () => () =>
@@ -384,6 +402,90 @@ describe('RioCard, swiped', () => {
     // Pressed right away: only the swipe's own click is swallowed.
     await userEvent.click(save);
     expect(state.presses).toBe(1);
+  });
+
+  test.each([
+    ['plain', false],
+    ['in a tooltip', true],
+  ])('its action sits 8px in, at its own width however far it goes: %s', async (_, tooltips) => {
+    const { wrapper, card, actions } = await swipeable(
+      { swipe: 'reveal-dismiss' },
+      ['start', 'end'],
+      'ltr',
+      tooltips,
+    );
+    for (const side of ['start', 'end'] as const) {
+      const { release } = await swipe(card(), side === 'start' ? 130 : -130, { release: false });
+      const root = rect(wrapper());
+      const button = rect(actions(side).querySelector('button')!);
+      expect(button.width, side).toBe(40);
+      expect(button.top - root.top, side).toBe(8);
+      expect(side === 'start' ? button.left - root.left : root.right - button.right, side).toBe(8);
+      release();
+      await vi.waitFor(() => expect(wrapper().hasAttribute('data-swiping')).toBe(false));
+    }
+  });
+
+  test('an item that swipes inside it keeps its own place, however the card moves', async () => {
+    const state = reactive({
+      card: undefined as SwipeSide | undefined,
+      item: undefined as SwipeSide | undefined,
+    });
+    const action = () =>
+      h('button', { type: 'button', style: { inlineSize: '40px', blockSize: '40px' } }, 'A');
+    const item = () =>
+      h(
+        ListItem,
+        {
+          revealed: state.item,
+          'onUpdate:revealed': (side: SwipeSide | undefined) => (state.item = side),
+        },
+        { default: () => 'Inbox', 'swipe-end': action },
+      );
+    const { container } = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, ...INSTANT, ...NO_SPRINGS, inlineSize: '280px' } }, [
+            h(
+              Card,
+              {
+                swipe: 'reveal-dismiss',
+                revealed: state.card,
+                'onUpdate:revealed': (side: SwipeSide | undefined) => (state.card = side),
+              },
+              {
+                default: () => h(CardContent, null, () => h(List, null, item)),
+                'swipe-start': action,
+              },
+            ),
+          ]),
+      ),
+    );
+    const find = (selector: string) => container.querySelector<HTMLElement>(selector)!;
+    const card = find('.rio-card');
+    const places = () => ({
+      card: rect(card).left - rect(find('.rio-card-swipe')).left,
+      item: rect(find('.rio-list-item')).left - rect(find('.rio-list')).left,
+      opacity: style(find('.rio-list-item__text')).opacity,
+    });
+    for (const [revealed, place] of [
+      [undefined, 0],
+      ['end', -42],
+    ] as const) {
+      state.item = revealed;
+      await vi.waitFor(() => expect(places()).toEqual({ card: 0, item: place, opacity: '1' }));
+      // The card under a finger, as far as it fades, and then open
+      const { release } = await swipe(card, 250, { release: false });
+      expect(places()).toEqual({ card: 250, item: place, opacity: '1' });
+      expect(Number(style(card).opacity)).toBeLessThan(1);
+      release();
+      state.card = undefined;
+      await vi.waitFor(() => expect(places().card).toBe(0));
+      state.card = 'start';
+      await vi.waitFor(() => expect(places()).toEqual({ card: 56, item: place, opacity: '1' }));
+      state.card = undefined;
+      await vi.waitFor(() => expect(places().card).toBe(0));
+    }
   });
 
   test('swiped back, or closed by the app, the card is back in its place', async () => {

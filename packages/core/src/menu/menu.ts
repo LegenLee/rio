@@ -257,7 +257,7 @@ export interface MenuItemOptions<E extends CancelableEvent = MouseEvent> {
 export interface MenuItemParts {
   /** A `<button>` with the item's role */
   root: () => PartAttrs;
-  /** Extends the 44px item to a 48px target, over the space between items. */
+  /** Extends the 44px item to its 48px row, both less with density, over the space between items. */
   touch: () => PartAttrs;
   icon: () => PartAttrs;
   /** Holds the label and the supporting text, one above the other */

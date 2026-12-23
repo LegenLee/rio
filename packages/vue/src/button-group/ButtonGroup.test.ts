@@ -1,8 +1,9 @@
+import { attachButtonGroup } from '@rio-m3e/core';
 import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { createApp, defineComponent, h, nextTick, type VNode } from 'vue';
+import { createApp, defineComponent, h, nextTick, ref, type VNode } from 'vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
@@ -336,6 +337,98 @@ describe('RioButtonGroup', () => {
       expect(width(two!)).toBe(ownWidth(two!));
     });
 
+    describe('a change of density', () => {
+      /** Three icon buttons in a themed group, and a way to change the density around it */
+      const renderDense = async (props: object, from: number) => {
+        const screen = await renderGroup(
+          {},
+          () => ['A', 'B', 'C'].map((label) => h(IconButton, { label, ...props }, () => label)),
+          { themed: true },
+        );
+        const around = (screen.container as HTMLElement).firstElementChild as HTMLElement;
+        const setDensity = (density: number) =>
+          around.style.setProperty('--rio-density', String(density));
+        setDensity(from);
+        const items = screen.getByRole('button').elements() as HTMLElement[];
+        return { items, setDensity };
+      };
+
+      test.each([
+        ['small', {}, 0, 28],
+        // Its height is 24px at both, so only its target's tells.
+        ['extra small and wide', { size: 'xsmall', width: 'wide' }, -2, 28],
+        // Its target is as wide as it is, so the widths written change what reports the density.
+        ['medium', { size: 'medium' }, 0, 44],
+      ])('during a press, applies at once: %s', async (_, props, from, own) => {
+        const errors: string[] = [];
+        const onError = (event: ErrorEvent) => errors.push(event.message);
+        window.addEventListener('error', onError);
+        onTestFinished(() => window.removeEventListener('error', onError));
+        const { items, setDensity } = await renderDense(props, from);
+        const [one, two] = items;
+        press(two!);
+        await vi.waitFor(() => expect(width(two!)).toBeCloseTo(ownWidth(two!) * 1.15, 1));
+        // Held until the widths stop, so nothing but the density changes
+        await vi.waitFor(async () =>
+          expect(new Set((await widthsOverFrames([two!], 4)).flat()).size).toBe(1),
+        );
+
+        setDensity(-3);
+        const frames = await widthsOverFrames([one!, two!], 4);
+        expect(ownWidth(two!)).toBe(own);
+        // A frame late at most
+        for (const [left, middle] of frames.slice(2)) {
+          expect(middle!).toBeCloseTo(own * 1.15, 1);
+          expect(left!).toBeCloseTo(own * 0.925, 1);
+        }
+
+        release(two!);
+        await vi.waitFor(() =>
+          expect(items.map((el) => el.style.inlineSize)).toEqual(['', '', '']),
+        );
+        expect(items.map(width)).toEqual([own, own, own]);
+        // No "ResizeObserver loop" error
+        expect(errors).toEqual([]);
+      });
+
+      test('as a press ends, applies at once', async () => {
+        const { items, setDensity } = await renderDense({}, 0);
+        const two = items[1]!;
+        press(two);
+        await vi.waitFor(() => expect(width(two)).toBeCloseTo(46, 1));
+
+        two.removeAttribute('data-pressed');
+        setDensity(-3);
+        const frames = await widthsOverFrames(items, 4);
+        for (const widths of frames.slice(2)) expect(widths).toEqual([28, 28, 28]);
+        release(two);
+      });
+
+      test('at rest, writes no widths, and the next press moves on the springs', async () => {
+        const { items, setDensity } = await renderDense({}, 0);
+        const two = items[1]!;
+        press(two);
+        await vi.waitFor(() => expect(width(two)).toBeCloseTo(46, 1));
+        release(two);
+        await vi.waitFor(
+          () => expect(items.map((el) => el.style.inlineSize)).toEqual(['', '', '']),
+          {
+            timeout: 2000,
+          },
+        );
+
+        setDensity(-3);
+        await widthsOverFrames(items, 3);
+        expect(items.map((el) => el.style.inlineSize)).toEqual(['', '', '']);
+
+        press(two);
+        const [first] = await widthsOverFrames([two], 1);
+        expect(first![0]).toBeLessThan(28 * 1.15 - 0.5);
+        await vi.waitFor(() => expect(width(two)).toBeCloseTo(28 * 1.15, 1));
+        release(two);
+      });
+    });
+
     test('a pressed button grows by 15% and its neighbors make room', async () => {
       const screen = await renderGroup({}, () => buttons(['One', 'Two', 'Six']));
       const group = screen.getByRole('group').element();
@@ -392,6 +485,69 @@ describe('RioButtonGroup', () => {
       one!.style.display = '';
       expect(one!.style.inlineSize).toBe('');
       expect(width(one!)).toBe(own);
+    });
+
+    test.each(['taken out of the group', 'hidden'])(
+      'a pressed button %s lets its neighbors back to their own widths, on the spring',
+      async (how) => {
+        const gone = ref(false);
+        const screen = await renderGroup(
+          {},
+          () =>
+            ['A', 'B', 'C']
+              .filter((label) => how === 'hidden' || label !== 'B' || !gone.value)
+              .map((label) =>
+                h(
+                  IconButton,
+                  {
+                    key: label,
+                    label,
+                    style: label === 'B' && gone.value ? { display: 'none' } : {},
+                  },
+                  () => label,
+                ),
+              ),
+          { themed: true },
+        );
+        const [one, two, three] = screen.getByRole('button').elements() as HTMLElement[];
+        press(two!);
+        await vi.waitFor(() => expect([one!, three!].map(width)).toEqual([37, 37]));
+
+        gone.value = true;
+        const frames = await widthsOverFrames([one!, three!], 8);
+        for (const side of [0, 1])
+          expect(frames.some((widths) => widths[side]! > 37.1 && widths[side]! < 39.9)).toBe(true);
+        await vi.waitFor(() =>
+          expect([one!, three!].map((el) => el.style.inlineSize)).toEqual(['', '']),
+        );
+        expect([one!, three!].map(width)).toEqual([40, 40]);
+      },
+    );
+
+    test('detached during a press, it leaves the widths alone, whatever the density', async () => {
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h(
+              'div',
+              { class: 'rio-button-group', 'data-variant': 'standard', style: theme },
+              ['A', 'B', 'C'].map((label) => h(IconButton, { label }, () => label)),
+            ),
+        ),
+      );
+      const root = (screen.container as HTMLElement).querySelector<HTMLElement>(
+        '.rio-button-group',
+      )!;
+      const items = screen.getByRole('button').elements() as HTMLElement[];
+      const group = attachButtonGroup(root);
+      press(items[1]!);
+      await vi.waitFor(() => expect(width(items[1]!)).toBeCloseTo(46, 1));
+
+      group.detach();
+      root.style.setProperty('--rio-density', '-3');
+      const frames = await widthsOverFrames(items, 4);
+      for (const widths of frames) expect(widths).toEqual([28, 28, 28]);
+      expect(items.map((el) => el.style.inlineSize)).toEqual(['', '', '']);
     });
 
     test('under a CSS zoom, a pressed button grows by 15% of the width it shows at', async () => {

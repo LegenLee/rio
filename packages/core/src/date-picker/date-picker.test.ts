@@ -48,6 +48,13 @@ describe('createCalendar', () => {
     expect(docked.parts.menuGroup()).toEqual({ class: 'rio-date-picker__menu-group' });
   });
 
+  test('a menu button, a day, and a year hold a press target, hidden from assistive technology', () => {
+    expect(setup().calendar.parts.touch()).toEqual({
+      class: 'rio-date-picker__touch rio-touch-target',
+      'aria-hidden': 'true',
+    });
+  });
+
   test('an arrow’s icon button, as its part says, with its icon and how far it turns', () => {
     const { calendar } = setup({ max: '2026-11-30' });
     expect(calendar.arrow('previousMonth')).toEqual({

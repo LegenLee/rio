@@ -1,10 +1,19 @@
 /*
  * Touch target: an invisible element, `rio-touch-target`, centered in a pressable element that
- * positions it, at least 48px each way. An element smaller than that still takes a press 48px
- * across; a larger one, its own size. Components render it as their `touch` parts.
+ * positions it, at least the target size each way (`base/target-size.css`): 48px by default, and
+ * 4px less per step of the component's own density, `--_density`. An element smaller than that
+ * still takes a press that far across; a larger one, its own size. Components render it as their
+ * `touch` parts.
+ *
+ * A target size over 48px counts as 48px here: the spaces between components, a calendar's cells,
+ * and the rows that scroll leave room for no more, so a bigger target would take the presses of
+ * the next one, or be cut off.
+ *
+ * `--_density` is inherited, so a component without density sets it to 0, as the time picker does
+ * for AM and PM, or it would take that of a component around it.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   .rio-touch-target {
@@ -13,8 +22,11 @@
        target off the element. */
     top: 50%;
     left: 50%;
-    inline-size: max(100%, 48px);
-    block-size: max(100%, 48px);
+    inline-size: max(
+      100%,
+      calc(min(var(--rio-target-size, 48px), 48px) + 4px * var(--_density, 0))
+    );
+    block-size: max(100%, calc(min(var(--rio-target-size, 48px), 48px) + 4px * var(--_density, 0)));
     translate: -50% -50%;
   }
 }

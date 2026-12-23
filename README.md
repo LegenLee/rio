@@ -364,8 +364,7 @@ const wifi = ref(true);
 ## CSS cascade layers
 
 Rio's styles are in cascade layers under `rio`, so styles outside any layer can override Rio's.  
-To keep a global stylesheet such as `reset.css` from overriding Rio's styles, wrap it in a layer and put that layer before Rio's.  
-See [here](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s) for details.
+To keep a global stylesheet such as `reset.css` from overriding Rio's styles, wrap it in a layer and put that layer before Rio's.
 
 ```css
 /* style.css */
@@ -454,7 +453,7 @@ pnpm test --run
 ```
 
 The working branch is `dev`, and pull requests go to `dev`. The rules are in
-[docs/conventions.md](/docs/conventions.md), and how M3E was read and carried over is in
+[CONVENTIONS.md](/CONVENTIONS.md), and how M3E was read and carried over is in
 [docs/foundations.md](/docs/foundations.md).
 
 ## License

@@ -14,7 +14,7 @@
  * on-surface at the disabled opacity, without a state layer.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /* The row: the container, with its divider inside its bottom edge, under the indicator */
@@ -134,11 +134,6 @@
 
   .rio-tabs[data-scrollable] .rio-tab {
     min-inline-size: 90px;
-  }
-
-  /* A scrolling row clips what reaches past it: a tab's target stays as tall as the tab. */
-  .rio-tabs[data-scrollable] .rio-tab__touch {
-    block-size: 100%;
   }
 
   /*
