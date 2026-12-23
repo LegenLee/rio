@@ -11,6 +11,7 @@ import Controls from '/demos/components/list/Controls.vue';
 import Dividers from '/demos/components/list/Dividers.vue';
 import Reorder from '/demos/components/list/Reorder.vue';
 import Swipe from '/demos/components/list/Swipe.vue';
+import Colors from '/demos/components/list/Colors.vue';
 import Disabled from '/demos/components/list/Disabled.vue';
 </script>
 
@@ -158,9 +159,11 @@ With `mouse-swipe` on the `RioList`, a mouse can swipe every item too. The items
 
 `color` changes the color of the selected items and their selection controls. A `color` set on an item takes precedence over the list's `color`.
 
-```vue
-<RioList v-model="toppings" selection="multiple" color="tertiary" label="Toppings">...</RioList>
-```
+<Demo><Colors /></Demo>
+
+::: details
+<<< @/demos/components/list/Colors.vue
+:::
 
 ## Disabling
 

@@ -7,6 +7,7 @@ import Controls from '/demos/components/list/Controls.vue';
 import Dividers from '/demos/components/list/Dividers.vue';
 import Reorder from '/demos/components/list/Reorder.vue';
 import Swipe from '/demos/components/list/Swipe.vue';
+import Colors from '/demos/components/list/Colors.vue';
 import Disabled from '/demos/components/list/Disabled.vue';
 </script>
 
@@ -154,9 +155,11 @@ Vue Router와 함께 쓸 때는 `RouterLink`의 `custom` 슬롯에서 받은 `hr
 
 `color`로 선택된 항목과 선택 표시의 색상을 바꿀 수 있습니다. 항목에 직접 지정한 `color`는 리스트의 `color`보다 우선합니다.
 
-```vue
-<RioList v-model="toppings" selection="multiple" color="tertiary" label="Toppings">...</RioList>
-```
+<Demo><Colors /></Demo>
+
+::: details
+<<< @/demos/components/list/Colors.vue
+:::
 
 ## 비활성화
 
