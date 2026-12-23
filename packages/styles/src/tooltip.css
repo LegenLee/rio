@@ -82,7 +82,8 @@
     letter-spacing: var(--rio-typescale-title-small-tracking);
   }
 
-  .rio-tooltip[data-variant='rich'] .rio-tooltip__supporting-text {
+  /* A child: the text of a plain tooltip inside, as on one of the buttons, stays as it is. */
+  .rio-tooltip[data-variant='rich'] > .rio-tooltip__supporting-text {
     display: block;
     padding-block-end: 4px;
   }

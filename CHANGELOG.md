@@ -57,6 +57,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - A `RioListItem` with `divider="text"` doesn't widen what a box around its list scrolls. The divider ran on unseen past the item's end, 48px with a leading icon and 16px without one, so the box scrolled sideways into empty room.
 - A `RioListItem` with a `"text"` or `"text-inset"` divider shows its whole shadow while it is picked up to reorder. It was cut off at the item's edges.
 - A basic `RioDialog` inside a full-screen one, as one that asks before what was entered is lost, lays out as on its own. Its headline and its buttons had no space at the sides, the headline was smaller and cut off at one line, buttons too long to sit side by side didn't stack, and content that scrolls showed no dividers. One inside a dialog with an icon keeps its headline at the start, where it was centered.
+- A plain `RioTooltip` inside a rich one, as on one of its buttons, is as tall as on its own, 24px for one line. It had 4px more under its text.
 
 ## [0.15.0] - 2026-12-12
 
