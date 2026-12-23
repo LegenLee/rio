@@ -127,7 +127,7 @@ const turn = (name: CalendarArrow) => {
             @click="calendar.toggleView('months')"
           >
             <span v-bind="calendar.parts.touch()" />
-            {{ calendar.monthText() }}
+            <span v-bind="calendar.parts.monthLabel()">{{ calendar.monthText() }}</span>
             <span v-bind="calendar.parts.dropdownIcon()"
               ><slot name="dropdown-icon"><RioIcon :alias="CALENDAR_ICON.dropdown" /></slot
             ></span>

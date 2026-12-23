@@ -114,8 +114,13 @@ export interface CalendarParts {
   header: () => PartAttrs;
   /** Holds a menu button between its arrows, or the arrows alone */
   menuGroup: () => PartAttrs;
-  /** Docked: the month menu's button, holding `monthText()`, the dropdown icon, and `touch` */
+  /** Docked: the month menu's button, holding `monthLabel`, the dropdown icon, and `touch` */
   monthButton: () => PartAttrs;
+  /**
+   * Docked: a `<span>` in the month menu's button, holding `monthText()`. It is as wide as the
+   * language's longest short month, so the header's buttons stay where they are as the months turn.
+   */
+  monthLabel: () => PartAttrs;
   /**
    * Docked: the year menu's button, holding `yearText()`; modal: the month-and-year button. It
    * holds the dropdown icon and `touch` too.
@@ -203,6 +208,9 @@ type CalendarPart =
   | 'pages'
   | 'list';
 
+/** The months of a year, 1 to 12 */
+const MONTHS: readonly number[] = Array.from({ length: 12 }, (_, index) => index + 1);
+
 /** An arrow: an icon button (`iconButtonSkeleton`) */
 const arrowNode = (part: CalendarArrow): PartNode<CalendarPart, CalendarWhen> => ({
   part,
@@ -219,7 +227,8 @@ export const CALENDAR_ICON = { dropdown: 'dropdown' } as const satisfies Record<
  * holds a `<thead>` row of `weekday` cells and six `<tr>` of `cell`s, each with a `day` button
  * where `showsDay`. Modal, the weekdays hold a `weekdayLabel` for each day, and the pages a grid
  * for each of `pages()`, six `<tr>` of its `cell`s in a `<tbody>`. The list holds `monthOption`s
- * or `yearOption`s. The menu buttons, the days, and the years each hold a `touch`.
+ * or `yearOption`s. The menu buttons, the days, and the years each hold a `touch`, and the docked
+ * month button a `monthLabel`.
  */
 export const calendarSkeleton: PartNode<CalendarPart, CalendarWhen> = {
   part: 'root',
@@ -397,6 +406,8 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
     previousYear: arrowPart('previousYear'),
     nextYear: arrowPart('nextYear'),
   };
+  const shortMonth = (month: string) =>
+    formatDate(firstOfMonth(month), locale(), { month: 'short' });
   const listButton = (list: Exclude<CalendarView, 'days'>, label: string): PartAttrs => ({
     class: DATE_PICKER_CLASS.menuButton,
     type: 'button',
@@ -417,6 +428,11 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
       menuGroup: () => ({ class: 'rio-date-picker__menu-group' }),
       monthButton: () =>
         listButton('months', formatMessage(messages().chooseMonth, { month: formatMonthLong() })),
+      monthLabel: () => ({
+        class: 'rio-date-picker__month-label',
+        // One to a line, which the stylesheet lays out unseen, for the longest one's width
+        'data-months': MONTHS.map((month) => shortMonth(`2026-${zeroPad(month)}`)).join('\n'),
+      }),
       yearButton: () =>
         listButton(
           'years',
@@ -525,13 +541,13 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
       monthGrid(pageMonth(month), props().firstDayOfWeek ?? firstDayOfWeek(locale())),
     showsDay: (date, month) => variant() === 'docked' || inMonth(date, month),
     dayText: (date) => formatNumber(Number(date.slice(8)), locale()),
-    monthText: () => formatDate(firstOfMonth(props().month), locale(), { month: 'short' }),
+    monthText: () => shortMonth(props().month),
     yearText: () =>
       variant() === 'docked'
         ? formatNumber(Number(props().month.slice(0, 4)), locale())
         : formatMonthYear(),
     yearOptionText: (year) => formatNumber(year, locale()),
-    months: () => Array.from({ length: 12 }, (_, index) => index + 1),
+    months: () => [...MONTHS],
     monthName: (month) => formatDate(`2026-${zeroPad(month)}-01`, locale(), { month: 'long' }),
     years: () => {
       const [from, to] = yearRange();
