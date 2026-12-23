@@ -230,6 +230,7 @@ describe('RioDatePicker, docked', () => {
     expect(year!.start - previousYear!.end).toBe(4);
     expect(nextYear!.start - year!.end).toBe(4);
     expect(calendar.getBoundingClientRect().width - nextYear!.end).toBe(4);
+    expect(calendar.querySelector('.rio-date-picker__header')!.clientHeight).toBe(64);
     for (const { button } of [previousMonth, month, nextMonth, previousYear, year, nextYear]) {
       expectPressesAtEdges(button);
     }
@@ -246,17 +247,81 @@ describe('RioDatePicker, docked', () => {
     await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
     await vi.waitFor(() => expect(focusedDate()).toBe('2026-10-15'));
     const calendar = menu()!.querySelector<HTMLElement>('.rio-date-picker__calendar')!;
-    // 12px wider than fits, whatever the font: 360px less the four 48px places and the year
+    // So wide that the arrows' places take about 41px of their 48px, and no narrower than its
+    // text, whatever the font
     const [month, year] = calendar.querySelectorAll<HTMLElement>('.rio-date-picker__menu-button');
-    month!.style.minInlineSize = `${360 - 4 * 48 - year!.getBoundingClientRect().width + 12}px`;
+    const tooWide = 360 - 4 * 41 - year!.getBoundingClientRect().width;
+    month!.style.minInlineSize = `${Math.max(tooWide, month!.getBoundingClientRect().width)}px`;
     const buttons = headerButtons(calendar);
     expect(buttons[0]!.start).toBeGreaterThanOrEqual(0);
     expect(buttons[0]!.start).toBeLessThan(4);
     expect(buttons.at(-1)!.end).toBeLessThanOrEqual(360);
     expect(menu()!.scrollWidth).toBe(menu()!.clientWidth);
-    // The menu buttons keep the presses on themselves.
+    // Each button keeps the presses on itself, the arrows closer than their 48px targets too.
     for (const { button } of buttons) expectPressesAtEdges(button);
+    // They still fit in one row.
+    expect(new Set(buttons.map(({ box }) => box.top)).size).toBe(1);
   });
+
+  test('with larger text, the year goes below the month, so no arrow is cut off', async () => {
+    document.documentElement.style.fontSize = '200%';
+    onTestFinished(() => {
+      document.documentElement.style.fontSize = '';
+    });
+    const { input, menu } = await setup({ value: '2026-10-15', props: { locale: 'vi' } });
+    input.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-10-15'));
+    const calendar = menu()!.querySelector<HTMLElement>('.rio-date-picker__calendar')!;
+    const buttons = headerButtons(calendar);
+    for (const { button, start, end } of buttons) {
+      expect(start, `${button.ariaLabel} start`).toBeGreaterThanOrEqual(0);
+      expect(end, `${button.ariaLabel} end`).toBeLessThanOrEqual(calendar.clientWidth);
+      expectPressesAtEdges(button);
+    }
+    const [month, year] = [buttons.slice(0, 3), buttons.slice(3)];
+    expect(new Set(month.map(({ box }) => box.top)).size).toBe(1);
+    expect(new Set(year.map(({ box }) => box.top)).size).toBe(1);
+    // 8px apart, so the 48px targets of the two rows meet
+    expect(year[0]!.box.top - month[0]!.box.bottom).toBe(8);
+    expect(menu()!.scrollWidth).toBe(menu()!.clientWidth);
+    // The other months' names, which hold the label's width, give the calendar no height to scroll.
+    const label = calendar.querySelector('.rio-date-picker__month-label')!;
+    expect(label.scrollHeight).toBe(label.clientHeight);
+  });
+
+  test.each(['en-US', 'vi', 'ru'])(
+    'the header’s buttons stay where they are as the months turn, with larger text too: %s',
+    async (locale) => {
+      onTestFinished(() => {
+        document.documentElement.style.fontSize = '';
+      });
+      const { input, menu } = await setup({ value: '2026-01-15', props: { locale } });
+      input.focus();
+      await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+      await vi.waitFor(() => expect(focusedDate()).toBe('2026-01-15'));
+      const calendar = menu()!.querySelector<HTMLElement>('.rio-date-picker__calendar')!;
+      const top = () => calendar.getBoundingClientRect().top;
+      const places = () =>
+        headerButtons(calendar).map(({ start, end, box }) => [start, end, box.top - top()]);
+      const turn = (arrow: 0 | 2) => {
+        headerButtons(calendar)[arrow]!.button.click();
+        return nextTick();
+      };
+      for (const size of ['100%', '125%', '200%']) {
+        document.documentElement.style.fontSize = size;
+        const january = places();
+        const names = new Set<string>();
+        for (let month = 1; month <= 11; month++) {
+          await turn(2);
+          names.add(headerButtons(calendar)[1]!.button.textContent!.trim());
+          expect(places(), `${size}, month ${month + 1}`).toEqual(january);
+        }
+        expect(names.size).toBe(11);
+        for (let month = 1; month <= 11; month++) await turn(0);
+      }
+    },
+  );
 
   test('Alt+Down in the field opens it with the focus in', async () => {
     const { input, isOpen } = await setup({ value: '2026-11-27' });
@@ -562,6 +627,22 @@ describe('RioDatePicker, modal', () => {
     expect(pill.height).toBe(36);
     expect(pressedButton(pill.left + 36, past(pill.top, -5))).toBe(year);
     expect(pressedButton(pill.left + 36, past(pill.bottom, 5))).toBe(year);
+  });
+
+  test('a long month and year shrinks the arrows’ places, and every button takes presses to its edges', async () => {
+    const { screen, container } = await setup({ value: '2026-11-27', props: { variant: 'modal' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Choose date' }));
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    const calendar = container.querySelector('.rio-date-picker__calendar')!;
+    // So wide that the arrows' places take about 41px of their 48px, as larger text can take it
+    const header = calendar.querySelector<HTMLElement>('.rio-date-picker__header')!;
+    const monthAndYear = header.querySelector<HTMLElement>('.rio-date-picker__menu-button')!;
+    monthAndYear.style.minInlineSize = `${header.clientWidth - 2 * 41}px`;
+    const buttons = headerButtons(calendar);
+    expect(buttons).toHaveLength(3);
+    const [, previous, next] = buttons;
+    expect(next!.start - previous!.end).toBeLessThan(4);
+    for (const { button } of buttons) expectPressesAtEdges(button);
   });
 
   test('the years grid replaces the days', async () => {

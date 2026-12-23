@@ -68,6 +68,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
+    isolation: isolate;
     block-size: 64px;
   }
 
@@ -78,18 +79,24 @@
   /*
    * No space at the sides: the arrows' 48px targets reach the container's edges. Where the arrows'
    * places shrink, the targets at the ends stop at the edges, so the container doesn't scroll.
+   * Where larger text or a narrow window leaves no room for the arrows even so, the year goes below
+   * the month, the targets of the two rows apart.
    */
   .rio-date-picker__calendar[data-variant='docked'] .rio-date-picker__header {
+    flex-wrap: wrap;
+    row-gap: 8px;
+    block-size: auto;
     margin-inline: -12px;
+    padding-block: 12px;
     overflow-x: clip;
   }
 
   /*
    * An arrow takes a 48px place, its 40px container in the middle, so its target meets the next
-   * arrow's or the menu button beside it without reaching over them. Where a long month name would
-   * push the docked header past the container, the places shrink, down to the arrows' 40px; the
-   * menu buttons paint above the arrows, so a target reaching over a menu button doesn't take its
-   * presses.
+   * arrow's or the menu button beside it without reaching over them. Where a long month name, or
+   * larger text, would push the header past the container, the places shrink, down to the arrows'
+   * 40px, and the targets reach over the buttons beside them: they go under all of the header's
+   * buttons (below), so each button takes the presses on itself.
    */
   .rio-date-picker__menu-group {
     display: grid;
@@ -97,16 +104,35 @@
     grid-auto-columns: minmax(40px, 48px);
     align-items: center;
     justify-items: center;
+    pointer-events: none;
   }
 
   .rio-date-picker__calendar[data-variant='docked'] .rio-date-picker__menu-group {
+    /* From its least width, which decides whether the year fits beside, up to its whole one */
+    flex: 1 1 min-content;
     grid-template-columns: minmax(40px, 48px) auto;
+    max-inline-size: max-content;
+  }
+
+  /*
+   * The arrows don't stack what is in them apart, so their targets stack in the header, under its
+   * buttons, and under the groups too, which let the presses through to them.
+   */
+  .rio-date-picker__menu-group > * {
+    pointer-events: auto;
+  }
+
+  .rio-date-picker__menu-group > .rio-icon-button {
+    isolation: auto;
+  }
+
+  .rio-date-picker__menu-group > .rio-icon-button > .rio-touch-target {
+    z-index: -1;
   }
 
   /* The month and year buttons, with their dropdown arrow; positioned, for their `touch` */
   .rio-date-picker__menu-button {
     position: relative;
-    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -129,6 +155,24 @@
       transparent
     );
     cursor: default;
+  }
+
+  /*
+   * The docked month's label keeps the width of the language's longest short month, so the arrows,
+   * and the year's place beside the month or below it, stay as the months turn: a press repeated in
+   * one place turns the months one by one. The names are clipped, not hidden by `overflow: hidden`,
+   * which would let a header short of room take their width back.
+   */
+  .rio-date-picker__month-label {
+    display: grid;
+  }
+
+  .rio-date-picker__month-label::after {
+    content: attr(data-months);
+    block-size: 0;
+    overflow: clip;
+    visibility: hidden;
+    white-space: pre;
   }
 
   .rio-date-picker__dropdown-icon {

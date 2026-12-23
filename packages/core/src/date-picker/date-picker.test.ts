@@ -224,6 +224,15 @@ describe('createCalendar', () => {
     expect(setup().calendar.parts.monthButton()['aria-label']).toBe('Choose month, November');
     expect(setup().calendar.parts.grid()['aria-label']).toBe('November 2026');
   });
+
+  test('the month’s label carries every short month, for the width of the longest', () => {
+    expect(setup().calendar.parts.monthLabel()).toEqual({
+      class: 'rio-date-picker__month-label',
+      'data-months': 'Jan\nFeb\nMar\nApr\nMay\nJun\nJul\nAug\nSep\nOct\nNov\nDec',
+    });
+    const korean = setup({ locale: 'ko-KR' }).calendar;
+    expect(korean.parts.monthLabel()['data-months']!.split('\n')).toContain(korean.monthText());
+  });
 });
 
 describe('the field', () => {

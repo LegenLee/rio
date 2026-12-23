@@ -2175,6 +2175,13 @@ describe('the date pickers’ calendar', () => {
         }
       }
     }
+    // Docked, the month's button holds its text in the label, and no other text.
+    if (variant === 'docked') {
+      const label = root.querySelector('.rio-date-picker__month-label')!;
+      expectPart(label, 'span', api.parts.monthLabel());
+      expect(label.textContent).toBe(api.monthText());
+      expect(label.parentElement!.textContent.trim()).toBe(api.monthText());
+    }
     // The menu buttons, the days, and the years each hold the press target first.
     const targets = root.querySelectorAll(
       '.rio-date-picker__menu-button, .rio-date-picker__day, [data-year]',
