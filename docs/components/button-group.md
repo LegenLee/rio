@@ -19,7 +19,7 @@ A button group brings related [buttons](./button.md) and [icon buttons](./icon-b
 Put the buttons inside a `RioButtonGroup`.  
 In the default variant, a pressed button widens and the buttons beside it narrow.
 
-<Demo><Standard /></Demo>
+<Demo scroll><Standard /></Demo>
 
 ::: details
 <<< @/demos/components/button-group/Standard.vue

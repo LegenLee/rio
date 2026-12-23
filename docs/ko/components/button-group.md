@@ -15,7 +15,7 @@ import Overflow from '/demos/components/button-group/Overflow.vue';
 버튼을 `RioButtonGroup` 안에 넣어서 사용할 수 있습니다.  
 기본형은 누른 버튼이 넓어지고 그 양옆의 버튼이 좁아지는 동작을 가지고 있습니다.
 
-<Demo><Standard /></Demo>
+<Demo scroll><Standard /></Demo>
 
 ::: details
 <<< @/demos/components/button-group/Standard.vue
