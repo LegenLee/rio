@@ -27,7 +27,7 @@ import Actionable from '/demos/components/carousel/Actionable.vue';
 
 ## 레이아웃 {#layout}
 
-`layout`으로 항목을 배치하는 방식을 고를 수 있습니다.
+`layout`이 제공하는 배치는 아래와 같습니다.
 
 - `multi-browse`: 큰 항목과 중간 항목, 작은 항목을 한 번에 보여 줍니다. 여러 항목을 훑어볼 때 사용하며, 기본값입니다.
 - `hero`: 큰 항목 하나와 그 뒤의 작은 항목을 보여 줍니다. 항목 하나를 강조할 때 사용합니다.
@@ -51,19 +51,19 @@ import Actionable from '/demos/components/carousel/Actionable.vue';
 ## 항목의 너비 {#item-width}
 
 `item-width`로 큰 항목의 너비를 정할 수 있습니다. `uncontained`에서는 모든 항목의 너비가 됩니다.  
-`multi-browse`, `hero`, `centered-hero`에서는 항목들이 캐러셀에 꼭 맞도록 큰 항목이 지정한 너비보다 좁아질 수 있습니다.
+`multi-browse`, `hero`, `centered-hero`에서는 큰 항목이 지정한 너비보다 좁아질 수 있습니다.
 
 ```vue
 <RioCarousel :item-width="240" label="Places">...</RioCarousel>
 ```
 
-지정하지 않으면 186px이며, `hero`와 `centered-hero`에서는 들어갈 수 있는 만큼 넓어집니다.
+기본값은 186px이며, `hero`와 `centered-hero`에서는 들어갈 수 있는 만큼 넓어집니다.
 
 ## 누를 수 있는 항목 {#actionable}
 
 항목에 `href`를 지정하면 링크가 되고, `href` 없이 `click` 이벤트를 받으면 버튼이 됩니다. `disabled`를 지정하면 누를 수 없게 됩니다.
 
-항목 위에 텍스트를 놓는다면 작은 항목에서는 보이지 않게 해 주세요. 항목에 놓인 요소의 CSS에서 `--rio-carousel-open`으로 항목이 얼마나 펼쳐졌는지 알 수 있습니다. 가장 작을 때는 `0`, 가장 클 때는 `1`입니다.
+항목 위에 텍스트를 배치할 경우 작은 항목에서는 보이지 않게 해 주세요. 항목에 놓인 요소의 CSS에서 `--rio-carousel-open`으로 항목이 얼마나 펼쳐졌는지 알 수 있습니다. 가장 작을 때는 `0`, 가장 클 때는 `1`입니다.
 
 <Demo><Actionable /></Demo>
 
