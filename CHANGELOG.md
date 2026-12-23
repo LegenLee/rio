@@ -54,6 +54,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - Choosing an item of a `RioMenu` that another takes the place of, as a "Pin" that turns into "Unpin" with `v-if` and `v-else`, gives the focus back to the menu's anchor as the menu closes, in a submenu too. So does one of a `RioFabMenu`, to its button, an option of a `RioSelect`, to the field, and a button in a "More options" menu, to that menu's button, or, where every button fits the row now, to the last. The focus was lost to the page.
 - Components of a fixed size keep it in a flex box beside content that starts at its whole size, as with `flex: auto`, where they shrank toward what they hold: a 40px button to 24px, a FAB menu's 56px to 7px, and an extended FAB to its icon, its label cut off. In a column, that goes for the height of `RioButton`, the chips, a `RioChipSet` with `scroll`, `RioSlider`, `RioRangeSlider`, `RioLinearProgress`, and `RioToolbar`, also a vertical one with a FAB; in a row, for the width of a vertical slider or toolbar; and in both, for `RioIconButton`, `RioFab`, `RioFabMenu`, and `RioCircularProgress`.
 - A standard `RioSideSheet` keeps its divider at its edge as it opens and closes. The divider lagged up to 64px behind, and left an empty strip between the content and the sheet's own.
+- A `RioListItem` with `divider="text"` doesn't widen what a box around its list scrolls. The divider ran on unseen past the item's end, 48px with a leading icon and 16px without one, so the box scrolled sideways into empty room.
+- A `RioListItem` with a `"text"` or `"text-inset"` divider shows its whole shadow while it is picked up to reorder. It was cut off at the item's edges.
 
 ## [0.15.0] - 2026-12-12
 

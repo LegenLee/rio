@@ -871,6 +871,27 @@ describe('RioListItem, dividers', () => {
     expect(line(inset!)).toMatchObject({ start: 24, end: 16 });
   });
 
+  test.each(['inset', 'text', 'text-inset', 'full'] as const)(
+    '%s: it gives a box around it that scrolls nothing to scroll to',
+    async (divider) => {
+      const { list } = await setup({}, () =>
+        (['ltr', 'rtl'] as const).flatMap((dir) =>
+          [{}, { leading }].map((slots) =>
+            h('div', { dir, 'data-scrolls': '', style: { overflow: 'auto' } }, [
+              h(ListItem, { divider }, { default: () => 'Ali', ...slots }),
+            ]),
+          ),
+        ),
+      );
+      const boxes = [...list.querySelectorAll<HTMLElement>('[data-scrolls]')];
+      expect(boxes).toHaveLength(4);
+      for (const box of boxes) {
+        expect(box.scrollWidth).toBe(box.clientWidth);
+        expect(box.scrollHeight).toBe(box.clientHeight);
+      }
+    },
+  );
+
   test('in an option, the same, and nothing more for assistive technology', async () => {
     const { list } = await setup({ selection: 'single', label: 'Inbox' }, () => [
       h(ListItem, { value: 'a', divider: 'text' }, { default: () => 'Ali', leading }),
@@ -1336,6 +1357,26 @@ describe('RioList, reorderable', () => {
     expect(items().map((item) => item.textContent)).toEqual(['Sent', 'Drafts', 'Inbox', 'Spam']);
     expect(items().map((item) => item.style.transform)).toEqual(['', '', '', '']);
   });
+
+  test.each(['text', 'text-inset'] as const)(
+    'picked up, an item with a divider from the text shows its whole shadow: %s',
+    async (divider) => {
+      reduceMotion();
+      const { items } = await reorderable({}, () => ({ divider }));
+      const inbox = items()[0]!;
+      const y = middle(inbox);
+      press(inbox, 'pointerdown', y);
+      press(inbox, 'pointermove', y + 20);
+      expect(inbox.dataset.reorderDragged).toBe('');
+      // The item clips its divider at its end, and nothing around itself.
+      expect(style(inbox)).toMatchObject({
+        clipPath: 'none',
+        overflowX: 'clip',
+        overflowY: 'visible',
+      });
+      press(inbox, 'pointerup', y + 20);
+    },
+  );
 
   test('under a CSS zoom, the item follows the pointer, and the others make room', async () => {
     reduceMotion();

@@ -210,10 +210,11 @@
    * lines up with the text after a leading icon or avatar, or 16px in without one. As wide as the
    * item, it runs past the item's end, which clips it there; 24px from the end, it is as wide as
    * the room from the text's start, as `attachListItem` measures it, less 24px, and until then
-   * reaches the end.
+   * reaches the end. The item clips with `overflow-x`: a `clip-path` would leave a box around the
+   * list room to scroll to, and cut the shadow of an item picked up.
    */
   .rio-list-item:is([data-divider='text'], [data-divider='text-inset']) {
-    clip-path: inset(0);
+    overflow-x: clip;
   }
 
   .rio-list-item:is([data-divider='text'], [data-divider='text-inset'])
@@ -439,7 +440,7 @@
   }
 
   .rio-list-item[data-swipe]:is([data-divider='text'], [data-divider='text-inset']) {
-    clip-path: none;
+    overflow-x: visible;
   }
 
   .rio-list-item[data-swipe][data-divider='text'] .rio-list-item__text::after {
