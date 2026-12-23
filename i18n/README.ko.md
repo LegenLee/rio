@@ -370,8 +370,7 @@ const wifi = ref(true);
 ## CSS 종속 계층
 
 Rio의 스타일은 `rio` 아래의 종속 계층(Cascade layer)에 있습니다. 따라서 계층 바깥에 있는 스타일이 Rio의 스타일을 덮어쓸 수 있습니다.  
-`reset.css` 등 전역 스타일시트가 Rio의 스타일을 덮어쓰는 걸 방지하려면 해당 스타일시트를 계층으로 감싸 Rio의 계층보다 앞에 배치해야 합니다.  
-자세한 내용은 [여기](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s)를 확인해 주시기 바랍니다.
+`reset.css` 등 전역 스타일시트가 Rio의 스타일을 덮어쓰는 걸 방지하려면 해당 스타일시트를 계층으로 감싸 Rio의 계층보다 앞에 배치해야 합니다.
 
 ```css
 /* style.css */

@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.16.0] - 2026-12-23
+
 ### Added
 
 - **`reserveSpace` on `RioTextField`, `RioSelect`, and `RioDatePicker`**, which keeps the line below the field while it is empty, so an error that comes doesn't move what is below: `<RioTextField label="Email" reserve-space />`. It is room for one line, which the supporting text, the error, and the counter share; an error of more lines still takes more. For adapters: `createSelect` gives `showsSupportingText`, as `createTextField` does, for whether the line holds a text.
@@ -656,3 +658,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.13.0]: https://github.com/LegenLee/rio/releases/tag/v0.13.0
 [0.14.0]: https://github.com/LegenLee/rio/releases/tag/v0.14.0
 [0.15.0]: https://github.com/LegenLee/rio/releases/tag/v0.15.0
+[0.16.0]: https://github.com/LegenLee/rio/releases/tag/v0.16.0

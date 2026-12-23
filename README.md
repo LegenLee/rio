@@ -364,8 +364,7 @@ const wifi = ref(true);
 ## CSS cascade layers
 
 Rio's styles are in cascade layers under `rio`, so styles outside any layer can override Rio's.  
-To keep a global stylesheet such as `reset.css` from overriding Rio's styles, wrap it in a layer and put that layer before Rio's.  
-See [here](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s) for details.
+To keep a global stylesheet such as `reset.css` from overriding Rio's styles, wrap it in a layer and put that layer before Rio's.
 
 ```css
 /* style.css */

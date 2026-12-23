@@ -28,7 +28,7 @@ Every stylesheet puts its rules in cascade layers under `rio`: the theme (`rio.t
 </style>
 ```
 
-`tailwind.css` is Rio's theme for Tailwind CSS 4: Tailwind's utilities, as `bg-primary` or `rounded-medium`, read Rio's variables, and it declares the order `@layer theme, base, rio, components, utilities;`. More in [Rio's CSS and the app's](https://legenlee.github.io/rio/guide/getting-started#rio-s-css-and-the-app-s).
+`tailwind.css` is Rio's theme for Tailwind CSS 4: Tailwind's utilities, as `bg-primary` or `rounded-medium`, read Rio's variables, and it declares the order `@layer theme, base, rio, components, utilities;`.
 
 ## License
 
