@@ -180,7 +180,8 @@
     letter-spacing: var(--rio-typescale-headline-small-tracking);
   }
 
-  .rio-dialog[data-icon] .rio-dialog__headline {
+  /* A child: the headline of a dialog nested in the content, as a confirmation, stays as it is. */
+  .rio-dialog[data-icon] > .rio-dialog__headline {
     text-align: center;
   }
 
@@ -230,7 +231,8 @@
    * while the content is scrolled under it. Values come from the spec's full-screen dialog tokens
    * (`md.comp.full-screen-dialog.*`) and its measurement drawing: the close icon 16px from the
    * start, the headline 16px after it, and 24px around the content. It slides up a little as it
-   * fades in, and back down as it fades out.
+   * fades in, and back down as it fades out. Its parts are matched as children, so a basic dialog
+   * nested in the content lays out as any other.
    */
   .rio-dialog[data-full-screen] {
     inline-size: 100%;
@@ -329,7 +331,7 @@
     margin-inline: 4px;
   }
 
-  .rio-dialog[data-full-screen] .rio-dialog__headline {
+  .rio-dialog__header > .rio-dialog__headline {
     flex: 1;
     min-inline-size: 0;
     margin: 0;
@@ -341,14 +343,14 @@
     white-space: nowrap;
   }
 
-  .rio-dialog[data-full-screen] .rio-dialog__actions {
+  .rio-dialog__header > .rio-dialog__actions {
     flex-wrap: nowrap;
     margin: 0;
     margin-inline-start: auto;
     padding: 0;
   }
 
-  .rio-dialog[data-full-screen] .rio-dialog__content {
+  .rio-dialog[data-full-screen] > .rio-dialog__content {
     padding: 24px;
     box-shadow: none;
   }
