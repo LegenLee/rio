@@ -76,6 +76,45 @@ You can use the colors you added in components that take a `color` prop, and thr
 
 <Demo><StaticColors /></Demo>
 
+### Using colors {#using-colors}
+
+To use the theme's colors on elements you make in the app, set the `--rio-color-<role>` variables.  
+The colors change to suit light or dark mode automatically.
+
+```css
+.notice {
+  color: var(--rio-color-on-primary-container);
+  background: var(--rio-color-primary-container);
+}
+```
+
+If you use Tailwind CSS 4, import the `@rio-m3e/vue/tailwind.css` stylesheet before `tailwindcss`. You can then set colors by their role's name, as in `bg-primary-container`.
+
+```css
+@import '@rio-m3e/vue/tailwind.css';
+@import 'tailwindcss';
+```
+
+```html
+<div class="bg-primary-container text-on-primary-container">...</div>
+```
+
+In JavaScript, you can get a role's variable name with `colorVar()`, and the list of every role with the constant `COLOR_ROLES`.
+
+```js
+import { COLOR_ROLES, colorVar } from '@rio-m3e/vue';
+
+colorVar('onPrimaryContainer'); // '--rio-color-on-primary-container'
+COLOR_ROLES; // ['background', 'onBackground', 'surface', …]
+```
+
+`colorVar()` doesn't take colors added with `staticColors`. Use the variable's name directly, as in `--rio-color-success`.
+
+```js
+const primary = `var(${colorVar('primary')})`; // 'var(--rio-color-primary)'
+const success = 'var(--rio-color-success)';
+```
+
 ### Color variants and contrast
 
 Of the 2025 Material 3 color variants, Rio supports `tonal-spot`, `vibrant`, `neutral`, and `expressive`, and uses `tonal-spot` by default.  

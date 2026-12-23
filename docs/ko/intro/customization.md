@@ -72,6 +72,45 @@ createRio({
 
 <Demo><StaticColors /></Demo>
 
+### 색상 사용 {#using-colors}
+
+앱에서 만든 요소에 테마의 색상을 사용하려면 `--rio-color-<역할>` 변수를 지정해 주세요.  
+사용하는 색상은 자동으로 라이트/다크 모드에 맞게 변경됩니다.
+
+```css
+.notice {
+  color: var(--rio-color-on-primary-container);
+  background: var(--rio-color-primary-container);
+}
+```
+
+Tailwind CSS 4를 사용한다면 `tailwindcss`보다 먼저 `@rio-m3e/vue/tailwind.css` 스타일시트를 불러온 뒤, `bg-primary-container`처럼 역할의 이름으로 색상을 지정할 수 있습니다.
+
+```css
+@import '@rio-m3e/vue/tailwind.css';
+@import 'tailwindcss';
+```
+
+```html
+<div class="bg-primary-container text-on-primary-container">...</div>
+```
+
+JavaScript에서는 `colorVar()`로 역할의 변수 이름을 가져올 수 있으며, 상수 `COLOR_ROLES`로 전체 역할 목록을 가져올 수 있습니다.
+
+```js
+import { COLOR_ROLES, colorVar } from '@rio-m3e/vue';
+
+colorVar('onPrimaryContainer'); // '--rio-color-on-primary-container'
+COLOR_ROLES; // ['background', 'onBackground', 'surface', …]
+```
+
+`staticColors`로 추가한 색상은 `colorVar()`에 넣을 수 없습니다. `--rio-color-success`처럼 변수의 이름을 직접 사용해 주세요.
+
+```js
+const primary = `var(${colorVar('primary')})`; // 'var(--rio-color-primary)'
+const success = 'var(--rio-color-success)';
+```
+
 ### 색상 변형, 대비
 
 Rio는 2025년 Material 3 색상 변형 중 `tonal-spot`, `vibrant`, `neutral`, `expressive`를 지원하며, 기본으로 `tonal-spot`을 사용합니다.  
