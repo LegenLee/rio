@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { onMounted, useTemplateRef } from 'vue';
+
 const { column = false, scroll = false } = defineProps<{
   /** Stacks the demo's elements, each as wide as the box, instead of wrapping them in a row. */
   column?: boolean;
@@ -14,12 +16,23 @@ defineSlots<{
   /** The live example. */
   default?: () => unknown;
 }>();
+
+// A demo's own headings, as a sheet's headline, stay out of the page's outline: VitePress skips the
+// ones with this class, and collects the outline after the page's components mount. It also skips
+// lower headings up to the next one of the same level, so a page with a `###` right after such a
+// demo's `##` section would lose it.
+const root = useTemplateRef('root');
+onMounted(() => {
+  for (const heading of root.value!.querySelectorAll('h1, h2, h3, h4, h5, h6')) {
+    heading.classList.add('ignore-header');
+  }
+});
 </script>
 
 <template>
   <!-- vp-raw keeps VitePress's content and reset styles out, so a demo looks the way it does in
        an app without a CSS reset (see postcss.config.mjs). -->
-  <div class="demo vp-raw" :class="{ column, scroll }">
+  <div ref="root" class="demo vp-raw" :class="{ column, scroll }">
     <slot />
   </div>
 </template>
