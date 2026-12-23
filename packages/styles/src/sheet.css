@@ -3,7 +3,7 @@
  * standard or modal (`[data-modal]`). A modal sheet is a `<dialog>` shown with `showModal()`, in
  * the top layer above its scrim (`attachBottomSheet`, `attachSideSheet` from `@rio-m3e/core`). A
  * standard bottom sheet rises from its place at the bottom of what holds it. A side sheet slides
- * from the end edge by `--rio-dir-sign` (`base/direction.css`).
+ * from the end edge, or the start one (`[data-side]`), by `--rio-dir-sign` (`base/direction.css`).
  *
  * Values come from the spec's sheet tokens (`md.comp.sheet.bottom.*`, `md.comp.sheet.side.*`) and
  * measurements. The scrim is 32% of the scrim color, as a dialog's.
@@ -430,12 +430,13 @@
 
   /*
    * Standard: beside the content, on surface, with a divider on its inner edge, opening from no
-   * width to its own as the content makes room, and closing back.
+   * width to its own as the content makes room, and closing back. Between the two, the grid's
+   * column is narrower than the sheet: it sits at the inner edge, so the divider stays there.
    */
   .rio-side-sheet:not([data-modal]) {
     display: grid;
     grid-template-columns: minmax(0, 0fr);
-    justify-content: end;
+    justify-content: start;
     flex: none;
     align-self: stretch;
     overflow: hidden;
@@ -459,11 +460,25 @@
     border-inline-start: 1px solid var(--rio-color-outline);
   }
 
+  .rio-side-sheet[data-side='start']:not([data-modal]) {
+    justify-content: end;
+  }
+
+  .rio-side-sheet[data-side='start']:not([data-modal]) > .rio-side-sheet__panel {
+    justify-self: end;
+    border-inline-start: 0;
+    border-inline-end: 1px solid var(--rio-color-outline);
+  }
+
   /*
-   * Modal: along the window's end edge, as high as it, on surface container low with its inner
-   * corners large (16px), at level 1. It slides in from the edge as it opens, and back out.
+   * Modal: along the window's end edge, or its start one, as high as it, on surface container low
+   * with its inner corners large (16px), at level 1. It slides in from the edge as it opens, and
+   * back out.
    */
   .rio-side-sheet[data-modal] {
+    /* Closed, past the end edge */
+    --_closed: calc(100% * var(--rio-dir-sign, 1));
+
     box-sizing: border-box;
     inset-block: 0;
     inset-inline: auto 0;
@@ -490,6 +505,16 @@
         allow-discrete;
   }
 
+  .rio-side-sheet[data-modal][data-side='start'] {
+    --_closed: calc(-100% * var(--rio-dir-sign, 1));
+
+    inset-inline: 0 auto;
+    border-start-start-radius: 0;
+    border-start-end-radius: var(--rio-shape-corner-large);
+    border-end-start-radius: 0;
+    border-end-end-radius: var(--rio-shape-corner-large);
+  }
+
   .rio-side-sheet[data-modal][open] {
     display: flex;
     transition:
@@ -501,12 +526,12 @@
   }
 
   .rio-side-sheet[data-modal]:not([open]) {
-    translate: calc(100% * var(--rio-dir-sign, 1)) 0;
+    translate: var(--_closed) 0;
   }
 
   @starting-style {
     .rio-side-sheet[data-modal][open] {
-      translate: calc(100% * var(--rio-dir-sign, 1)) 0;
+      translate: var(--_closed) 0;
     }
   }
 

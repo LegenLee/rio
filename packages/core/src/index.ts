@@ -869,6 +869,7 @@ export {
 } from './side-sheet/interaction';
 export {
   createSideSheet,
+  SIDE_SHEET_SIDES,
   sideSheetDefaults,
   sideSheetModalSkeleton,
   sideSheetSkeleton,
@@ -877,6 +878,7 @@ export {
   type SideSheetOptions,
   type SideSheetParts,
   type SideSheetProps,
+  type SideSheetSide,
 } from './side-sheet/side-sheet';
 export {
   attachSnackbarHost,

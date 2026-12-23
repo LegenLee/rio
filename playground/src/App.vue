@@ -224,7 +224,7 @@ const dialogs = reactive({
 });
 const lastDialog = ref('');
 const cardPresses = ref(0);
-const sheets = reactive({ filters: false, modal: false });
+const sheets = reactive({ filters: false, start: false, modal: false });
 const eventDraft = reactive({ title: '', place: '' });
 const contact = reactive({ name: 'Ann Lee', email: 'ann@example.com' });
 const contactDraft = reactive({ name: '', email: '' });
@@ -1443,11 +1443,18 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioButton variant="tonal" @click="sheets.filters = !sheets.filters"
           >Filters (standard side sheet)</RioButton
         >
+        <RioButton variant="tonal" @click="sheets.start = !sheets.start"
+          >Filters (at the start)</RioButton
+        >
         <RioButton variant="tonal" @click="sheets.modal = true"
           >Filters (modal side sheet)</RioButton
         >
       </div>
       <div class="sheet-page">
+        <RioSideSheet v-model:open="sheets.start" side="start" headline="Filters">
+          <p>Price</p>
+          <p>Rating</p>
+        </RioSideSheet>
         <p class="sheet-page-content">
           The page's content, which makes room for a standard side sheet as it opens.
         </p>

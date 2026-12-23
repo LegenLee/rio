@@ -1672,8 +1672,8 @@ describe('RioSideSheet', () => {
     ['standard, closed, its content only', {}, { headline: false, actions: false }],
     // Every prop away from its default, with every slot
     [
-      'standard, open, with a back button, a headline, and actions',
-      { open: true, backButton: true, headline: 'Filters' },
+      'standard, open, at the start, with a back button, a headline, and actions',
+      { open: true, side: 'start', backButton: true, headline: 'Filters' },
       { headline: true, actions: true },
     ],
     [
