@@ -1,9 +1,10 @@
-// The side sheet: a surface along the end edge of the window, for content that supplements the
-// page's, as filters. Props, parts, and the close button's press.
+// The side sheet: a surface along the end edge of the window, or its start one (`side`), for
+// content that supplements the page's, as filters. Props, parts, and the close button's press.
 //
 // - Standard (`modal` off): it sits beside the content, which makes room for it as it opens, and
 //   the page stays in reach. A landmark complementary to the page's content
-//   (`role="complementary"`), named as the sheet is.
+//   (`role="complementary"`), named as the sheet is. The app's layout puts it before or after the
+//   content; `side` says which, for the divider between them and the motion.
 // - Modal: a `<dialog>` shown with `showModal()` (`attachSideSheet`), over a scrim, the rest of the
 //   page inert until it closes.
 // - Its header holds a back button (`backButton`), the headline, which names the sheet, and the
@@ -14,11 +15,20 @@ import type { SheetMessages } from '../locale/messages';
 import type { InnerButton, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 
+/** The edge the sheet is along, in the reading direction */
+export const SIDE_SHEET_SIDES = ['start', 'end'] as const;
+export type SideSheetSide = (typeof SIDE_SHEET_SIDES)[number];
+
 export interface SideSheetProps {
   /** Whether the sheet is shown. */
   open?: boolean;
   /** Over the content, above a scrim, rather than beside it. Defaults to false. */
   modal?: boolean;
+  /**
+   * The edge it is along: a modal sheet, of the window; a standard one, of the layout, where the
+   * app puts it before the content (`'start'`) or after it. Defaults to `'end'`.
+   */
+  side?: SideSheetSide;
   /** Shows a back button before the headline, for a sheet with more than one step. */
   backButton?: boolean;
 }
@@ -26,6 +36,7 @@ export interface SideSheetProps {
 export const sideSheetDefaults = {
   open: false,
   modal: false,
+  side: 'end',
   backButton: false,
 } satisfies Required<SideSheetProps>;
 
@@ -150,7 +161,7 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
   return {
     parts: {
       root() {
-        const { open } = props();
+        const { open, side } = props();
         return {
           class: 'rio-side-sheet',
           // A `<dialog>` is a dialog already.
@@ -158,6 +169,7 @@ export function createSideSheet(options: SideSheetOptions): SideSheetApi {
           'aria-labelledby': labelled() ? ids.headline : undefined,
           'aria-label': labelled() ? undefined : options.messages().sideSheet,
           'data-modal': modal() ? '' : undefined,
+          'data-side': side,
           // A standard sheet stays in the page, closed: out of reach then.
           'data-open': !modal() && open ? '' : undefined,
           inert: !modal() && !open ? '' : undefined,

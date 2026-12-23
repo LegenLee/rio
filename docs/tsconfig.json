@@ -1,7 +1,9 @@
 {
   "extends": "../tsconfig.base.json",
   "compilerOptions": {
-    "types": ["vitepress/client"]
+    "types": ["vitepress/client"],
+    // config.ts imports its own modules with `.ts`, which Vite's native config loader needs
+    "allowImportingTsExtensions": true
   },
   "include": [".vitepress/**/*.ts", ".vitepress/**/*.vue", "**/*.vue", "**/*.md"],
   "exclude": ["node_modules", ".vitepress/cache", ".vitepress/dist"],

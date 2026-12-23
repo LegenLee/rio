@@ -15,6 +15,7 @@ import {
   monthBounds,
   monthsAround,
   shiftMonth,
+  touchPart,
   weekdayName,
   weekdaysFrom,
 } from './calendar-shared';
@@ -113,9 +114,12 @@ export interface CalendarParts {
   header: () => PartAttrs;
   /** Holds a menu button between its arrows, or the arrows alone */
   menuGroup: () => PartAttrs;
-  /** Docked: the month menu's button, holding `monthText()` and the dropdown icon */
+  /** Docked: the month menu's button, holding `monthText()`, the dropdown icon, and `touch` */
   monthButton: () => PartAttrs;
-  /** Docked: the year menu's button, holding `yearText()`; modal: the month-and-year button */
+  /**
+   * Docked: the year menu's button, holding `yearText()`; modal: the month-and-year button. It
+   * holds the dropdown icon and `touch` too.
+   */
   yearButton: () => PartAttrs;
   previousMonth: () => PartAttrs;
   nextMonth: () => PartAttrs;
@@ -125,6 +129,11 @@ export interface CalendarParts {
   nextYear: () => PartAttrs;
   /** Holds the dropdown icon in a menu button. It turns over while its list is shown. */
   dropdownIcon: () => PartAttrs;
+  /**
+   * The press target, an empty `<span>` in a menu button, a day's button, and a year: presses 48px
+   * around the button's middle reach it.
+   */
+  touch: () => PartAttrs;
   /**
    * A month's days: a `<table role="grid">`, the month shown's by default. Modal: the months beside
    * it are out of reach (`inert`) until they are the one shown.
@@ -143,12 +152,13 @@ export interface CalendarParts {
    * leaves them empty.
    */
   cell: (date: string, month?: string) => PartAttrs;
-  /** The `<button>` in a day's cell, holding `dayText(date)` */
+  /** The `<button>` in a day's cell, holding `dayText(date)` and `touch` */
   day: (date: string, month?: string) => PartAttrs;
   /** Docked: the list of months; modal: the grid of years */
   list: () => PartAttrs;
   /** A month in the docked list, 1 to 12 */
   monthOption: (month: number) => PartAttrs;
+  /** A year in the list, holding `yearOptionText(year)` and `touch` */
   yearOption: (year: number) => PartAttrs;
 }
 
@@ -209,7 +219,7 @@ export const CALENDAR_ICON = { dropdown: 'dropdown' } as const satisfies Record<
  * holds a `<thead>` row of `weekday` cells and six `<tr>` of `cell`s, each with a `day` button
  * where `showsDay`. Modal, the weekdays hold a `weekdayLabel` for each day, and the pages a grid
  * for each of `pages()`, six `<tr>` of its `cell`s in a `<tbody>`. The list holds `monthOption`s
- * or `yearOption`s.
+ * or `yearOption`s. The menu buttons, the days, and the years each hold a `touch`.
  */
 export const calendarSkeleton: PartNode<CalendarPart, CalendarWhen> = {
   part: 'root',
@@ -416,6 +426,7 @@ export function createCalendar(options: CalendarOptions): CalendarApi {
         ),
       ...arrowParts,
       dropdownIcon: () => ({ class: 'rio-date-picker__dropdown-icon', 'aria-hidden': 'true' }),
+      touch: touchPart,
       grid: (month) => ({
         class: 'rio-date-picker__grid',
         role: 'grid',

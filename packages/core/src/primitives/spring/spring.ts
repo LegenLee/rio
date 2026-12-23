@@ -93,13 +93,17 @@ export interface Spring {
   to(target: number, params: SpringParams, velocity?: number): void;
   /** Moves to a value at once, without animating. */
   jump(value: number): void;
-  /** Stops where it is. */
+  /** Stops where it is, without calling `onRest`. */
   stop(): void;
 }
 
 const now = () => performance.now() / 1000;
 
-/** A spring that animates a single number with `requestAnimationFrame`. */
+/**
+ * A spring that animates a single number with `requestAnimationFrame`. It doesn't look at reduced
+ * motion: for spatial motion, `jump` to the target rather than go `to` it while
+ * `prefersReducedMotion()`, as `attachSpringProperty` does.
+ */
 export function createSpring(options: SpringOptions): Spring {
   const precision = options.precision ?? 0.01;
   let from = options.value;
@@ -108,6 +112,8 @@ export function createSpring(options: SpringOptions): Spring {
   let params: SpringParams | undefined;
   let startedAt = 0;
   let frame: number | undefined;
+  /** How many times `to`, `jump`, and `stop` were called: `settle` sees a call `onUpdate` makes */
+  let calls = 0;
 
   const state = (): SpringState =>
     params && frame !== undefined
@@ -119,8 +125,10 @@ export function createSpring(options: SpringOptions): Spring {
     frame = undefined;
     from = target;
     startVelocity = 0;
+    const before = calls;
     options.onUpdate(target);
-    options.onRest?.();
+    // Stopped or sent on by `onUpdate`, it doesn't rest here.
+    if (calls === before) options.onRest?.();
   };
 
   const tick = () => {
@@ -129,8 +137,9 @@ export function createSpring(options: SpringOptions): Spring {
       settle();
       return;
     }
-    options.onUpdate(value);
+    // Asked for before `onUpdate`, which may stop the spring or turn it, and so cancel the frame.
     frame = requestAnimationFrame(tick);
+    options.onUpdate(value);
   };
 
   return {
@@ -147,6 +156,7 @@ export function createSpring(options: SpringOptions): Spring {
       return frame !== undefined;
     },
     to(next, nextParams, velocity) {
+      calls++;
       const current = state();
       from = current.value;
       startVelocity = velocity ?? current.velocity;
@@ -156,10 +166,12 @@ export function createSpring(options: SpringOptions): Spring {
       if (frame === undefined) frame = requestAnimationFrame(tick);
     },
     jump(value) {
+      calls++;
       target = value;
       settle();
     },
     stop() {
+      calls++;
       const { value } = state();
       if (frame !== undefined) cancelAnimationFrame(frame);
       frame = undefined;

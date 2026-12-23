@@ -114,6 +114,27 @@ describe('attachSpringProperty', () => {
     expect(applied[0]).toBeGreaterThan(29);
   });
 
+  // Without a spring in the theme, as under reduced motion, it jumps.
+  test.each([
+    ['springing', 'box springy'],
+    ['jumping', 'box'],
+  ])('detached from its own apply while %s, it writes no more', async (_, className) => {
+    setup('--test-target', className);
+    handle!.detach();
+    handle = attachSpringProperty(box, {
+      target: '--test-target',
+      apply: (value) => {
+        applied.push(value);
+        if (value !== undefined && applied.length === 1) handle!.detach();
+      },
+    });
+    applied = [];
+    await userEvent.hover(box);
+    await vi.waitFor(() => expect(applied).toContain(undefined));
+    for (let i = 0; i < 3; i++) await new Promise(requestAnimationFrame);
+    expect(applied).toEqual([expect.any(Number), undefined]);
+  });
+
   test('without the transition, the spring stays still and the stylesheet shows the target', async () => {
     setup('--test-target', 'box unobserved');
     box.dataset.selected = 'true';

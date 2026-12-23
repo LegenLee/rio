@@ -116,7 +116,7 @@ const setup = async ({
     // Wait out the opening, so boxes are where they end up.
     await expect.poll(() => dialog().getAnimations({ subtree: true }).length).toBe(0);
   };
-  return { state, dialog, button, open };
+  return { screen, state, dialog, button, open };
 };
 
 /** Clicks the scrim, `x` px to the left of the dialog. */
@@ -609,6 +609,60 @@ describe('RioDialog', () => {
     expect(dialog().open).toBe(true);
     expect(state.cancels).toEqual([]);
     expect(document.activeElement).toBe(button('Details'));
+  });
+
+  test.each<[string, Setup]>([
+    ['a full-screen dialog', { variant: 'full-screen' }],
+    ['a dialog with an icon', { withIcon: true }],
+  ])('a basic dialog inside %s lays out as one on its own', async (_, outer) => {
+    // Text that scrolls, and buttons too long to sit side by side
+    const inside: Setup = {
+      headline: 'Discard everything you wrote in this event, and in its notes?',
+      content: () => h('div', { style: { blockSize: '2000px' } }, 'It will be lost.'),
+      actions: () => [
+        h(Button, { variant: 'text' }, () => 'Keep editing the event and its notes for now'),
+        h(Button, { variant: 'text' }, () => 'Discard the event and every one of its notes'),
+      ],
+    };
+    /** Each part's box and styles, once the dialog is open and its content is scrolled a little */
+    const looks = async (root: HTMLElement) => {
+      const part = (name: string) => root.querySelector<HTMLElement>(`.rio-dialog__${name}`)!;
+      part('content').scrollTop = 20;
+      await expect.poll(() => part('content').hasAttribute('data-overflow-top')).toBe(true);
+      return ['headline', 'content', 'actions'].map((name) => {
+        const { x, y, width, height } = part(name).getBoundingClientRect();
+        const { padding, margin, font, letterSpacing, textAlign, boxShadow } = getComputedStyle(
+          part(name),
+        );
+        return {
+          name,
+          box: { x, y, width, height },
+          styles: { padding, margin, font, letterSpacing, textAlign, boxShadow },
+        };
+      });
+    };
+    const alone = await setup(inside);
+    await alone.open();
+    const expected = await looks(alone.dialog());
+    alone.screen.unmount();
+
+    const inner = reactive({ open: false });
+    const { dialog, open } = await setup({
+      ...outer,
+      content: () =>
+        h(
+          Dialog,
+          { headline: inside.headline, open: inner.open },
+          { default: inside.content, actions: inside.actions },
+        ),
+    });
+    await open();
+    inner.open = true;
+    await nextTick();
+    const root = dialog().querySelector('dialog')!;
+    await expect.poll(() => root.matches(':modal')).toBe(true);
+    await expect.poll(() => root.getAnimations({ subtree: true }).length).toBe(0);
+    expect(await looks(root)).toEqual(expected);
   });
 
   test('unmounting it while open closes it and returns the focus', async () => {

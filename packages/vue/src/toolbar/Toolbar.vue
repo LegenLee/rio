@@ -3,6 +3,7 @@ import {
   attachToolbar,
   createToolbar,
   mergePartAttrs,
+  type OverflowMessages,
   type ToolbarLengths,
   type ToolbarProps,
 } from '@rio-m3e/core';
@@ -31,6 +32,13 @@ interface Props extends ToolbarProps {
    * scrolls itself.
    */
   scrollTarget?: HTMLElement | null;
+  /**
+   * A language tag, for the "More options" button's name. Without it, the one provided, or the
+   * page's.
+   */
+  locale?: string;
+  /** Replaces the "More options" button's name. */
+  messages?: Partial<OverflowMessages>;
 }
 
 // No defaults here: core fills them in. `expanded` stays undefined when absent, which means
@@ -46,6 +54,8 @@ const {
   expanded = undefined,
   collapseOnScroll,
   scrollTarget,
+  locale,
+  messages,
 } = defineProps<Props & /* @vue-ignore */ ElementAttrs>();
 const slots = defineSlots<{
   /**
@@ -126,7 +136,7 @@ const rest = useRestAttrs();
   >
     <div ref="root" v-bind="mergePartAttrs(rest, toolbar.parts.root())">
       <slot />
-      <OverflowMenu v-if="more.enabled()" :host="more">
+      <OverflowMenu v-if="more.enabled()" :host="more" :locale="locale" :messages="messages">
         <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>
       </OverflowMenu>
     </div>
@@ -136,7 +146,7 @@ const rest = useRestAttrs();
   </div>
   <div v-else ref="root" v-bind="mergeProps(toolbar.parts.root(), $attrs)">
     <slot />
-    <OverflowMenu v-if="more.enabled()" :host="more">
+    <OverflowMenu v-if="more.enabled()" :host="more" :locale="locale" :messages="messages">
       <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>
     </OverflowMenu>
   </div>

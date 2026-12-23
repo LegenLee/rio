@@ -13,6 +13,7 @@ import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/base/ripple.css';
+import '@rio-m3e/styles/base/target-size.css';
 import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/chip.css';
 import { useAttrs, useId, useTemplateRef } from 'vue';

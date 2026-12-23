@@ -2,7 +2,7 @@ name: Docs
 
 # Publishing a release (the draft that release.yml made) publishes the docs site to GitHub Pages,
 # at the same moment publish.yml sends that version to npm, so the site matches the released
-# packages. It needs a one-time setup on GitHub, described in docs/conventions.md → Docs site.
+# packages. It needs a one-time setup on GitHub, described in CONVENTIONS.md → Docs site.
 # Run it by hand on `main` to publish again, such as after a failed run; a run on any other
 # branch does nothing.
 on:

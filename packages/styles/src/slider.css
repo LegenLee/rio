@@ -19,7 +19,7 @@
  * (`base/accent.css`), which a `color` prop sets, with the spec's roles as the fallbacks.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 /* The handles' widths narrow while pressed or focused; registered, so the gaps follow them. */
 @property --rio-slider-handle-width {
@@ -91,6 +91,8 @@
     display: block;
     box-sizing: border-box;
     block-size: max(var(--_handle), 48px);
+    /* A flex column with long content doesn't shrink it. */
+    min-block-size: max(var(--_handle), 48px);
     container-type: inline-size;
     /* Swipes across the slider still scroll the page. */
     touch-action: pan-y;
@@ -133,7 +135,9 @@
     display: inline-block;
     vertical-align: middle;
     inline-size: max(var(--_handle), 48px);
+    min-inline-size: max(var(--_handle), 48px);
     block-size: 200px;
+    min-block-size: auto;
     container-type: size;
     touch-action: pan-x;
   }

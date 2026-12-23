@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest';
-import { attachFrameLoop } from './frame-loop';
+import { attachFrameLoop, type FrameLoopHandle } from './frame-loop';
 
 let root: HTMLElement;
 afterEach(() => root?.remove());
@@ -31,5 +31,36 @@ describe('attachFrameLoop', () => {
     await frames(2);
     expect(draw).toHaveBeenCalledTimes(hidden);
     loop.detach();
+  });
+
+  test('detached from its own draw, it stops there', async () => {
+    root = document.body.appendChild(document.createElement('div'));
+    const draw = vi.fn(() => loop.detach());
+    const loop: FrameLoopHandle = attachFrameLoop(root, () => true, draw);
+    loop.sync();
+    await frames(4);
+    expect(draw).toHaveBeenCalledTimes(1);
+  });
+
+  test('synced from its own draw, it still draws once a frame, and detaching ends it', async () => {
+    root = document.body.appendChild(document.createElement('div'));
+    const times: number[] = [];
+    const loop: FrameLoopHandle = attachFrameLoop(
+      root,
+      () => true,
+      (time) => {
+        times.push(time);
+        // A loop that asks for a frame twice doubles each time: stop before it runs away.
+        if (times.length < 20) loop.sync();
+      },
+    );
+    loop.sync();
+    await frames(5);
+    loop.detach();
+    const drawn = times.length;
+    expect(drawn).toBeGreaterThan(2);
+    expect(new Set(times).size).toBe(drawn);
+    await frames(2);
+    expect(times.length).toBe(drawn);
   });
 });

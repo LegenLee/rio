@@ -4,7 +4,7 @@ import type { IconAlias } from './icon/icon';
  * The attributes of one part of a component's markup, in HTML form: names as HTML spells them
  * (`class`, `aria-pressed`, `data-size`) and string values, with `undefined` leaving an attribute
  * out. Each component's `parts` returns one of these per part. See "Core output" in
- * `docs/conventions.md`.
+ * `CONVENTIONS.md`.
  */
 export type PartAttrs = Record<string, string | undefined>;
 
@@ -97,7 +97,7 @@ const ID_LISTS = new Set([
 /**
  * Puts a part's attributes over the ones the app gave the same element, for an adapter that passes
  * the app's attributes to an element of the component's own (see "Core output" in
- * docs/conventions.md):
+ * CONVENTIONS.md):
  * - An attribute the part leaves out (`undefined`) keeps the app's value.
  * - One the part sets wins, except an id list (`aria-describedby`, `aria-labelledby`, ...), which
  *   takes the app's ids first and then the part's, each once.

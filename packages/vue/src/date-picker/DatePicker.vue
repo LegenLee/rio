@@ -12,6 +12,8 @@ import {
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/anchored-position.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
+import '@rio-m3e/styles/base/target-size.css';
+import '@rio-m3e/styles/base/touch-target.css';
 import '@rio-m3e/styles/date-picker.css';
 import { mergeProps, reactive, useTemplateRef, watch } from 'vue';
 import Button from '../button/Button.vue';
@@ -46,6 +48,7 @@ const {
   clearable,
   color,
   isDateDisabled,
+  reserveSpace,
 } = defineProps<
   Omit<DatePickerProps, 'value' | 'open' | 'locale'> &
     DatePickerAppProps & {
@@ -53,6 +56,11 @@ const {
       label?: string;
       /** Asks for a date; the label ends with an asterisk. */
       required?: boolean;
+      /**
+       * Keeps the line below the field while it is empty, as with `supporting-text=""`, so an
+       * error that comes doesn't move what is below, as on the text field. Defaults to false.
+       */
+      reserveSpace?: boolean;
       /** Modal: what the dialog starts in, the calendar or the text input. */
       initialMode?: DatePickerMode;
       /**
@@ -157,6 +165,7 @@ const rest = useRestAttrs();
         :label
         :required
         :disabled
+        :reserve-space
         @update:model-value="(text: string | number) => picker.textInput(String(text))"
       >
         <template #trailing-icon>

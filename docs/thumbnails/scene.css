@@ -1,0 +1,95 @@
+/*
+ * A scene fills the frame, on the theme's surface container, its content in the middle. The window
+ * may be taller than the frame (`height` in main.js), and the frame is its top.
+ */
+html,
+body {
+  block-size: 100%;
+  margin: 0;
+  overflow: hidden;
+}
+
+body {
+  background: var(--rio-color-surface-container);
+  color: var(--rio-color-on-surface);
+  font: var(--rio-typescale-body-medium);
+  letter-spacing: var(--rio-typescale-body-medium-tracking);
+}
+
+#app {
+  aspect-ratio: 16 / 10;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  padding: 16px;
+}
+
+/* The scenes' rows and columns */
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+}
+
+.column {
+  display: grid;
+  justify-items: center;
+  gap: 12px;
+}
+
+/* A control and its label */
+.option {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Items lined up at the start, as a list of options, each as tall as its control's target */
+.column.start {
+  justify-items: start;
+  gap: 0;
+}
+
+/* An app's window inside the scene, on the surface, for a component that lays out a screen */
+.window {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  border-radius: 16px;
+  background: var(--rio-color-surface);
+  box-shadow: 0 0 0 1px var(--rio-color-outline-variant);
+}
+
+.window.across {
+  flex-direction: row;
+}
+
+/* The window's content, drawn as lines of text */
+.lines {
+  display: grid;
+  flex: 1;
+  align-content: start;
+  gap: 10px;
+  min-block-size: 0;
+  overflow: hidden;
+  padding: 16px;
+}
+
+.lines > i {
+  block-size: 10px;
+  border-radius: 5px;
+  background: var(--rio-color-surface-container-highest);
+}
+
+.lines > i:nth-child(3n + 2) {
+  inline-size: 80%;
+}
+
+.lines > i:nth-child(3n) {
+  inline-size: 55%;
+}

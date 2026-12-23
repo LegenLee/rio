@@ -9,7 +9,7 @@
  * marks it with `data-ripple`). Then the ripple on `::after` shows the press instead.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './layers.css';
 
 @layer rio.base {
   .rio-state-layer {

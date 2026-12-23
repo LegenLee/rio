@@ -73,6 +73,16 @@ export const dayName = (date: string, locale: string) =>
 export const monthYearName = (month: string, locale: string) =>
   formatDate(firstOfMonth(month), locale, { month: 'long', year: 'numeric' });
 
+/**
+ * The press target in a day's button, a menu button, or a year: an empty `<span>` that takes
+ * presses 48px around the button's middle (`base/touch-target.css`), hidden from assistive
+ * technology
+ */
+export const touchPart = (): PartAttrs => ({
+  class: 'rio-date-picker__touch rio-touch-target',
+  'aria-hidden': 'true',
+});
+
 /** A day's button in a grid, named in full; one at a time takes the focus. */
 export const dayPart = (
   date: string,

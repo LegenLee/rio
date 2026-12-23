@@ -7,6 +7,7 @@ import { defineComponent, h, nextTick, ref, type VNode } from 'vue';
 import Checkbox from '../checkbox/Checkbox.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
+import OverflowItem from '../overflow/OverflowItem.vue';
 import Radio from '../radio/Radio.vue';
 import Search from '../search/Search.vue';
 import Switch from '../switch/Switch.vue';
@@ -115,6 +116,26 @@ describe('RioAppBar', () => {
       );
       const button = box(bar.querySelector('.rio-icon-button')!);
       expect(button.left + button.width / 2 - box(bar).left).toBe(28);
+    });
+
+    test('a trailing icon button in a RioOverflowItem takes its 48px place, in a tooltip too', async () => {
+      const { screen, bar } = await show(
+        { headline: 'Inbox', overflow: true },
+        {
+          trailing: () => {
+            const [today, more] = actions();
+            return [
+              h(OverflowItem, null, () => today),
+              h(OverflowItem, null, () => h(Tooltip, { text: 'More' }, () => more)),
+            ];
+          },
+        },
+      );
+      const [today, more] = ['Today', 'More'].map((name) =>
+        box(screen.getByRole('button', { name }).element()),
+      );
+      expect(more!.left - today!.right).toBe(8);
+      expect(box(bar).right - more!.right).toBe(8);
     });
 
     test('a plain tooltip in the bar shows below its element, 4px away, with room above', async () => {

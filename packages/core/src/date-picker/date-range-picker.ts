@@ -26,6 +26,7 @@ import {
   monthsAround,
   monthYearName,
   shiftMonth,
+  touchPart,
   weekdayName,
   weekdaysFrom,
 } from './calendar-shared';
@@ -123,8 +124,10 @@ export interface RangeCalendarParts {
   grid: (month: string) => PartAttrs;
   /** A day's cell, a `<td>`. The days of the months around leave theirs empty. */
   cell: (date: string, month: string) => PartAttrs;
-  /** The `<button>` in a day's cell, holding `dayText(date)` */
+  /** The `<button>` in a day's cell, holding `dayText(date)` and `touch` */
   day: (date: string) => PartAttrs;
+  /** The press target, an empty `<span>` in a day's button: presses 48px around it reach it. */
+  touch: () => PartAttrs;
   /** In place of the grid of a month that doesn't render its days: an empty place as tall */
   placeholder: (month: string) => PartAttrs;
 }
@@ -133,7 +136,7 @@ export interface RangeCalendarParts {
  * The calendar's markup. The weekdays hold a `weekday` for each day of `weekdays()`; the months
  * hold a `month` for each of `months()`, with its `subhead`, then its `grid` where `rendersDays`
  * and its `placeholder`, a `<div>`, where not. The grid's rows of `cell`s hold a `day` button where
- * `showsDay`.
+ * `showsDay`, which holds a `touch`.
  */
 export const rangeCalendarSkeleton: PartNode<'root' | 'weekdays' | 'months', never> = {
   part: 'root',
@@ -228,6 +231,7 @@ export function createRangeCalendar(options: RangeCalendarOptions): RangeCalenda
           disabled: isDisabled(date),
           selected: isEnd(date),
         }),
+      touch: touchPart,
       placeholder: (month) => ({
         class: 'rio-date-picker__placeholder',
         style: partStyle({ '--rio-date-picker-weeks': weeksOf(month).length }),

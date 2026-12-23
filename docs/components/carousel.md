@@ -1,154 +1,202 @@
-# Carousel
-
-`RioCarousel` and `RioCarouselItem` from `@rio-m3e/vue`, built on `createCarousel`, `createCarouselItem`, `attachCarousel`, and `attachCarouselItem` from `@rio-m3e/core` and `@rio-m3e/styles/carousel.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
-
-> Last verified: 2026-12-08.
-
-## Examples
+---
+machineTranslatedFrom: ko
+---
 
 <script setup>
-import Hero from './demos/carousel/Hero.vue';
-import MultiBrowse from './demos/carousel/MultiBrowse.vue';
-import Uncontained from './demos/carousel/Uncontained.vue';
+import MultiBrowse from '/demos/components/carousel/MultiBrowse.vue';
+import Hero from '/demos/components/carousel/Hero.vue';
+import Uncontained from '/demos/components/carousel/Uncontained.vue';
+import Actionable from '/demos/components/carousel/Actionable.vue';
 </script>
 
-### Multi-browse
+# Carousel
 
-Large, medium, and small items at once. Scroll it with a trackpad, a finger, or the keys: Tab to the first item, then Left and Right. Show all lists every item, as the spec asks of a carousel on a page that scrolls up and down.
+A carousel is for browsing visual items, such as images, horizontally. The items grow and shrink as it scrolls.
+
+## Basic usage
+
+Put `RioCarouselItem`s in a `RioCarousel`, and an image in each item's default slot.
 
 <Demo><MultiBrowse /></Demo>
 
-::: details Code
-<<< ./demos/carousel/MultiBrowse.vue
+::: details
+<<< @/demos/components/carousel/MultiBrowse.vue
 :::
 
-### Hero and centered hero
+A carousel has no height of its own, so set one with `block-size`, as in the example. The items are as tall as the carousel, less its 8px of padding above and below.
+
+::: warning
+A carousel's width doesn't grow to fit its items. In a horizontal flexbox, set its width with `flex: 1` or `inline-size`.
+:::
+
+## Layout {#layout}
+
+`layout` provides the arrangements below.
+
+- `multi-browse`: shows large, medium, and small items at once. Use it for looking through many items. This is the default.
+- `hero`: shows one large item and a small one after it. Use it to emphasize one item.
+- `centered-hero`: shows a large item in the center, and small ones on both sides.
+- `uncontained`: shows every item at the same width. Use it to put text in the items.
 
 <Demo><Hero /></Demo>
 
-::: details Code
-<<< ./demos/carousel/Hero.vue
+::: details
+<<< @/demos/components/carousel/Hero.vue
 :::
 
-### Uncontained
+`uncontained` items are cut off at the carousel's edge, and scrolling can stop anywhere. The other layouts move one item at a time.
 
 <Demo><Uncontained /></Demo>
 
-::: details Code
-<<< ./demos/carousel/Uncontained.vue
+::: details
+<<< @/demos/components/carousel/Uncontained.vue
 :::
 
-## Spec
+## Item width {#item-width}
 
-### Layouts
+`item-width` sets the width of the large items. With `uncontained`, it is the width of every item.  
+With `multi-browse`, `hero`, and `centered-hero`, the large items can be narrower than the width you set.
 
-- "Six layouts: Multi-browse, uncontained, uncontained multi-aspect ratio, hero, center-aligned hero and full-screen"; "Layouts can be start-aligned or center-aligned". The overview's table has the web as "Unavailable".
-- **Multi-browse**: "Browsing many visual items at once (like photos), dynamic designs". "On larger screens, more large and medium items are visible".
-- **Uncontained**: "Highly-customized or text-heavy carousels… traditional carousel behavior". "Since items don't change size, this layout can be customized to show more text". "Uncontained carousel items bleed over the padding on each side when scrolling".
-- **Hero**: "Spotlighting very large visual items". **Center-aligned hero** "adds an additional previewed item on the leading edge, making the large carousel item centered."
-- **Uncontained multi-aspect ratio**: "Item widths can range anywhere between 9:16 for min width size to 16:9 for max width." **Full-screen**: "Vertically-scrolling video or image feeds, immersive experiences".
+```vue
+<RioCarousel :item-width="240" label="Places">...</RioCarousel>
+```
 
-### Measurements and tokens
+The default is 186px, and with `hero` and `centered-hero`, the large item is as wide as fits.
 
-| Layout                    | Padding at the ends      | Above and below | Between items | Small items | Corners |
-| ------------------------- | ------------------------ | --------------- | ------------- | ----------- | ------- |
-| Multi-browse              | 16dp and 16dp            | 8dp             | 8dp           | 40–56dp     | 28dp    |
-| Uncontained, multi-aspect | 16dp at the leading edge | 8dp             | 8dp           | —           | 28dp    |
-| Hero, center-aligned hero | 16dp and 16dp            | 8dp             | 8dp           | 40–56dp     | 28dp    |
-| Full-screen               | 0dp                      | 0dp             | 16dp          | —           | —       |
+## Pressable items {#actionable}
 
-- "Small carousel items have a minimum width of 40dp and a maximum width of 56dp." "Large items have a customizable maximum width that's used to optimally fit carousel items into the available space." "Medium items adjust width dynamically to the carousel size and available space." The spec gives no height.
-- The item tokens (`md.comp.carousel-item.*`): the container surface, extra large corners (28dp), at level 0, level 1 hovered; the state layer on-surface, 8% hovered and 10% focused or pressed; disabled, the container at 38%; the focus indicator secondary, 3dp, 2dp out.
+With `href`, an item becomes a link, and with a `click` event listener and no `href`, a button. With `disabled`, it can't be pressed.
 
-### Behavior
+If you place text over an item, hide it while the item is small. In the CSS of the elements in an item, `--rio-carousel-open` tells how far the item is open: `0` at its smallest, and `1` at its largest.
 
-- Two scrolling behaviors: "Default: Standard scrolling", and "Snap-scrolling: Scrolled items snap to the carousel's layout". "Carousel items must be fully visible on-screen (except for the uncontained layout). When scrolled, items automatically change size and snap into place". "Hero carousels swipe through one item at a time." "Item visuals have a parallax effect when scrolled".
-- The guidelines' videos, measured frame by frame: an item's width changes in step with the scroll between fixed sizes, every item by the same share each frame; its image isn't scaled, but cut around its middle, which moves with the item; and a fling moves one item. At rest, the multi-browse video in 380dp shows a large item of 186dp, a medium of 122dp, and a small of 56dp.
-- Text: the reduced-motion video shows no label on small items, and a shrinking item's label gone at about 85% of the large width.
-- "Tapping on a carousel item changes the shape slightly, and creates a touch ripple".
+<Demo><Actionable /></Demo>
 
-### Accessibility
+::: details
+<<< @/demos/components/carousel/Actionable.vue
+:::
 
-- "On vertically-scrolling pages, carousels require an accessible way to view all the items without horizontally scrolling."
-- Focus: "use Tab to place initial focus on the first carousel item. Then, use Tab or the arrow keys to navigate the carousel items. Use the up and down arrow keys to leave the carousel and focus on the next element on the page, like the Show all button."
-- Labels: "The carousel container has the container role." For items, "the label reads out the total amount of items and the current item in focus": in the figure, "List item, 1 of 8".
+## Showing all items {#show-all}
+
+On a page that scrolls vertically, a carousel must come with a way to see every item without scrolling sideways. Material 3 recommends a button under the carousel that goes to a page with all the items.
+
+```vue
+<RioCarousel label="Places" class="places">...</RioCarousel>
+<RioButton variant="text" href="/places">Show all</RioButton>
+```
+
+## Accessibility {#accessibility}
+
+Screen readers read a carousel as a list. Name it with `label`.
+
+If an item has only an image, name the item with `aria-label`, and set `alt=""` on the image. If a pressable item has text, that text is read as its name.
+
+### Keyboard
+
+| Key          | Action                                                |
+| ------------ | ----------------------------------------------------- |
+| Tab          | Moves between the items                               |
+| ← →          | Move to the item beside it                            |
+| ↑ ↓          | Leave the carousel, to the element before or after it |
+| Space, Enter | Presses the focused item                              |
+
+Items that can't be pressed take focus too, so every item can be seen with the keyboard (Rio's choice).
+
+> **Differs from the spec.** The spec draws the focus ring outside the item. Rio's carousel cuts off what overflows it, so Rio draws the ring inside the item, where it isn't cut off.
+
+## Specs
+
+These are Material 3's specs for carousels. Of the spec's layouts, `full-screen` and `uncontained` with a different aspect ratio for each item aren't provided.
+
+### Dimensions
+
+| Element                 | `multi-browse`, `hero`, `centered-hero` | `uncontained`     |
+| ----------------------- | --------------------------------------- | ----------------- |
+| Padding at the ends     | 16px                                    | 16px at the start |
+| Padding above and below | 8px                                     | 8px               |
+| Between items           | 8px                                     | 8px               |
+| Small item width        | 40–56px                                 | -                 |
+| Corners                 | 28px                                    | 28px              |
+
+### Colors
+
+| Element                  | Value        |
+| ------------------------ | ------------ |
+| Item background          | `surface`    |
+| State layer              | `on-surface` |
+| Elevation (rest → hover) | 0 → 1        |
+| Disabled item            | 38% opacity  |
 
 ## Recommendations
 
-- Layouts: multi-browse, "Avoid using this layout if the carousel items need lots of text". "At compact breakpoints, only show up to three carousel items if they have text." "A hero carousel at a compact breakpoint should show one large item and one small item".
-- Scrolling: standard scrolling is "Recommended for uncontained layouts", and snap-scrolling "Recommended for multi-browse, hero, and full-screen layouts". Use snap-scrolling "so users can easily cycle through items one at a time" in a hero carousel.
-- Text: "Item text is optional and should be brief." "Avoid exceeding two lines of text in carousel items at compact breakpoints unless the background is simple". "Consider adapting the text to use brief labels on smaller carousel items."
-- "Avoid adding UI elements, like arrows or other icons, within or beside the carousel." "Don't cover the carousel with buttons".
-- Show all: "Material recommends adding a Show all button below the carousel, which opens a dedicated vertically-scrolling page of all carousel items." "The Show all button should have a padding of 4dp". With a header, "you can use an arrow icon button instead".
-- Focus: "Avoid focusing on the carousel container".
-- Reduced motion: "the parallax effect should be removed and carousel items should no longer expand as they come into view. All items are the same size". "For hero carousels with reduced motion, the small carousel item is only partially shown on screen."
+This is the usage that Material 3's [carousel guidelines](https://m3.material.io/components/carousel/guidelines) recommend.
+
+- For items that need a lot of text, use `uncontained`, not `multi-browse`.
+- Keep the text in items short, and on narrow screens, to two lines at most.
+- In windows narrower than 600px, show at most three items with text at a time.
+- Don't add elements such as arrows in or beside the carousel, and don't put buttons over it.
 
 ## In Rio
 
-### API
+These are Rio's own choices, where the spec doesn't say.
 
-```vue
-<RioCarousel layout="multi-browse" :item-width="186" label="Places" style="block-size: 221px">
-  <RioCarouselItem v-for="place in places" :key="place.id" @click="open(place)">
-    <img :src="place.photo" alt="" />
-    <span class="label">{{ place.name }}</span>
-  </RioCarouselItem>
-</RioCarousel>
-```
+- **Item arrangement**: the items' sizes and positions are calculated in the same way as in Compose Material 3's carousel.
+- **Images**: as an item gets smaller, its image isn't scaled down. Its sides are cropped around the center.
+- **Mouse**: dragging with a mouse scrolls the carousel. When released, it moves to the nearest item, and when flicked, to the next item in that direction. `uncontained` stops where it is released.
+- **Right-to-left languages**: the first item is on the right, and the scroll direction is reversed too.
+- **Motion**: with the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on, every item shows at the large item's width, and its size doesn't change as the carousel scrolls.
 
-| `RioCarousel` prop | Type                                                              | Default          |
-| ------------------ | ----------------------------------------------------------------- | ---------------- |
-| `layout`           | `'multi-browse' \| 'hero' \| 'centered-hero' \| 'uncontained'`    | `'multi-browse'` |
-| `itemWidth`        | `number`, in px: the large item's width, or an uncontained item's | below            |
-| `label`            | `string`: names the list for assistive technology                 | —                |
+## API
 
-| `RioCarouselItem` prop | Type                                               | Default |
-| ---------------------- | -------------------------------------------------- | ------- |
-| `href`                 | `string`: makes the item a link                    | —       |
-| `disabled`             | `boolean`: an item that acts but can't be used now | `false` |
-| `@click`               | listening makes the item a button                  | —       |
+### `RioCarousel`
 
-- The default slot of `RioCarouselItem` is its content: an image, which fills the item, and a short label. `class` and `style` go to the `<li>`; every other attribute and listener goes to the element that takes the focus, such as `aria-label` for an item with an image alone.
-- **Give the carousel its height**, as `block-size`: the spec gives none, and the items fill it, less 8px above and below.
-- **Its width is the one it's given, never its items'**, since its items take their widths from it (`contain: inline-size`). As a block, or in a grid or a flex column, it fills the width; where it would take its content's width, as in a flex row, give it one, as `flex: 1`.
+Other attributes, such as `class` and `id`, go to the carousel's root element.
 
-### Layouts and keylines
+#### Props
 
-- **Four layouts, as Compose has them**: `multi-browse`, `hero`, `centered-hero`, and `uncontained` (Rio's choice: the start-aligned hero is the spec's, which Compose's public API leaves out). The keylines, the sizes and places items take as they scroll, are a port of Compose Material3's (Rio's choice: the spec gives no keylines, and Compose's are internal) (`Keylines.kt`, `Strategy.kt`, `Arrangement.kt`, `KeylineList.kt`, `KeylineSnapPosition.kt`, and the placement in `Carousel.kt`), at androidx `079e2e3`, checked against what the original returns and tested with its tests (see [conventions.md](../conventions.md)). The multi-browse carousel in 380px lays out as the spec's video does: 186px, 122px, and 56px.
-- **`itemWidth` is the large item's width**, which a multi-browse carousel takes less of so its items fit the width, and the width of an uncontained carousel's items. Without it, 186px (Rio's choice: the large item in the spec's video), and a hero's large item as wide as fits, as Compose's. Small items are 40px to 56px; items are 8px apart.
-- **Multi-browse, hero, and centered hero snap an item at a time; uncontained scrolls freely**, as the spec recommends, with the browser's momentum and snapping (Rio's choice, as the date picker's months). Where each item snaps comes from the keylines (Rio's choice, as above): at the start and the end, the items shift so the first and the last come to the large place.
-- **A mouse drags the list**, as a finger swipes it (Rio's choice: the spec has the finger's swipe, and a mouse without a trackpad could otherwise reach the other items only by Shift and the wheel, or the keys). The list follows the pointer; let go, it comes to rest on the nearest item, or, let go at 400px/s or faster, on the next one the way it went, no further than the one beside where the drag started, as Compose's carousel settles a fling by default ([`CarouselDefaults.singleAdvanceFlingBehavior`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt), with its 400dp/s in code that isn't public). An uncontained carousel stays where it is let go. The click that ends a drag does nothing, and the browser's own drag of an image or a link in an item doesn't start. A finger, a pen, and a trackpad scroll it as the browser does.
-- **16px of padding at either end, and 8px above and below**, as the spec measures. Multi-browse and hero carousels keep their items inside the padding; an uncontained carousel has its padding at the start only, in the keylines, and its items bleed over it as they scroll, as the spec's caption has it.
-- **An item is laid out at the large width and cut to its size around its middle**, which moves with the item, so its image isn't scaled: the spec's parallax, as Compose draws it (Rio's choice: the spec gives no measure of it, and Compose's placement is internal). It shows on surface, with 28px corners. `attachCarousel` writes, on each item, every frame, how far it moves, how much its mask cuts off either side (`--rio-carousel-mask`), and how open it is, from 0 at its smallest to 1 at the large width (`--rio-carousel-open`), for the app's label: the example's fades out as the item shrinks, as the spec's video shows, with `opacity: calc((var(--rio-carousel-open, 1) - 0.85) * 6.67)`.
-- **Under reduced motion, nothing moves or is cut**: every item is the large width, as the spec has it, and a hero's small item shows only in part. The setting turned on or off while the carousel shows takes effect at once.
-- **It differs from Compose in one place a user could see**: an uncontained carousel's items are `itemWidth` wide. Compose's take the item spacing on top of it, as MDC-Android's items hold their margins, while the spacing also comes between them; Compose documents `itemWidth` as "the width of items in the carousel".
+| Name        | Type                                                           | Default          | Description                                                                                               |
+| ----------- | -------------------------------------------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------- |
+| `layout`    | `'multi-browse' \| 'hero' \| 'centered-hero' \| 'uncontained'` | `'multi-browse'` | How the items are arranged                                                                                |
+| `itemWidth` | `number`                                                       | `186`            | The large items' width in px. Without it, `hero` and `centered-hero` make the large item as wide as fits. |
+| `label`     | `string`                                                       | -                | The name that screen readers read                                                                         |
 
-### Items, keys, and focus
+#### Slots
 
-- **The carousel is a list, and each item a list item** (Rio's choice: the spec's figure has an item read as "List item, 1 of 8"), named by `label`. An item is a link with `href`, a button with a `@click` listener, as a button card is, `role="button"` on an element that can hold images and blocks, or else static, a group, which an `aria-label` can name (Rio's choice, as the slides of the [ARIA Authoring Practices' carousel](https://www.w3.org/WAI/ARIA/apg/patterns/carousel/) are groups). A press ripples over the item's content, and an item that acts has the state layer over it too (Rio's choice: an item is mostly an image, which would cover a layer under it), and rises a level as it is hovered.
-- **Tab goes from item to item; Left and Right move the focus to the item beside, the way the line goes; Up and Down leave the carousel**, to what Tab stops at before or after it, inside the open dialog it is in, if any, as the spec's keys have them. A static item takes the focus too, so the keys reach every item. Enter presses a button, and Space a button or a link. An item the keyboard focuses scrolls to where it snaps; one a pointer presses stays where it is.
-- **The focus ring goes inside the item.**
+| Name      | Description        |
+| --------- | ------------------ |
+| `default` | `RioCarouselItem`s |
 
-  > **Deviation from the spec.** The item tokens put the focus ring 2dp outside the item. The list clips what is outside it, so the ring would be cut at the list's edges; Rio draws it inside the item, where it shows whole.
+### `RioCarouselItem`
 
-- **Show all is the app's** (Rio's choice): the example puts a text button 4px under the carousel, at its end, as the spec's figure does.
+`class` and `style` go to the `<li>` that wraps the item, and other attributes, such as `aria-label`, and event listeners go to the element inside that takes focus.
 
-### Values and their sources
+#### Props
 
-- The measurements, the item tokens, and the behavior come from the spec's pages; the keylines, the snapping, the parallax, and how a mouse's drag comes to rest from Compose's carousel at androidx `079e2e3`, checked against the spec's videos.
+| Name       | Type      | Default | Description                                     |
+| ---------- | --------- | ------- | ----------------------------------------------- |
+| `href`     | `string`  | -       | The address to go to. With it, drawn as a link. |
+| `disabled` | `boolean` | `false` | Disables a pressable item                       |
 
-### Not yet
+#### Events
 
-- **Full-screen and uncontained multi-aspect ratio carousels**, and center-aligned multi-browse.
-- **The shape change of a pressed item**: the spec's video widens it by about 10dp, its neighbors giving way, for about 0.45s.
-- **Vertical carousels**.
+| Name    | Value        | Description                                                                                                               |
+| ------- | ------------ | ------------------------------------------------------------------------------------------------------------------------- |
+| `click` | `MouseEvent` | When the item is pressed. Listening to this event without `href` makes the item a button. Not emitted by a disabled item. |
+
+#### Slots
+
+| Name      | Description                                  |
+| --------- | -------------------------------------------- |
+| `default` | An image that fills the item, and short text |
+
+#### CSS variables
+
+Rio sets this variable on the items. Only read its value.
+
+| Name                  | Value   | Description                                                        |
+| --------------------- | ------- | ------------------------------------------------------------------ |
+| `--rio-carousel-open` | `0`–`1` | How far the item is open. `0` at its smallest, `1` at its largest. |
 
 ## Sources
 
-- [M3 Carousel – Overview](https://m3.material.io/components/carousel/overview)
-- [M3 Carousel – Specs](https://m3.material.io/components/carousel/specs) (the measurements and the item tokens)
-- [M3 Carousel – Guidelines](https://m3.material.io/components/carousel/guidelines), and its videos, measured frame by frame
-- [M3 Carousel – Accessibility](https://m3.material.io/components/carousel/accessibility)
-- Ported, Compose Material3 @ androidx `079e2e3`: [`Keylines.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Keylines.kt), [`Strategy.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Strategy.kt), [`Arrangement.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Arrangement.kt), [`KeylineList.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/KeylineList.kt), [`KeylineSnapPosition.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/KeylineSnapPosition.kt), and [`Carousel.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt)'s `carouselItem`; and their tests, [`ArrangementTest.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/androidHostTest/kotlin/androidx/compose/material3/carousel/ArrangementTest.kt), [`KeylineTest.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/androidHostTest/kotlin/androidx/compose/material3/carousel/KeylineTest.kt), [`StrategyTest.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/androidHostTest/kotlin/androidx/compose/material3/carousel/StrategyTest.kt), [`KeylineSnapPositionTest.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/androidHostTest/kotlin/androidx/compose/material3/carousel/KeylineSnapPositionTest.kt), [`MultiBrowseTest.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/androidHostTest/kotlin/androidx/compose/material3/carousel/MultiBrowseTest.kt), [`UncontainedTest.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/androidHostTest/kotlin/androidx/compose/material3/carousel/UncontainedTest.kt), [`CenteredHeroTest.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/androidHostTest/kotlin/androidx/compose/material3/carousel/CenteredHeroTest.kt), and [`CarouselTest.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/androidDeviceTest/kotlin/androidx/compose/material3/carousel/CarouselTest.kt)
-- Compose Foundation @ androidx `079e2e3`, how a fling settles: [`PagerSnapDistance.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/pager/PagerSnapDistance.kt) (`atMost`), [`PagerSnapLayoutInfoProvider.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/gestures/snapping/PagerSnapLayoutInfoProvider.kt) and [`LazyListSnapLayoutInfoProvider.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/gestures/snapping/LazyListSnapLayoutInfoProvider.kt) (the nearest item, or the next), [`SnapFlingBehavior.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/foundation/foundation/src/commonMain/kotlin/androidx/compose/foundation/gestures/snapping/SnapFlingBehavior.kt) (`MinFlingVelocityDp`)
-- Implementation reference, not spec: Material Components for Android @ `2dd36cd`, [`UncontainedCarouselStrategy.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/carousel/UncontainedCarouselStrategy.java) (its items' sizes holding their margins)
+- Material 3 carousel: [Specs](https://m3.material.io/components/carousel/specs), [Guidelines](https://m3.material.io/components/carousel/guidelines), [Accessibility](https://m3.material.io/components/carousel/accessibility)
+- Item arrangement and scrolling: Compose Material 3 [`Carousel.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Carousel.kt), [`Keylines.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/carousel/Keylines.kt)

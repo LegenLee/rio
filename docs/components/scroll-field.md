@@ -1,180 +1,190 @@
-# Scroll fields
-
-`RioScrollField` from `@rio-m3e/vue`, built on `createScrollField` and `attachScrollField` from `@rio-m3e/core` and `@rio-m3e/styles/scroll-field.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
-
-> Last verified: 2026-11-22.
-
-## Examples
+---
+machineTranslatedFrom: ko
+---
 
 <script setup>
-import Basic from './demos/scroll-field/Basic.vue';
-import Camera from './demos/scroll-field/Camera.vue';
-import Editing from './demos/scroll-field/Editing.vue';
-import Loop from './demos/scroll-field/Loop.vue';
+import Basic from '/demos/components/scroll-field/Basic.vue';
+import Options from '/demos/components/scroll-field/Options.vue';
+import Loop from '/demos/components/scroll-field/Loop.vue';
+import Editing from '/demos/components/scroll-field/Editing.vue';
 </script>
 
-### A number
+# Scroll field
+
+A scroll field chooses a number, such as a weight or a distance, by scrolling up and down. To choose a time, use a [time picker](./time-picker.md).
+
+## Basic usage
+
+`min` and `max` set the range of numbers, and `step` the interval. The value in the middle is `v-model`'s value.
 
 <Demo><Basic /></Demo>
 
-::: details Code
-<<< ./demos/scroll-field/Basic.vue
+::: details
+<<< @/demos/components/scroll-field/Basic.vue
 :::
 
-### Values set together
+## Your own values {#options}
 
-<Demo><Camera /></Demo>
+Instead of a range of numbers, you can pass `options` an array of the values to choose from. They can be numbers and text.
 
-::: details Code
-<<< ./demos/scroll-field/Camera.vue
+<Demo><Options /></Demo>
+
+::: details
+<<< @/demos/components/scroll-field/Options.vue
 :::
 
-### Looping
+To change only the text that shows, pass `format` a function that turns a value into text.
+
+```vue
+<RioScrollField v-model="distance" :max="50" :format="(value) => `${value}km`" label="Distance" />
+```
+
+## Looping
+
+With `loop`, the first value comes after the last.
 
 <Demo><Loop /></Demo>
 
-::: details Code
-<<< ./demos/scroll-field/Loop.vue
+::: details
+<<< @/demos/components/scroll-field/Loop.vue
 :::
 
-### Typing the value
+## Typing {#editing}
+
+With the focus on the field, press Space or Enter to type a value.  
+So that people who don't use a keyboard can type too, put a button next to the field that changes `v-model:editing`.
 
 <Demo><Editing /></Demo>
 
-::: details Code
-<<< ./demos/scroll-field/Editing.vue
+::: details
+<<< @/demos/components/scroll-field/Editing.vue
 :::
 
-## Spec
+When the typed text is one of the values, it goes to `v-model` right away. If the user presses Enter or leaves the field with text that isn't one of them, `v-model:invalid` becomes `true`. Show the error text yourself under the field, as in the example.
 
-### Overview
+## Size
 
-- Scroll fields are new in M3 Expressive. They "provide a flexible, focused way for people to input or adjust specific measurements and numeric values".
-- Two modes of input: scroll and input (text). The list can be finite or loop infinitely.
-- Three sizes: small (1–2 digits), medium (3 digits), and large (4 digits).
+The field's width follows the number of characters in its longest value. You can also choose it with `size`.
 
-### Anatomy and measurements
+| `size`   | Characters | Width |
+| -------- | ---------- | ----- |
+| `small`  | 1 to 2     | 100px |
+| `medium` | 3          | 120px |
+| `large`  | 4 or more  | 186px |
 
-Scroll field container, inactive value, active value, selected scroll field container with highlight, selected active value, and cursor.
+To show more values, make the field taller with CSS's `block-size`.
 
-| Attribute                    | Value                                                                                                                               |
-| ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
-| Container min height         | 120dp                                                                                                                               |
-| Container height             | 200dp                                                                                                                               |
-| Container min width          | 100dp (2 digits), 120dp (3 digits), 186dp (4 digits)                                                                                |
-| Horizontal padding (drawing) | 16dp, 24dp for 4 digits                                                                                                             |
-| Gap between items            | 16dp                                                                                                                                |
-| Container shape              | 16dp, rounded                                                                                                                       |
-| Unselected value             | display-medium (45/52, weight 400)                                                                                                  |
-| Selected value               | emphasized display-large (57/64, weight 500)                                                                                        |
-| Selection transition         | `fast-spatial`: a spring, damping 0.9 and stiffness 1400 in the standard scheme the table shows (0.6 and 800 in the expressive one) |
-| Active container outline     | 2dp                                                                                                                                 |
-| Focus indicator              | 3dp, 2dp outer offset                                                                                                               |
+## Color and disabling
 
-- "Scroll fields hug the contents by default, down to a minimum width and height per size. In larger windows, the fields can fill the container instead, or have a custom fixed size."
-- The guidelines' Sizing section gives the medium size 144dp; the token table and the measurement drawing give 120dp.
+`color` changes the color of the outline, the text, and the text cursor while typing.  
+`disabled` and `soft-disabled` differ as they do on a [button](./button.md#disabled).
 
-### Colors and states
+## Accessibility {#accessibility}
 
-| Part                                                                          | Color                    |
-| ----------------------------------------------------------------------------- | ------------------------ |
-| Container                                                                     | surface-container-lowest |
-| Unselected value                                                              | outline                  |
-| Selected value                                                                | on-surface               |
-| State layer (hover 0.08, focus 0.1)                                           | on-surface               |
-| Active: container outline, selected value, caret                              | primary                  |
-| Focus indicator                                                               | secondary                |
-| Disabled: container and values at 0.38, the active outline on-surface at 0.38 | —                        |
+`label` is the field's name, which screen readers read, so set it. With several fields side by side, show their names on the screen too, as in the example.  
+Screen readers read the field as a list box, and its values as the options in it (Rio's choice).
 
-States: enabled, hovered, focused, and disabled, each inactive (scrolling) and active (typing).
+Material 3 requires that a scroll field always come with a way to enter its value with a keyboard. Provide a button that starts [typing](#editing), or a separate text field.
 
-### Behavior and accessibility
+### Keyboard
 
-- To scroll, swipe the field, or tap the inactive value above or below to move to it. Values snap to the vertical center; the active value is darker and larger.
-- In text input, the numeric or standard keyboard enters values. "For strings, the selection should auto-complete based on the initial character entered." "Any errors should appear below the scroll fields, and should highlight the incorrect value."
-- "Material recommends only using up to four digits in scroll fields."
-- **Accessibility**: assistive technology selects or enters values; "Any scroll field needs a way to also input text with a keyboard, like a toggle button next to the scroll fields, or a separate text field." Inactive values keep a 48dp target.
-- **Keys**: Tab focuses the field, Space or Enter activates it, and Up and Down select the option above or below.
+| Key          | Action                           |
+| ------------ | -------------------------------- |
+| Tab          | Moves to the field               |
+| ↑ ↓          | Selects the value above or below |
+| Space, Enter | Starts typing                    |
+
+Rio's own choices, besides these, are below.
+
+- Home and End select the first and last values.
+- While typing, Enter finishes, and Escape puts back the value from before.
+
+## Specs
+
+These are Material 3's specs for scroll fields.
+
+### Dimensions
+
+| Element                            | Size                |
+| ---------------------------------- | ------------------- |
+| Minimum height                     | 120px               |
+| Minimum width (2, 3, and 4 digits) | 100px, 120px, 186px |
+| Corners                            | 16px                |
+| Between values                     | 16px                |
+| Outline (typing)                   | 2px                 |
+
+The selected value is display-large in its emphasized style, and the other values are display-medium.
+
+### Colors
+
+| Element                                      | Color                      |
+| -------------------------------------------- | -------------------------- |
+| Background                                   | `surface-container-lowest` |
+| Selected value                               | `on-surface`               |
+| Other values                                 | `outline`                  |
+| Outline, value, and text cursor while typing | `primary`                  |
+
+A disabled field is drawn at 38% opacity.
 
 ## Recommendations
 
-- Use scroll fields for numbers, or for other values they can be customized to: distance, weight, temperature. To choose a time, use a time picker instead.
-- Pair them with other controls, such as button groups, for more precise choices; label each field when several side by side track different values.
-- Avoid very long lists, such as consecutive numbers of five or more digits: add intervals, or use another component, like a text field.
-- Prefer placing them inline with the content; otherwise in a non-modal dialog, and rarely in a modal one.
-- On larger screens, consider taller and wider fields. Crop the inactive values so people can tell there is more to scroll, and keep the corner radius at 16dp or more.
+This is the usage that Material 3's [scroll field guidelines](https://m3.material.io/components/scroll-fields/guidelines) recommend.
+
+- Use it for values of up to four digits. If the list is very long, widen the interval or use a [text field](./text-field.md).
+- Place it with the content of the screen rather than in a dialog, where you can.
 
 ## In Rio
 
-### API
+These are Rio's own choices, where the spec doesn't say.
 
-```vue
-<RioScrollField v-model="minutes" :min="0" :max="59" label="Minutes" />
-<RioScrollField v-model="unit" :options="['g', 'kg', 'lb']" label="Unit" />
-```
+- **Numbers**: they are written in the digits of the app's language, with at least two digits. For example, 5 shows as `05`.
+- **Scrolling**: touch and trackpads scroll freely, and one notch of a mouse wheel moves one value. Values go to `v-model` as they pass the middle.
+- **Errors**: the spec has no error color, so it uses `error`.
+- **Long lists**: it draws every value at once, so thousands of values can be slow.
+- **Motion**: the selected value grows on `fast-spatial`. With the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on, the size and the scroll change at once.
 
-| Prop                       | Type                                          | Default                                                       |
-| -------------------------- | --------------------------------------------- | ------------------------------------------------------------- |
-| `modelValue`               | `number \| string`, with `v-model`            | the first value                                               |
-| `min`, `max`               | `number`                                      | `0`, `100`                                                    |
-| `step`                     | `number`                                      | `1`                                                           |
-| `options`                  | `(number \| string)[]`, in place of the range | none                                                          |
-| `format`                   | `(value) => string`                           | numbers in the language's digits, two at least; text as it is |
-| `label`                    | `string`, the name for assistive technology   | none                                                          |
-| `loop`                     | `boolean`                                     | `false`                                                       |
-| `size`                     | `'small' \| 'medium' \| 'large'`              | from the longest value written                                |
-| `editing`                  | `boolean`, with `v-model:editing`             | `false`                                                       |
-| `invalid`                  | `boolean`, with `v-model:invalid`             | `false`                                                       |
-| `locale`                   | `string`                                      | the app's language                                            |
-| `name`                     | `string`, submits the value with a form       | none                                                          |
-| `color`                    | `AccentColor`: a color of the theme, below    | —                                                             |
-| `disabled`, `softDisabled` | `boolean`                                     | `false`                                                       |
+## API
 
-- **`color` takes a color of the theme in place of primary: the outline, the text, and the caret while typing** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors.
+### `RioScrollField`
 
-- **Numbers or the app's values**: a range of numbers (`min`, `max`, `step`, as a native range input reads them), or `options`. Numbers are written in the language's digits with at least two, as Compose's default item writes them (Rio's choice).
-- **Finite unless `loop`** (Rio's choice): the spec allows both and sets no default. A finite field tells assistive technology its range. Compose's scroll field only loops.
-- **The size follows the longest value written** (Rio's choice): 1 or 2 characters small, 3 medium, more large. `size` sets it.
-- **Assistive technology** sees a list box (Rio's choice): the values are its options, each named by its text, and the value's option is selected and active (`aria-activedescendant`). Up and Down move to the option above and below, as the spec's keys and the list box's both say; a spin button would raise the value with Up, the other way from the column. Name it with `label`. A looping field's copies around its options are hidden from assistive technology.
-- **Disabled** works as on the button: `disabled` takes the field out of the tab order, and `softDisabled` keeps it focusable while nothing changes it. See [button.md](button.md) for the deviation note.
+Other attributes, such as `class`, go to the field's root element.
 
-### Measurements
+#### Props
 
-- **The height is 120px** (Rio's choice): the measurement drawing's field and Compose's `ScrollFieldDefaults.ScrollFieldHeight`. The token table also lists a 200dp height; give the field a `block-size` to show more values.
-- **The medium width is 120px**, from the token table and the drawing, not the guidelines' 144dp.
-- **Each value sits in a 52px slot**, display-medium's line height, as Compose's scroll field spaces its items (Rio's choice, from Compose's `ScrollField.kt`, not its public API). That leaves the token's 16dp between the values and keeps every value above the 48dp target. `--rio-scroll-field-item-height` sets another slot, as the scroll time picker on the page sets 60px ([time-picker.md](time-picker.md)).
-- The width holds as values scroll through the middle: each value keeps room for itself written large.
+| Name           | Type                             | Default                | Description                                                                                                             |
+| -------------- | -------------------------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`   | `number \| string`               | The first value        | The selected value. If not bound with `v-model`, the field keeps the value itself.                                      |
+| `label`        | `string`                         | -                      | The field's name, which screen readers read                                                                             |
+| `min`, `max`   | `number`                         | `0`, `100`             | The range of numbers                                                                                                    |
+| `step`         | `number`                         | `1`                    | The interval between numbers                                                                                            |
+| `options`      | `(number \| string)[]`           | -                      | The values to use instead of a range of numbers                                                                         |
+| `format`       | `(value) => string`              | -                      | A function that turns a value into the text to show                                                                     |
+| `loop`         | `boolean`                        | `false`                | Repeats endlessly                                                                                                       |
+| `size`         | `'small' \| 'medium' \| 'large'` | Fits the longest value | Size                                                                                                                    |
+| `editing`      | `boolean`                        | `false`                | Whether the value is being typed. Bind it with `v-model:editing`.                                                       |
+| `invalid`      | `boolean`                        | `false`                | Whether to show it as an error. Bind it with `v-model:invalid`.                                                         |
+| `name`         | `string`                         | -                      | The name to submit under with a form                                                                                    |
+| `color`        | `AccentColor`                    | `'primary'`            | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. |
+| `locale`       | `string`                         | The app's language     | The language to write numbers in                                                                                        |
+| `disabled`     | `boolean`                        | `false`                | Disables it                                                                                                             |
+| `softDisabled` | `boolean`                        | `false`                | Disables it, but it can still take focus                                                                                |
 
-### Scrolling
+#### Events
 
-- **The browser scrolls the column** (Rio's choice), snapping a value to the middle with CSS scroll snapping, so the wheel, a trackpad, and a finger keep the platform's momentum. A press on a value above or below scrolls it into the middle; a mouse doesn't drag the column.
-- **The value follows the middle as the person scrolls**, as Compose's `ScrollFieldState.selectedOption` does: `v-model` changes as each value passes the middle. Only scrolls the person makes with a trackpad, a touch, or a pen choose values; a scroll the field makes itself, or one nobody made, doesn't.
-- **The app decides**: when it turns a value down, the scroll goes back to the value once it stops.
-- **Keys** (Rio's choice for Home and End, from the WAI-ARIA list box pattern): Up and Down move to the value above and below, round the ends while looping; Home and End go to the first and the last value; Space and Enter start typing.
-- **A notch of a mouse wheel moves one value**, as an arrow key does (Rio's choice): the browser would scroll a notch as far as two values. A trackpad and a finger scroll freely, and snap. Ctrl and the wheel zoom the page, and over a disabled field the wheel scrolls the page.
-- A looping field holds its values in copies and, once a scroll stops, moves to the same value in the middle copy, so there is always more to scroll. Steps faster than the scroll, from the wheel or the keys, keep going the way they started, to the next value's nearest copy on from where the scroll is headed; as they run far from the middle copy, the scroll moves back by whole copies at once.
+| Name                | Value              | Description                                  |
+| ------------------- | ------------------ | -------------------------------------------- |
+| `update:modelValue` | `number \| string` | When the user changes the value              |
+| `update:editing`    | `boolean`          | When typing starts or ends                   |
+| `update:invalid`    | `boolean`          | When the typed text becomes invalid or valid |
 
-### Typing
+#### CSS variables
 
-- **Text input is built in** (Rio's choice). Space or Enter on the field starts it, or the app, through `v-model:editing`, as with a keyboard button next to the field. The value in the middle becomes a text input with its text selected, inside the active outline.
-- **Typed values are taken at once**: `v-model` changes as soon as the text is one of the values, so ending editing from the app's button keeps what was typed. Text values complete as they are typed.
-- **Enter** ends typing when the text is a value; otherwise it marks the field invalid (`v-model:invalid`, `aria-invalid`, the error color for the outline and the value) and typing goes on. **Escape** puts back the value from before and ends typing. Either puts the focus back on the field. Leaving the input keeps typing, and marks text that isn't a value invalid.
-- **The message is the app's**, below the fields, as the spec says. The app can set `invalid` too, as for values that don't go together. The spec's tokens have no error colors; Rio uses `error` (Rio's choice).
-
-### Motion
-
-- The value in the middle grows into emphasized display-large and darkens with the `fast-spatial` motion token, the spec's selection spring. Scrolling to a value is the browser's smooth scroll.
-- **Under reduced motion**, the size changes and scrolls to a value are instant, and the color fades stay.
-
-### Not yet
-
-- **Long lists render every value**: keep them short, as the spec recommends. A field of thousands of values works, but renders slower.
+| Name                             | Default | Description                    |
+| -------------------------------- | ------- | ------------------------------ |
+| `--rio-scroll-field-item-height` | `52px`  | The height each value takes up |
 
 ## Sources
 
-- [M3 Scroll fields – Overview](https://m3.material.io/components/scroll-fields/overview)
-- [M3 Scroll fields – Specs](https://m3.material.io/components/scroll-fields/specs) (the token table read in expanded form, and the measurement drawing)
-- [M3 Scroll fields – Guidelines](https://m3.material.io/components/scroll-fields/guidelines)
-- [M3 Scroll fields – Accessibility](https://m3.material.io/components/scroll-fields/accessibility)
-- Compose Material3 @ 079e2e3: [`ScrollField.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ScrollField.kt) (`ScrollFieldDefaults`, `ScrollFieldState`, and the public KDoc; under In Rio, the item height of its implementation)
-- [WAI-ARIA Authoring Practices: Listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)
+- Material 3 scroll fields: [Specs](https://m3.material.io/components/scroll-fields/specs), [Guidelines](https://m3.material.io/components/scroll-fields/guidelines), [Accessibility](https://m3.material.io/components/scroll-fields/accessibility)
+- The height and the gap between values: [Compose `ScrollField.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ScrollField.kt)
+- Keyboard behavior: [WAI-ARIA listbox pattern](https://www.w3.org/WAI/ARIA/apg/patterns/listbox/)

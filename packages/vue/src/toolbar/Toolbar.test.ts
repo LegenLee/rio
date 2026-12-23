@@ -1,15 +1,19 @@
 import { mdiFormatBold, mdiFormatItalic, mdiFormatUnderline, mdiPencil } from '@mdi/js';
-import type { ToolbarProps } from '@rio-m3e/core';
+import type { ButtonSize, IconButtonWidth, ToolbarProps } from '@rio-m3e/core';
 import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, ref, type VNode } from 'vue';
 import Fab from '../fab/Fab.vue';
+import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
+import OverflowItem from '../overflow/OverflowItem.vue';
 import { scrollAndRead, scrollBox } from '../test/scroll';
+import { past, pressedButton } from '../test/press';
 import { keyboardFocus } from '../test/vrt';
+import Tooltip from '../tooltip/Tooltip.vue';
 import Toolbar from './Toolbar.vue';
 
 const SOURCE = '#6750a4';
@@ -183,18 +187,22 @@ describe('RioToolbar', () => {
       expect(style.backgroundColor).toBe(rgb(scheme.surfaceContainer));
     });
 
-    test('docked, in a compact window: its items spread across it, at least 4px apart', async () => {
+    test('docked, in a compact window: its items spread across it, their places at least 4px apart', async () => {
       await page.viewport(400, 720);
       try {
-        const { toolbar } = await setup();
+        const { toolbar, named } = await setup();
         const style = getComputedStyle(toolbar);
         expect([style.justifyContent, style.columnGap]).toEqual(['space-between', '4px']);
+        // 16px from the ends to the 48px places, the 40px icon buttons in their middle
+        const box = toolbar.getBoundingClientRect();
+        expect(named('Bold').getBoundingClientRect().left - box.left).toBe(20);
+        expect(box.right - named('Underline').getBoundingClientRect().right).toBe(20);
       } finally {
         await page.viewport(1280, 720);
       }
     });
 
-    test('floating: as large as its items, 8px around them, 4px between, round, a shadow', async () => {
+    test('floating: as large as its items, 8px around their 48px places, 4px between, round, a shadow', async () => {
       const { toolbar, named } = await setup({ type: 'floating' });
       const style = getComputedStyle(toolbar);
       const box = toolbar.getBoundingClientRect();
@@ -203,10 +211,84 @@ describe('RioToolbar', () => {
       expect(style.columnGap).toBe('4px');
       expect(style.borderRadius).not.toBe('0px');
       expect(style.boxShadow).not.toBe('none');
-      const items = ['Bold', 'Underline'].map((name) => named(name).getBoundingClientRect());
-      expect(items[0]!.left - box.left).toBe(8);
-      expect(box.right - items[1]!.right).toBe(8);
+      // Each 40px icon button in the middle of its 48px place, as the M3 Design Kit's 168px toolbar
+      const items = ['Bold', 'Italic', 'Underline'].map((name) =>
+        named(name).getBoundingClientRect(),
+      );
+      expect(items[0]!.left - box.left).toBe(12);
+      expect(items[1]!.left - items[0]!.right).toBe(12);
+      expect(box.right - items[2]!.right).toBe(12);
+      expect(box.width).toBe(168);
     });
+
+    test('an icon button takes presses across its 48px place, and the space between places none', async () => {
+      const { named } = await setup({ type: 'floating' });
+      const [bold, italic] = [named('Bold'), named('Italic')];
+      const box = bold.getBoundingClientRect();
+      const y = Math.round(box.top + box.height / 2);
+      expect(pressedButton(past(box.left, -3), y)).toBe(bold);
+      expect(pressedButton(box.left + 20, past(box.top, -3))).toBe(bold);
+      expect(pressedButton(past(box.right, 3), y)).toBe(bold);
+      expect(pressedButton(past(box.right, 6), y)).toBeNull();
+      expect(pressedButton(past(box.right, 9), y)).toBe(italic);
+    });
+
+    test('an icon button smaller than 48px takes a 48px place, in a tooltip too; a text button keeps its width', async () => {
+      const sized = (label: string, size: ButtonSize, width?: IconButtonWidth) =>
+        h(IconButton, { label, size, width }, () => icon(mdiFormatBold));
+      const { named } = await setup({ type: 'floating' }, () => [
+        sized('Extra small', 'xsmall'),
+        sized('Extra small, narrow', 'xsmall', 'narrow'),
+        sized('Extra small, wide', 'xsmall', 'wide'),
+        sized('Small, narrow', 'small', 'narrow'),
+        sized('Small, wide', 'small', 'wide'),
+        sized('Medium', 'medium'),
+        h(Tooltip, { text: 'In a tooltip' }, () => sized('Small, in a tooltip', 'small')),
+        h(Button, { variant: 'text' }, () => 'Text'),
+      ]);
+      const place = (name: string) => {
+        const style = getComputedStyle(named(name));
+        const margins = [style.marginLeft, style.marginRight].map(parseFloat);
+        return [named(name).getBoundingClientRect().width, ...margins];
+      };
+      expect(place('Extra small')).toEqual([32, 8, 8]);
+      expect(place('Extra small, narrow')).toEqual([28, 10, 10]);
+      expect(place('Extra small, wide')).toEqual([40, 4, 4]);
+      expect(place('Small, narrow')).toEqual([32, 8, 8]);
+      expect(place('Small, wide')).toEqual([52, 0, 0]);
+      expect(place('Medium')).toEqual([56, 0, 0]);
+      expect(place('Small, in a tooltip')).toEqual([40, 4, 4]);
+      expect(place('Text').slice(1)).toEqual([0, 0]);
+    });
+
+    test('vertical: an icon button’s place goes down it', async () => {
+      const { named } = await setup({ type: 'floating', orientation: 'vertical' });
+      const style = getComputedStyle(named('Bold'));
+      expect([style.marginTop, style.marginBottom]).toEqual(['4px', '4px']);
+      expect([style.marginLeft, style.marginRight]).toEqual(['0px', '0px']);
+    });
+
+    test.each(['horizontal', 'vertical'] as const)(
+      'an icon button in a RioOverflowItem takes its 48px place, in a tooltip too, %s',
+      async (orientation) => {
+        const { toolbar, named } = await setup({ type: 'floating', orientation }, () => {
+          const [bold, italic, underline] = formatting();
+          return [
+            h(OverflowItem, null, () => bold),
+            h(OverflowItem, null, () => h(Tooltip, { text: 'Slanted' }, () => italic)),
+            h(OverflowItem, null, () => underline),
+          ];
+        });
+        const box = toolbar.getBoundingClientRect();
+        expect([box.width, box.height]).toEqual(orientation === 'vertical' ? [64, 168] : [168, 64]);
+        // Along the toolbar: 8px to the first 48px place, and 4px between them
+        const starts = ['Bold', 'Italic', 'Underline'].map((name) => {
+          const button = named(name).getBoundingClientRect();
+          return orientation === 'vertical' ? button.top - box.top : button.left - box.left;
+        });
+        expect(starts).toEqual([12, 64, 116]);
+      },
+    );
 
     test('flat takes the shadow off; vertical is 64px wide', async () => {
       const flat = await setup({ type: 'floating', flat: true });

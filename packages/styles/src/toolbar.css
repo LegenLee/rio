@@ -11,7 +11,7 @@
  * (`base/direction.css`).
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /*
@@ -69,12 +69,14 @@
   /*
    * Docked: the width it is given, square corners, no shadow. In a compact window, narrower than
    * 600px, its items spread across it, at least 4px apart; in a wider one they gather in the
-   * middle, 32px apart.
+   * middle, 32px apart. The spaces are between the icon buttons' 48px places, as below. Its least
+   * height keeps a flex column with long content from shrinking it.
    */
   .rio-toolbar:where([data-type='docked']) {
     justify-content: space-between;
     gap: 4px;
     block-size: 64px;
+    min-block-size: 64px;
     padding-inline: 16px;
     border-radius: var(--rio-shape-corner-none);
   }
@@ -87,11 +89,15 @@
     }
   }
 
-  /* Floating: only as large as its items, fully rounded, with a shadow */
+  /*
+   * Floating: only as large as its items, fully rounded, with a shadow. It is at least 64px high,
+   * or, vertical, 64px wide, as a docked one keeps its height.
+   */
   .rio-toolbar:where([data-type='floating']) {
     display: inline-flex;
     gap: 4px;
     block-size: 64px;
+    min-block-size: 64px;
     padding: 8px;
     border-radius: var(--rio-shape-corner-full);
     box-shadow: var(--rio-elevation-level3);
@@ -100,11 +106,79 @@
   .rio-toolbar:where([data-type='floating'][data-orientation='vertical']) {
     flex-direction: column;
     inline-size: 64px;
+    min-inline-size: 64px;
     block-size: auto;
+    min-block-size: auto;
   }
 
   .rio-toolbar:where([data-flat]) {
     box-shadow: none;
+  }
+
+  /*
+   * An icon button smaller than 48px takes a 48px place, its container in the middle, as the spec's
+   * measurements lay a toolbar's items out: the space between items, and at the ends, is between
+   * their 48px targets, which don't overlap. So does one in a tooltip, one in an overflow item of
+   * the app's own (`.rio-overflow-item`), and the overflow menu's button. A vertical toolbar's
+   * places go down it. A text button is 48px across or more, and keeps its width.
+   */
+  .rio-toolbar .rio-icon-button {
+    /* Small, default width: 40px across and tall */
+    --_place-inline: 4px;
+    --_place-block: 4px;
+  }
+
+  /* Extra small: 32px tall, and across unless narrow (28px) or wide (40px) */
+  .rio-toolbar .rio-icon-button:where([data-size='xsmall']) {
+    --_place-inline: 8px;
+    --_place-block: 8px;
+  }
+
+  .rio-toolbar .rio-icon-button:where([data-size='xsmall'][data-width='narrow']) {
+    --_place-inline: 10px;
+  }
+
+  .rio-toolbar .rio-icon-button:where([data-size='xsmall'][data-width='wide']) {
+    --_place-inline: 4px;
+  }
+
+  /* Small narrow: 32px across; small wide: 52px */
+  .rio-toolbar .rio-icon-button:where([data-size='small'][data-width='narrow']) {
+    --_place-inline: 8px;
+  }
+
+  .rio-toolbar .rio-icon-button:where([data-size='small'][data-width='wide']) {
+    --_place-inline: 0px;
+  }
+
+  /* Medium and up: 48px or more both ways */
+  .rio-toolbar
+    .rio-icon-button:where([data-size='medium'], [data-size='large'], [data-size='xlarge']) {
+    --_place-inline: 0px;
+    --_place-block: 0px;
+  }
+
+  :is(
+      .rio-toolbar,
+      .rio-toolbar > .rio-tooltip-trigger,
+      .rio-toolbar > .rio-overflow-item,
+      .rio-toolbar > .rio-overflow-item > .rio-tooltip-trigger,
+      .rio-toolbar > .rio-overflow > .rio-tooltip-trigger
+    )
+    > .rio-icon-button {
+    margin-inline: var(--_place-inline);
+  }
+
+  :is(
+      .rio-toolbar[data-orientation='vertical'],
+      .rio-toolbar[data-orientation='vertical'] > .rio-tooltip-trigger,
+      .rio-toolbar[data-orientation='vertical'] > .rio-overflow-item,
+      .rio-toolbar[data-orientation='vertical'] > .rio-overflow-item > .rio-tooltip-trigger,
+      .rio-toolbar[data-orientation='vertical'] > .rio-overflow > .rio-tooltip-trigger
+    )
+    > .rio-icon-button {
+    margin-inline: 0;
+    margin-block: var(--_place-block);
   }
 
   /*
@@ -171,7 +245,7 @@
   .rio-toolbar-group[data-orientation='vertical'] {
     flex-direction: column;
     min-width: 80px;
-    min-height: var(--rio-toolbar-group-length, 0px);
+    min-height: var(--rio-toolbar-group-length, auto);
     translate: calc(var(--rio-dir-sign, 1) * var(--rio-toolbar-offset, 0px)) 0;
   }
 

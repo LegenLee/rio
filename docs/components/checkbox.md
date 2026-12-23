@@ -1,144 +1,195 @@
-# Checkbox
-
-`RioCheckbox` from `@rio-m3e/vue`, built on `createCheckbox` and the `attachCheckable` primitive from `@rio-m3e/core` and `@rio-m3e/styles/checkbox.css`. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
-
-> Last verified: 2026-11-16.
-
-## Examples
+---
+machineTranslatedFrom: ko
+---
 
 <script setup>
-import Basic from './demos/checkbox/Basic.vue';
-import Parent from './demos/checkbox/Parent.vue';
-import States from './demos/checkbox/States.vue';
+import Basic from '/demos/components/checkbox/Basic.vue';
+import Indeterminate from '/demos/components/checkbox/Indeterminate.vue';
+import Colors from '/demos/components/checkbox/Colors.vue';
+import Error from '/demos/components/checkbox/Error.vue';
+import Disabled from '/demos/components/checkbox/Disabled.vue';
 </script>
 
-### Basic
+# Checkbox
 
-Click the box or its label.
+A checkbox selects one or more items from a list, or turns a single item on or off.
+
+## Basic usage
+
+Bind whether it is checked with `v-model`.  
+Wrap the checkbox and its text in a `<label>` element, and pressing the text checks it too.
 
 <Demo><Basic /></Demo>
 
-::: details Code
-<<< ./demos/checkbox/Basic.vue
+::: details
+<<< @/demos/components/checkbox/Basic.vue
 :::
 
-### Parent and children
+## Indeterminate {#indeterminate}
 
-The parent is indeterminate while only some children are checked. Checking it checks them all.
+`indeterminate` draws a dash instead of the check mark. Use it for a parent checkbox when only some of the items under it are checked.  
+`indeterminate` doesn't change with the user's input: work it out from the state of the items under it, and pass it.  
+In the example below, pressing the checkbox while it is indeterminate selects every checkbox under it, and pressing it while they are all selected clears them all.
 
-<Demo><Parent /></Demo>
+<Demo><Indeterminate /></Demo>
 
-::: details Code
-<<< ./demos/checkbox/Parent.vue
+::: details
+<<< @/demos/components/checkbox/Indeterminate.vue
 :::
 
-### Error and disabled
+## Color
 
-<Demo><States /></Demo>
+`color` changes the color of a checked checkbox.
 
-::: details Code
-<<< ./demos/checkbox/States.vue
+<Demo><Colors /></Demo>
+
+::: details
+<<< @/demos/components/checkbox/Colors.vue
 :::
 
-## Spec
+:::info
+The `success` in the example is a color added to the theme just for these docs. To add colors, see [Customization](../intro/customization.md#adding-custom-colors).
+:::
 
-### Anatomy and measurements
+## Errors
 
-- A container and an icon. "Use checkboxes (instead of switches or radio buttons) if multiple options can be selected from a list."
-- States: unselected, selected, and indeterminate, each also in error ("New indeterminate states as well as error states" since M2).
+`error` draws the checkbox in the error colors. `color` is ignored then.
 
-| Attribute       | Value                       |
-| --------------- | --------------------------- |
-| Container       | 18dp, corner 2dp            |
-| Outline         | 2dp, unselected only        |
-| Icon            | 18dp, centered              |
-| State layer     | 40dp, round                 |
-| Target          | 48dp                        |
-| Focus indicator | 3dp, 2dp outside, secondary |
+<Demo><Error /></Demo>
 
-### Color
+::: details
+<<< @/demos/components/checkbox/Error.vue
+:::
 
-| Element     | Unselected                                                       | Selected and indeterminate                |
-| ----------- | ---------------------------------------------------------------- | ----------------------------------------- |
-| Outline     | on-surface-variant; on-surface when hovered, focused, or pressed | —                                         |
-| Container   | —                                                                | primary                                   |
-| Icon        | —                                                                | on-primary                                |
-| State layer | on-surface; primary when pressed                                 | primary; on-surface when pressed          |
-| Error       | error outline                                                    | error container, on-error icon            |
-| Disabled    | on-surface outline at 38%                                        | on-surface container at 38%, surface icon |
+## Disabling
 
-- The pressed state layer takes the color of the state the press leads to.
-- "Use the color role on surface for adjacent text labels. This remains the same even if interacting with the label or component."
+There are two ways to disable a checkbox.
 
-### Behavior
+- `disabled`: it doesn't take focus, and doesn't submit its value with a form.
+- `soft-disabled`: it can't be changed, but takes focus, and submits its value with a form if it is checked. Use it, for example, to explain in a tooltip why the checkbox is disabled.
 
-- "Checkboxes can have a parent-child relationship with other checkboxes." Checking the parent checks every child, and unchecking it unchecks them. "If some, but not all, child checkboxes are checked, the parent checkbox becomes an indeterminate checkbox. Checking an indeterminate checkbox checks all child items."
-- "When selected, a checkbox clearly and instantly communicates its selected state." "If used to turn something on or off, the action should be immediately executed."
+<Demo><Disabled /></Demo>
 
-### Accessibility
+::: details
+<<< @/demos/components/checkbox/Disabled.vue
+:::
 
-- "Users should be able to select either the text label or the checkbox to select an option."
-- "The accessibility label for an individual checkbox is typically the same as its adjacent text label."
-- The page's keyboard table is the chips' table (it names chips and Backspace removing an input chip), so it doesn't describe checkboxes.
-- "Don't apply density to checkboxes by default — this lowers their targets below our best practice of 48x48 CSS pixels."
+## In a form
+
+As an HTML checkbox does, it submits its `value` (`on` by default) under its `name` while checked. With `required`, it must be checked to submit the form.
+
+```vue
+<label><RioCheckbox name="terms" value="accepted" required />I accept the terms</label>
+```
+
+::: info
+Resetting the form doesn't change the checkbox's value. Restore the value bound with `v-model` yourself, in the form's `reset` event.
+:::
+
+## Density {#density}
+
+The box is 18px, but the checkbox takes up its touch target of 48px.  
+Where content is packed closely, lower `density` to reduce the touch target. The size of the box doesn't change.
+
+| `density` | Touch target | State layer diameter |
+| --------- | ------------ | -------------------- |
+| `0`       | 48px         | 40px                 |
+| `-1`      | 44px         | 36px                 |
+| `-2`      | 40px         | 32px                 |
+| `-3`      | 36px         | 28px                 |
+
+If the element around the checkbox takes the presses instead, set `--rio-target-size` to `0px` to lay the checkbox out at 24px. A `RioList` that selects items does this automatically.
+
+## Accessibility {#accessibility}
+
+Screen readers read the text of the `<label>` around the checkbox as its name. For a checkbox without text, name it with `aria-label`.  
+They read an indeterminate checkbox as partly checked, and a checkbox with `error` as having an invalid value.
+
+For the accessibility of `soft-disabled`, see [Button](./button.md#accessibility).
+
+### Keyboard
+
+| Key   | Action                          |
+| ----- | ------------------------------- |
+| Tab   | Moves the focus to the checkbox |
+| Space | Checks or unchecks it           |
+
+As with an HTML checkbox, Enter doesn't check it, and in a form it submits the form.
+
+## Specs
+
+These are Material 3's specs for checkboxes.
+
+### Dimensions
+
+| Element      | Size |
+| ------------ | ---- |
+| Box          | 18px |
+| Box corners  | 2px  |
+| Outline      | 2px  |
+| State layer  | 40px |
+| Touch target | 48px |
+
+### Colors
+
+| Element                             | Off                      | On, indeterminate                          |
+| ----------------------------------- | ------------------------ | ------------------------------------------ |
+| Outline                             | `on-surface-variant`     | -                                          |
+| Outline (hovered, focused, pressed) | `on-surface`             | -                                          |
+| Box                                 | -                        | `primary`                                  |
+| Check mark                          | -                        | `on-primary`                               |
+| State layer                         | `on-surface`             | `primary`                                  |
+| State layer (pressed)               | `primary`                | `on-surface`                               |
+| Error                               | `error` outline          | `error` box, `on-error` check mark         |
+| Disabled                            | `on-surface` 38% outline | `on-surface` 38% box, `surface` check mark |
 
 ## Recommendations
 
-- Use checkboxes to "select one or more options from a list", "present a list containing sub-selections", and "turn an item on or off in a desktop environment".
-- "If a list consists of multiple options, don't use switches. Instead, use checkboxes."
-- Labels should be scannable. In larger windows, a side sheet can group related checkboxes.
+This is the usage that Material 3's [checkbox guidelines](https://m3.material.io/components/checkbox/guidelines) recommend.
+
+- For lists where several items can be selected, use checkboxes instead of switches. For lists where only one can, use [radio buttons](./radio-button.md).
+- Keep the text next to it short, so that it is easy to scan.
+- Lower `density` only where you need to. The touch target becomes smaller than the recommended 48px.
 
 ## In Rio
 
-### API
+These are Rio's own choices, where the spec doesn't say.
 
-```vue
-<label>
-  <RioCheckbox v-model="updates" />
-  Product updates
-</label>
-```
+- **Layout**: it lays out at the size of its touch target, not of its box, so that the touch targets of checkboxes stacked directly on each other don't overlap.
+- **Motion**: the box grows and fills in on the `fast-spatial` spring, and the check mark is drawn from its lowest point. With the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on, they only fade in.
 
-| Prop            | Type                                                         | Default |
-| --------------- | ------------------------------------------------------------ | ------- |
-| `modelValue`    | `boolean`, with `v-model`                                    | `false` |
-| `indeterminate` | `boolean`: neither checked nor unchecked, as a parent may be | `false` |
-| `error`         | `boolean`: the error colors, and `aria-invalid`              | `false` |
-| `color`         | `AccentColor`: a color of the theme, below                   | —       |
-| `density`       | `Density`: 0 to -3, below                                    | —       |
-| `disabled`      | `boolean`: native, not focusable                             | `false` |
-| `softDisabled`  | `boolean`: `aria-disabled`, still focusable                  | `false` |
+## API
 
-- **`color` takes a color of the theme in place of primary, in the box and the checkmark** (Rio's choice; section 7 of [foundations.md](../foundations.md)): `'secondary'`, `'tertiary'`, `'error'`, or the name of a static color the theme adds, as `'success'`. A name the theme doesn't have leaves the spec's colors. The error state keeps error's colors, whatever `color` says.
-- **`density` makes the checkbox denser** (Rio's choice; section 9 of [foundations.md](../foundations.md)): each step, `-1` to `-3`, takes 4px off the room it lays out in and off its state circle, from 48px and 40px down to 36px and 28px. The input, which takes the presses, stays 48px across. Without it, the checkbox takes `--rio-density` from around it.
+### `RioCheckbox`
 
-- Event: `update:modelValue`.
-- **A native `<input type="checkbox">`** sits invisible over the whole 48px target, with the box drawn under it. The input takes the focus, the presses, and the label's clicks, and submits its value with a form. Material Web does the same.
-- **The app wraps it in a `<label>` with its text**, as with the switch, so a click on the text checks it and the text names it. The label's layout is the app's.
-- **Attributes**: `class` and `style` go to the root; every other attribute, such as `id`, `name`, `value`, `required`, or `aria-label`, and every listener goes to the input.
-- **It lays out at the 48px target**, with the box in the middle, as Compose's minimum interactive size does. Rows of checkboxes stacked directly don't overlap their targets. The box sits 15px in from the root's edge; a list that lines it up with other content can pull the row in by that much. With density, the room is smaller, the box sits 9px in at `-3`, and stacked targets overlap by up to 12px. `--rio-target-size` sets the target and the room, 48px by default (section 9 of [foundations.md](../foundations.md)): at 0, where something around it takes the presses, it lays out in 24px, the box 3px in, with its input over it, as in a list box's options ([list.md](list.md)).
-- **The input shows the checkbox's value**: its own while `v-model` doesn't bind it, the app's while it does (see [State and `v-model`](../guide/getting-started.md#state-and-v-model)). A change the app turns down (leaving the prop as it is) doesn't stick: the input shows the value again once the change has been handled. A form's reset doesn't change it either; reset it in the app.
-- **Indeterminate**: a press makes it checked, from indeterminate whatever its value was, and reports `true` even when the value already was. `indeterminate` stays the app's: the parent's is usually worked out from its children, as in the example. The input carries it, so assistive technology hears "mixed".
-- **Keyboard**: Space checks and unchecks it, as on a native checkbox and in the WAI-ARIA checkbox pattern. Enter doesn't, so it still submits a form.
-- `disabled` and `softDisabled` work as on the button (see [button.md](button.md) for the `softDisabled` deviation note). A soft-disabled checkbox takes the focus, but presses and Space don't change it.
+`class` and `style` go to the checkbox's root element, and other attributes, such as `id`, `name`, `value`, and `aria-label`, and event listeners go to the `<input>` inside.
 
-### Motion
+#### Props
 
-- **Checking draws the checkmark out from its lowest point, as the fill grows in from 60%** (Rio's choice, after Material Web's checkbox): the marks and the fill move on `fast-spatial`, and fade in and out on `fast-effects`. Between checked and indeterminate, the two marks turn into each other. Unchecking keeps the checkmark's shape as it goes.
-- Under reduced motion, the marks and the fill appear at once, and the fades stay.
+| Name            | Type                  | Default     | Description                                                                                                             |
+| --------------- | --------------------- | ----------- | ----------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`    | `boolean`             | `false`     | Whether it is checked. If not bound with `v-model`, the checkbox keeps the value itself.                                |
+| `indeterminate` | `boolean`             | `false`     | Shows it as indeterminate                                                                                               |
+| `error`         | `boolean`             | `false`     | Shows it as an error                                                                                                    |
+| `color`         | `AccentColor`         | `'primary'` | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. |
+| `density`       | `0 \| -1 \| -2 \| -3` | -           | Density. Without it, follows its parent element's `--rio-density`.                                                      |
+| `disabled`      | `boolean`             | `false`     | Disables it                                                                                                             |
+| `softDisabled`  | `boolean`             | `false`     | Disables it, but it can still take focus                                                                                |
 
-### Values and their sources
+#### Events
 
-- Sizes and colors come from Material Web's component tokens (`_md-comp-checkbox.scss`, Material 3 v34.0.21), which match the spec page. The checkmark's shape is Material Web's: two 2px bars meeting at (7, 14) in the 18px box, 5.66px and 11.31px long, which lie flat across the middle, 10px long, for the dash.
-- The focus ring is a circle around the state layer, 3px wide and 2px out, as Material Web draws it.
+| Name                | Value     | Description                        |
+| ------------------- | --------- | ---------------------------------- |
+| `update:modelValue` | `boolean` | When the user changes the checkbox |
+
+#### CSS variables
+
+| Name                | Default | Description                                                          |
+| ------------------- | ------- | -------------------------------------------------------------------- |
+| `--rio-target-size` | `48px`  | The size of the touch target. Also applies to the components inside. |
+| `--rio-density`     | `0`     | Density. Also applies to the components inside.                      |
 
 ## Sources
 
-- [M3 Checkbox – Overview](https://m3.material.io/components/checkbox/overview)
-- [M3 Checkbox – Specs](https://m3.material.io/components/checkbox/specs)
-- [M3 Checkbox – Guidelines](https://m3.material.io/components/checkbox/guidelines)
-- [M3 Checkbox – Accessibility](https://m3.material.io/components/checkbox/accessibility)
-- [Material Web component tokens @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass) (`_md-comp-checkbox.scss`)
-- [Material Web `md-checkbox` @ 37aa14b](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/checkbox/internal) (`checkbox.ts`, `_checkbox.scss`): the native input, the checkmark's marks, and their motion
-- [Compose Material3 `Checkbox.kt` @ 079e2e3](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Checkbox.kt): `Checkbox`, `TriStateCheckbox`, and `CheckboxDefaults.StrokeWidth` (public interface only)
-- [WAI-ARIA Authoring Practices: Checkbox Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/checkbox/)
+- Material 3 checkbox: [Specs](https://m3.material.io/components/checkbox/specs), [Guidelines](https://m3.material.io/components/checkbox/guidelines), [Accessibility](https://m3.material.io/components/checkbox/accessibility)
+- Dimension and color tokens: [Material Web `_md-comp-checkbox.scss`](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass/_md-comp-checkbox.scss)

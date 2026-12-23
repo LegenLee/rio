@@ -13,7 +13,7 @@
  * variables (`base/accent.css`), which a `color` prop sets, with the spec's roles as the fallbacks.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 /* Registered, so they animate: the progress, the wave's height, and the moving indicators' ends */
 @property --rio-progress-value {
@@ -137,11 +137,14 @@
     display: block;
     box-sizing: border-box;
     block-size: var(--_t);
+    /* A flex column with long content doesn't shrink it. */
+    min-block-size: var(--_t);
   }
 
   .rio-linear-progress[data-wavy] {
     /* The wave's 3px either side */
     block-size: calc(var(--_t) + 6px);
+    min-block-size: calc(var(--_t) + 6px);
   }
 
   .rio-linear-progress > span {
@@ -293,6 +296,8 @@
     --_track-arc: calc(var(--_c) - var(--_arc) - 2 * var(--_gap));
 
     display: inline-block;
+    /* A flex box with long content doesn't shrink it. */
+    flex-shrink: 0;
     vertical-align: middle;
     inline-size: var(--rio-circular-progress-size);
     block-size: var(--rio-circular-progress-size);

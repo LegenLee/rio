@@ -4,6 +4,7 @@ import {
   createButtonGroup,
   type ButtonGroupProps,
   type ButtonGroupSelected,
+  type OverflowMessages,
   type SelectionChange,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/button-group.css';
@@ -29,6 +30,13 @@ export interface Props<T extends ButtonGroupSelected, R extends boolean> extends
   required?: R & boolean;
   /** The modifiers given to `v-model`, as `.trim` */
   modelModifiers?: ModelModifiers;
+  /**
+   * A language tag, for the "More options" button's name. Without it, the one provided, or the
+   * page's.
+   */
+  locale?: string;
+  /** Replaces the "More options" button's name. */
+  messages?: Partial<OverflowMessages>;
 }
 
 // No defaults here: core fills them in.
@@ -37,19 +45,23 @@ const {
   size,
   shape,
   color,
+  density,
   selection,
   required,
   overflow,
   maxItems,
   disabled,
   modelValue,
+  locale,
+  messages,
 } = defineProps<Props<T, R>>();
 defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
 const model = useValueModel(() => modelValue);
 defineSlots<{
   /**
-   * `RioButton`s and `RioIconButton`s. They take the group's size and shape unless they set their
-   * own. With `overflow`, the ones that don't fit go into the menu, last first.
+   * `RioButton`s and `RioIconButton`s. They take the group's size, shape, color, and density
+   * unless they set their own. With `overflow`, the ones that don't fit go into the menu, last
+   * first.
    */
   default?: () => unknown;
   /** The "More options" button's icon, in place of the one the app registered (`more`) */
@@ -64,6 +76,7 @@ const group = createButtonGroup({
       size,
       shape,
       color,
+      density,
       selection,
       required,
       overflow,
@@ -87,7 +100,7 @@ useAttached(root, (element) => attachButtonGroup(element));
 <template>
   <div ref="root" v-bind="group.parts.root()">
     <slot />
-    <OverflowMenu v-if="more.enabled()" :host="more">
+    <OverflowMenu v-if="more.enabled()" :host="more" :locale="locale" :messages="messages">
       <template v-if="$slots['more-icon']" #icon><slot name="more-icon" /></template>
     </OverflowMenu>
   </div>

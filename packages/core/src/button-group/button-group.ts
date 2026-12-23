@@ -1,4 +1,5 @@
 import { accentVars, type AccentColor } from '../accent/accent';
+import { densityVars, type Density } from '../density/density';
 import type { OverflowProps, OverflowSettings } from '../overflow/overflow';
 import { partStyle } from '../utils/style';
 import type { ButtonShape, ButtonSize } from '../button/button';
@@ -34,6 +35,11 @@ export interface ButtonGroupProps extends OverflowProps {
   /** The theme color of every button in the group that doesn't set its own, as on the button. */
   color?: AccentColor;
   /**
+   * The density of every button in the group that doesn't set its own, 0 to -3, as on the button.
+   * Without it, the density around the group (`--rio-density`).
+   */
+  density?: Density;
+  /**
    * Turns buttons that have a `value` into toggle buttons whose selection the group keeps.
    * Defaults to `'none'`, where every button acts on its own.
    */
@@ -54,7 +60,7 @@ export const buttonGroupDefaults = {
   required: false,
   overflow: false,
   disabled: false,
-} satisfies Omit<Required<ButtonGroupProps>, 'color' | 'selected' | 'maxItems'>;
+} satisfies Omit<Required<ButtonGroupProps>, 'color' | 'density' | 'selected' | 'maxItems'>;
 
 export interface ButtonGroupOptions {
   /** Returns the current prop values. The adapter owns the state. */
@@ -132,8 +138,11 @@ export function createButtonGroup(options: ButtonGroupOptions): ButtonGroupApi {
           'data-shape': p.shape,
           'data-overflow': p.overflow ? '' : undefined,
           'data-overflowing': options.overflowing?.() ? '' : undefined,
-          // The buttons inherit it, unless they set their own.
-          style: partStyle(accentVars(p.color, { button: true })),
+          // The buttons inherit both, unless they set their own.
+          style: partStyle({
+            ...accentVars(p.color, { button: true }),
+            ...densityVars(p.density),
+          }),
         };
       },
     },

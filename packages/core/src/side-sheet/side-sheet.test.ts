@@ -30,12 +30,19 @@ describe('createSideSheet', () => {
       class: 'rio-side-sheet',
       role: 'complementary',
       'aria-label': 'Side sheet',
+      'data-side': 'end',
       inert: '',
     });
     expect(setup({ open: true }).sheet.parts.root()).toMatchObject({
       'data-open': '',
       inert: undefined,
     });
+  });
+
+  test('along the start edge, standard or modal', () => {
+    for (const modal of [false, true]) {
+      expect(setup({ side: 'start', modal }).sheet.parts.root()['data-side']).toBe('start');
+    }
   });
 
   test('modal: a <dialog>, which is a dialog already', () => {

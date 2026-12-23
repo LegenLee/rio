@@ -1,215 +1,195 @@
-# Side sheet
-
-`RioSideSheet` from `@rio-m3e/vue`, built on `createSideSheet` and `attachSideSheet` from `@rio-m3e/core` and `@rio-m3e/styles/sheet.css`. A standard side sheet sits beside the page's content; a modal one is a `<dialog>` shown modally in the top layer, through `attachModal`, as a dialog is (see "Overlays" in [conventions.md](../conventions.md)). Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
-
-> Last verified: 2026-12-05.
-
-## Examples
+---
+machineTranslatedFrom: ko
+---
 
 <script setup>
-import Modal from './demos/side-sheet/Modal.vue';
-import Standard from './demos/side-sheet/Standard.vue';
+import Standard from '/demos/components/side-sheet/Standard.vue';
+import Modal from '/demos/components/side-sheet/Modal.vue';
+import Steps from '/demos/components/side-sheet/Steps.vue';
+import Start from '/demos/components/side-sheet/Start.vue';
+import ModalSide from '/demos/components/side-sheet/ModalSide.vue';
 </script>
 
-### Standard
+# Side sheet
 
-The Filters button opens the sheet beside the content, which makes room for it, and closes it again. Save, Cancel, and the close button close it too.
+A side sheet is attached to the side of the screen, and shows supplementary content such as filters or details. On narrow screens, you can use a [bottom sheet](./bottom-sheet.md).
+
+## Basic usage
+
+Bind whether the sheet is open with `v-model:open`. As the sheet opens, it pushes the area beside it by its own width.  
+Put the title in `headline`, and the content in the default slot. Long content scrolls inside the sheet.  
+Buttons such as Save or Cancel go in the `actions` slot, and stay at the bottom of the sheet.
 
 <Demo><Standard /></Demo>
 
-::: details Code
-<<< ./demos/side-sheet/Standard.vue
+::: details
+<<< @/demos/components/side-sheet/Standard.vue
 :::
 
-### Modal
+As in the example, put the sheet last in a horizontal flexbox, and let the content beside it fill the remaining width.  
+The close button always shows, and pressing it sets `open` to `false`.
 
-Over the page, above a scrim. The close button, Escape, or a click on the scrim closes it.
+::: info
+Register the close and back icons as the app's [icon aliases](../intro/customization.md#icons-options) `close` and `back`, or put them in the `close-icon` and `back-icon` slots.
+:::
+
+## Modal {#modal}
+
+With `modal`, the sheet opens over the page. Escape or a press outside the sheet closes it.
 
 <Demo><Modal /></Demo>
 
-::: details Code
-<<< ./demos/side-sheet/Modal.vue
+::: details
+<<< @/demos/components/side-sheet/Modal.vue
 :::
 
-## Spec
+::: info
+A modal sheet's content is rendered only while it is open. Keep values that must last after the sheet closes outside the sheet.
+:::
 
-### Variants
+## Position {#side}
 
-| Variant  | Use                                                                                                                                                   |
-| -------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Standard | "Standard side sheets display content that complements the screen’s primary content. They remain visible while people interact with primary content." |
-| Modal    | "They can display the same kinds of content as standard side sheets, but must be dismissed in order to interact with the underlying content."         |
+A sheet can go at either end of an element. By default, the sheet is the last element; if you put it first instead, set `side` to `start`.
 
-- "Side sheets have a fixed width and typically span the height of the screen." "Their dimensions depend on how the app’s layout is subdivided into UI regions." "Side sheets have a default width, but can be resized depending on the needs of the layout."
-- Anatomy of a standard side sheet: a divider (optional), the headline, the container, and the close icon button. Of a modal side sheet: a back icon button (optional), the headline, the container, the close icon button, a divider (optional), action buttons (optional), and the scrim.
-- "Side sheets can contain a back icon for navigation". "People can navigate to another region within the sheet".
-- Since M2: "Right-to-left (RTL) language support with left side sheet"; "Shape: Modal side sheets have a 16dp corner radius".
-- For the web, and for Compose, the spec lists side sheets as unavailable; MDC-Android has them.
+<Demo><Start /></Demo>
 
-### Measurements
+::: details
+<<< @/demos/components/side-sheet/Start.vue
+:::
 
-| Attribute                              | Value                                                     |
-| -------------------------------------- | --------------------------------------------------------- |
-| Width                                  | 256dp; max 400dp                                          |
-| Height                                 | 100%                                                      |
-| Start and end padding                  | 24dp                                                      |
-| Start padding with a back icon (modal) | 16dp                                                      |
-| Between the top elements               | 12dp                                                      |
-| Bottom actions                         | 72dp high, 16dp top padding, 24dp bottom padding, at left |
-| Margins, detached                      | 16dp                                                      |
-| Modal container shape                  | 16dp at the start corners (corner-large-start)            |
-| Standard container shape; detached     | 0dp; 16dp (corner-large)                                  |
+A modal sheet opens from a different edge depending on `side`.
 
-- The width, the height, and the shapes are the tokens' (`md.comp.sheet.side.docked.container.width`, `.height`, `.shape`, `docked.modal.container.shape`, `detached.container.shape`); the rest are the measurement tables'.
-- The measurement drawings put the headline 24dp from the start and from the top, 12dp before the close icon, and the close icon 24dp from the end. With a back icon, the icon sits 16dp from the start, and the headline 12dp after it.
-- The table's bottom actions, 72dp high with 16dp above the buttons and 24dp below, leave 32dp for them, where a button is 40dp high.
+<Demo><ModalSide /></Demo>
 
-### Color and type
+::: details
+<<< @/demos/components/side-sheet/ModalSide.vue
+:::
 
-| Element                      | Standard                        | Modal                 |
-| ---------------------------- | ------------------------------- | --------------------- |
-| Container                    | surface                         | surface container low |
-| Headline                     | on surface variant, title large | the same              |
-| Back and close icons         | on surface variant              | the same              |
-| Divider                      | outline                         | the same              |
-| Actions' label, state layers | primary                         | the same              |
-| Focus indicator              | secondary, 3dp, 2dp outside     | the same              |
+## Back button {#back-button}
 
-- Elevation: level 0 standard, level 1 modal.
-- The divider's color is the token's (`md.comp.sheet.side.docked.divider.color`, outline); the standard side sheet's color section names outline variant for it.
-- The actions' tokens give their label and state layers primary, at 0.08 hovered and 0.1 focused and pressed.
+If the sheet moves on to other content inside it, `back-button` shows a back button before the title. Pressing it only emits the `back` event, so return to the previous content yourself.
 
-### Behavior
+<Demo><Steps /></Demo>
 
-- "When a standard side sheet opens, the body area shrinks to accommodate the sheet’s width while maintaining a margin on the body’s trailing edge."
-- "Side sheets can vertically scroll independent of the rest of the UI." "This allows their scroll position and content to persist while the page is scrolled, and vice versa." "Side sheets cannot scroll horizontally."
-- Right to left, a figure's caption: "Side sheet elements are reversed in RTL languages".
-- A figure's caption: "Modal side sheets on smaller screens can transition to standard side sheets at larger screen sizes".
-- On Android, predictive back: "The side sheet detaches from the top and bottom edges of the screen to signal it will close".
+::: details
+<<< @/demos/components/side-sheet/Steps.vue
+:::
 
-### Accessibility
+## Width {#width}
 
-- People should be able to "dismiss the side sheet using assistive technology".
-- "Material requires that a close affordance, such as a close icon button, is always present within a side sheet."
-- "Actions within a side sheet can be focused by tab order using a keyboard or switch control."
-- Keyboard: Tab, "Focus lands on (non-disabled) icon button"; Space or Enter, "Activates the (non-disabled) icon button".
-- "The accessibility role for a side sheet is Dialog."
+The sheet is 256px wide. For another width, set it on `.rio-side-sheet__panel` inside. It applies up to 400px.
+
+```vue
+<template>
+  <RioSideSheet v-model:open="open" class="sheet" headline="Filters">...</RioSideSheet>
+</template>
+
+<style scoped>
+.sheet :deep(.rio-side-sheet__panel) {
+  inline-size: 320px;
+}
+</style>
+```
+
+## Accessibility {#accessibility}
+
+Screen readers read `headline` as the sheet's name. Name a sheet without a title with `aria-label`. Without either, it is read as "Side sheet".  
+A standard sheet is read as a region that supplements the page, and a modal sheet as a dialog.
+
+When a modal sheet opens, its first button takes the focus, and when it closes, the focus returns to the element that had it. A standard sheet doesn't move the focus when it opens.
+
+> **Differs from the spec.** Material 3 gives side sheets the role of a dialog. A standard sheet is used along with the page and doesn't trap the focus, so Rio makes only modal sheets dialogs.
+
+### Keyboard
+
+| Key          | Action                                  |
+| ------------ | --------------------------------------- |
+| Tab          | Moves between the elements in the sheet |
+| Space, Enter | Presses the focused button              |
+| Escape       | Closes a modal sheet (Rio's choice)     |
+
+## Specs
+
+These are Material 3's specs for side sheets.
+
+### Dimensions
+
+| Element                                 | Size               |
+| --------------------------------------- | ------------------ |
+| Width                                   | 256px, up to 400px |
+| Height                                  | 100%               |
+| Side padding                            | 24px               |
+| Padding at the start with a back button | 16px               |
+| Between the title and buttons           | 12px               |
+| Height of the button area at the bottom | 72px               |
+| Modal's inner corners                   | 16px               |
+| Title type scale                        | title-large        |
+
+### Colors
+
+| Element         | Standard             | Modal                   |
+| --------------- | -------------------- | ----------------------- |
+| Background      | `surface`            | `surface-container-low` |
+| Title and icons | `on-surface-variant` | `on-surface-variant`    |
+| Divider         | `outline`            | `outline`               |
+
+A standard sheet's elevation is level 0, and a modal sheet's is level 1.
 
 ## Recommendations
 
-- "Standard side sheets are supplementary surfaces used mostly in medium to expanded breakpoints, like tablet and desktop." Common uses: "Displaying a list of actions that affect the screen’s primary content, such as filters", and "Displaying supplemental content and features".
-- "Modal side sheets are preferred in compact breakpoints, like mobile, due to limited screen size."
-- "Place side sheets along the edge of the screen, usually on the right side to avoid interference with any navigational components on the left edge. They can be slightly inset by 16dp." "Don’t inset a side sheet from the screen edges far beyond the recommended margin."
-- "In right-to-left (RTL) languages, side sheets should appear on the left edge of the window with all elements reversed."
-- "Because the primary content behind or beside a side sheet is always visible, it’s important to provide affordances for leaving a side sheet and returning to the primary content." "A close icon button is highly recommended, increases accessibility, and makes focused side sheets easier to close."
-- Action buttons, as Save, Edit, or Download: "Use elevation, fill, and tone to call attention to specific actions." Use a divider to separate "Action buttons from content", and "User-generated content from system-generated content".
-- "Don’t allow horizontal scrolling or lay out the side sheet in a way that suggests horizontal scrolling."
+This is the usage that Material 3's [side sheet guidelines](https://m3.material.io/components/side-sheets/guidelines) recommend.
+
+- Use standard sheets on wide screens, such as a tablet's or a desktop's, and modal sheets on narrow ones.
+- Usually, put the sheet at the screen's end edge, so that it doesn't interfere with navigation at the start.
+- Let the sheet's content scroll only vertically.
+- Emphasize the buttons by their importance, with different `variant`s.
 
 ## In Rio
 
-### API
+These are Rio's own choices, where the spec doesn't say.
 
-```vue
-<RioSideSheet v-model:open="open" headline="Filters">
-  <label><RioCheckbox v-model="inStock" />In stock</label>
-  <template #actions>
-    <RioButton @click="save">Save</RioButton>
-    <RioButton variant="outlined" @click="open = false">Cancel</RioButton>
-  </template>
-</RioSideSheet>
-```
+- **Dividers**: the spec makes them optional, but they always show at a standard sheet's inner edge and above the button area at the bottom.
+- **Scrim**: the spec doesn't give the color of a modal's scrim, so it is `scrim` at 32%, as a bottom sheet's is.
+- **A closed standard sheet**: it takes no room but keeps its content, so typed values and the scroll position stay.
+- **The focus as a standard sheet closes**: if the focus is in the sheet, it returns to the element that had it before it entered the sheet.
+- **Right-to-left languages**: the sheet's edges swap sides, so the default `end` is on the left, and the order of the title and buttons is reversed too.
+- **Motion**: the sheet opens on the `default-spatial` spring, and a modal sheet closes on `fast-spatial`. With the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on, it changes at once.
 
-| Prop         | Type                                                      | Default                         |
-| ------------ | --------------------------------------------------------- | ------------------------------- |
-| `open`       | `boolean`, with `v-model:open`                            | `false`                         |
-| `modal`      | `boolean`: over the content, above a scrim, not beside it | `false`                         |
-| `headline`   | `string`: the title, which names the sheet                | —                               |
-| `backButton` | `boolean`: shows a back button before the headline        | `false`                         |
-| `locale`     | `string`: the language of its buttons' names and its own  | the provided one, or the page's |
-| `messages`   | `Partial<SheetMessages>`: replaces them                   | —                               |
+## API
 
-- Slots: `default`, the content, which scrolls; `actions`, buttons below the content, as Save and Cancel; `back-icon` and `close-icon`, in place of the registered `back` and `close` icons (see [Icons](../guide/icons.md)).
-- Event: `back`, with the click's `MouseEvent`, as the back button is pressed. The app shows the sheet's step before; the sheet stays open.
-- Fallthrough attributes, such as `class` or `aria-label`, go to the root: the standard sheet's element, or the modal one's `<dialog>`.
+### `RioSideSheet`
 
-### Standard
+Other attributes, such as `class` and `aria-label`, go to the sheet's root element.
 
-- **Put the sheet at the end of a flex row, after the content, as in the example**: as high as the row, it opens from no width to its own, and the content makes room for it, as the guidelines describe. The row gives the content its margin. Right to left, the end is the left.
-- **Closed, it takes no room, shows nothing, and is out of reach** (`inert`). Its content stays rendered, so it keeps its state and its scroll position between openings.
-- Its container is surface, at level 0, with a 1px divider along its inner edge (Rio's choice: always, though the anatomy makes it optional). The divider is outline, as the token gives it, where the standard sheet's color figure shows outline variant (Rio's choice).
-- **The page stays in reach**: a standard sheet doesn't hold the focus, doesn't take Escape, and doesn't stop the page from scrolling. It doesn't move the focus as it opens. **Closing with the focus in it, as from its close button, gives the focus back to the element outside it that had it last**, as the button that opened it (Rio's choice: the closed sheet is out of reach, and the focus would otherwise drop to the page). Only while the focus is still in the sheet as it closes, or lost, and only to an element still in the page, shown, and not inert. Focus that came into the sheet from nowhere, as from the browser's own UI, leaves nothing to go back to.
-- **It is a `complementary` landmark** (`role="complementary"`), named as the sheet is, which assistive technology lists with the page's other landmarks.
+#### Props
 
-  > **Deviation from the spec.** The accessibility page gives side sheets the dialog role ("The accessibility role for a side sheet is Dialog."), but both of its figures show modal sheets. A standard sheet sits in the page's layout: Tab goes in and out of it, and it doesn't take the focus as it opens. The WAI-ARIA Authoring Practices describe a dialog as a window overlaid on the primary window, which a standard sheet isn't. WAI-ARIA's `complementary` is a supporting section, complementary to the main content, that stays meaningful apart from it, as the spec's standard sheet does: "Standard side sheets display content that complements the screen’s primary content". The modal sheet stays a dialog.
+| Name         | Type                     | Default            | Description                                                                                    |
+| ------------ | ------------------------ | ------------------ | ---------------------------------------------------------------------------------------------- |
+| `open`       | `boolean`                | `false`            | Whether the sheet is open. If not bound with `v-model:open`, the sheet keeps the value itself. |
+| `modal`      | `boolean`                | `false`            | Shows it over the page, as a modal                                                             |
+| `side`       | `'start' \| 'end'`       | `'end'`            | The edge the sheet is at                                                                       |
+| `headline`   | `string`                 | -                  | The title, and the name that screen readers read                                               |
+| `backButton` | `boolean`                | `false`            | Shows a back button before the title                                                           |
+| `locale`     | `string`                 | The app's language | The language of the sheet's and its buttons' names                                             |
+| `messages`   | `Partial<SheetMessages>` | -                  | The sheet's [messages](../intro/localization.md#messages)                                      |
 
-### Modal
+#### Events
 
-- **`modal` makes it a `<dialog>` shown with `showModal()`, along the window's end edge, as high as the window**, above a scrim, the `scrim` color at 32% (Rio's choice, after Compose's `ScrimTokens`, as for the bottom sheet: the side sheet's pages give the scrim no color): the rest of the page is inert and doesn't scroll, and Tab and Shift+Tab go round its elements. Its container is surface container low, with its inner corners large (16px), the token's `corner.large.start`, at level 1.
-- **Escape and a click on the scrim ask to close it**, as the close button does. Escape is Rio's choice, as for the [bottom sheet](bottom-sheet.md): the spec's keyboard table leaves it out. Asking sets `open` to false; an app that keeps `open` true, with `:open` and an `@update:open` of its own, turns the closing down. There is no `cancel` event, as a dialog has, to tell why.
-- As with a dialog ([dialog.md](dialog.md#opening-and-closing)): a click on the scrim while a menu opened from the sheet is open closes only that menu; clicks and presses in the sheet stay in it; **the content renders only while the sheet is open**, until the closing motion ends; and each opening starts it at its top.
-- **Opening focuses the back button, or else the close button**, the first element in the sheet, as the keyboard table has Tab land on an icon button. The browser does this. Closing returns the focus to where it was before, usually the button that opened the sheet.
-- **Right to left, it runs along the left edge**, its inner corners on the right, as the spec reverses it.
-- **`modal` can change while the sheet is open**: it moves between the page and the top layer, still open. Its content renders anew as it does, so input that isn't bound to the app's state starts over. **The focus stays with it**: the focus that was in the sheet goes to the new sheet's first element, its back or close button, and closing it then still gives the focus back to the element that opened it.
+| Name          | Value        | Description                     |
+| ------------- | ------------ | ------------------------------- |
+| `update:open` | `boolean`    | When the user closes the sheet  |
+| `back`        | `MouseEvent` | When the back button is pressed |
 
-### Header and actions
+#### Slots
 
-- **The header holds the back button, with `backButton`, the headline, and the close button**, always: the spec requires a close affordance in every side sheet. Both buttons are standard icon buttons, 40px with 48px targets, named "Back" and "Close" in the sheet's language (`messages.back`, `messages.close`). Right to left, the back icon is mirrored, as it points along the line.
-- **The close button closes the sheet**, through `v-model:open`. The back button only emits `back`.
-- **The headline is an `<h2>` in title large, on on-surface-variant**, and wraps when it doesn't fit. It names the sheet (`aria-labelledby`). Without a headline, the sheet is named "Side sheet" (`messages.sideSheet`), unless the app gives it an `aria-label`.
-- **The header's icons sit 24px from the top, the close icon 24px from the end, and the headline 24px from the start, or, with a back button, its icon 16px from the start; 12px between the icons and the headline**, as the measurement tables and the drawings give: the 40px buttons hold 8px around their 24px icons, which the paddings leave out. Right to left, all of it is reversed, as the spec has it: the headline 24px from the right edge, the close icon 24px from the left.
-- **The content follows 12px below the header, 24px from the sides and the bottom** (Rio's choice: the spec's 12dp is the space between the header's elements, and it gives the content none).
-- **Text in the sheet is on-surface**, where the content doesn't set its own (Rio's choice, as Compose's public `contentColorFor` gives on-surface for either container); the headline keeps its token's on-surface-variant.
-- **The actions are a row below the content, after a 1px divider on outline**, 72px high with the divider in it, 24px from the sides, the buttons at the start, 8px apart, 15px below the divider and 16px above the row's bottom. The divider is a border, so it shows in forced colors mode too. The app puts in the buttons, as a filled Save and an outlined Cancel.
-
-  > **Deviation from the spec.** The table gives the bottom actions a 72dp height, a 16dp top padding, and a 24dp bottom padding: 72 − 16 − 24 leaves 32dp, too little for a 40dp button. Rio keeps the 72dp row, with 16px under the buttons, as over them.
-
-- **A `RioList`'s items show the sheet's container**, rather than the list's surface; a selected one keeps its own (Rio's choice, as in a search view).
-
-### Width
-
-- **256px wide**, the token's width. **An app sets its own on `.rio-side-sheet__panel`, up to 400px**, the tables' max-width; a modal sheet is never wider than the window.
-
-### Motion
-
-- **A standard sheet opens from no width to its own, and closes back, on `default-spatial`**, while the content makes room or takes it back (Rio's choice: the spec gives the sheets no motion). It hides once it has closed.
-- **A modal sheet slides in from the end edge on `default-spatial`, and back out on `fast-spatial`**; the scrim fades in on `default-effects` and out on `fast-effects` (Rio's choice: the spec gives the sheets no motion).
-- Under reduced motion the sheet opens and closes at once; a modal sheet's scrim still fades.
-- Where the browser can't keep a closing `<dialog>` in the top layer (the `overlay` property), a modal sheet closes at once, as a dialog does.
-
-### Values and their sources
-
-- The colors, the width, the headline's type, the shapes, and the elevations come from the spec's tokens (`md.comp.sheet.side.*`). The paddings and the actions' height come from the spec page's measurement tables.
-- The scrim is the `scrim` color at 32% (Rio's choice: Compose's `ScrimTokens.kt`, as for a dialog and the bottom sheet; the side sheet's pages give none).
-
-### Not yet
-
-- **Detached sheets**, inset 16dp from the window's edges, with every corner large.
-- **An adaptive sheet**, modal in a compact window and standard in a wider one, switching as the window changes. An app can bind `modal` to the window's width meanwhile:
-
-  ```ts
-  import { breakpointQuery } from '@rio-m3e/vue';
-
-  const compact = ref(false);
-  onMounted(() => {
-    const query = matchMedia(breakpointQuery('compact'));
-    compact.value = query.matches;
-    query.addEventListener('change', () => (compact.value = query.matches));
-  });
-  ```
-
-  ```vue
-  <RioSideSheet v-model:open="open" :modal="compact" headline="Filters">…</RioSideSheet>
-  ```
-
-- **A [bottom sheet](bottom-sheet.md) that turns into a side sheet in an expanded window**, as the bottom sheet's guidelines suggest.
-- **Predictive back**, an Android gesture.
+| Name         | Description                                                                                                                          |
+| ------------ | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `default`    | The sheet's content. Scrolls if it doesn't fit.                                                                                      |
+| `actions`    | The buttons at the bottom of the sheet                                                                                               |
+| `back-icon`  | The back button's icon. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `back` is used.   |
+| `close-icon` | The close button's icon. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `close` is used. |
 
 ## Sources
 
-- [M3 Side sheets – Overview](https://m3.material.io/components/side-sheets/overview)
-- [M3 Side sheets – Specs](https://m3.material.io/components/side-sheets/specs), its measurement drawings, and its token data (`md.comp.sheet.side.*`)
-- [M3 Side sheets – Guidelines](https://m3.material.io/components/side-sheets/guidelines)
-- [M3 Side sheets – Accessibility](https://m3.material.io/components/side-sheets/accessibility)
-- [M3 Bottom sheets – Guidelines](https://m3.material.io/components/bottom-sheets/guidelines): swapping a bottom sheet for a side sheet
-- Compose Material3 @ androidx `079e2e3`: [`ColorScheme.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/ColorScheme.kt) (public `contentColorFor`) and [`ScrimTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ScrimTokens.kt)
-- [WAI-ARIA 1.2: `complementary`](https://www.w3.org/TR/wai-aria-1.2/#complementary) and [WAI-ARIA Authoring Practices: Dialog (Modal) Pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)
+- Material 3 side sheets: [Specs](https://m3.material.io/components/side-sheets/specs), [Guidelines](https://m3.material.io/components/side-sheets/guidelines), [Accessibility](https://m3.material.io/components/side-sheets/accessibility)
+- Accessibility: [WAI-ARIA `complementary`](https://www.w3.org/TR/wai-aria-1.2/#complementary), [WAI-ARIA dialog pattern](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/)

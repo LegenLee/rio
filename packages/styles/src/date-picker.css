@@ -11,7 +11,10 @@
  * calendar, none at the sides of the docked header, the modal title 16px from the top and 24px
  * from the start, and the buttons 12px from the sides, 4px below the calendar, and 8px (modal) or
  * 4px (docked) from the bottom. The kit measures icon buttons by their 48px target, and an icon
- * button's 40px box sits 4px inside it, so those spaces grow by 4px here.
+ * button's 40px box sits 4px inside it, so those spaces grow by 4px here. The arrows take 48px
+ * places, each beside the next or a menu button (the M3 Design Kit). A day, a year, and a menu
+ * button take presses 48px around their middle through their `touch` parts
+ * (`base/touch-target.css`).
  *
  * The range picker lays the months one under another, each under its name, in title small
  * `on-surface-variant`, 20px below the month before and 8px above its days. Its header is 128px
@@ -24,16 +27,18 @@
  * fallbacks. The buttons inside take the accent too.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   /*
    * A density set around the calendar stays outside it, docked or in a dialog: what is inside lays
    * out at its default, unless it sets its own (`base/density.css`). The field a docked picker
-   * opens from takes the density around it. The rule adds no specificity.
+   * opens from takes the density around it. The calendar's own buttons have none, so their targets
+   * stay whole (`base/touch-target.css`). The rule adds no specificity.
    */
   :where(.rio-date-picker__menu, .rio-date-picker__calendar) {
     --rio-density: 0;
+    --_density: 0;
   }
 
   .rio-date-picker {
@@ -68,21 +73,40 @@
 
   .rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__header {
     block-size: 56px;
-    padding-inline-end: 4px;
   }
 
-  /* No space at the sides: the arrows' 48px targets reach the container's edges. */
+  /*
+   * No space at the sides: the arrows' 48px targets reach the container's edges. Where the arrows'
+   * places shrink, the targets at the ends stop at the edges, so the container doesn't scroll.
+   */
   .rio-date-picker__calendar[data-variant='docked'] .rio-date-picker__header {
-    margin-inline: -8px;
+    margin-inline: -12px;
+    overflow-x: clip;
   }
 
+  /*
+   * An arrow takes a 48px place, its 40px container in the middle, so its target meets the next
+   * arrow's or the menu button beside it without reaching over them. Where a long month name would
+   * push the docked header past the container, the places shrink, down to the arrows' 40px; the
+   * menu buttons paint above the arrows, so a target reaching over a menu button doesn't take its
+   * presses.
+   */
   .rio-date-picker__menu-group {
-    display: flex;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(40px, 48px);
     align-items: center;
+    justify-items: center;
   }
 
-  /* The month and year buttons, with their dropdown arrow */
+  .rio-date-picker__calendar[data-variant='docked'] .rio-date-picker__menu-group {
+    grid-template-columns: minmax(40px, 48px) auto;
+  }
+
+  /* The month and year buttons, with their dropdown arrow; positioned, for their `touch` */
   .rio-date-picker__menu-button {
+    position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     gap: 8px;
@@ -94,6 +118,7 @@
     color: var(--rio-color-on-surface-variant);
     font: var(--rio-typescale-label-large);
     letter-spacing: var(--rio-typescale-label-large-tracking);
+    white-space: nowrap;
     cursor: pointer;
   }
 

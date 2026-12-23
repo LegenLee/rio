@@ -8,6 +8,7 @@ import { createRio } from '../rio/rio';
 import DatePicker from './DatePicker.vue';
 import DatePickerDialog from './DatePickerDialog.vue';
 import { eventsLeaving } from '../test/events';
+import { past, pressedButton } from '../test/press';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
@@ -61,6 +62,27 @@ const setup = async ({ value, props = {} }: Setup = {}) => {
 };
 
 const focusedDate = () => (document.activeElement as HTMLElement | null)?.dataset.date;
+
+/** Where each of the header's buttons sits, from the calendar's left edge */
+const headerButtons = (calendar: Element) => {
+  const left = calendar.getBoundingClientRect().left;
+  return [...calendar.querySelectorAll<HTMLElement>('.rio-date-picker__header button')].map(
+    (button) => {
+      const box = button.getBoundingClientRect();
+      return { button, box, start: box.left - left, end: box.right - left };
+    },
+  );
+};
+
+/** Presses just inside the button's sides reach it, and 3px above and below it, its target. */
+const expectPressesAtEdges = (button: HTMLElement) => {
+  const box = button.getBoundingClientRect();
+  const [x, y] = [Math.round(box.left + box.width / 2), Math.round(box.top + box.height / 2)];
+  expect(pressedButton(Math.ceil(box.left + 1), y), `${button.ariaLabel} start`).toBe(button);
+  expect(pressedButton(Math.floor(box.right - 1), y), `${button.ariaLabel} end`).toBe(button);
+  expect(pressedButton(x, past(box.top, -3)), `${button.ariaLabel} above`).toBe(button);
+  expect(pressedButton(x, past(box.bottom, 3)), `${button.ariaLabel} below`).toBe(button);
+};
 
 describe('RioDatePicker, docked', () => {
   test('a picker turned docked after it mounts opens its calendar, after a turn to modal too', async () => {
@@ -142,6 +164,15 @@ describe('RioDatePicker, docked', () => {
     await vi.waitFor(() => expect(input.value).toBe('01/02/2026'));
   });
 
+  test('reserveSpace keeps the line below the field without a supporting text', async () => {
+    const heightWith = async (props: Record<string, unknown>) => {
+      const { input } = await setup({ props: { supportingText: '', ...props } });
+      return input.closest('.rio-text-field')!.getBoundingClientRect().height;
+    };
+    expect(await heightWith({})).toBe(56);
+    expect(await heightWith({ reserveSpace: true })).toBe(76);
+  });
+
   test('text that isn’t a date shows the error and leaves the value', async () => {
     const { screen, state, input } = await setup({ value: '2026-11-27' });
     await userEvent.clear(input);
@@ -184,6 +215,47 @@ describe('RioDatePicker, docked', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Choose date' }));
     await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
     expect(menu()!.scrollWidth).toBe(menu()!.clientWidth);
+  });
+
+  test('the arrows take 48px places beside the menu buttons, and every button takes presses to its edges', async () => {
+    const { screen, menu } = await setup({ value: '2026-11-27' });
+    await userEvent.click(screen.getByRole('button', { name: 'Choose date' }));
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    const calendar = menu()!.querySelector('.rio-date-picker__calendar')!;
+    const [previousMonth, month, nextMonth, previousYear, year, nextYear] = headerButtons(calendar);
+    // From the calendar's edge, 4px to each 40px arrow in its 48px place
+    expect(previousMonth!.start).toBe(4);
+    expect(month!.start - previousMonth!.end).toBe(4);
+    expect(nextMonth!.start - month!.end).toBe(4);
+    expect(year!.start - previousYear!.end).toBe(4);
+    expect(nextYear!.start - year!.end).toBe(4);
+    expect(calendar.getBoundingClientRect().width - nextYear!.end).toBe(4);
+    for (const { button } of [previousMonth, month, nextMonth, previousYear, year, nextYear]) {
+      expectPressesAtEdges(button);
+    }
+    // An arrow's target reaches 4px past its container, to the menu button's, whose hit region the
+    // browser rounds out by up to a pixel.
+    const y = month!.box.top + month!.box.height / 2;
+    expect(pressedButton(past(previousMonth!.box.right, 2), y)).toBe(previousMonth!.button);
+    expect(pressedButton(past(nextMonth!.box.left, -2), y)).toBe(nextMonth!.button);
+  });
+
+  test('a long month name shrinks the arrows’ places, so the header stays inside the calendar', async () => {
+    const { input, menu } = await setup({ value: '2026-10-15', props: { locale: 'vi' } });
+    input.focus();
+    await userEvent.keyboard('{Alt>}{ArrowDown}{/Alt}');
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-10-15'));
+    const calendar = menu()!.querySelector<HTMLElement>('.rio-date-picker__calendar')!;
+    // 12px wider than fits, whatever the font: 360px less the four 48px places and the year
+    const [month, year] = calendar.querySelectorAll<HTMLElement>('.rio-date-picker__menu-button');
+    month!.style.minInlineSize = `${360 - 4 * 48 - year!.getBoundingClientRect().width + 12}px`;
+    const buttons = headerButtons(calendar);
+    expect(buttons[0]!.start).toBeGreaterThanOrEqual(0);
+    expect(buttons[0]!.start).toBeLessThan(4);
+    expect(buttons.at(-1)!.end).toBeLessThanOrEqual(360);
+    expect(menu()!.scrollWidth).toBe(menu()!.clientWidth);
+    // The menu buttons keep the presses on themselves.
+    for (const { button } of buttons) expectPressesAtEdges(button);
   });
 
   test('Alt+Down in the field opens it with the focus in', async () => {
@@ -460,6 +532,36 @@ describe('RioDatePicker, modal', () => {
     expect(buttons.map((button) => button.textContent!.trim())).toEqual(['Clear', 'Cancel', 'OK']);
     await userEvent.click(buttons[0]!);
     expect(state.value).toBeUndefined();
+  });
+
+  test('the arrows take 48px places side by side; a day and a year take presses 48px across', async () => {
+    const { screen, container } = await setup({ value: '2026-11-27', props: { variant: 'modal' } });
+    await userEvent.click(screen.getByRole('button', { name: 'Choose date' }));
+    await vi.waitFor(() => expect(focusedDate()).toBe('2026-11-27'));
+    const calendar = container.querySelector('.rio-date-picker__calendar')!;
+    const [, previous, next] = headerButtons(calendar);
+    expect(next!.start - previous!.end).toBe(8);
+    expect(calendar.getBoundingClientRect().width - next!.end).toBe(16);
+    expectPressesAtEdges(previous!.button);
+    expectPressesAtEdges(next!.button);
+    const y = previous!.box.top + previous!.box.height / 2;
+    expect(pressedButton(past(previous!.box.right, 3), y)).toBe(previous!.button);
+    expect(pressedButton(past(next!.box.left, -3), y)).toBe(next!.button);
+    // A day's 40px circle takes presses across its 48px cell, which meets the next.
+    const day = container.querySelector<HTMLElement>('[data-current] [data-date="2026-11-18"]')!;
+    const box = day.getBoundingClientRect();
+    const middle = box.top + box.height / 2;
+    expect(pressedButton(past(box.left, -3), middle)).toBe(day);
+    expect(pressedButton(past(box.right, 3), middle)).toBe(day);
+    expect(pressedButton(box.left + 20, past(box.top, -3))).toBe(day);
+    expect(pressedButton(past(box.right, 5), middle)?.dataset.date).toBe('2026-11-19');
+    // A year's 36px pill takes presses 48px tall.
+    await userEvent.click(screen.getByRole('button', { name: 'Choose year, November 2026' }));
+    const year = container.querySelector<HTMLElement>('[data-year="2026"]')!;
+    const pill = year.getBoundingClientRect();
+    expect(pill.height).toBe(36);
+    expect(pressedButton(pill.left + 36, past(pill.top, -5))).toBe(year);
+    expect(pressedButton(pill.left + 36, past(pill.bottom, 5))).toBe(year);
   });
 
   test('the years grid replaces the days', async () => {

@@ -1672,8 +1672,8 @@ describe('RioSideSheet', () => {
     ['standard, closed, its content only', {}, { headline: false, actions: false }],
     // Every prop away from its default, with every slot
     [
-      'standard, open, with a back button, a headline, and actions',
-      { open: true, backButton: true, headline: 'Filters' },
+      'standard, open, at the start, with a back button, a headline, and actions',
+      { open: true, side: 'start', backButton: true, headline: 'Filters' },
       { headline: true, actions: true },
     ],
     [
@@ -1891,6 +1891,11 @@ describe('RioTextField', () => {
       { supportingText: 'Hint' },
       { leadingIcon: false, trailingIcon: false },
     ],
+    [
+      'with the line below kept while empty',
+      { label: 'Name', reserveSpace: true },
+      { leadingIcon: false, trailingIcon: false },
+    ],
   ])('%s', async (_, props, content) => {
     const screen = await render(TextField, {
       props,
@@ -2003,6 +2008,12 @@ describe('RioSelect', () => {
       { modelValue: 2, supportingText: 'Hint' },
       plain,
       true,
+    ],
+    [
+      'with the line below kept while empty',
+      { label: 'Size', modelValue: 's', reserveSpace: true },
+      plain,
+      false,
     ],
   ])('%s', async (_, props, content, custom) => {
     const screen = await render(Select, {
@@ -2163,6 +2174,14 @@ describe('the date pickers’ calendar', () => {
           expect(day.getAttribute(name), `${date} ${name}`).toBe(value ?? null);
         }
       }
+    }
+    // The menu buttons, the days, and the years each hold the press target first.
+    const targets = root.querySelectorAll(
+      '.rio-date-picker__menu-button, .rio-date-picker__day, [data-year]',
+    );
+    expect(targets.length).toBeGreaterThan(1);
+    for (const target of targets) {
+      expectPart(target.firstElementChild, 'span', api.parts.touch());
     }
   });
 });
@@ -2841,6 +2860,7 @@ describe('the range picker’s calendar', () => {
             return;
           }
           expectPart(day, 'button', api.parts.day(date));
+          expectPart(day!.firstElementChild, 'span', api.parts.touch());
           expect(day!.textContent?.trim()).toBe(api.dayText(date));
         }),
       );

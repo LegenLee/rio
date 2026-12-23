@@ -9,9 +9,11 @@ import IconButton from '../icon-button/IconButton.vue';
 import List from './List.vue';
 import ListItem from './ListItem.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
+import { past, pressedButton } from '../test/press';
 import Slider from '../slider/Slider.vue';
 import Switch from '../switch/Switch.vue';
 import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
+import Tooltip from '../tooltip/Tooltip.vue';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
@@ -869,6 +871,27 @@ describe('RioListItem, dividers', () => {
     expect(line(inset!)).toMatchObject({ start: 24, end: 16 });
   });
 
+  test.each(['inset', 'text', 'text-inset', 'full'] as const)(
+    '%s: it gives a box around it that scrolls nothing to scroll to',
+    async (divider) => {
+      const { list } = await setup({}, () =>
+        (['ltr', 'rtl'] as const).flatMap((dir) =>
+          [{}, { leading }].map((slots) =>
+            h('div', { dir, 'data-scrolls': '', style: { overflow: 'auto' } }, [
+              h(ListItem, { divider }, { default: () => 'Ali', ...slots }),
+            ]),
+          ),
+        ),
+      );
+      const boxes = [...list.querySelectorAll<HTMLElement>('[data-scrolls]')];
+      expect(boxes).toHaveLength(4);
+      for (const box of boxes) {
+        expect(box.scrollWidth).toBe(box.clientWidth);
+        expect(box.scrollHeight).toBe(box.clientHeight);
+      }
+    },
+  );
+
   test('in an option, the same, and nothing more for assistive technology', async () => {
     const { list } = await setup({ selection: 'single', label: 'Inbox' }, () => [
       h(ListItem, { value: 'a', divider: 'text' }, { default: () => 'Ali', leading }),
@@ -908,8 +931,10 @@ describe('RioListItem, swiped', () => {
     );
   const swipeable = async (
     props: Record<string, unknown> = {},
-    { listProps = {}, dir = 'ltr', start = false } = {},
+    { listProps = {}, dir = 'ltr', start = false, tooltips = false } = {},
   ) => {
+    const inTooltip = (action: VNode, text: string) =>
+      tooltips ? h(Tooltip, { text }, () => action) : action;
     const state = reactive({ revealed: undefined as SwipeSide | undefined });
     const onDismiss = vi.fn();
     const onArchive = vi.fn();
@@ -928,8 +953,11 @@ describe('RioListItem, swiped', () => {
                 },
                 {
                   default: () => 'Inbox',
-                  ...(start ? { 'swipe-start': () => button('Pin') } : {}),
-                  'swipe-end': () => [button('Flag'), button('Archive', onArchive)],
+                  ...(start ? { 'swipe-start': () => inTooltip(button('Pin'), 'Pin') } : {}),
+                  'swipe-end': () => [
+                    inTooltip(button('Flag'), 'Flag'),
+                    inTooltip(button('Archive', onArchive), 'Archive'),
+                  ],
                 },
               ),
               h(ListItem, { href: '#sent' }, { default: () => 'Sent' }),
@@ -993,6 +1021,68 @@ describe('RioListItem, swiped', () => {
     // Kept by the app, it comes back.
     await vi.waitFor(() => expect(rect(actions()!).width).toBe(0));
   });
+
+  test.each([
+    ['plain', false],
+    ['in tooltips', true],
+  ])('its actions keep their widths and spaces as it moves: %s', async (_, tooltips) => {
+    const { item, actions } = await swipeable(
+      { swipe: 'reveal-dismiss' },
+      { start: true, tooltips },
+    );
+    const widths = (side: string) =>
+      [...actions(side)!.querySelectorAll('button')].map((el) => rect(el).width);
+    // Short of them, they keep their widths, the outermost showing first.
+    const short = await swipe(item(), -60, { release: false });
+    const [flag, archive] = actions()!.querySelectorAll('button');
+    expect(widths('end')).toEqual([48, 48]);
+    expect(rect(archive!).right).toBe(rect(actions()!).right);
+    expect(rect(archive!).left - rect(flag!).right).toBe(2);
+    short.release();
+    // Past them, the outermost grows into the room.
+    const beyond = await swipe(item(), -200, { release: false });
+    const room = rect(actions()!).width;
+    expect(room).toBeGreaterThan(150);
+    expect(widths('end')).toEqual([48, room - 48 - 4]);
+    expect(rect(flag!).left - rect(item()).right).toBe(2);
+    beyond.release();
+    await vi.waitFor(() => expect(item().hasAttribute('data-swiping')).toBe(false));
+    const other = await swipe(item(), 200, { release: false });
+    const pin = actions('start')!.querySelector('button')!;
+    expect(rect(item()).left - rect(pin).right).toBe(2);
+    expect(rect(pin).width).toBe(rect(actions('start')!).width - 2);
+    expect(rect(pin).width).toBeGreaterThan(48);
+    other.release();
+  });
+
+  test.each([
+    ['start', false],
+    ['start', true],
+    ['end', false],
+    ['end', true],
+  ] as const)(
+    'open, it moves with its outermost action as that gets narrower: its %s’s, in tooltips: %s',
+    async (side, tooltips) => {
+      const { list, item, actions } = await swipeable({}, { start: true, tooltips });
+      const moved = () => Math.abs(rect(list).left - rect(item()).left);
+      const opened = side === 'start' ? 48 + 2 : 2 * (48 + 2);
+      await swipe(item(), side === 'start' ? 150 : -150);
+      await vi.waitFor(() => expect(moved()).toBe(opened));
+      // Past the observers' first calls, which tell the sizes as they start
+      await new Promise((resolve) => setTimeout(resolve, 50));
+      const outermost = [...actions(side)!.querySelectorAll('button')].at(
+        side === 'start' ? 0 : -1,
+      )!;
+      // Its width alone, with no render, as a text that gets shorter. A stylesheet's, as a render
+      // would write the button's own style over.
+      outermost.id = 'outermost';
+      const narrower = document.head.appendChild(document.createElement('style'));
+      onTestFinished(() => narrower.remove());
+      narrower.textContent = '#outermost { inline-size: 30px !important; overflow: hidden; }';
+      await vi.waitFor(() => expect(moved()).toBe(opened - 18));
+      expect(rect(outermost).width).toBe(30);
+    },
+  );
 
   test('an option doesn’t swipe: it holds no controls', async () => {
     const { item, actions } = await swipeable(
@@ -1268,6 +1358,26 @@ describe('RioList, reorderable', () => {
     expect(items().map((item) => item.style.transform)).toEqual(['', '', '', '']);
   });
 
+  test.each(['text', 'text-inset'] as const)(
+    'picked up, an item with a divider from the text shows its whole shadow: %s',
+    async (divider) => {
+      reduceMotion();
+      const { items } = await reorderable({}, () => ({ divider }));
+      const inbox = items()[0]!;
+      const y = middle(inbox);
+      press(inbox, 'pointerdown', y);
+      press(inbox, 'pointermove', y + 20);
+      expect(inbox.dataset.reorderDragged).toBe('');
+      // The item clips its divider at its end, and nothing around itself.
+      expect(style(inbox)).toMatchObject({
+        clipPath: 'none',
+        overflowX: 'clip',
+        overflowY: 'visible',
+      });
+      press(inbox, 'pointerup', y + 20);
+    },
+  );
+
   test('under a CSS zoom, the item follows the pointer, and the others make room', async () => {
     reduceMotion();
     const { onReorder, items } = await reorderable({}, () => ({}), 2);
@@ -1467,6 +1577,51 @@ describe('RioList, reorderable', () => {
       0,
     );
     expect(getComputedStyle(handle).touchAction).toBe('none');
+  });
+
+  test('after a trailing icon button, the handle sits 18px from it, where their targets meet', async () => {
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: { ...theme, inlineSize: '360px' } }, [
+            h(List, { reorderable: true }, () => [
+              h(
+                ListItem,
+                { key: 'inbox' },
+                {
+                  default: () => 'Inbox',
+                  trailing: () => h(IconButton, { label: 'More' }, () => '⋮'),
+                  handle: () => h('svg', { viewBox: '0 0 24 24' }),
+                },
+              ),
+            ]),
+          ]),
+      ),
+    );
+    const button = screen.getByRole('button', { name: 'More' }).element() as HTMLElement;
+    const handle = screen.container.querySelector<HTMLElement>('.rio-list-item__handle')!;
+    const box = button.getBoundingClientRect();
+    expect(handle.querySelector('svg')!.getBoundingClientRect().left - box.right).toBe(18);
+    const y = Math.round(box.top + box.height / 2);
+    expect(pressedButton(past(box.right, 3), y)).toBe(button);
+    expect(handle.contains(document.elementFromPoint(past(box.right, 5), y))).toBe(true);
+  });
+
+  test('after an option’s trailing control, which takes no presses, the handle sits 12px from it', async () => {
+    const { container } = await setup(
+      { selection: 'multiple', reorderable: true, modelValue: [] },
+      () => [
+        h(
+          ListItem,
+          { value: 'inbox' },
+          { default: () => 'Inbox', handle: () => h('svg', { viewBox: '0 0 24 24' }) },
+        ),
+      ],
+    );
+    const trailing = container.querySelector('.rio-list-item__trailing')!;
+    expect(trailing.querySelector('input[type="checkbox"]')).not.toBeNull();
+    const icon = container.querySelector('.rio-list-item__handle svg')!;
+    expect(rect(icon).left - rect(trailing).right).toBe(12);
   });
 
   test('Alt and an arrow move the focused item a place; it keeps the focus, and its place is heard', async () => {

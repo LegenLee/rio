@@ -261,12 +261,12 @@ describe('createPageThemeCss', () => {
     expect(createPageThemeCss(false, 'ko')).toBe('');
   });
 
-  test('without one, the default theme, with no color-scheme, in a layer inside rio.theme', () => {
+  test('without one, the default theme, following the system, in a layer inside rio.theme', () => {
     const css = createPageThemeCss(undefined);
     // The default theme is #6750a4's.
     expect(DEFAULT_SOURCE_COLOR).toBe('#6750a4');
     expect(css).toBe(
-      createThemeCss({ sourceColor: DEFAULT_SOURCE_COLOR, colorScheme: false }).replace(
+      createThemeCss({ sourceColor: DEFAULT_SOURCE_COLOR }).replace(
         '@layer rio.theme {',
         '@layer rio.theme.default {',
       ),
@@ -274,7 +274,7 @@ describe('createPageThemeCss', () => {
     expect(css.startsWith(`${RIO_LAYER_ORDER}\n\n@layer rio.theme.default {\n  :root {\n`)).toBe(
       true,
     );
-    expect(css).not.toContain('color-scheme');
+    expect(css).toContain('    color-scheme: light dark;\n');
   });
 
   test('the line heights for the language’s script, unless the theme gives its own', () => {

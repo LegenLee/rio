@@ -30,7 +30,7 @@ interface Props extends Omit<SideSheetProps, 'open'> {
 }
 
 // No defaults here: core fills them in.
-const { modal, backButton, headline, locale, messages } = defineProps<
+const { modal, side, backButton, headline, locale, messages } = defineProps<
   Props & /* @vue-ignore */ ElementAttrs
 >();
 /** Whether the sheet is shown, with `v-model:open`. */
@@ -62,7 +62,7 @@ const panel = useShownWhileOpen(() => open.value);
 const sheet = createSideSheet({
   // `satisfies` fails the build if a prop added to SideSheetProps is missing here.
   props: () =>
-    ({ open: open.value, modal, backButton }) satisfies Record<keyof SideSheetProps, unknown>,
+    ({ open: open.value, modal, side, backButton }) satisfies Record<keyof SideSheetProps, unknown>,
   content: () => ({ headline: !!headline, actions: !!slots.actions }),
   messages: () => text.value,
   id,

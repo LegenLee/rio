@@ -3,7 +3,7 @@
  * lays out as if it weren't there, so what is inside sits in the layout around it.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-theme-provider {

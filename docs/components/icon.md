@@ -1,115 +1,159 @@
-# Icon
-
-`RioIcon` from `@rio-m3e/vue`, built on `createIcon` from `@rio-m3e/core` and `@rio-m3e/styles/icon.css`. It draws an icon the app brings, anywhere, as in a component's slot; the icons the components draw on their own are registered once for the app, as [Icons](../guide/icons.md) shows. Statements are labeled Spec, Recommendations, and In Rio, as in [foundations.md](../foundations.md).
-
-> Last verified: 2026-11-22.
-
-## Examples
+---
+machineTranslatedFrom: ko
+---
 
 <script setup>
-import Paths from './demos/icon/Paths.vue';
-import Places from './demos/icon/Places.vue';
-import Sizes from './demos/icon/Sizes.vue';
+import Basic from '/demos/components/icon/Basic.vue';
+import Sizes from '/demos/components/icon/Sizes.vue';
+import InSlot from '/demos/components/icon/InSlot.vue';
+import Colors from '/demos/components/icon/Colors.vue';
+import Alias from '/demos/components/icon/Alias.vue';
 </script>
 
-### SVG paths, from `@mdi/js`
+# Icon
 
-<Demo><Paths /></Demo>
+An icon shows an SVG icon, or one from an icon font, that the app brings.
 
-::: details Code
-<<< ./demos/icon/Paths.vue
+## Basic usage
+
+Set the icon to draw with `icon`. Rio doesn't come with icons, so you need to install an icon library separately. The examples use `@mdi/js`.
+
+<Demo><Basic /></Demo>
+
+::: details
+<<< @/demos/components/icon/Basic.vue
 :::
 
-### Sizes
+For how to install an icon library and register it in the app, see [Customization](../intro/customization.md#icons).
 
-<Demo><Sizes /></Demo>
+## Kinds of icons {#types}
 
-::: details Code
-<<< ./demos/icon/Sizes.vue
-:::
+`icon` takes the icons below.
 
-### Beside text and in slots
-
-<Demo><Places /></Demo>
-
-::: details Code
-<<< ./demos/icon/Places.vue
-:::
-
-## Spec
-
-### Sizes
-
-| Size       | Use                                                                |
-| ---------- | ------------------------------------------------------------------ |
-| 24dp       | The standard: "Standard icons are displayed as 24dp x 24dp."       |
-| 20dp       | "primarily for desktop, dense layouts, and small scale visuals"    |
-| 40dp, 48dp | "optimized for display or headline type, plus larger screen sizes" |
-
-- **Live area**: "Icon content is limited to the 20dp x 20dp live area, with 2dp of padding around the perimeter".
-- **Target size**: "Symbols of 24dp should have a target size of 48dp by default." Where a mouse and keyboard are the main input, "A 20dp size symbol can use a target size of 40dp."
-
-### Material Symbols
-
-- "Material Symbols are the new default, and are available in three styles: outlined, rounded, and sharp."
-- Each has four axes: **weight**, from thin (100) to bold (700), with 400 as the regular weight; **fill**, from 0 to 1, which "can be used to convey a state of transition, such as unfilled and filled states"; **grade**, a finer change of thickness, where "the default grade for a dark icon on a light background is 0, and -25 for a light icon on a dark background"; and **optical size**, from 20dp to 48dp, which changes the stroke weight with the size, "For the image to look the same at different sizes".
-
-### Accessibility
-
-- "Icon meaning should always be unambiguous and accessible for all users." Label text helps where icons are abstract, as in navigation, and "Use caution if icons are displayed without labels."
-- Below 20dp, complex icons and icons with a key action "should have an accompanying text label".
-
-## Recommendations
-
-- **Weight**: "Don't use the lightest weight for standard-size (24dp) icons. The minimum weight for this size should be 200." Don't mix weights.
-- **Optical size**: "Use 20dp optical size value for dense layouts on desktop", and "Use larger size 40dp–48dp symbols when primary actions need to be highlighted".
-- **Beside text**: give icons the text's size and optical weight, and "Shift down the baseline of symbols to approximately 11.5% of the text size".
-- **One style**: "Use and maintain a consistent visual style throughout one icon set".
-- **Localizing**: "Translate icons for local markets. For example, different locales may prefer a cart, bag, or basket for checkout experiences." Right to left, icons that point along the line are mirrored (see [Icons](../guide/icons.md#right-to-left)).
-
-## In Rio
-
-### API
+- SVG: path data. `viewBox` is `0 0 24 24` by default.
+- Ligature: an icon font that draws an icon by its name, as Material Symbols does.
+- Class: an icon font that draws an icon with a class from its stylesheet
+- Vue component: a component that an icon library provides
+- String: a name that the app's registered [`resolve`](../intro/customization.md#icons-options) turns into an icon
 
 ```vue
 <RioIcon :icon="{ type: 'svg', path: mdiHome }" />
-<!-- A name, through the app's resolve -->
+<RioIcon :icon="{ type: 'ligature', name: 'home', className: 'material-symbols-outlined' }" />
+<RioIcon :icon="{ type: 'class', className: 'mdi mdi-home' }" />
+<RioIcon :icon="HomeIcon" />
 <RioIcon icon="home" />
-<!-- The icon the app registered for an alias -->
-<RioIcon alias="check" />
-<!-- 40px, over the size of the place it sits in -->
-<RioIcon :icon="{ type: 'svg', path: mdiHome }" :size="40" />
 ```
 
-| Prop    | Type                                                                                                                        | Default |
-| ------- | --------------------------------------------------------------------------------------------------------------------------- | ------- |
-| `icon`  | An icon ([what an icon is](../guide/icons.md#what-an-icon-is)), or a name for the app's `resolve`                           | —       |
-| `alias` | One of the [aliases](../guide/icons.md#register-icons-by-alias) of the components' own icons, drawing the app's icon for it | —       |
-| `size`  | `number`: the icon's size in px, over the one the place it sits in gives it                                                 | —       |
+## Size {#size}
 
-- **24px**, the spec's standard size; in a component's slot, the size the component gives it. `--rio-icon-size` resizes it outside a slot. It takes the color of the text around it.
-- **`size` gives it a size of its own, in px**, as the spec's 20, 40, or 48dp, **over the one its place gives it, and the slot's box fits the icon in turn** (Rio's choice): the component lays out around the icon, as a button's label moves along for a larger one. A component whose height is fixed, as a button, a chip, or a FAB, keeps it, so an icon taller than it reaches past its edges. A slider's inset icon moves to the inactive track by the length of its box.
-- **Hidden from assistive technology** (Rio's choice): the components name what their buttons do, so an icon would only repeat it. An icon that means something on its own needs a name on what holds it, as an icon button's `label`, or text beside it.
-- **A ligature's name isn't text in the page** (Rio's choice): the stylesheet draws it, so it is neither read, selected, nor found by the browser's search. An icon font's glyph is as tall as the icon's box, at any size.
-- **The box sizes an icon font's glyph** (Rio's choice), over the font's own class, as Material Symbols' [`font-size: 24px`](https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined): the glyph's `font-size` and `line-height` are `!important`. To change the size, set `size` or `--rio-icon-size`, not the glyph's font size.
-- **With `alias`**, it draws the app's icon for that alias, and `icon` is left out. Right to left, an alias's icon that points along the line is mirrored; an `icon` is drawn as it is.
-- Without an icon, as for an alias the app didn't register or a name without `resolve`, it draws nothing.
+`size` sets the size. The default is 24px.
 
-### Drawing
+<Demo><Sizes /></Demo>
 
-- **SVG paths**: an `<svg>` with one `<path>`, whose paths, given apart, are joined; the view box is `0 0 24 24` unless the icon gives its own. The path is filled in the text's color.
-- **An icon font**: a `<span>` box with a `<span>` in it that carries the font's class. A ligature's name is in `data-ligature`, which the stylesheet draws in `::before`. The box is a size container, so the glyph's font size is the box's height (`100cqb`), and its line as high.
-- **A component**: drawn as it is, with `rio-icon` and `aria-hidden="true"` on its root.
-- **Its own size**: the root carries `data-sized`, and the size as `--rio-icon-size` in its `style`. `.rio-icon[data-sized]` sizes it over a slot's rules, which select the icon as `:where(.rio-icon)`, and each slot's box that has a size of its own fits it (`:has(> .rio-icon[data-sized])`).
-- For other adapters, `createIcon`'s parts give the attributes, from `props` with `size` (`IconProps`), and `iconSvgSkeleton` and `iconFontSkeleton` the markup.
+::: details
+<<< @/demos/components/icon/Sizes.vue
+:::
 
-### Not yet
+An icon in a component's slot shows at the size the component gives it. `size` takes precedence over the component's size.
 
-- **Material Symbols' axes**: `RioIcon` sets no weight, fill, grade, or optical size, and doesn't change them with a component's state, as the spec fills an icon to show it selected. The app sets them on the font's class with `font-variation-settings`; for a selected state, the components that have one take a second icon in a slot of its own, as the icon button's `selected-icon`.
-- **The baseline beside text**: the guidelines shift an icon about 11.5% of the text size down; `RioIcon` centers on the text's lowercase letters (`vertical-align: middle`).
+<Demo><InSlot /></Demo>
+
+::: details
+<<< @/demos/components/icon/InSlot.vue
+:::
+
+## Color
+
+An icon follows the color of the text around it. To change only the icon's color, set the CSS `color` on it.
+
+<Demo><Colors /></Demo>
+
+::: details
+<<< @/demos/components/icon/Colors.vue
+:::
+
+## Drawing by alias {#alias}
+
+With `alias`, it draws the icon that the app registered for that [alias](../intro/customization.md#icons-options). Use it when you want the same icons as Rio's components.  
+In right-to-left languages, aliases that have a direction, such as `previous` and `back`, are mirrored. Icons set with `icon` aren't.
+
+<Demo column><Alias /></Demo>
+
+::: details
+<<< @/demos/components/icon/Alias.vue
+:::
+
+## Accessibility {#accessibility}
+
+Screen readers don't read icons. If an icon alone carries a meaning, name the element around it.
+
+```vue
+<span role="img" aria-label="Starred">
+  <RioIcon :icon="{ type: 'svg', path: mdiStar }" />
+</span>
+```
+
+For an icon that can be pressed, use an [icon button](./icon-button.md), and name it with `label`.
+
+## Specs
+
+These are Material 3's specs for icons.
+
+### Dimensions
+
+| Element                                | Size       |
+| -------------------------------------- | ---------- |
+| Default size                           | 24px       |
+| Dense layouts on desktop               | 20px       |
+| Beside large text, or on large screens | 40px, 48px |
+| Live area of a 24px icon               | 20px       |
+| Padding around a 24px icon             | 2px        |
+| Target size of a 24px icon             | 48px       |
+
+Where a mouse and keyboard are the main input, a 20px icon's target size can be 40px.
+
+## Recommendations
+
+This is the usage that Material 3's [icon guidelines](https://m3.material.io/styles/icons/applying-icons) recommend.
+
+- Use icons of one style throughout the app, and don't mix weights.
+- Give 24px icons a weight of at least 200.
+- Use icons whose meaning is clear, and show text along with icons that are hard to understand.
+- If an icon smaller than 20px is complex or stands for a key action, show text along with it.
+- Match an icon beside text to the text's size and weight.
+- For icons whose familiar picture differs by region, such as a shopping cart, use the one that suits the region.
+
+## In Rio
+
+These are Rio's own choices, where the spec doesn't say.
+
+- **Size in a slot**: with `size`, the icon's place grows along with it, but components with a fixed height, such as buttons and chips, keep their height.
+- **Icon font size**: the `font-size` of the font's class doesn't apply. Set the size with `size`.
+- **Ligature names**: a ligature's name isn't part of the page's text, so it can't be selected or searched for.
+- **Material Symbols' axes**: the weight and fill aren't changed. Set `font-variation-settings` on the font's class.
+- **Position beside text**: the middle of the icon lines up with the middle of the text's lowercase letters.
+- **Without an icon**: nothing is drawn for an alias that isn't registered, or a name that `resolve` doesn't find.
+
+## API
+
+### `RioIcon`
+
+Other attributes, such as `class`, go to the icon's root element.
+
+#### Props
+
+| Name    | Type                     | Default | Description                                                                                                          |
+| ------- | ------------------------ | ------- | -------------------------------------------------------------------------------------------------------------------- |
+| `icon`  | `RioIconValue \| string` | -       | The [icon](../intro/customization.md#icons-options) to draw. A string is a name that `resolve` turns into an icon.   |
+| `alias` | `IconAlias`              | -       | The [alias](../intro/customization.md#icons-options) of an icon registered in the app. Takes precedence over `icon`. |
+| `size`  | `number`                 | -       | The size in px. Without it, the size the component gives it in a component's slot, and 24px elsewhere.               |
+
+#### CSS variables
+
+| Name              | Default | Description                                                                                                              |
+| ----------------- | ------- | ------------------------------------------------------------------------------------------------------------------------ |
+| `--rio-icon-size` | `24px`  | The icon's size. Set on a parent element, it applies to the icons inside. `size` and a component's size take precedence. |
 
 ## Sources
 
-- [M3 Icons – Overview](https://m3.material.io/styles/icons/overview)
-- [M3 Icons – Designing icons](https://m3.material.io/styles/icons/designing-icons) (design principles, sizes, the live area, weight)
-- [M3 Icons – Applying icons](https://m3.material.io/styles/icons/applying-icons) (styles, axes, typography, accessibility, target size, localizing)
+- Material 3 icons: [Overview](https://m3.material.io/styles/icons/overview), [Designing icons](https://m3.material.io/styles/icons/designing-icons), [Applying icons](https://m3.material.io/styles/icons/applying-icons)

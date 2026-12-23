@@ -63,6 +63,13 @@ describe('createRangeCalendar', () => {
     expect(calendar.weekdayText(7)).toBe('S');
   });
 
+  test('a day holds a press target, hidden from assistive technology', () => {
+    expect(calendarSetup().calendar.parts.touch()).toEqual({
+      class: 'rio-date-picker__touch rio-touch-target',
+      'aria-hidden': 'true',
+    });
+  });
+
   test('the months near those in view render their days, and the one with the focus; the rest, a place as tall', () => {
     const { calendar } = calendarSetup({
       focused: '2026-08-17',

@@ -269,6 +269,64 @@ describe('attachOverflow', () => {
     expect(document.activeElement).toBe(items[4]);
   });
 
+  test('every item fitting with the focus in the menu, which goes with the indicator, the last item takes it', async () => {
+    setup({ length: 250 });
+    await vi.waitFor(() => expect(counts).toEqual([3]));
+    for (const each of items) each.tabIndex = 0;
+    const menu = container.appendChild(document.createElement('div'));
+    menu.className = 'indicator';
+    menu.style.position = 'fixed';
+    const choice = menu.appendChild(document.createElement('button'));
+    choice.focus();
+    await resize(400, 5);
+    expect(document.activeElement).toBe(items[4]);
+    // What stays in the row keeps the focus.
+    items[0]!.focus();
+    await resize(250, 3);
+    await resize(400, 5);
+    expect(document.activeElement).toBe(items[0]);
+  });
+
+  test('the focus on something outside, hidden as every item fits, isn’t the row’s to take', async () => {
+    setup({ length: 400 });
+    await nextFrame();
+    for (const each of items) each.tabIndex = 0;
+    const outside = document.body.appendChild(document.createElement('button'));
+    outside.focus();
+    // In the frame it measures in, before the browser takes the focus off
+    requestAnimationFrame(() => (outside.style.display = 'none'));
+    handle!.update();
+    await nextFrame();
+    expect(container.contains(document.activeElement)).toBe(false);
+    outside.remove();
+  });
+
+  test('the last item not taking the focus itself, the last thing in it Tab stops at does', async () => {
+    setup({ length: 250 });
+    await vi.waitFor(() => expect(counts).toEqual([3]));
+    for (const each of [...items.slice(0, 4), indicator]) each.tabIndex = 0;
+    const [, second, disabled] = Array.from({ length: 3 }, () =>
+      items[4]!.appendChild(document.createElement('button')),
+    );
+    disabled!.disabled = true;
+    indicator.focus();
+    await resize(400, 5);
+    expect(document.activeElement).toBe(second);
+  });
+
+  test('items with nothing to take the focus leave it to the one before', async () => {
+    setup({ length: 250 });
+    await vi.waitFor(() => expect(counts).toEqual([3]));
+    // Focusable, though Tab doesn't stop at it
+    items[2]!.tabIndex = -1;
+    items[3]!.appendChild(document.createElement('button')).disabled = true;
+    items[4]!.textContent = 'Text';
+    indicator.tabIndex = 0;
+    indicator.focus();
+    await resize(400, 5);
+    expect(document.activeElement).toBe(items[2]);
+  });
+
   test('maxItems: a whole number from 1', async () => {
     let max = 2.5;
     setup({ length: 400, maxItems: () => max });

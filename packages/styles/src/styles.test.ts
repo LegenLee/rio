@@ -121,11 +121,22 @@ test('top-level statements, without comments or what is in their blocks', () => 
   ]);
 });
 
-test('each stylesheet declares the order, then is in its layer, `@property` aside', () => {
-  for (const file of sheets(src).filter((file) => file !== TAILWIND)) {
-    const layer = file.includes(`${join('src', 'base')}/`) ? 'rio.base' : 'rio.components';
+const LAYERS = join(src, 'base', 'layers.css');
+
+test('layers.css declares the order of the layers, and nothing else', () => {
+  expect(topLevel(readFileSync(LAYERS, 'utf8'))).toEqual([
+    { prelude: RIO_LAYER_ORDER.slice(0, -1), block: false },
+  ]);
+});
+
+test('each stylesheet imports the order first, then is in its layer, `@property` aside', () => {
+  for (const file of sheets(src).filter((file) => file !== TAILWIND && file !== LAYERS)) {
+    const base = file.includes(`${join('src', 'base')}/`);
+    const layer = base ? 'rio.base' : 'rio.components';
     const [order, ...rest] = topLevel(readFileSync(file, 'utf8'));
-    expect([file, order]).toEqual([file, { prelude: RIO_LAYER_ORDER.slice(0, -1), block: false }]);
+    const path = base ? './layers.css' : './base/layers.css';
+    expect([file, order]).toEqual([file, { prelude: `@import '${path}'`, block: false }]);
+    // Anything else outside a block, as another `@import` or the order declared again, fails here.
     const outside = rest.filter(
       ({ prelude, block }) =>
         !block || (prelude !== `@layer ${layer}` && !prelude.startsWith('@property ')),

@@ -1,7 +1,14 @@
 import { afterEach, describe, expect, test } from 'vitest';
 import { FOCUSABLE_SELECTOR } from '../../utils/focus';
 import { FIELD_SELECTOR, TEXT_ENTRY_SELECTOR } from '../../utils/keyboard';
-import { focusIsNowhere, hasBox, isRadio, isVisible, tabbablesIn } from './focus';
+import {
+  attachFocusWithin,
+  focusIsNowhere,
+  hasBox,
+  isRadio,
+  isVisible,
+  tabbablesIn,
+} from './focus';
 
 let root: HTMLElement;
 /** Puts `html` in a new element in the page. */
@@ -179,5 +186,47 @@ describe('focusIsNowhere', () => {
     expect(focusIsNowhere(document)).toBe(true);
     button.blur();
     expect(focusIsNowhere(document)).toBe(true);
+  });
+});
+
+describe('attachFocusWithin', () => {
+  const setup = () => {
+    mount('<div id="list"><button id="a">A</button></div><button id="after">After</button>');
+    const [list, a, after] = ['list', 'a', 'after'].map((id) =>
+      root.querySelector<HTMLElement>(`#${id}`)!,
+    ) as [HTMLElement, HTMLElement, HTMLElement];
+    return { a, after, within: attachFocusWithin(list) };
+  };
+
+  test('held with the focus inside, and as what had it goes, until the render is over', async () => {
+    const { a, within } = setup();
+    expect(within.held()).toBe(false);
+    a.focus();
+    expect(within.held()).toBe(true);
+    a.remove();
+    expect(focusIsNowhere(document)).toBe(true);
+    expect(within.held()).toBe(true);
+    await Promise.resolve();
+    expect(within.held()).toBe(false);
+  });
+
+  test('not held once the focus went to another element, or left on its own', async () => {
+    const { a, after, within } = setup();
+    a.focus();
+    after.focus();
+    expect(within.held()).toBe(false);
+    a.focus();
+    a.blur();
+    await Promise.resolve();
+    a.remove();
+    expect(within.held()).toBe(false);
+  });
+
+  test('detached, it follows the focus no more', () => {
+    const { a, within } = setup();
+    within.detach();
+    a.focus();
+    a.remove();
+    expect(within.held()).toBe(false);
   });
 });

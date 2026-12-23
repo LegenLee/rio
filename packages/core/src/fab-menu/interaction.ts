@@ -5,11 +5,12 @@
 //   with.
 // - The focus stays on the close button as the menu opens. As the menu closes with the focus on an
 //   item, chosen or not, the focus goes back to the button, so it isn't lost with the item fading
-//   out; a press outside or the focus leaving keeps it where it went.
+//   out, or gone with the choice; a press outside or the focus leaving keeps it where it went.
 // - The items have the room above the close button up to the window's top, and scroll in it when
 //   they need more, as on a phone held sideways. They scroll behind the close button, so the
 //   button stays in reach.
 
+import { attachFocusWithin } from '../primitives/focus/focus';
 import { zoomOf } from '../primitives/zoom/zoom';
 
 export interface FabMenuDomParts {
@@ -56,12 +57,9 @@ export function attachFabMenu(
   /** Whether the menu is open, as last `sync`ed: the adapter's, which it only asks to change */
   let open = false;
 
-  const focusInList = () => {
-    const active = doc.activeElement;
-    return !!active && active !== list && list.contains(active);
-  };
+  const focus = attachFocusWithin(list);
   const returnFocus = () => {
-    if (focusInList()) button.focus();
+    if (focus.held()) button.focus();
   };
 
   /** How far the close button's bottom is from the window's top, in the menu's px: its room */
@@ -120,6 +118,7 @@ export function attachFabMenu(
       list.removeEventListener('click', onListClick);
       doc.removeEventListener('pointerdown', onPointerDown, true);
       win.removeEventListener('resize', measure);
+      focus.detach();
       report(undefined);
     },
   };

@@ -1,9 +1,12 @@
-import type { PartialMessages } from '@rio-m3e/core';
+import type { PartialMessages, TimePickerMessages } from '@rio-m3e/core';
 import { RIO_LAYER_ORDER, createThemeCss, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { createApp, defineComponent, h, ref, type Component } from 'vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import LocaleProvider from '../locale/LocaleProvider.vue';
+import { useLocale, useMessages } from '../locale/locale';
+import NavigationBar from '../navigation-bar/NavigationBar.vue';
+import NavigationBarItem from '../navigation-bar/NavigationBarItem.vue';
 import TimeInput from '../time-picker/TimeInput.vue';
 import { createRio, type RioOptions, type RioThemeOptions } from './rio';
 
@@ -74,7 +77,7 @@ describe('createRio, the theme', () => {
     expect(getComputedStyle(root).colorScheme).toBe('dark');
     theme.value = undefined;
     await vi.waitFor(() => expect(computedPrimary()).toBe(primary('#6750a4')));
-    expect(getComputedStyle(root).colorScheme).toBe('normal');
+    expect(getComputedStyle(root).colorScheme).toBe('light dark');
     theme.value = { sourceColor: '#006a6a' };
     await vi.waitFor(() => expect(computedPrimary()).toBe(primary('#006a6a')));
   });
@@ -92,7 +95,7 @@ describe('createRio, the theme', () => {
     // Without a theme, the default one, in a layer inside rio.theme, its line heights the
     // language's; with false, none
     expect(createRio({ locale: 'ko' }).css).toBe(
-      createThemeCss({ colorScheme: false, languageHeight: 'medium' }).replace(
+      createThemeCss({ languageHeight: 'medium' }).replace(
         '@layer rio.theme {',
         '@layer rio.theme.default {',
       ),
@@ -118,9 +121,10 @@ describe('createRio, the theme', () => {
   });
 
   test('a theme the page writes itself, in rio.theme, wins over the default one', () => {
-    pageStyle(createThemeCss({ sourceColor: '#006a6a', colorScheme: false }));
+    pageStyle(createThemeCss({ sourceColor: '#006a6a', colorScheme: 'light' }));
     mount({});
     expect(computedPrimary()).toBe(primary('#006a6a'));
+    expect(getComputedStyle(root).colorScheme).toBe('light');
     // The app's own theme, given to createRio, is the page's: it wins as it did.
     const { unmount } = mount({ theme: { sourceColor: '#00639b' } });
     expect(computedPrimary()).toBe(primary('#00639b'));
@@ -145,14 +149,37 @@ describe('createRio, the theme', () => {
     expect(css).toContain('--rio-typescale-body-large-line-height: 1.6875rem;');
   });
 
-  test('without a theme, the default one: no color-scheme, the language’s line heights', () => {
+  test('without a theme, the default one: following the system, the language’s line heights', () => {
     const { unmount } = mount({ locale: 'ko' });
     expect(computedPrimary()).toBe(primary('#6750a4'));
-    // The page's light or dark stays the page's.
-    expect(getComputedStyle(root).colorScheme).toBe('normal');
+    expect(getComputedStyle(root).colorScheme).toBe('light dark');
     expect(computed('--rio-typescale-body-large-line-height')).toBe('1.6875rem');
     unmount();
     expect(computedPrimary()).toBe('');
+    expect(getComputedStyle(root).colorScheme).toBe('normal');
+  });
+
+  test('the page’s own color-scheme wins over the default theme’s', () => {
+    mount({});
+    pageStyle(':root { color-scheme: dark; }');
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
+  });
+
+  test('a color-scheme in a layer before rio needs a theme with colorScheme: false', () => {
+    // First in the page, so its order of layers is the page's
+    const style = document.createElement('style');
+    style.textContent = '@layer page, rio; @layer page { :root { color-scheme: dark; } }';
+    document.head.prepend(style);
+    onTestFinished(() => style.remove());
+    const defaults = mount({});
+    expect(getComputedStyle(root).colorScheme).toBe('light dark');
+    defaults.unmount();
+    const own = mount({ theme: { colorScheme: false } });
+    expect(computedPrimary()).toBe(primary('#6750a4'));
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
+    own.unmount();
+    mount({ theme: false });
+    expect(getComputedStyle(root).colorScheme).toBe('dark');
   });
 
   test('false writes none', () => {
@@ -212,6 +239,54 @@ describe('createRio, the language', () => {
     await vi.waitFor(() => expect(hour!.getAttribute('aria-label')).toBe('時間'));
   });
 
+  test('a component’s `messages` replace any of them; one given as undefined leaves the one under it', async () => {
+    const own = ref<Partial<TimePickerMessages>>({ hour: 'Own hour', minute: undefined });
+    const { host } = mount(
+      { locale: 'en', messages: { en: { timePicker: { hour: 'App hour' } } } },
+      () => h(TimeInput, { modelValue: '19:05', hourCycle: 24, messages: own.value }),
+    );
+    const labels = () =>
+      [...host.querySelectorAll('input')].map((input) => input.getAttribute('aria-label'));
+    // The minute's is Rio's, and then the hour's the app's.
+    expect(labels()).toEqual(['Own hour', 'Minute']);
+    own.value = { hour: undefined, minute: 'Own minute' };
+    await vi.waitFor(() => expect(labels()).toEqual(['App hour', 'Own minute']));
+  });
+
+  test('a component’s `messages` written anew render the items inside only as the text changes', async () => {
+    const word = ref('새 소식');
+    const appRenders = ref(0);
+    const updated = new Set<string | undefined>();
+    const host = document.body.appendChild(document.createElement('div'));
+    const app = createApp(() => [
+      h('output', appRenders.value),
+      h(NavigationBar, { modelValue: 'a', messages: { newNotification: word.value } }, () =>
+        h(NavigationBarItem, { value: 'a', label: '받은편지함', badge: true }),
+      ),
+    ]);
+    app.use(createRio({ locale: 'ko' }));
+    app.mixin({
+      updated() {
+        updated.add(this.$options.__name);
+      },
+    });
+    app.mount(host);
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    const name = () => host.querySelector('[aria-label*="받은편지함"]')?.getAttribute('aria-label');
+    expect(name()).toBe('받은편지함, 새 소식');
+    appRenders.value++;
+    await vi.waitFor(() => expect(host.querySelector('output')!.textContent).toBe('1'));
+    // The bar takes a new object, as any prop's; what draws the item reads the same text.
+    expect([...updated]).toContain('NavigationBar');
+    expect([...updated]).not.toContain('DestinationItem');
+    word.value = '새 메일';
+    await vi.waitFor(() => expect(name()).toBe('받은편지함, 새 메일'));
+    expect([...updated]).toContain('DestinationItem');
+  });
+
   test('without a fallback, a language without a table gets English, with the app’s own over it', () => {
     const { host } = mount(
       { locale: 'sw', messages: { en: { timePicker: { minute: 'Minutes' } } } },
@@ -222,5 +297,135 @@ describe('createRio, the language', () => {
       'Hour',
       'Minutes',
     ]);
+  });
+});
+
+describe('RioLocaleProvider’s messages', () => {
+  /** A table with the names of a time input's fields, in one language */
+  const table = (tag: string, timePicker: PartialMessages['timePicker']) => ({
+    [tag]: { timePicker },
+  });
+  const input = (props: Record<string, unknown> = {}) =>
+    h(TimeInput, { modelValue: '19:05', hourCycle: 24, ...props });
+  const labels = (host: Element) =>
+    [...host.querySelectorAll('input')].map((field) => field.getAttribute('aria-label'));
+
+  test('go over the app’s, an inner provider’s over an outer’s, and a component’s own over all', () => {
+    const { host } = mount(
+      {
+        locale: 'ko',
+        messages: table('ko', { hour: '앱의 시', minute: '앱의 분' }),
+      },
+      () => [
+        input(),
+        h(LocaleProvider, { messages: table('ko', { hour: '바깥 시' }) }, () => [
+          input(),
+          h(LocaleProvider, { messages: table('ko', { minute: '안쪽 분' }) }, () => [
+            input(),
+            input({ messages: { hour: '제 시' } }),
+          ]),
+        ]),
+      ],
+    );
+    expect(labels(host)).toEqual([
+      '앱의 시',
+      '앱의 분',
+      '바깥 시',
+      '앱의 분',
+      '바깥 시',
+      '안쪽 분',
+      '제 시',
+      '안쪽 분',
+    ]);
+  });
+
+  test('an inner provider’s for a language go over an outer’s for its region', () => {
+    const { host } = mount({ locale: 'en-GB', messages: table('en-GB', { hour: 'App' }) }, () =>
+      h(LocaleProvider, { messages: table('en-GB', { hour: 'Outer', minute: 'Outer' }) }, () =>
+        h(LocaleProvider, { messages: table('en', { hour: 'Inner' }) }, () => input()),
+      ),
+    );
+    expect(labels(host)).toEqual(['Inner', 'Outer']);
+  });
+
+  test('with a `locale`, they are in that language; with one alone, the messages around stay', () => {
+    const messages = { ...table('ko', { hour: '앱의 시' }), ...table('en', { hour: 'App hour' }) };
+    const { host } = mount({ locale: 'ko', messages }, () => [
+      h(LocaleProvider, { locale: 'en' }, () => input()),
+      h(LocaleProvider, { locale: 'en', messages: table('en', { hour: 'Inner hour' }) }, () => [
+        input(),
+        // A component's own language takes its table.
+        input({ locale: 'ko' }),
+      ]),
+    ]);
+    expect(labels(host)).toEqual(['App hour', 'Minute', 'Inner hour', 'Minute', '앱의 시', '분']);
+  });
+
+  test('take the app’s fallback language', () => {
+    const { host } = mount({ locale: 'ja', fallbackLocale: 'ko' }, () =>
+      h(LocaleProvider, { messages: table('ja', { hour: '時' }) }, () => input()),
+    );
+    expect(labels(host)).toEqual(['時', '분']);
+  });
+
+  test('given as null, which Vue lets through, leave the messages around', () => {
+    const messages = null as unknown as undefined;
+    const { host } = mount({ locale: 'ko', messages }, () =>
+      h(LocaleProvider, { messages: table('ko', { hour: '바깥 시' }) }, () =>
+        h(LocaleProvider, { messages }, () => input()),
+      ),
+    );
+    expect(labels(host)).toEqual(['바깥 시', '분']);
+  });
+
+  test('written anew on each render, as with `t()`, render what is inside only as the text changes', async () => {
+    const hour = ref('시');
+    const appRenders = ref(0);
+    const rendered = vi.fn();
+    const Hour = defineComponent(() => {
+      const text = useMessages(
+        'timePicker',
+        useLocale(() => undefined),
+        () => undefined,
+      );
+      return () => {
+        rendered(text.value.hour);
+        return text.value.hour;
+      };
+    });
+    const { host } = mount({ locale: 'ko' }, () => [
+      h('output', appRenders.value),
+      h(LocaleProvider, { messages: table('ko', { hour: hour.value }) }, () => h(Hour)),
+    ]);
+    appRenders.value++;
+    await vi.waitFor(() => expect(host.querySelector('output')!.textContent).toBe('1'));
+    expect(rendered.mock.calls).toEqual([['시']]);
+    hour.value = '시각';
+    await vi.waitFor(() => expect(rendered.mock.calls).toEqual([['시'], ['시각']]));
+  });
+
+  test('without `createRio`, and as they change', async () => {
+    const outer = ref<Record<string, PartialMessages> | undefined>(table('en', { hour: 'Outer' }));
+    const inner = ref<Record<string, PartialMessages> | undefined>();
+    const host = document.body.appendChild(document.createElement('div'));
+    const app = createApp(() =>
+      h(LocaleProvider, { locale: 'en', messages: outer.value }, () =>
+        h(LocaleProvider, { messages: inner.value }, () => input()),
+      ),
+    );
+    app.mount(host);
+    onTestFinished(() => {
+      app.unmount();
+      host.remove();
+    });
+    const areNamed = (...names: string[]) => vi.waitFor(() => expect(labels(host)).toEqual(names));
+    await areNamed('Outer', 'Minute');
+    inner.value = table('en', { hour: undefined, minute: 'Inner' });
+    await areNamed('Outer', 'Inner');
+    outer.value = table('en', { hour: 'Changed' });
+    await areNamed('Changed', 'Inner');
+    outer.value = undefined;
+    inner.value = undefined;
+    await areNamed('Hour', 'Minute');
   });
 });

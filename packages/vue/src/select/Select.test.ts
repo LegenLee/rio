@@ -3,7 +3,7 @@ import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { createApp, createSSRApp, defineComponent, h, reactive, type VNode } from 'vue';
+import { createApp, createSSRApp, defineComponent, h, reactive, ref, type VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import Select from './Select.vue';
 import SelectOption from './SelectOption.vue';
@@ -81,6 +81,16 @@ const textLeft = (element: Element) => {
 /** The selection as the field shows it */
 const shown = (field: HTMLElement) =>
   field.querySelector('.rio-select__value')!.textContent!.trim();
+/** Makes `showPopover` ignore `source`, as some browsers do, until the test ends */
+const ignoreSource = () => {
+  const show = HTMLElement.prototype.showPopover;
+  HTMLElement.prototype.showPopover = function () {
+    show.call(this);
+  };
+  onTestFinished(() => {
+    HTMLElement.prototype.showPopover = show;
+  });
+};
 
 describe('RioSelect', () => {
   test("clicks and presses in its list stay in it, rather than reaching the app's markup; keys go on", async () => {
@@ -149,6 +159,28 @@ describe('RioSelect', () => {
     expect(shown(field)).toBe('Medium');
     expect(root.hasAttribute('data-populated')).toBe(true);
   });
+
+  test.each(['a press', 'the keyboard'])(
+    'an option another takes the place of as it is chosen, with %s: the focus goes back to the field',
+    async (by) => {
+      const chosen = ref(false);
+      const option = () =>
+        h(
+          SelectOption,
+          { key: String(chosen.value), value: 'small', onClick: () => (chosen.value = true) },
+          () => (chosen.value ? 'Small, chosen' : 'Small'),
+        );
+      const { screen, state, field, opened, isOpen } = await setup({ options: () => [option()] });
+      await opened();
+      expect(focusedText()).toBe('Small');
+      if (by === 'a press') await userEvent.click(screen.getByRole('option', { name: 'Small' }));
+      else await userEvent.keyboard('{Enter}');
+      await vi.waitFor(() => expect(isOpen()).toBe(false));
+      expect(state.selected).toBe('small');
+      expect(shown(field)).toBe('Small, chosen');
+      expect(document.activeElement).toBe(field);
+    },
+  );
 
   test('it opens on the selected option, which reports itself selected', async () => {
     const { screen, opened } = await setup({ selected: 'extra large' });
@@ -246,13 +278,7 @@ describe('RioSelect', () => {
   // Where `showPopover` ignores `source`, a press on the field is a click outside, which closes the
   // list before the click arrives.
   test('the same where the browser ignores what a popover was shown from', async () => {
-    const show = HTMLElement.prototype.showPopover;
-    HTMLElement.prototype.showPopover = function () {
-      show.call(this);
-    };
-    onTestFinished(() => {
-      HTMLElement.prototype.showPopover = show;
-    });
+    ignoreSource();
     const { state, field, opened, isOpen } = await setup();
     await opened();
     await userEvent.click(field);
@@ -265,6 +291,21 @@ describe('RioSelect', () => {
     await userEvent.keyboard('{Shift>}{Tab}{/Shift}');
     await vi.waitFor(() => expect(isOpen()).toBe(false));
     expect(focusedText()).toBe('Before');
+  });
+
+  // The press that closes the list there also asks to open it, too late; the field keeps the focus.
+  test('there, that press leaves the next opening alone: after a key, the option shows the ring', async () => {
+    ignoreSource();
+    const { state, field, opened, isOpen } = await setup();
+    await opened();
+    await userEvent.click(field);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(isOpen()).toBe(false);
+    expect(document.activeElement).toBe(field);
+    await userEvent.keyboard('{Shift}');
+    state.open = true;
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    expect(document.activeElement!.matches(':focus-visible')).toBe(true);
   });
 
   test('a click with no pointer, as from assistive technology, opens and closes it', async () => {
@@ -283,6 +324,53 @@ describe('RioSelect', () => {
     expect(document.activeElement).toBe(field);
     // Nor does the press select the field's text.
     expect(press.defaultPrevented).toBe(true);
+  });
+
+  test('opened by a press, the option shows no focus ring, even after a key; by a key, or a click with no pointer, it does', async () => {
+    const { screen, field, opened, isOpen } = await setup({ selected: 'medium' });
+    // A key before the press, after which the browser rings a focus from the script
+    (screen.container as HTMLElement).querySelector('button')!.focus();
+    await userEvent.keyboard('{Shift}');
+    await opened();
+    expect(focusedText()).toBe('Medium');
+    expect(document.activeElement!.matches(':focus-visible')).toBe(false);
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
+    expect(document.activeElement).toBe(field);
+    await userEvent.keyboard('{Enter}');
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    expect(focusedText()).toBe('Medium');
+    expect(document.activeElement!.matches(':focus-visible')).toBe(true);
+    await userEvent.keyboard('{Escape}');
+    await vi.waitFor(() => expect(isOpen()).toBe(false));
+    // As from assistive technology, on the focused field
+    field.click();
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    expect(document.activeElement!.matches(':focus-visible')).toBe(true);
+  });
+
+  test('a press the app didn’t open the list for is over once the focus leaves the field', async () => {
+    const state = reactive({ open: false });
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h('div', { style: theme }, [
+            h('button', { type: 'button' }, 'Before'),
+            // The app turns the request down.
+            h(Select, { label: 'Size', open: state.open, 'onUpdate:open': () => {} }, sizes),
+          ]),
+      ),
+    );
+    const container = screen.container as HTMLElement;
+    const listbox = container.querySelector<HTMLElement>('[role="listbox"]')!;
+    await userEvent.click(container.querySelector<HTMLElement>('[role="combobox"]')!);
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(listbox.matches(':popover-open')).toBe(false);
+    container.querySelector('button')!.focus();
+    await userEvent.keyboard('{Shift}');
+    state.open = true;
+    await vi.waitFor(() => expect(listbox.matches(':popover-open')).toBe(true));
+    expect(document.activeElement!.matches(':focus-visible')).toBe(true);
   });
 
   test('the app’s dropdown icon sits at the end, and turns over while the list is open', async () => {
@@ -518,6 +606,14 @@ describe('RioSelect', () => {
     expect(field.getAttribute('aria-describedby')).toBe(
       field.ownerDocument.querySelector('[role="alert"]')!.id,
     );
+  });
+
+  test('reserveSpace: the field is as tall as with an error, a line below it kept', async () => {
+    const heightWith = async (props: Partial<SelectProps>) =>
+      rect((await setup(props)).root).height;
+    expect(await heightWith({})).toBe(56);
+    expect(await heightWith({ reserveSpace: true })).toBe(76);
+    expect(await heightWith({ reserveSpace: true, error: true, errorText: 'Required' })).toBe(76);
   });
 
   describe('multiple', () => {

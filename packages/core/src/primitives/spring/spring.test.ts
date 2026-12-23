@@ -1,5 +1,11 @@
-import { describe, expect, test, vi } from 'vitest';
-import { createSpring, readSpringParams, solveSpring, type SpringParams } from './spring';
+import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import {
+  createSpring,
+  readSpringParams,
+  solveSpring,
+  type Spring,
+  type SpringParams,
+} from './spring';
 
 const UNDERDAMPED: SpringParams = { dampingRatio: 0.6, stiffness: 800 }; // expressive fast spatial
 const CRITICAL: SpringParams = { dampingRatio: 1, stiffness: 1600 }; // default effects
@@ -90,6 +96,104 @@ describe('createSpring', () => {
     expect(onUpdate).toHaveBeenCalledWith(42);
     expect(spring.value).toBe(42);
     expect(spring.moving).toBe(false);
+  });
+
+  test('an onUpdate that throws leaves it able to move again', () => {
+    // Frames run by hand, so the error comes to the test and not to the page.
+    let next: FrameRequestCallback | undefined;
+    const request = vi
+      .spyOn(window, 'requestAnimationFrame')
+      .mockImplementation((callback) => ((next = callback), 1));
+    onTestFinished(() => request.mockRestore());
+    const frame = () => {
+      const callback = next;
+      next = undefined;
+      callback?.(0);
+    };
+    let broken = true;
+    const onUpdate = vi.fn(() => {
+      if (broken) throw new Error('broken');
+    });
+    const spring = createSpring({ value: 0, onUpdate });
+    spring.to(100, UNDERDAMPED);
+    expect(frame).toThrow('broken');
+    broken = false;
+    spring.to(50, UNDERDAMPED);
+    frame();
+    expect(onUpdate).toHaveBeenCalledTimes(2);
+  });
+
+  describe('turned from its own onUpdate', () => {
+    /** Heads to 100, calls `turn` once past 30, and records the updates and rests since. */
+    const turned = async (turn: (spring: Spring) => void) => {
+      const updates: { value: number; frame: CSSNumberish | null }[] = [];
+      const onRest = vi.fn();
+      let past = false;
+      const spring: Spring = createSpring({
+        value: 0,
+        onUpdate: (value) => {
+          if (past) updates.push({ value, frame: document.timeline.currentTime });
+          else if (value > 30) {
+            past = true;
+            turn(spring);
+          }
+        },
+        onRest,
+      });
+      spring.to(100, UNDERDAMPED);
+      await vi.waitFor(() => expect(past).toBe(true));
+      for (let i = 0; i < 5; i++) await new Promise(requestAnimationFrame);
+      const { moving } = spring;
+      spring.stop();
+      return { updates, onRest, moving };
+    };
+
+    test('stop ends it there', async () => {
+      const { updates, onRest, moving } = await turned((spring) => spring.stop());
+      expect(updates).toEqual([]);
+      expect(onRest).not.toHaveBeenCalled();
+      expect(moving).toBe(false);
+    });
+
+    test('jump comes to rest once', async () => {
+      const { updates, onRest, moving } = await turned((spring) => spring.jump(50));
+      expect(updates.map(({ value }) => value)).toEqual([50]);
+      expect(onRest).toHaveBeenCalledTimes(1);
+      expect(moving).toBe(false);
+    });
+
+    test('stop, then a new target, updates once a frame', async () => {
+      const { updates, moving } = await turned((spring) => {
+        spring.stop();
+        spring.to(0, UNDERDAMPED);
+      });
+      expect(moving).toBe(true);
+      expect(updates.length).toBeGreaterThan(2);
+      expect(new Set(updates.map(({ frame }) => frame)).size).toBe(updates.length);
+    });
+
+    test.each([
+      ['stop', [], (spring: Spring) => spring.stop()],
+      ['a jump', [50], (spring: Spring) => spring.jump(50)],
+      ['a jump to where it is', [100], (spring: Spring) => spring.jump(100)],
+      ['a new target', [0], (spring: Spring) => spring.to(0, CRITICAL)],
+      ['a push', [100], (spring: Spring) => spring.to(100, CRITICAL, 800)],
+    ])('%s as it arrives rests only where that ends: %o', async (_, ends, turn) => {
+      const rests: number[] = [];
+      let arrived = false;
+      const spring: Spring = createSpring({
+        value: 0,
+        onUpdate: (value) => {
+          if (arrived || value !== 100) return;
+          arrived = true;
+          turn(spring);
+        },
+        onRest: () => rests.push(spring.value),
+      });
+      spring.to(100, CRITICAL);
+      await vi.waitFor(() => expect(arrived && !spring.moving).toBe(true), { timeout: 2000 });
+      expect(rests).toEqual(ends);
+    });
   });
 });
 

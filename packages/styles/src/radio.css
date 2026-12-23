@@ -7,14 +7,14 @@
  *
  * The root lays out at the target size (`base/target-size.css`), 48px by default, or in less room
  * with density, but never under 24px, the ring's own room. It carries `data-selected` and
- * `data-disabled`. The invisible input over it, the target size across or the root's, takes the
- * presses; the ripple marks it and the state circle with `data-pressed`.
+ * `data-disabled`. The invisible input over all of it takes the presses; the ripple marks it and
+ * the state circle with `data-pressed`.
  *
  * Colors: primary goes through the accent variables (`base/accent.css`), which a `color` prop sets
  * on the radio button or on its group, with primary as the fallback.
  */
 
-@layer rio.theme, rio.base, rio.components;
+@import './base/layers.css';
 
 @layer rio.components {
   .rio-radio-group {
@@ -68,13 +68,14 @@
 
   .rio-radio__input {
     position: absolute;
-    /* The target size, centered, past the room a density leaves. Physical, like `translate`: a
-       logical start would flip right to left and move the target off the radio button. */
+    /* The target, over the room the root lays out in, centered, and whole also where an app makes
+       the root smaller. Physical, like `translate`: a logical start would flip right to left and
+       move the target off the radio button. */
     top: 50%;
     left: 50%;
     z-index: 1;
-    inline-size: max(100%, var(--rio-target-size));
-    block-size: max(100%, var(--rio-target-size));
+    inline-size: max(100%, calc(var(--rio-target-size) + 4px * var(--_density)));
+    block-size: max(100%, calc(var(--rio-target-size) + 4px * var(--_density)));
     margin: 0;
     translate: -50% -50%;
     opacity: 0;

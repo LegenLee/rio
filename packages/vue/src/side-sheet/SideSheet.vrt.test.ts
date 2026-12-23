@@ -1,4 +1,5 @@
 import { mdiArrowLeft, mdiClose } from '@mdi/js';
+import type { SideSheetSide } from '@rio-m3e/core';
 import { describe, expect, test, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { defineComponent, h, reactive } from 'vue';
@@ -29,24 +30,30 @@ const sheet = (props: Record<string, unknown>) =>
  * The page's content and a sheet beside it, or over it. A modal sheet opens after the render: the
  * test renderer moves what it renders into place, which would close it.
  */
-const showcase = (modal: boolean, open: { value: boolean }) =>
-  defineComponent(
-    () => () =>
-      h('div', { style: { display: 'flex', width: '568px', height: '448px' } }, [
-        h('p', { style: { flex: 1, margin: 0 } }, 'The page’s content'),
-        sheet({ modal, open: open.value }),
-      ]),
-  );
+const showcase = (modal: boolean, side: SideSheetSide, open: { value: boolean }) =>
+  defineComponent(() => () => {
+    const parts = [
+      h('p', { style: { flex: 1, margin: 0 } }, 'The page’s content'),
+      sheet({ modal, side, open: open.value }),
+    ];
+    return h(
+      'div',
+      { style: { display: 'flex', width: '568px', height: '448px' } },
+      side === 'start' ? parts.reverse() : parts,
+    );
+  });
 
 describe('RioSideSheet', () => {
   describe.each(SCHEMES)('%s', (scheme) => {
     test.each([
-      ['standard', false],
-      ['modal', true],
-    ] as const)('%s', async (name, modal) => {
+      ['standard', false, 'end'],
+      ['modal', true, 'end'],
+      ['standard-start', false, 'start'],
+      ['modal-start', true, 'start'],
+    ] as const)('%s', async (name, modal, side) => {
       await page.viewport(600, 480);
       const open = reactive({ value: !modal });
-      const gallery = await renderGallery(scheme, () => [[h(showcase(modal, open))]]);
+      const gallery = await renderGallery(scheme, () => [[h(showcase(modal, side, open))]]);
       open.value = true;
       if (modal) {
         await vi.waitFor(() => expect(document.querySelector('dialog:modal')).not.toBeNull());

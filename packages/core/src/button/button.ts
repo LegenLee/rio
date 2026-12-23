@@ -31,6 +31,11 @@ export interface ButtonProps {
    */
   color?: AccentColor;
   /**
+   * Density, 0 to -3: each step takes 4px off its height, down to 24px, and off its 48px target.
+   * Without it, the density of a button group around it, or the one around that (`--rio-density`).
+   */
+  density?: Density;
+  /**
    * Makes it a toggle button, which reports `selected` changes. The spec has no toggle for text
    * buttons, so `toggle` is ignored on them.
    */
@@ -68,7 +73,7 @@ export const buttonDefaults = {
   disabled: false,
   softDisabled: false,
   type: 'button',
-} satisfies Omit<Required<ButtonProps>, 'color' | 'value' | 'href'>;
+} satisfies Omit<Required<ButtonProps>, 'color' | 'density' | 'value' | 'href'>;
 
 /** What the adapter has to put in the button, which only the adapter can see. */
 export interface ButtonContent {
@@ -94,8 +99,6 @@ export interface ButtonOptions<E extends CancelableEvent = MouseEvent> {
    * toggle, selected as the group says, when it has a `value`.
    */
   group?: () => ButtonGroupContext | undefined;
-  /** The density, for an icon button built on this one: a button has none of its own. */
-  density?: () => Density | undefined;
 }
 
 /** What a button group fills in or decides of a button's props */
@@ -136,7 +139,7 @@ export function inButtonGroup<P extends GroupedProps>(
  */
 export interface ButtonParts {
   root: () => PartAttrs;
-  /** Extends small buttons to the 48px target. */
+  /** Extends small buttons to the target, 48px, less with density. */
   touch: () => PartAttrs;
   icon: () => PartAttrs;
   label: () => PartAttrs;
@@ -194,10 +197,7 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
     else options.onChange(selected);
   };
   const style = (p: ButtonProps) =>
-    partStyle({
-      ...accentVars(p.color, { button: true }),
-      ...densityVars(options.density?.()),
-    });
+    partStyle({ ...accentVars(p.color, { button: true }), ...densityVars(p.density) });
   return {
     parts: {
       root() {
