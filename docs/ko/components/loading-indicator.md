@@ -11,8 +11,8 @@ import Pull from '/demos/components/loading-indicator/Pull.vue';
 
 ## 기본 사용
 
-`aria-label`로 무엇을 불러오는지 지정해 주세요.  
-다른 내용 위에 표시한다면 `contained`를 지정하여 원형 배경을 넣을 수 있습니다.
+`aria-label`로 무엇을 불러오거나 기다리는지 지정해 주세요.  
+다른 내용 위에 표시할 때 `contained`를 지정하여 원형 배경을 넣을 수 있습니다.
 
 <Demo><Basic /></Demo>
 

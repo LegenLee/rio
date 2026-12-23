@@ -45,7 +45,7 @@ import Placement from '/demos/components/tooltip/Placement.vue';
 ### 눌러서 열기 {#persistent}
 
 `persistent`를 지정하면 마우스를 올릴 때가 아니라 요소를 누를 때 열립니다. 요소를 다시 누르거나 다른 곳을 누를 때까지 열려 있습니다.  
-열림 상태는 `v-model:open`에 연결됩니다. 새로운 기능을 소개할 때처럼 앱에서 직접 열 수도 있습니다.
+열림 상태는 `v-model:open`에 연결됩니다.
 
 <Demo><Persistent /></Demo>
 

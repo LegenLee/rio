@@ -2,7 +2,6 @@
 import Linear from '/demos/components/progress-indicator/Linear.vue';
 import Circular from '/demos/components/progress-indicator/Circular.vue';
 import Wavy from '/demos/components/progress-indicator/Wavy.vue';
-import Known from '/demos/components/progress-indicator/Known.vue';
 import InButton from '/demos/components/progress-indicator/InButton.vue';
 </script>
 
@@ -43,21 +42,11 @@ import InButton from '/demos/components/progress-indicator/InButton.vue';
 <<< @/demos/components/progress-indicator/Wavy.vue
 :::
 
-물결은 높이를 더 차지합니다. 두께가 4px일 때 선형은 4px에서 10px로, 원형은 40px에서 48px로 커집니다.
+`wavy`는 일반 진행 표시기보다 높이를 더 차지합니다.
 
-## 진행률을 나중에 알 때 {#unknown}
+## 진행 버튼 {#button}
 
-처음에는 `value`를 `undefined`로 두고, 진행률을 알게 되면 값을 지정해 주세요. 하나의 진행 표시기가 자연스럽게 이어집니다.
-
-<Demo><Known /></Demo>
-
-::: details
-<<< @/demos/components/progress-indicator/Known.vue
-:::
-
-## 버튼 안에 넣기 {#button}
-
-버튼의 `icon` 슬롯에 작은 원형을 넣어 버튼의 동작이 진행 중임을 표시할 수 있습니다. 버튼 안에서는 `--rio-progress-color`로 텍스트와 같은 색상을 사용하고, `--rio-progress-track-color`로 트랙을 숨겨 주세요.
+버튼의 `icon` 슬롯에 작은 원형 표시기를 넣어 버튼의 동작이 진행 중임을 표시할 수 있습니다. 버튼 안에서는 `--rio-progress-color`로 텍스트와 같은 색상을 사용하고, `--rio-progress-track-color`로 트랙을 숨겨 주세요.
 
 <Demo><InButton /></Demo>
 

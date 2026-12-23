@@ -49,7 +49,7 @@ const save = () => snackbar.show({ message: 'Draft saved' });
 ## 동작 버튼 {#action}
 
 `action`에 텍스트를 지정하면 버튼을 하나 표시합니다. 동작이 있는 스낵바는 사용자가 버튼을 누르거나 닫을 때까지 사라지지 않습니다. `dismissible`을 지정하면 닫기 버튼도 표시합니다.  
-`show()`는 스낵바가 사라질 때 완료되는 `Promise`를 돌려줍니다. 값은 동작 버튼을 눌렀다면 `'action'`, 그렇지 않으면 `'dismissed'`입니다.
+`show()`는 스낵바가 사라질 때 완료되는 `Promise`를 돌려줍니다. 값은 동작 버튼을 눌렀다면 `'action'`, 그렇지 않으면 `'dismissed'`로 넘겨줍니다.
 
 <Demo><Action /></Demo>
 
@@ -78,7 +78,7 @@ const save = () => snackbar.show({ message: 'Draft saved' });
 - `'indefinite'`: 사용자나 앱이 닫을 때까지 표시합니다. 동작이 있는 스낵바의 기본값입니다.
 - 숫자: 밀리초
 
-표시 중인 스낵바는 `dismiss()`로 닫을 수 있습니다. 특정한 스낵바를 취소하려면 `show()`에 `AbortSignal`을 `signal`로 넘겨 주세요. 아직 차례를 기다리는 스낵바도 취소됩니다.
+표시 중인 스낵바는 `dismiss()`로 닫을 수 있습니다. 특정한 스낵바를 취소하려면 `show()`에 `AbortSignal`을 `signal`로 넘겨 주세요. 대기 중인 스낵바도 취소할 수 있습니다.
 
 ```js
 const controller = new AbortController();

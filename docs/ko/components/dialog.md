@@ -14,7 +14,7 @@ import Adaptive from '/demos/components/dialog/Adaptive.vue';
 ## 기본 사용
 
 대화상자의 열림 상태는 `v-model:open`에 연결됩니다.  
-`headline`에는 제목을, 기본 슬롯에는 내용을, `actions` 슬롯에는 버튼을 두 개까지 넣습니다. 버튼은 취소하는 버튼을 먼저, 확인하는 버튼을 나중에 넣어 주세요.
+`headline`에는 제목을, 기본 슬롯에는 내용을, `actions` 슬롯에는 버튼을 넣을 수 있습니다.
 
 <Demo><Basic /></Demo>
 
@@ -22,15 +22,13 @@ import Adaptive from '/demos/components/dialog/Adaptive.vue';
 <<< @/demos/components/dialog/Basic.vue
 :::
 
-버튼은 대화상자를 자동으로 닫지 않습니다. 버튼의 `click` 이벤트에서 `open`을 `false`로 바꿔 주세요.
-
 ::: info
 대화상자의 내용은 열려 있는 동안에만 렌더링됩니다. 대화상자를 닫아도 유지해야 하는 값은 대화상자 바깥에 저장해 주세요.
 :::
 
 ## 아이콘 {#icon}
 
-`icon` 슬롯을 채우면 제목 위에 아이콘을 표시하고, 아이콘과 제목을 가운데로 정렬합니다.
+`icon` 슬롯을 채우면 제목 위에 아이콘이 표시되고, 아이콘과 제목이 가운데로 정렬됩니다.
 
 <Demo><Icon /></Demo>
 
@@ -40,7 +38,7 @@ import Adaptive from '/demos/components/dialog/Adaptive.vue';
 
 ## 긴 내용 {#scroll}
 
-내용이 길면 제목과 버튼은 고정되고 내용만 스크롤됩니다. 가려진 내용이 있는 쪽에는 구분선을 표시합니다.
+내용이 길면 제목과 버튼은 고정되고 내용만 스크롤됩니다. 가려진 내용이 있는 쪽에는 구분선이 표시됩니다.
 
 <Demo><List /></Demo>
 
@@ -50,7 +48,7 @@ import Adaptive from '/demos/components/dialog/Adaptive.vue';
 
 ## 닫기 전에 확인 {#cancel}
 
-사용자가 Escape를 누르거나 대화상자의 바깥을 누르면 `cancel` 이벤트가 발생한 뒤 대화상자가 닫힙니다. 이벤트의 `preventDefault()`를 호출하면 대화상자가 닫히지 않습니다.  
+사용자가 Escape를 누르거나 대화상자의 바깥을 누르면 `cancel` 이벤트가 발생한 뒤 대화상자가 닫힙니다. 이벤트 중간에 `preventDefault()`를 호출하면 대화상자가 닫히지 않습니다.  
 아래 예시에서는 이름을 바꾸면 버튼으로만 대화상자를 닫을 수 있습니다.
 
 <Demo><KeepOpen /></Demo>
@@ -67,8 +65,7 @@ import Adaptive from '/demos/components/dialog/Adaptive.vue';
 
 ## 전체 화면 {#full-screen}
 
-입력할 내용이 많다면 `variant="full-screen"`으로 창 전체를 채울 수 있습니다. 닫기 버튼과 제목, `actions` 슬롯의 버튼은 위쪽에 놓입니다.  
-닫기 버튼은 대화상자가 직접 그리니, `actions` 슬롯에는 확인하는 버튼만 넣어 주세요.
+입력할 내용이 많다면 `variant="full-screen"`으로 창 전체를 채울 수 있습니다. 전체 화면 대화상자의 제목, `actions` 슬롯의 버튼은 위쪽에 배치되며 닫기 버튼이 자동으로 배치됩니다.
 
 <Demo><FullScreen /></Demo>
 

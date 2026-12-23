@@ -11,7 +11,7 @@ import Colors from '/demos/components/badge/Colors.vue';
 ## 기본 사용
 
 `RioBadge`로 아이콘을 감싸면 아이콘의 위쪽 모서리에 배지를 표시합니다.  
-`value`를 지정하면 개수나 텍스트를, 지정하지 않으면 점을 표시합니다.
+기본은 점으로 표시되며, `value`에 숫자나 텍스트를 지정해 표시할 수 있습니다.
 
 <Demo><Basic /></Demo>
 
@@ -19,11 +19,7 @@ import Colors from '/demos/components/badge/Colors.vue';
 <<< @/demos/components/badge/Basic.vue
 :::
 
-아이콘 버튼에서는 예시처럼 버튼이 아니라 버튼 안의 아이콘을 감싸 주세요.
-
-::: info
-`value`가 `0`이어도 배지는 표시됩니다. 표시할 내용이 없을 때는 예시처럼 `v-if`로 배지를 숨겨 주세요.
-:::
+아이콘 버튼에 배지를 사용할 경우, 위의 예시처럼 버튼이 아닌 버튼 안의 아이콘을 감싸 주세요.
 
 배지를 표시할 수 있는 [메뉴](./menu.md), [탭](./tabs.md), [내비게이션 바](./navigation-bar.md), [내비게이션 레일](./navigation-rail.md)에서는 `RioBadge`를 넣는 대신 항목의 `badge`를 사용해 주세요.
 
@@ -37,12 +33,9 @@ import Colors from '/demos/components/badge/Colors.vue';
 <<< @/demos/components/badge/Counts.vue
 :::
 
-`value`에 문자열을 지정하면 그대로 표시합니다. 네 글자를 넘지 않게 해 주세요.
-
 ## 색상
 
-`color`로 배지의 색상을 바꾸고, `variant="tonal"`로 옅은 배경의 배지를 표시할 수 있습니다.  
-아이콘을 감싸지 않은 배지는 텍스트처럼 그 자리에 놓입니다.
+`color`로 배지의 색상을 바꾸고, `variant="tonal"`로 옅은 배경의 배지를 표시할 수 있습니다.
 
 <Demo column><Colors /></Demo>
 
@@ -52,7 +45,7 @@ import Colors from '/demos/components/badge/Colors.vue';
 
 ## 접근성 {#accessibility}
 
-스크린 리더는 배지를 읽지 않습니다. 배지가 알려 주는 내용을 배지가 놓인 요소의 이름에 함께 넣어 주세요. 요소의 이름을 먼저, 배지의 내용을 나중에 넣습니다.
+스크린 리더는 배지를 읽지 않습니다. 배지가 알려 주는 내용을 배지가 놓인 요소의 `label`에 함께 넣어 주세요.
 
 ```vue
 <RioIconButton label="Inbox, 3 unread" variant="standard">
