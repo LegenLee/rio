@@ -4,8 +4,8 @@ import Counter from '/demos/intro/getting-started/Counter.vue';
 
 # 시작하기
 
-Rio는 **Node.js 22** 이상 버전을 지원합니다.  
-웹 프레임워크는 **Vue 3.5** 이상 버전을 지원합니다.
+Rio는 Google의 Material 3 Expressive 디자인 시스템과 컴포넌트를 제공하는 디자인 라이브러리입니다.  
+런타임은 **Node.js 22** 이상 버전, 웹 프레임워크는 **Vue 3.5** 이상 버전을 지원합니다.
 
 ## 설치
 

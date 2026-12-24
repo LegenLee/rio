@@ -11,7 +11,8 @@ import VueI18n from '/demos/intro/localization/VueI18n.vue';
 
 # Localization
 
-Rio includes strings such as the text `RioDatePicker` shows and its accessibility labels, and provides ways to change them in the library.  
+Rio comes with English and Korean, and lets you add the other languages your app needs. You can also change strings such as the text components show and their accessibility labels.
+
 The language is applied in the order below.
 
 1. The component's `locale`
