@@ -22,9 +22,9 @@ These values can be changed in the theme.
 | Step                    | Default | Where Rio uses it                                                  | Notes                        |
 | ----------------------- | ------- | ------------------------------------------------------------------ | ---------------------------- |
 | `none`                  | 0px     | A full-screen `RioDialog`                                          | -                            |
-| `extra-small`           | 4px     | `RioTextField`, a plain `RioTooltip`, `RioSnackbar`                | -                            |
+| `extra-small`           | 4px     | `RioBaselineTextField`, a plain `RioTooltip`, `RioSnackbar`        | -                            |
 | `small`                 | 8px     | `RioBaselineFilterChip`, `RioBaselineInputChip`                    | -                            |
-| `medium`                | 12px    | `RioCard`, a rich `RioTooltip`, chips                              | -                            |
+| `medium`                | 12px    | `RioTextField`, `RioCard`, a rich `RioTooltip`, chips              | -                            |
 | `large`                 | 16px    | `RioFab`                                                           | -                            |
 | `large-increased`       | 20px    | A medium `RioFab`                                                  | New in Material 3 Expressive |
 | `extra-large`           | 28px    | `RioDialog`, a large `RioFab`, the top corners of `RioBottomSheet` |                              |

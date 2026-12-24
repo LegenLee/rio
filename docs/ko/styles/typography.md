@@ -31,10 +31,10 @@ Rio는 [Material 3의 타입 스케일](https://m3.material.io/styles/typography
 | `title-small`     | `plain` | 14 / 20        | 500  | 0.1   | `RioTabs`의 탭, rich `RioTooltip`의 소제목                                           |
 | `body-large`      | `plain` | 16 / 24        | 400  | 0.5   | `RioTextField`, `RioList` 항목, `RioSearch`                                          |
 | `body-medium`     | `plain` | 14 / 20        | 400  | 0.25  | `RioDialog`의 본문, `RioSnackbar`, `RioList` 항목의 보조 텍스트, rich `RioTooltip`   |
-| `body-small`      | `plain` | 12 / 16        | 400  | 0.4   | `RioTextField`의 보조 텍스트, plain `RioTooltip`                                     |
+| `body-small`      | `plain` | 12 / 16        | 400  | 0.4   | `RioBaselineTextField`의 보조 텍스트, plain `RioTooltip`                             |
 | `label-large`     | `plain` | 14 / 20        | 500  | 0.1   | `RioButton`, 칩, `RioMenu`의 항목                                                    |
 | `label-medium`    | `plain` | 12 / 16        | 500  | 0.5   | `RioNavigationBar`와 `RioNavigationRail`의 레이블                                    |
-| `label-small`     | `plain` | 11 / 16        | 500  | 0.5   | `RioBadge`, `RioList` 항목의 overline                                                |
+| `label-small`     | `plain` | 11 / 16        | 500  | 0.5   | `RioTextField`의 보조 텍스트, `RioBadge`, `RioList` 항목의 overline                  |
 
 표의 값은 px이며, 줄 높이는 라틴 문자 기준입니다.  
 CSS 변수에는 rem으로 들어가므로(16px = 1rem), 브라우저의 글자 크기 설정을 따릅니다.

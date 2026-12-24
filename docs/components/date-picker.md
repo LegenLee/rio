@@ -102,6 +102,14 @@ To change only the first day of the week, pass `first-day-of-week` a number from
 
 To set the whole app's language, see [Localization](../intro/localization.md).
 
+## Baseline field {#baseline}
+
+For the field's look from before Expressive, set `baseline-field`.
+
+```vue
+<RioDatePicker v-model="date" label="Departure" baseline-field />
+```
+
 ## Color
 
 `color` changes the color of the selected date, the mark on today, and the buttons.
@@ -109,6 +117,16 @@ To set the whole app's language, see [Localization](../intro/localization.md).
 ```vue
 <RioDatePicker v-model="date" label="Departure" color="tertiary" />
 ```
+
+## Density {#density}
+
+Where content is packed closely, lower `RioDatePicker`'s `density` to reduce the field's height. The calendar's size doesn't change.
+
+```vue
+<RioDatePicker v-model="date" label="Departure" :density="-1" />
+```
+
+The field's heights are the same as the [text field](./text-field.md#density)'s. The parent elements' `--rio-density` also applies only to the field.
 
 ## Accessibility {#accessibility}
 
@@ -177,9 +195,9 @@ This is the usage that Material 3's [date picker guidelines](https://m3.material
 
 These are Rio's own choices, where the spec doesn't say.
 
+- **The field's look**: the spec draws date pickers with baseline fields, and says nothing of Expressive ones. Rio uses the same Expressive fields as the [text field](./text-field.md).
 - **The order of choosing a range**: the first date pressed is the start, and a later one pressed next is the end. Pressing a date before the start makes it the new start.
 - **The range of years**: without `min` and `max`, years from 1900 to 2100 can be chosen. Typed dates have no limit.
-- **Density**: there is no `density`, since the spec recommends not applying density to calendars. The parent elements' `--rio-density` applies only to the field.
 - **Click events**: clicks in the calendar don't reach the app's elements around the picker.
 - **Calendar system**: only the Gregorian calendar is supported, whatever the language, and only the digits 0 to 9 can be typed in the field.
 - **Motion**: the calendar in the dialog can be turned by swiping sideways or with the arrows. With the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on, the arrows change the month at once.
@@ -196,6 +214,7 @@ These are the props that all three components take.
 | `isDateDisabled` | `(date: string) => boolean`   | -                    | A function that decides which dates can't be chosen                                                                                                             |
 | `initialMode`    | `'calendar' \| 'input'`       | `'calendar'`         | The screen the dialog opens on                                                                                                                                  |
 | `clearable`      | `boolean`                     | `false`              | Shows a button that clears the date                                                                                                                             |
+| `baselineField`  | `boolean`                     | `false`              | Draws the field in the look from before Expressive                                                                                                              |
 | `color`          | `AccentColor`                 | -                    | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
 | `locale`         | `string`                      | The app's language   | Language                                                                                                                                                        |
 | `firstDayOfWeek` | `number`                      | Follows the language | The first day of the week. 1 (Monday) to 7 (Sunday).                                                                                                            |
@@ -219,6 +238,7 @@ These are the props that all three components take.
 | `error`          | `boolean`                                | `false`         | Shows it as an error                                                                               |
 | `errorText`      | `string`                                 | -               | The text to show in place of the description while `error` is set                                  |
 | `reserveSpace`   | `boolean`                                | `false`         | Keeps one line under the field even with `supportingText` set to an empty string                   |
+| `density`        | `0 \| -1 \| -2 \| -3`                    | -               | The field's density. Without it, follows its parent element's `--rio-density`.                     |
 | `required`       | `boolean`                                | `false`         | Required. Shows an asterisk after the name.                                                        |
 | `disabled`       | `boolean`                                | `false`         | Disables it                                                                                        |
 | `name`           | `string`                                 | -               | The name to submit under with a form. Submitted in the format `YYYY-MM-DD`.                        |

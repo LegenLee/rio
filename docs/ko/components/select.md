@@ -78,6 +78,14 @@ import Form from '/demos/components/select/Form.vue';
 <RioSelect label="Size" :error="!size" error-text="Choose a size" reserve-space>...</RioSelect>
 ```
 
+## 기본형 필드 {#baseline}
+
+Expressive 이전의 필드 모습이 필요하다면 `baseline-field`를 지정해 주세요.
+
+```vue
+<RioSelect v-model="size" label="Size" baseline-field>...</RioSelect>
+```
+
 ## 색상
 
 `color`로 필드에 포커스했을 때의 색상을, `menu-variant`로 메뉴의 색상을 바꿀 수 있습니다. `menu-variant`의 값은 [메뉴](./menu.md)의 `variant`와 같습니다.
@@ -118,14 +126,14 @@ import Form from '/demos/components/select/Form.vue';
 
 내용을 촘촘히 배치하는 곳에서는 `density`를 낮춰 필드의 높이를 줄일 수 있습니다. 메뉴의 크기는 바뀌지 않습니다.
 
-| `density` | `filled` | `outlined` |
-| --------- | -------- | ---------- |
-| `0`       | 56px     | 56px       |
-| `-1`      | 52px     | 52px       |
-| `-2`      | 52px     | 48px       |
-| `-3`      | 52px     | 44px       |
+| `density` | `label`이 있을 때 | `label`이 없을 때 |
+| --------- | ----------------- | ----------------- |
+| `0`       | 56px              | 56px              |
+| `-1`      | 52px              | 52px              |
+| `-2`      | 52px              | 48px              |
+| `-3`      | 52px              | 44px              |
 
-`label`이 없는 `filled`는 `outlined`와 같은 높이로 줄어듭니다.
+기본형 `outlined`를 제외한 필드는 `label`이 있을 경우 `density`를 `-1`까지만 적용합니다.
 
 ## 접근성 {#accessibility}
 
@@ -155,7 +163,7 @@ import Form from '/demos/components/select/Form.vue';
 
 Material 3에는 셀렉트라는 컴포넌트가 따로 없으며, 텍스트 필드에서 여는 메뉴로 설명합니다. 필드의 명세는 [텍스트 필드](./text-field.md)를, 메뉴의 명세는 [메뉴](./menu.md)를 따릅니다.
 
-펼치기 화살표의 색상은 `on-surface-variant`이며, 포커스하면 `primary`로 바뀝니다.
+펼치기 화살표의 색상은 `on-surface-variant`입니다. 기본형 필드에서는 포커스하면 `primary`로 바뀝니다.
 
 ## 권장 사항
 
@@ -188,6 +196,7 @@ Material 3의 [메뉴 가이드라인](https://m3.material.io/components/menus/g
 | `open`           | `boolean`                       | `false`      | 메뉴가 열렸는지 여부. `v-model:open`에 연결하지 않으면 셀렉트가 값을 직접 관리.                          |
 | `label`          | `string`                        | -            | 필드의 이름                                                                                              |
 | `variant`        | `'filled' \| 'outlined'`        | `'filled'`   | 필드의 모습                                                                                              |
+| `baselineField`  | `boolean`                       | `false`      | 필드를 Expressive 이전의 모습으로 그림.                                                                  |
 | `multiple`       | `boolean`                       | `false`      | 여러 옵션을 선택                                                                                         |
 | `supportingText` | `string`                        | -            | 필드 아래의 설명                                                                                         |
 | `error`          | `boolean`                       | `false`      | 오류로 표시                                                                                              |

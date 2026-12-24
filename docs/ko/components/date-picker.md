@@ -98,6 +98,14 @@ import Language from '/demos/components/date-picker/Language.vue';
 
 앱 전체의 언어를 설정하는 방법은 [다국어화](../intro/localization.md)를 확인해 주세요.
 
+## 기본형 필드 {#baseline}
+
+Expressive 이전의 필드 모습이 필요하다면 `baseline-field`를 지정해 주세요.
+
+```vue
+<RioDatePicker v-model="date" label="Departure" baseline-field />
+```
+
 ## 색상
 
 `color`로 선택한 날짜와 오늘의 표시, 버튼의 색상을 바꿀 수 있습니다.
@@ -105,6 +113,16 @@ import Language from '/demos/components/date-picker/Language.vue';
 ```vue
 <RioDatePicker v-model="date" label="Departure" color="tertiary" />
 ```
+
+## 밀도 {#density}
+
+내용을 촘촘히 배치하는 곳에서는 `RioDatePicker`의 `density`를 낮춰 필드의 높이를 줄일 수 있습니다. 달력의 크기는 바뀌지 않습니다.
+
+```vue
+<RioDatePicker v-model="date" label="Departure" :density="-1" />
+```
+
+필드의 높이는 [텍스트 필드](./text-field.md#density)와 같습니다. 상위 요소의 `--rio-density`도 필드에만 적용됩니다.
 
 ## 접근성 {#accessibility}
 
@@ -173,9 +191,9 @@ Material 3의 [날짜 선택기 가이드라인](https://m3.material.io/componen
 
 스펙이 정하지 않아 Rio가 정한 동작입니다.
 
+- **필드의 모습**: 스펙의 날짜 선택기는 기본형 필드로 그려져 있고 Expressive 필드에 대한 설명이 없습니다. Rio는 [텍스트 필드](./text-field.md)와 같은 Expressive 필드를 사용합니다.
 - **기간을 고르는 순서**: 첫 번째로 누른 날짜가 시작일, 그 이후의 날짜를 누르면 종료일이 됩니다. 시작일보다 이른 날짜를 누르면 그 날짜가 새로운 시작일이 됩니다.
 - **연도의 범위**: `min`과 `max`가 없으면 1900년부터 2100년까지 고를 수 있습니다. 직접 입력할 때는 제한이 없습니다.
-- **밀도**: 스펙이 달력에 밀도를 적용하지 않도록 권장하므로 `density`가 없습니다. 상위 요소의 `--rio-density`는 필드에만 적용됩니다.
 - **클릭 이벤트**: 달력 안의 클릭은 선택기를 감싼 앱의 요소로 전달되지 않습니다.
 - **달력의 종류**: 언어와 관계없이 그레고리력만 지원하며, 필드에는 아라비아 숫자(0~9)만 입력할 수 있습니다.
 - **모션**: 대화상자의 달력은 옆으로 밀거나 화살표를 눌러 넘길 수 있습니다. [모션 줄이기](../styles/spring-animation.md#reduced-motion) 설정이 켜져 있으면 화살표를 눌렀을 때 달이 바로 바뀝니다.
@@ -192,6 +210,7 @@ Material 3의 [날짜 선택기 가이드라인](https://m3.material.io/componen
 | `isDateDisabled` | `(date: string) => boolean`   | -            | 선택할 수 없는 날짜를 정하는 함수                                                                                                            |
 | `initialMode`    | `'calendar' \| 'input'`       | `'calendar'` | 대화상자가 열릴 때 보여 줄 화면                                                                                                              |
 | `clearable`      | `boolean`                     | `false`      | 날짜를 지우는 버튼을 표시                                                                                                                    |
+| `baselineField`  | `boolean`                     | `false`      | 필드를 Expressive 이전의 모습으로 그림.                                                                                                      |
 | `color`          | `AccentColor`                 | -            | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
 | `locale`         | `string`                      | 앱 언어      | 언어                                                                                                                                         |
 | `firstDayOfWeek` | `number`                      | 언어를 따름  | 한 주의 시작 요일. 1(월요일)~7(일요일).                                                                                                      |
@@ -215,6 +234,7 @@ Material 3의 [날짜 선택기 가이드라인](https://m3.material.io/componen
 | `error`          | `boolean`                                | `false`      | 오류로 표시                                                                     |
 | `errorText`      | `string`                                 | -            | `error`일 때 설명 대신 보여 줄 텍스트                                           |
 | `reserveSpace`   | `boolean`                                | `false`      | `supportingText`를 빈 문자열로 지정해도 필드 아래의 한 줄을 유지                |
+| `density`        | `0 \| -1 \| -2 \| -3`                    | -            | 필드의 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                |
 | `required`       | `boolean`                                | `false`      | 필수 입력. 이름 뒤에 별표를 표시.                                               |
 | `disabled`       | `boolean`                                | `false`      | 비활성화                                                                        |
 | `name`           | `string`                                 | -            | 폼에 제출할 이름. `YYYY-MM-DD` 형식으로 제출.                                   |

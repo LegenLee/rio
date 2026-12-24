@@ -150,7 +150,7 @@ Parts in braces, such as `{label}`, are filled in by Rio with values, so don't c
 | [`slider`](#slider)                 | `SliderMessages`         | `RioRangeSlider`                                                                 |
 | [`snackbar`](#snackbar)             | `SnackbarMessages`       | `RioSnackbar`, `RioSnackbarHost`                                                 |
 | [`tabs`](#tabs)                     | `TabsMessages`           | `RioTabs`                                                                        |
-| [`textField`](#textfield)           | `TextFieldMessages`      | `RioTextField`                                                                   |
+| [`textField`](#textfield)           | `TextFieldMessages`      | `RioTextField`, `RioBaselineTextField`                                           |
 | [`timePicker`](#timepicker)         | `TimePickerMessages`     | `RioTimePickerDialog`, `RioTimeInput`, `RioTimeScroll`                           |
 
 #### `chip`
