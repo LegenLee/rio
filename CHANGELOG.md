@@ -6,6 +6,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-25
+
 ### Added
 
 - **`RioBaselineTextField`**, the text field in M3's baseline style, from before M3 Expressive, as `RioTextField` was, filled or outlined, with the same props, events, and slots.
@@ -679,3 +681,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.14.0]: https://github.com/LegenLee/rio/releases/tag/v0.14.0
 [0.15.0]: https://github.com/LegenLee/rio/releases/tag/v0.15.0
 [0.16.0]: https://github.com/LegenLee/rio/releases/tag/v0.16.0
+[0.17.0]: https://github.com/LegenLee/rio/releases/tag/v0.17.0
