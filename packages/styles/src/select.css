@@ -34,6 +34,14 @@
     outline-style: solid;
   }
 
+  /* Forced, the ring's color would be the disabled text's. */
+  @media (forced-colors: active) {
+    .rio-text-field.rio-select[data-disabled]:has(.rio-select__field:focus-visible)
+      .rio-text-field__container {
+      outline-color: Highlight;
+    }
+  }
+
   /* The field: the selection on one line, over the unseen texts that set its width */
 
   .rio-select__field {

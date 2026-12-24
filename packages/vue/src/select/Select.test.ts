@@ -1,7 +1,7 @@
 import type { SelectProps, SelectSelected } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { createApp, createSSRApp, defineComponent, h, reactive, ref, type VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
@@ -568,6 +568,31 @@ describe('RioSelect', () => {
     expect(look()).toEqual(resting);
     expect(getComputedStyle(container).outlineStyle).toBe('none');
   });
+
+  test.skipIf(server.browser !== 'chromium').each([false, true])(
+    'soft-disabled in forced colors mode, its ring is Highlight, its text GrayText, baselineField %s',
+    async (baselineField) => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'forced-colors', value: 'active' }],
+      });
+      onTestFinished(async () => {
+        await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+      });
+      const { screen, field, root } = await setup({ softDisabled: true, baselineField });
+      const system = (name: string) => {
+        const probe = document.body.appendChild(document.createElement('span'));
+        probe.style.color = name;
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      };
+      (screen.container as HTMLElement).querySelector('button')!.focus();
+      await userEvent.tab();
+      const ring = getComputedStyle(root.querySelector('.rio-text-field__container')!);
+      expect([ring.outlineStyle, ring.outlineColor]).toEqual(['solid', system('Highlight')]);
+      expect(getComputedStyle(field).color).toBe(system('GrayText'));
+    },
+  );
 
   test.each(['disabled', 'softDisabled'] as const)(
     '%s while open, the list closes',
