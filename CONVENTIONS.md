@@ -295,7 +295,7 @@ packages/
       interaction.ts        the arrow keys, the indicator's two springs and its following a swipe, a scrollable row's scrolling, and the panels' box on a snap scroller (DOM, tested through the Vue components)
       tabs.test.ts
     text-field/
-      text-field.ts         filled and outlined: props, parts, the label, errors, the browser's validation message, and the counter
+      text-field.ts         filled and outlined, in the expressive or the baseline style: props, parts, the label, errors, the browser's validation message, and the counter
       interaction.ts        a press on the field focuses the input; a growing field's fit to its text; the browser's validation messages and their announcements (DOM, tested through the Vue component)
       text-field.test.ts
     theme-provider/
@@ -562,7 +562,10 @@ packages/
       Tabs.test.ts
       Tabs.vrt.test.ts      screenshot test (see Visual regression)
     text-field/
-      TextField.vue         class and style on the root, other attributes on the input
+      TextField.vue         the expressive text field: TextFieldBase, in its style; holds the value
+      BaselineTextField.vue  the baseline text field: TextFieldBase, in its style; holds the value
+      TextFieldBase.vue     a text field in the style `baseline` picks, the date pickers' too; class and style on the root, other attributes on the input (internal)
+      props.ts              TextFieldAppProps, what an app gives a text field besides core's props, and its slots and event, in either style
     time-picker/
       TimeInput.vue         the input time picker, on the page
       TimeScroll.vue        the scroll time picker, on the page, which switches to the text input
@@ -691,7 +694,7 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
   - **Density changes both, and not that space.** No component sets one by default: an app offers it, and people opt in. What shows and the target shrink together, so targets that meet at density 0 don't overlap at any other. If the target stayed at 48px, it would reach over the next component, and take the presses on its edge.
   - The target goes by the component's own `--_density`, so it stops where that range does, as at -2 for a switch, not where the size does: an extra-small button is 24px tall at -2 and at -3, and its target goes from 40px to 36px. A component without density, as a time picker's AM and PM, keeps the whole 48px. It sets `--_density: 0` where it renders a `touch` part: a private variable is inherited like any other, and it would take that of a component around it.
   - A checkbox, a radio button, and a switch lay out in the target's room, so stacked ones need no space between them. A button, an icon button, and a chip lay out at the size that shows, and their `touch` parts reach past it.
-  - A tab, a menu item's row, a list item, and a text field's container are at least as tall as the target at every step, so none reaches above or below itself, and a scrolling row of tabs or a text area, which clips what does, cuts off none of its own. At -3, a text area of one 24px line is 44px tall, and cuts 2px off the top and the bottom of a 48px target inside it, as an icon button's.
+  - A tab, a menu item's row, a list item, and a text field's container are at least as tall as the target at every step, so none reaches above or below itself, and a scrolling row of tabs or a text area, which clips what does, cuts off none of its own. At -3, a text area of one 24px line, without a label inside it, is 44px tall, and cuts 2px off the top and the bottom of a 48px target inside it, as an icon button's.
   - A slider and a bottom sheet's drag handle have no density, and keep 48px of their own, without the variable. A list item's reorder handle has 48px of its own too, and takes the list's density: an item is 44px tall at -3, where 48px would reach into the next one's.
   - A list box sets `--rio-target-size` to 0 in its options' leading and trailing places, whose controls take no presses, so they lay out at their own size. `base/target-size.css` registers it as a length, so another value is left out; a component importing a stylesheet that reads it imports that too, as `vue/src/stylesheets.test.ts` checks.
   > **Deviation from a recommendation.** The spec's [density page](https://m3.material.io/foundations/layout/grids-spacing/density) says "Accessible targets should retain a minimum of 48x48dp, even if the visual element, such as an icon, is smaller." Rio keeps to it at density 0, at every size, but not once a person chooses a denser layout, which the page leaves room for: "Don't apply component scaling by default if it would result in a target below 48x48 CSS pixels", and "People should be able to opt in to dense layouts and components." 48px targets that don't overlap are 48px apart, however small what shows gets, so the layout would get no denser. [MDC Web](https://github.com/material-components/material-components-web/blob/6ceadb81df508ac08ab007c52c4d3dc1d811cc15/packages/mdc-density/README.md), Material's M2 web library, lets go of its touch targets with density too, as people opt in to it. The controls an app sets density with stay at 0, as the page asks: "To ensure density settings can be easily reverted, settings interactions must use default target sizes (48x48 CSS pixels)."

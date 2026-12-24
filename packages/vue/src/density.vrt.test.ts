@@ -18,6 +18,7 @@ import SplitButton from './split-button/SplitButton.vue';
 import Switch from './switch/Switch.vue';
 import Tab from './tabs/Tab.vue';
 import Tabs from './tabs/Tabs.vue';
+import BaselineTextField from './text-field/BaselineTextField.vue';
 import TextField from './text-field/TextField.vue';
 import { icon, renderGallery } from './test/vrt';
 
@@ -99,7 +100,7 @@ const row = (density: Density): VNode[] => [
   h(BaselineAssistChip, { density }, { default: () => 'Share', icon: () => icon(mdiShareVariant) }),
   h(BaselineInputChip, { density }, { default: () => 'Ada', 'remove-icon': () => icon(mdiClose) }),
   h(IconButton, { density, variant: 'filled', label: 'Like' }, () => icon(mdiHeart)),
-  h(TextField, {
+  h(BaselineTextField, {
     density,
     variant: 'outlined',
     label: 'Name',

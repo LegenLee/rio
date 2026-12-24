@@ -10,4 +10,9 @@ export interface DatePickerAppProps {
   firstDayOfWeek?: number;
   /** Replaces any of the text the picker shows. */
   messages?: Partial<DatePickerMessages>;
+  /**
+   * The text fields in M3's baseline style, from before M3 Expressive, as `RioBaselineTextField`'s.
+   * Defaults to false, the expressive style.
+   */
+  baselineField?: boolean;
 }

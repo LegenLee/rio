@@ -23,40 +23,65 @@ const options = () =>
 
 const slots = { default: options, 'dropdown-icon': () => icon(mdiMenuDown) };
 
-const row = (variant: 'filled' | 'outlined') => [
-  h(Select, { variant, label: 'Empty' }, slots),
-  h(Select, { variant, label: 'Size', modelValue: 'Medium' }, slots),
+const row = (baselineField: boolean, variant: 'filled' | 'outlined') => [
+  h(Select, { baselineField, variant, label: 'Empty' }, slots),
+  h(Select, { baselineField, variant, label: 'Size', modelValue: 'Medium' }, slots),
   h(
     Select,
-    { variant, label: 'Sizes', multiple: true, modelValue: ['Small', 'Medium', 'Extra large'] },
+    {
+      baselineField,
+      variant,
+      label: 'Sizes',
+      multiple: true,
+      modelValue: ['Small', 'Medium', 'Extra large'],
+    },
     { ...slots, 'leading-icon': () => icon(mdiRuler) },
   ),
   h(
     Select,
-    { variant, label: 'Size', required: true, error: true, errorText: 'Choose a size' },
+    {
+      baselineField,
+      variant,
+      label: 'Size',
+      required: true,
+      error: true,
+      errorText: 'Choose a size',
+    },
     slots,
   ),
   h(
     Select,
-    { variant, label: 'Disabled', modelValue: 'Small', supportingText: 'Fixed', disabled: true },
+    {
+      baselineField,
+      variant,
+      label: 'Disabled',
+      modelValue: 'Small',
+      supportingText: 'Fixed',
+      disabled: true,
+    },
     slots,
   ),
 ];
 
 describe('RioSelect', () => {
-  test.each(SCHEMES)('variants and states, %s', async (scheme) => {
+  test.each(
+    SCHEMES.flatMap((scheme) => [
+      [scheme, false, `states-${scheme}`] as const,
+      [scheme, true, `baseline-states-${scheme}`] as const,
+    ]),
+  )('variants and states, %s, baselineField %s', async (scheme, baselineField, name) => {
     const gallery = await renderGallery(scheme, () =>
       (['filled', 'outlined'] as const).flatMap((variant) => {
-        const selects = row(variant);
+        const selects = row(baselineField, variant);
         return [selects.slice(0, 3), selects.slice(3)];
       }),
     );
     await settled();
-    await expect.element(gallery).toMatchScreenshot(`states-${scheme}`);
+    await expect.element(gallery).toMatchScreenshot(name);
   });
 
   // Keyboard focus: the disabled look stays, an empty field's label rests, and the ring shows. The
-  // filled one is focused while empty, the outlined one with its label in the outline's gap.
+  // filled one is focused while empty, the outlined one with its label at the top.
   test.each(
     (['filled', 'outlined'] as const).flatMap((variant) =>
       SCHEMES.map((scheme) => [variant, scheme] as const),

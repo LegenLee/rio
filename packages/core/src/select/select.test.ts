@@ -34,6 +34,7 @@ describe('createSelect', () => {
     expect(setup().select.parts.root()).toEqual({
       class: 'rio-text-field rio-select',
       'data-variant': 'filled',
+      'data-baseline': undefined,
       'data-populated': undefined,
       'data-label': '',
       'data-leading-icon': undefined,
@@ -43,6 +44,14 @@ describe('createSelect', () => {
       'data-error': undefined,
       'data-disabled': undefined,
     });
+  });
+
+  test('baselineField: marked on the root, and outlined, it has the outline’s pieces', () => {
+    const outlined = setup({ variant: 'outlined', baselineField: true }).select;
+    expect(outlined.parts.root()['data-baseline']).toBe('');
+    expect(outlined.showsOutline()).toBe(true);
+    expect(setup({ baselineField: true }).select.showsOutline()).toBe(false);
+    expect(setup({ variant: 'outlined' }).select.showsOutline()).toBe(false);
   });
 
   test('while open, the field looks focused', () => {

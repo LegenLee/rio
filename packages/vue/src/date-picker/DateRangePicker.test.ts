@@ -328,6 +328,16 @@ describe('RioDateRangePickerDialog', () => {
     expect([state.start, state.end]).toEqual(['2025-08-23', '2025-08-30']);
   });
 
+  test.each([false, true])('its text fields, baselineField %s', async (baselineField) => {
+    const { open, dialog } = await setup({ initialMode: 'input', baselineField });
+    await open();
+    const fields = [...dialog.querySelectorAll('.rio-text-field')];
+    expect(fields.map((field) => field.hasAttribute('data-baseline'))).toEqual([
+      baselineField,
+      baselineField,
+    ]);
+  });
+
   test('the mode button switches to the text input and back, with the range', async () => {
     const { screen, open, dialog } = await setup({}, '2025-08-17', '2025-08-23');
     await open();

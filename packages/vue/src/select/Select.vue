@@ -42,6 +42,7 @@ defineOptions({ inheritAttrs: false });
 // No defaults here: core fills them in.
 const {
   variant,
+  baselineField,
   label,
   multiple,
   supportingText,
@@ -100,6 +101,7 @@ const select = createSelect({
   props: () =>
     ({
       variant,
+      baselineField,
       label,
       multiple,
       selected: model.value,

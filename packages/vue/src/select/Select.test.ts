@@ -548,9 +548,13 @@ describe('RioSelect', () => {
     const container = root.querySelector<HTMLElement>('.rio-text-field__container')!;
     const look = () => {
       const style = getComputedStyle(root);
-      return ['--_label', '--_line', '--_line-width', '--_trailing', '--_label-top'].map((name) =>
-        style.getPropertyValue(name),
-      );
+      return [
+        ...['--_label', '--_line', '--_trailing', '--_label-top'].map((name) =>
+          style.getPropertyValue(name),
+        ),
+        getComputedStyle(container.parentElement!).outlineStyle,
+        getComputedStyle(container.parentElement!, '::before').opacity,
+      ];
     };
     const resting = look();
     (screen.container as HTMLElement).querySelector('button')!.focus();
@@ -612,9 +616,37 @@ describe('RioSelect', () => {
     const heightWith = async (props: Partial<SelectProps>) =>
       rect((await setup(props)).root).height;
     expect(await heightWith({})).toBe(56);
-    expect(await heightWith({ reserveSpace: true })).toBe(76);
-    expect(await heightWith({ reserveSpace: true, error: true, errorText: 'Required' })).toBe(76);
+    expect(await heightWith({ reserveSpace: true })).toBe(74);
+    expect(await heightWith({ reserveSpace: true, error: true, errorText: 'Required' })).toBe(74);
   });
+
+  test.each([
+    ['filled', false],
+    ['outlined', false],
+    ['filled', true],
+    ['outlined', true],
+  ] as const)(
+    'open, the field shows its focus, a baseline one without a state layer, and pointing at the list doesn’t show it hovered, %s, baselineField %s',
+    async (variant, baselineField) => {
+      const { root, listbox, opened } = await setup({ variant, baselineField });
+      const frame = root.querySelector<HTMLElement>('.rio-text-field__frame')!;
+      const arrow = root.querySelector('.rio-select__arrow')!;
+      const resting = getComputedStyle(arrow).color;
+      const layer = () => getComputedStyle(frame, '::before').opacity;
+      await opened();
+      // Opened by a press, so the pointer is on the field.
+      const hovered = variant === 'filled' ? '0.08' : '0';
+      await vi.waitFor(() => expect(layer()).toBe(baselineField ? hovered : '0.1'));
+      expect(getComputedStyle(frame).outlineStyle).toBe(baselineField ? 'none' : 'solid');
+      // Primary in the baseline style only
+      expect(getComputedStyle(arrow).color !== resting).toBe(baselineField);
+      await userEvent.hover(listbox.querySelector('[role="option"]')!);
+      await Promise.all(
+        frame.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      );
+      expect(layer()).toBe(baselineField ? '0' : '0.1');
+    },
+  );
 
   describe('multiple', () => {
     test('a multi-select list stays open, and toggles each option', async () => {

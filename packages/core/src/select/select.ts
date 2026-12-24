@@ -26,6 +26,11 @@ export interface SelectProps {
   /** The field's look, as a text field's. Defaults to `'filled'`. */
   variant?: TextFieldVariant;
   /**
+   * The field in M3's baseline style, from before M3 Expressive, as a baseline text field: the root
+   * carries `data-baseline`. Defaults to false, the expressive style.
+   */
+  baselineField?: boolean;
+  /**
    * Names the select. It rests inside the field while nothing is selected, and moves to the top.
    */
   label?: string;
@@ -55,8 +60,9 @@ export interface SelectProps {
    */
   color?: AccentColor;
   /**
-   * Density, 0 to -3, as on the text field: each step takes 4px off the field's height; a filled
-   * select with a label stops at -1. Without it, the density around it (`--rio-density`).
+   * Density, 0 to -3, as on the text field: each step takes 4px off the field's height; a select
+   * with a label stops at -1, but not a baseline outlined one. Without it, the density around it
+   * (`--rio-density`).
    */
   density?: Density;
   /** Asks for a selection; the label ends with an asterisk. */
@@ -81,6 +87,7 @@ export interface SelectProps {
 
 export const selectDefaults = {
   variant: 'filled',
+  baselineField: false,
   multiple: false,
   open: false,
   error: false,
@@ -142,10 +149,11 @@ export interface SelectOptions {
 export interface SelectParts {
   /** A text field's root, for its look, with the select's own class next to it */
   root: () => PartAttrs;
-  /** The field's box: the outline and the label over the container, as in a text field. */
+  /** The field's box: the label over the container, as in a text field. */
   frame: () => PartAttrs;
   /** The 56px box, less with density. Pressing anywhere on it opens the list. */
   container: () => PartAttrs;
+  /** A baseline outlined field's outline, in three pieces around the gap the label rests in. */
   outline: () => PartAttrs;
   outlineStart: () => PartAttrs;
   /** Holds a copy of `labelText()`, which sizes the gap in the outline. */
@@ -338,6 +346,7 @@ export function createSelect(options: SelectOptions): SelectApi {
         return {
           class: 'rio-text-field rio-select',
           'data-variant': p.variant,
+          'data-baseline': p.baselineField ? '' : undefined,
           'data-populated': populated() ? '' : undefined,
           'data-label': showsLabel() ? '' : undefined,
           'data-leading-icon': content().leadingIcon ? '' : undefined,
@@ -410,7 +419,7 @@ export function createSelect(options: SelectOptions): SelectApi {
         };
       },
     },
-    showsOutline: () => props().variant === 'outlined',
+    showsOutline: () => props().baselineField && props().variant === 'outlined',
     showsLabel,
     showsLeadingIcon: () => content().leadingIcon,
     showsSupporting,

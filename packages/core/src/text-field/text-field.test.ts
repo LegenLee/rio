@@ -10,8 +10,14 @@ import {
 
 const id = 'f';
 const messages = () => messagesFor('en').textField;
-const setup = (props: TextFieldProps = {}, content?: TextFieldContent) =>
-  createTextField({ props: () => props, content: content && (() => content), id, messages });
+const setup = (props: TextFieldProps = {}, content?: TextFieldContent, baseline?: boolean) =>
+  createTextField({
+    props: () => props,
+    content: content && (() => content),
+    id,
+    messages,
+    baseline: baseline === undefined ? undefined : () => baseline,
+  });
 
 describe('createTextField', () => {
   test('a filled single-line field by default, the label for the input', () => {
@@ -19,6 +25,7 @@ describe('createTextField', () => {
     expect(field.parts.root()).toEqual({
       class: 'rio-text-field',
       'data-variant': 'filled',
+      'data-baseline': undefined,
       'data-populated': undefined,
       'data-label': '',
       'data-leading-icon': undefined,
@@ -51,8 +58,13 @@ describe('createTextField', () => {
     expect(setup({ value: 'Ada' }).parts.root()['data-populated']).toBe('');
   });
 
-  test('outlined has the outline', () => {
-    expect(setup({ variant: 'outlined' }).showsOutline()).toBe(true);
+  test('baseline: marked on the root, and outlined, it has the outline’s pieces', () => {
+    const outlined = setup({ variant: 'outlined' }, undefined, true);
+    expect(outlined.parts.root()['data-baseline']).toBe('');
+    expect(outlined.showsOutline()).toBe(true);
+    expect(setup({ variant: 'filled' }, undefined, true).showsOutline()).toBe(false);
+    expect(setup({ variant: 'outlined' }, undefined, false).showsOutline()).toBe(false);
+    expect(setup({ variant: 'outlined' }).showsOutline()).toBe(false);
   });
 
   test('required: an asterisk ends the label', () => {

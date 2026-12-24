@@ -56,8 +56,8 @@ export interface TextFieldProps {
   color?: AccentColor;
   /**
    * Density, 0 to -3: each step takes 4px off the container's height, 2px above the text and 2px
-   * below; a filled field with a label stops at -1. Without it, the density around it
-   * (`--rio-density`).
+   * below; a field with its label inside, as every one with a label but a baseline outlined one,
+   * stops at -1. Without it, the density around it (`--rio-density`).
    */
   density?: Density;
   /** The most characters the input takes. It also shows a counter below the field. */
@@ -133,22 +133,28 @@ export interface TextFieldOptions {
   validation?: () => TextFieldValidation | undefined;
   /** What the field says to assistive technology */
   messages: () => TextFieldMessages;
+  /**
+   * The baseline style, from before M3 Expressive, as the adapter's baseline text field has it: the
+   * root carries `data-baseline`. Without it, the expressive style.
+   */
+  baseline?: () => boolean;
 }
 
 /** The text field's markup, part by part. `textFieldSkeleton` says how the adapter nests them. */
 export interface TextFieldParts {
   root: () => PartAttrs;
   /**
-   * The field's box: the outline and the label over the container. The label at the top of an
-   * outlined field reaches past the container, which a text area clips so it can be resized.
+   * The field's box: the label over the container, the fill, and the outline. A baseline outlined
+   * field's label, at the top, reaches past the container, which a text area clips so it can be
+   * resized.
    */
   frame: () => PartAttrs;
   /**
-   * The 56px box, less with density: the fill and the active indicator. A text area's can be made
-   * taller.
+   * The 56px box, less with density, with a baseline filled field's active indicator. A text
+   * area's can be made taller.
    */
   container: () => PartAttrs;
-  /** The outlined variant's outline, in three pieces around the gap the label rests in. */
+  /** A baseline outlined field's outline, in three pieces around the gap the label rests in. */
   outline: () => PartAttrs;
   outlineStart: () => PartAttrs;
   /** Holds a copy of the label text at its top size, which sizes the gap. */
@@ -340,6 +346,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
       ? options.validation()
       : undefined;
   const invalid = () => props().error || !!validation();
+  const baseline = () => !!options.baseline?.();
   /** The app's error text, while in error */
   const appError = () => (props().error && props().errorText) || undefined;
   /** The app's error text while in error, or else the browser's validation message */
@@ -382,6 +389,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
         return {
           class: 'rio-text-field',
           'data-variant': p.variant,
+          'data-baseline': baseline() ? '' : undefined,
           'data-populated': p.value !== '' ? '' : undefined,
           'data-label': showsLabel() ? '' : undefined,
           'data-leading-icon': content().leadingIcon ? '' : undefined,
@@ -429,7 +437,7 @@ export function createTextField(options: TextFieldOptions): TextFieldApi {
       counterLabel: () => ({ class: 'rio-text-field__counter-label' }),
       announcer: () => ({ class: 'rio-text-field__announcer', role: 'alert' }),
     },
-    showsOutline: () => props().variant === 'outlined',
+    showsOutline: () => baseline() && props().variant === 'outlined',
     showsLeadingIcon: () => content().leadingIcon,
     showsLabel,
     showsPrefix,

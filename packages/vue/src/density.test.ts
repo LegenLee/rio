@@ -41,6 +41,7 @@ import SplitButton from './split-button/SplitButton.vue';
 import Switch from './switch/Switch.vue';
 import Tab from './tabs/Tab.vue';
 import Tabs from './tabs/Tabs.vue';
+import BaselineTextField from './text-field/BaselineTextField.vue';
 import TextField from './text-field/TextField.vue';
 import TimeInput from './time-picker/TimeInput.vue';
 import Tooltip from './tooltip/Tooltip.vue';
@@ -412,9 +413,26 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioTextField, outlined: its height and where the label rests; presses past it aren’t its own',
+    'RioTextField, outlined with a label: down to 52px, and where the label rests; presses past it aren’t its own',
     {
       vnode: (density) => h(TextField, { density, variant: 'outlined', label: 'Name' }),
+      measure: (c) => [
+        size(c, '.rio-text-field__container'),
+        getComputedStyle(c.querySelector('.rio-text-field__label')!).top,
+        reachesAbove(c.querySelector('.rio-text-field__container')!),
+      ],
+      steps: [
+        [56, '16px', false],
+        [52, '14px', false],
+        [52, '14px', false],
+        [52, '14px', false],
+      ],
+    },
+  ],
+  [
+    'RioBaselineTextField, outlined: its height and where the label rests; presses past it aren’t its own',
+    {
+      vnode: (density) => h(BaselineTextField, { density, variant: 'outlined', label: 'Name' }),
       measure: (c) => [
         size(c, '.rio-text-field__container'),
         getComputedStyle(c.querySelector('.rio-text-field__label')!).top,
@@ -429,31 +447,67 @@ const CASES: [string, Case][] = [
     },
   ],
   [
-    'RioTextField, filled without a label: its height',
+    'RioTextField, without a label: its height, filled and outlined',
     {
       vnode: (density) =>
-        h(TextField, { density, variant: 'filled', 'aria-label': 'Name', placeholder: 'Name' }),
-      measure: (c) => [size(c, '.rio-text-field__container')],
-      steps: [[56], [52], [48], [44]],
-    },
-  ],
-  [
-    'RioTextField, filled with a label: down to 52px',
-    {
-      vnode: (density) => h(TextField, { density, variant: 'filled', label: 'Name' }),
-      measure: (c) => [size(c, '.rio-text-field__container')],
-      steps: [[56], [52], [52], [52]],
-    },
-  ],
-  [
-    'RioSelect, outlined: its height',
-    {
-      vnode: (density) =>
-        h(Select, { density, variant: 'outlined', label: 'Size' }, () => [
-          h(SelectOption, { value: 's', label: 'Small' }),
+        h('div', [
+          h(TextField, { density, variant: 'filled', 'aria-label': 'Name' }),
+          h(TextField, { density, variant: 'outlined', 'aria-label': 'Name' }),
         ]),
-      measure: (c) => [size(c, '.rio-text-field__container')],
-      steps: [[56], [52], [48], [44]],
+      measure: (c) =>
+        [...c.querySelectorAll<HTMLElement>('.rio-text-field__container')].map(
+          (field) => field.offsetHeight,
+        ),
+      steps: [
+        [56, 56],
+        [52, 52],
+        [48, 48],
+        [44, 44],
+      ],
+    },
+  ],
+  [
+    'RioTextField and RioBaselineTextField, filled with a label: down to 52px',
+    {
+      vnode: (density) =>
+        h('div', [
+          h(TextField, { density, variant: 'filled', label: 'Name' }),
+          h(BaselineTextField, { density, variant: 'filled', label: 'Name' }),
+        ]),
+      measure: (c) =>
+        [...c.querySelectorAll<HTMLElement>('.rio-text-field__container')].map(
+          (field) => field.offsetHeight,
+        ),
+      steps: [
+        [56, 56],
+        [52, 52],
+        [52, 52],
+        [52, 52],
+      ],
+    },
+  ],
+  [
+    'RioSelect, outlined: its height, and with a baseline field',
+    {
+      vnode: (density) =>
+        h(
+          'div',
+          [false, true].map((baselineField) =>
+            h(Select, { density, baselineField, variant: 'outlined', label: 'Size' }, () => [
+              h(SelectOption, { value: 's', label: 'Small' }),
+            ]),
+          ),
+        ),
+      measure: (c) =>
+        [...c.querySelectorAll<HTMLElement>('.rio-text-field__container')].map(
+          (field) => field.offsetHeight,
+        ),
+      steps: [
+        [56, 56],
+        [52, 52],
+        [52, 48],
+        [52, 44],
+      ],
     },
   ],
 ];
@@ -654,7 +708,7 @@ describe('the density around', () => {
           },
           () => [
             h(TextField, { variant: 'outlined', label: 'Name' }),
-            h(TextField, { variant: 'outlined', label: 'Note', density: -2 }),
+            h(TextField, { variant: 'outlined', label: 'Note', density: -1 }),
           ],
         ),
       -3,
@@ -668,12 +722,12 @@ describe('the density around', () => {
         'dialog[open] .rio-text-field__container',
       ),
     ];
-    expect(fields.map((field) => field.offsetHeight)).toEqual([56, 48]);
+    expect(fields.map((field) => field.offsetHeight)).toEqual([56, 52]);
   });
 
   test('a date picker’s field takes it, and its calendar button keeps its size', async () => {
-    const container = await mount(() => h(DatePicker, { label: 'Date' }), -2);
-    expect(size(container, '.rio-text-field__container')).toBe(48);
+    const container = await mount(() => h(DatePicker, { label: 'Date' }), -1);
+    expect(size(container, '.rio-text-field__container')).toBe(52);
     expect(size(container, '.rio-text-field__trailing-icon .rio-icon-button')).toBe(40);
   });
 
@@ -693,7 +747,7 @@ describe('the density around', () => {
       ...container.querySelectorAll('.rio-text-field__container .rio-icon-button svg'),
     ].map((svg) => svg.getBoundingClientRect());
     expect(size(container, '.rio-icon-button')).toBe(40);
-    expect([leading!.left - box.left, box.right - trailing!.right]).toEqual([12, 12]);
+    expect([leading!.left - box.left, box.right - trailing!.right]).toEqual([16, 16]);
   });
 
   test('a scrollable tab row doesn’t scroll down; its tabs’ targets stay inside it', async () => {
@@ -730,14 +784,8 @@ describe('the density around', () => {
     const container = await mount(
       () =>
         h('div', [
-          h(TextField, {
-            variant: 'outlined',
-            label: 'Grows',
-            multiline: true,
-            grow: true,
-            rows: 1,
-          }),
-          h(TextField, { variant: 'outlined', label: 'One row', multiline: true, rows: 1 }),
+          h(TextField, { 'aria-label': 'Grows', multiline: true, grow: true, rows: 1 }),
+          h(TextField, { 'aria-label': 'One row', multiline: true, rows: 1 }),
         ]),
       -3,
     );
@@ -747,19 +795,26 @@ describe('the density around', () => {
     expect([grows!.offsetHeight, oneRow!.offsetHeight]).toEqual([44, 44]);
   });
 
-  test('a filled field with a label: the label 6px from the top at -1, and the text under it', async () => {
-    const container = await mount(() =>
-      h(TextField, { variant: 'filled', label: 'City', modelValue: 'Seoul', density: -1 }),
-    );
-    const box = container.querySelector('.rio-text-field__container')!.getBoundingClientRect();
-    const label = container.querySelector('.rio-text-field__label')!.getBoundingClientRect();
-    const content = getComputedStyle(container.querySelector('.rio-text-field__content')!);
-    expect([label.top - box.top, content.paddingTop, content.paddingBottom]).toEqual([
-      6,
-      '22px',
-      '6px',
-    ]);
-  });
+  test.each([
+    ['RioTextField', TextField, 'filled'],
+    ['RioTextField', TextField, 'outlined'],
+    ['RioBaselineTextField', BaselineTextField, 'filled'],
+  ] as const)(
+    '%s, %#, with its label inside: the label 6px from the top at -1, and the text under it',
+    async (_, Field, variant) => {
+      const container = await mount(() =>
+        h(Field, { variant, label: 'City', modelValue: 'Seoul', density: -1 }),
+      );
+      const box = container.querySelector('.rio-text-field__container')!.getBoundingClientRect();
+      const label = container.querySelector('.rio-text-field__label')!.getBoundingClientRect();
+      const content = getComputedStyle(container.querySelector('.rio-text-field__content')!);
+      expect([label.top - box.top, content.paddingTop, content.paddingBottom]).toEqual([
+        6,
+        '22px',
+        '6px',
+      ]);
+    },
+  );
 
   test.each(['ltr', 'rtl'])(
     'a dense checkbox’s and radio button’s inputs sit at their middles, %s',

@@ -1,12 +1,13 @@
 import { mdiClose, mdiMagnify } from '@mdi/js';
 import type { TextFieldMessages, TextFieldProps } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
-import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { cdp, page, userEvent } from 'vitest/browser';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
+import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, reactive, ref, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import { icon } from '../test/vrt';
+import BaselineTextField from './BaselineTextField.vue';
 import TextField from './TextField.vue';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
@@ -18,17 +19,26 @@ interface Setup extends Omit<TextFieldProps, 'value'> {
   attrs?: Record<string, unknown>;
   leading?: boolean;
   trailing?: boolean;
+  /** `RioBaselineTextField` in place of `RioTextField` */
+  baseline?: boolean;
 }
 
 /** A text field in a form, as an app would write it, with a button after it. */
-const setup = async ({ value = '', attrs = {}, leading, trailing, ...props }: Setup = {}) => {
+const setup = async ({
+  value = '',
+  attrs = {},
+  leading,
+  trailing,
+  baseline = false,
+  ...props
+}: Setup = {}) => {
   const state = reactive({ value: value as string | number, clicks: 0 });
   const screen = await render(
     defineComponent(
       () => () =>
         h('form', { style: { ...theme, padding: '40px', display: 'grid', gap: '16px' } }, [
           h(
-            TextField,
+            baseline ? BaselineTextField : TextField,
             {
               ...props,
               ...attrs,
@@ -64,7 +74,15 @@ const setup = async ({ value = '', attrs = {}, leading, trailing, ...props }: Se
   /** Waits for the label's motion to end. */
   const settled = () =>
     vi.waitFor(() => expect(root.getAnimations({ subtree: true })).toHaveLength(0));
-  return { state, root, input, label, part, settled, container };
+  /** A theme color, such as `primary`, as the browser computes it */
+  const color = (role: string) => {
+    const probe = root.appendChild(document.createElement('span'));
+    probe.style.color = `var(--rio-color-${role})`;
+    const computed = getComputedStyle(probe).color;
+    probe.remove();
+    return computed;
+  };
+  return { state, root, input, label, part, settled, container, color };
 };
 
 describe('RioTextField', () => {
@@ -79,25 +97,47 @@ describe('RioTextField', () => {
     await vi.waitFor(() => expect(input.value).toBe('Grace'));
   });
 
-  test('the label rests in the field, and moves up when focused or populated', async () => {
-    const { state, root, input, label, settled } = await setup({ label: 'Name' });
-    const at = () => [getComputedStyle(label!).insetBlockStart, getComputedStyle(label!).fontSize];
-    await settled();
-    expect(at()).toEqual(['16px', '16px']);
-    input.focus();
-    await settled();
-    expect(at()).toEqual(['8px', '12px']);
-    input.blur();
-    await settled();
-    expect(at()).toEqual(['16px', '16px']);
-    state.value = 'Ada';
-    await vi.waitFor(() => expect(root.hasAttribute('data-populated')).toBe(true));
-    await settled();
-    expect(at()).toEqual(['8px', '12px']);
-  });
+  test.each([
+    ['filled', false],
+    ['outlined', false],
+    ['filled', true],
+  ] as const)(
+    '%s, baseline %s: the label rests in the field, and moves up when focused or populated',
+    async (variant, baseline) => {
+      const { state, root, input, label, settled } = await setup({
+        label: 'Name',
+        variant,
+        baseline,
+      });
+      const at = () => {
+        const { insetBlockStart, insetInlineStart, fontSize, fontWeight } = getComputedStyle(
+          label!,
+        );
+        return [insetBlockStart, insetInlineStart, fontSize, fontWeight];
+      };
+      const resting = ['16px', '16px', '16px', '400'];
+      const top = baseline ? ['8px', '16px', '12px', '400'] : ['8px', '16px', '11px', '500'];
+      await settled();
+      expect(at()).toEqual(resting);
+      input.focus();
+      await settled();
+      expect(at()).toEqual(top);
+      input.blur();
+      await settled();
+      expect(at()).toEqual(resting);
+      state.value = 'Ada';
+      await vi.waitFor(() => expect(root.hasAttribute('data-populated')).toBe(true));
+      await settled();
+      expect(at()).toEqual(top);
+    },
+  );
 
-  test('outlined: the label moves into a gap in the outline', async () => {
-    const { input, label, part, settled } = await setup({ variant: 'outlined', label: 'Email' });
+  test('baseline, outlined: the label moves into a gap in the outline', async () => {
+    const { input, label, part, settled } = await setup({
+      baseline: true,
+      variant: 'outlined',
+      label: 'Email',
+    });
     const notch = part('outline-notch')!;
     expect(notch.textContent).toBe('Email');
     expect(getComputedStyle(notch).borderTopColor).not.toBe('rgba(0, 0, 0, 0)');
@@ -153,32 +193,38 @@ describe('RioTextField', () => {
     expect(part('supporting-text')!.hasAttribute('role')).toBe(false);
   });
 
-  test('reserveSpace: an error that comes moves nothing below, where it did without', async () => {
-    const heights = async (props: Partial<TextFieldProps>) => {
-      const error = ref(false);
-      const screen = await render(
-        defineComponent(
-          () => () =>
-            h(TextField, {
-              label: 'Code',
-              ...props,
-              error: error.value,
-              errorText: 'Six characters',
-              style: { ...theme, inlineSize: '320px' },
-            }),
-        ),
-      );
-      const root = screen.container.querySelector<HTMLElement>('.rio-text-field')!;
-      const height = () => root.getBoundingClientRect().height;
-      const before = height();
-      error.value = true;
-      await nextTick();
-      expect(root.querySelector('[role="alert"]')!.textContent).toBe('Six characters');
-      return [before, height()];
-    };
-    expect(await heights({})).toEqual([56, 76]);
-    expect(await heights({ reserveSpace: true })).toEqual([76, 76]);
-  });
+  test.each([
+    ['expressive', TextField, 74],
+    ['baseline', BaselineTextField, 76],
+  ])(
+    'reserveSpace: an error that comes moves nothing below, where it did without, %s',
+    async (_, Field, tall) => {
+      const heights = async (props: Partial<TextFieldProps>) => {
+        const error = ref(false);
+        const screen = await render(
+          defineComponent(
+            () => () =>
+              h(Field, {
+                label: 'Code',
+                ...props,
+                error: error.value,
+                errorText: 'Six characters',
+                style: { ...theme, inlineSize: '320px' },
+              }),
+          ),
+        );
+        const root = screen.container.querySelector<HTMLElement>('.rio-text-field')!;
+        const height = () => root.getBoundingClientRect().height;
+        const before = height();
+        error.value = true;
+        await nextTick();
+        expect(root.querySelector('[role="alert"]')!.textContent).toBe('Six characters');
+        return [before, height()];
+      };
+      expect(await heights({})).toEqual([56, tall]);
+      expect(await heights({ reserveSpace: true })).toEqual([tall, tall]);
+    },
+  );
 
   test('maxlength limits the input and counts the characters', async () => {
     const { input, part } = await setup({ label: 'Code', maxlength: 6 });
@@ -225,40 +271,309 @@ describe('RioTextField', () => {
   });
 
   test.each(['filled', 'outlined'] as const)(
-    '%s: focused under the pointer, the label and the line keep the focused color',
+    '%s: focused, a ring inside the edge, over the focus state layer, under the pointer too; the label keeps its color',
     async (variant) => {
-      const { root, input, label, part, settled } = await setup({ label: 'Name', variant });
-      const primary = (() => {
-        const probe = root.appendChild(document.createElement('span'));
-        probe.style.color = 'var(--rio-color-primary)';
-        const color = getComputedStyle(probe).color;
-        probe.remove();
-        return color;
-      })();
+      const { root, input, label, part, settled, color } = await setup({ label: 'Name', variant });
+      const frame = part('frame')!;
+      const layer = async () => {
+        await settled();
+        const { opacity, backgroundColor } = getComputedStyle(frame, '::before');
+        return [opacity, backgroundColor];
+      };
+      await userEvent.unhover(root);
+      expect(getComputedStyle(frame).outlineStyle).toBe('none');
+      expect(await layer()).toEqual(['0', color('on-surface')]);
+      input.focus();
+      expect(await layer()).toEqual(['0.1', color('on-surface')]);
+      await userEvent.hover(root);
+      expect(await layer()).toEqual(['0.1', color('on-surface')]);
+      const { outlineStyle, outlineWidth, outlineOffset, outlineColor } = getComputedStyle(frame);
+      expect([outlineStyle, outlineWidth, outlineOffset, outlineColor]).toEqual([
+        'solid',
+        '3px',
+        '-3px',
+        color('primary'),
+      ]);
+      expect(getComputedStyle(label!).color).toBe(color('on-surface-variant'));
+      input.blur();
+      expect(getComputedStyle(frame).outlineStyle).toBe('none');
+      expect(await layer()).toEqual(['0.08', color('on-surface')]);
+    },
+  );
+
+  test.each([
+    ['filled', false],
+    ['outlined', false],
+    ['filled', true],
+    ['outlined', true],
+  ] as const)(
+    'baseline, %s, error %s: no state layer for the focus, only a filled one’s for the pointer',
+    async (variant, error) => {
+      const { root, input, part, settled } = await setup({
+        baseline: true,
+        label: 'Name',
+        variant,
+        error,
+      });
+      const layer = async () => {
+        await settled();
+        return getComputedStyle(part('frame')!, '::before').opacity;
+      };
+      const hovered = variant === 'filled' ? '0.08' : '0';
+      await userEvent.unhover(root);
+      expect(await layer()).toBe('0');
+      input.focus();
+      expect(await layer()).toBe('0');
+      await userEvent.hover(root);
+      expect(await layer()).toBe(hovered);
+      input.blur();
+      expect(await layer()).toBe(hovered);
+    },
+  );
+
+  test.each(['filled', 'outlined'] as const)(
+    'baseline, %s: focused under the pointer, the label and the line keep the focused color',
+    async (variant) => {
+      const { root, input, label, part, settled, color } = await setup({
+        baseline: true,
+        label: 'Name',
+        variant,
+      });
       await userEvent.hover(root);
       input.focus();
       await settled();
-      expect(getComputedStyle(label!).color).toBe(primary);
+      expect(getComputedStyle(label!).color).toBe(color('primary'));
       const line =
         variant === 'outlined'
           ? getComputedStyle(part('outline-start')!).borderTopColor
           : getComputedStyle(part('container')!).boxShadow;
-      expect(line).toContain(primary);
+      expect(line).toContain(color('primary'));
+      expect(getComputedStyle(part('frame')!).outlineStyle).toBe('none');
     },
   );
 
+  test('in error, a filled field holds its contents in on-error-container, on error-container', async () => {
+    const { input, label, part, settled, color } = await setup({
+      label: 'Code',
+      value: 'ab',
+      prefix: '#',
+      error: true,
+      errorText: 'Six characters',
+      attrs: { placeholder: 'abcdef' },
+      leading: true,
+      trailing: true,
+    });
+    expect(getComputedStyle(part('frame')!).backgroundColor).toBe(color('error-container'));
+    const contents = [
+      label!,
+      input,
+      part('prefix')!,
+      part('leading-icon')!,
+      part('trailing-icon')!,
+    ];
+    expect(contents.map((each) => getComputedStyle(each).color)).toEqual(
+      contents.map(() => color('on-error-container')),
+    );
+    expect(getComputedStyle(input, '::placeholder').color).toBe(color('on-error-container'));
+    expect(getComputedStyle(input).caretColor).toBe(color('on-error-container'));
+    expect(getComputedStyle(part('supporting-text')!).color).toBe(color('error'));
+    input.focus();
+    await settled();
+    expect(getComputedStyle(part('frame')!).outlineColor).toBe(color('on-error-container'));
+    const layer = getComputedStyle(part('frame')!, '::before');
+    expect([layer.opacity, layer.backgroundColor]).toEqual(['0.1', color('on-error')]);
+  });
+
+  test('in error, an outlined field shows it in its outline, its label, and its trailing icon', async () => {
+    const { input, label, part, color } = await setup({
+      label: 'Code',
+      value: 'ab',
+      variant: 'outlined',
+      error: true,
+      leading: true,
+      trailing: true,
+    });
+    const frame = part('frame')!;
+    expect(getComputedStyle(frame).backgroundColor).toBe('rgba(0, 0, 0, 0)');
+    expect(getComputedStyle(frame, '::after').borderTopColor).toBe(color('error'));
+    expect(getComputedStyle(label!).color).toBe(color('error'));
+    expect(getComputedStyle(part('trailing-icon')!).color).toBe(color('error'));
+    expect(getComputedStyle(part('leading-icon')!).color).toBe(color('on-surface-variant'));
+    expect(getComputedStyle(input).color).toBe(color('on-surface'));
+    input.focus();
+    expect(getComputedStyle(frame).outlineColor).toBe(color('error'));
+  });
+
+  test.each([
+    ['filled', false],
+    ['outlined', false],
+    ['filled', true],
+  ] as const)(
+    '%s, baseline %s: the state layer covers the field’s box, behind what it holds',
+    async (variant, baseline) => {
+      const { part } = await setup({ baseline, label: 'Name', variant });
+      const frame = part('frame')!;
+      const layer = getComputedStyle(frame, '::before');
+      const { width, height } = frame.getBoundingClientRect();
+      expect([layer.content, layer.position, layer.width, layer.height]).toEqual([
+        '""',
+        'absolute',
+        `${width}px`,
+        `${height}px`,
+      ]);
+      expect([layer.top, layer.left]).toEqual(['0px', '0px']);
+      expect(layer.borderRadius).toBe(getComputedStyle(frame).borderRadius);
+      // Behind the text, but over the frame's fill, in a stack of the frame's own
+      expect([layer.zIndex, getComputedStyle(frame).isolation]).toEqual(['-1', 'isolate']);
+      expect(layer.transitionProperty).toBe('opacity');
+    },
+  );
+
+  test.each([
+    [false, 0.1],
+    [true, 0.04],
+  ])(
+    'disabled, baseline %s: a filled field’s fill is on-surface at %s',
+    async (baseline, alpha) => {
+      const { part, color } = await setup({ baseline, label: 'Name', disabled: true });
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = `color-mix(in srgb, ${color('on-surface')} ${alpha * 100}%, transparent)`;
+      const expected = getComputedStyle(probe).color;
+      probe.remove();
+      expect(getComputedStyle(part('frame')!).backgroundColor).toBe(expected);
+    },
+  );
+
+  test.each([false, true])(
+    'disabled, its placeholder is as dim as its text, baseline %s',
+    async (baseline) => {
+      const { input } = await setup({
+        baseline,
+        disabled: true,
+        attrs: { placeholder: 'Songs', 'aria-label': 'Search' },
+      });
+      expect(getComputedStyle(input, '::placeholder').color).toBe(getComputedStyle(input).color);
+    },
+  );
+
+  test.each([
+    ['filled', false, true],
+    ['outlined', false, true],
+    ['filled', true, true],
+    ['outlined', true, true],
+    ['filled', false, false],
+    ['outlined', false, false],
+    ['filled', true, false],
+    ['outlined', true, false],
+  ] as const)(
+    '%s, baseline %s, trailing icon %s: a long label ends where the text does, but over a baseline outline',
+    async (variant, baseline, trailing) => {
+      const { input, label, part, settled } = await setup({
+        baseline,
+        variant,
+        label: 'The name of the album, or of one of the songs on it',
+        leading: true,
+        trailing,
+      });
+      const space = () => {
+        const [from, to] = [label!, part('content')!].map((each) => each.getBoundingClientRect());
+        return [from!.left - to!.left, to!.right - from!.right];
+      };
+      await settled();
+      expect(space()).toEqual([0, 0]);
+      input.focus();
+      await settled();
+      if (baseline && variant === 'outlined') {
+        const box = part('container')!.getBoundingClientRect();
+        const { left, right } = label!.getBoundingClientRect();
+        expect([left - box.left, box.right - right]).toEqual([16, trailing ? 12 : 16]);
+      } else {
+        expect(space()).toEqual([0, 0]);
+      }
+    },
+  );
+
+  describe.skipIf(server.browser !== 'chromium')('in forced colors mode', () => {
+    beforeEach(async () => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'forced-colors', value: 'active' }],
+      });
+      return () => cdp().send('Emulation.setEmulatedMedia', { features: [] });
+    });
+
+    /** A system color, as the browser computes it */
+    const system = (name: string) => {
+      const probe = document.body.appendChild(document.createElement('span'));
+      probe.style.color = name;
+      const { color } = getComputedStyle(probe);
+      probe.remove();
+      return color;
+    };
+
+    test.each(['filled', 'outlined'] as const)(
+      '%s: an outline shows the field, its focus, and whether it is disabled',
+      async (variant) => {
+        const line = (frame: HTMLElement) => {
+          const style = getComputedStyle(frame, '::after');
+          return [style.display, style.borderTopStyle, style.borderTopColor];
+        };
+        const { input, part } = await setup({ label: 'Name', variant });
+        const frame = part('frame')!;
+        expect(line(frame)).toEqual(['block', 'solid', system('CanvasText')]);
+        input.focus();
+        expect(line(frame)).toEqual(['block', 'solid', system('Highlight')]);
+        expect(getComputedStyle(frame).outlineColor).toBe(system('Highlight'));
+        const disabled = await setup({ label: 'Name', variant, disabled: true });
+        expect(line(disabled.part('frame')!)).toEqual(['block', 'solid', system('GrayText')]);
+      },
+    );
+
+    test('baseline, outlined: the outline alone shows its gap, whose copy of the label doesn’t', async () => {
+      const { part } = await setup({ baseline: true, variant: 'outlined', label: 'Name' });
+      const notch = part('outline-notch')!;
+      const copy = document.createRange();
+      copy.selectNodeContents(notch);
+      expect(copy.getBoundingClientRect().top).toBeGreaterThan(
+        notch.getBoundingClientRect().bottom,
+      );
+      expect(notch.getBoundingClientRect().height).toBe(56);
+      const disabled = await setup({
+        baseline: true,
+        variant: 'outlined',
+        label: 'Name',
+        disabled: true,
+      });
+      expect(getComputedStyle(disabled.part('outline-end')!).borderTopColor).toBe(
+        system('GrayText'),
+      );
+    });
+  });
+
   test('the placeholder shows only once the label is out of its way', async () => {
     const { input } = await setup({ label: 'Search', attrs: { placeholder: 'Songs' } });
-    const color = () => getComputedStyle(input, '::placeholder').color;
-    expect(color()).toBe('rgba(0, 0, 0, 0)');
+    // Not by a transparent color, which forced colors would show
+    const opacity = () => getComputedStyle(input, '::placeholder').opacity;
+    expect(opacity()).toBe('0');
     input.focus();
-    await vi.waitFor(() => expect(color()).not.toBe('rgba(0, 0, 0, 0)'));
+    expect(opacity()).toBe('1');
   });
 
   test('an input that always shows something keeps the label at the top', async () => {
     const { label, settled } = await setup({ label: 'Date', attrs: { type: 'date' } });
     await settled();
-    expect(getComputedStyle(label!).fontSize).toBe('12px');
+    expect(getComputedStyle(label!).fontSize).toBe('11px');
+  });
+
+  test('a text area’s label is where a single line’s is', async () => {
+    const places = async (multiline: boolean) => {
+      const { label, part, settled } = await setup({ label: 'Notes', value: 'One', multiline });
+      await settled();
+      const box = part('container')!.getBoundingClientRect();
+      const [name, content] = [label!, part('input')!].map((each) => each.getBoundingClientRect());
+      return [name!.left - box.left, name!.top - box.top, content!.top - box.top];
+    };
+    expect(await places(true)).toEqual([16, 8, 24]);
+    expect(await places(false)).toEqual([16, 8, 24]);
   });
 
   test('multiline: a text area, three rows by default', async () => {
@@ -676,25 +991,9 @@ describe('RioTextField', () => {
       expect(buttons!.text).toEqual(plain!.text);
       expect(plain!.text[0]).toBe(plain!.label);
       // A text area keeps its buttons' focus rings 1px further in.
-      expect(buttons!.icons).toEqual(multiline ? [13, 13] : plain!.icons);
+      expect(buttons!.icons).toEqual(multiline ? [17, 17] : plain!.icons);
     },
   );
-
-  test('v-model’s modifiers apply to the value reported, and stay off the input', async () => {
-    const reported: unknown[] = [];
-    const screen = await render(TextField, {
-      props: {
-        label: 'Name',
-        modelValue: '',
-        modelModifiers: { trim: true },
-        'onUpdate:modelValue': (next: unknown) => reported.push(next),
-      },
-    });
-    const input = screen.container.querySelector('input')!;
-    await userEvent.type(input, ' Ada ');
-    expect(reported.at(-1)).toBe('Ada');
-    expect(input.hasAttribute('modelmodifiers')).toBe(false);
-  });
 
   test('a press on anything in the field that takes the focus itself is left to it', async () => {
     const screen = await render(
@@ -750,20 +1049,143 @@ describe('RioTextField', () => {
     expect(state.value).toBe('Ada');
   });
 
-  test('measures as the spec does', async () => {
-    const { root, part } = await setup({ label: 'Search', leading: true, supportingText: 'Hint' });
+  test.each([
+    ['expressive', false, { start: 16, below: 2, corners: ['12px', '12px'], supporting: '11px' }],
+    ['baseline', true, { start: 12, below: 4, corners: ['4px', '0px'], supporting: '12px' }],
+  ])('measures as the spec does, %s', async (_, baseline, expected) => {
+    const { input, part } = await setup({
+      baseline,
+      label: 'Search',
+      leading: true,
+      trailing: true,
+      supportingText: 'Hint',
+    });
     const container = part('container')!.getBoundingClientRect();
     const icon = part('leading-icon')!.getBoundingClientRect();
     const content = part('content')!.getBoundingClientRect();
-    const supporting = part('supporting-text')!.getBoundingClientRect();
+    const trailing = part('trailing-icon')!.querySelector('svg')!.getBoundingClientRect();
+    const supporting = part('supporting-text')!;
     expect(container.height).toBe(56);
-    expect(icon.left - container.left).toBe(12);
+    expect([icon.left - container.left, container.right - trailing.right]).toEqual([
+      expected.start,
+      expected.start,
+    ]);
     expect(icon.width).toBe(24);
-    expect(content.left - icon.right).toBe(16);
-    expect(supporting.top - container.bottom).toBe(4);
-    expect(getComputedStyle(part('container')!).borderTopLeftRadius).toBe('4px');
-    expect(getComputedStyle(part('container')!).borderBottomLeftRadius).toBe('0px');
-    expect(getComputedStyle(root.querySelector('.rio-text-field__input')!).fontSize).toBe('16px');
+    expect([content.left - icon.right, trailing.left - content.right]).toEqual([16, 16]);
+    expect(supporting.getBoundingClientRect().top - container.bottom).toBe(expected.below);
+    expect(supporting.getBoundingClientRect().left - container.left).toBe(16);
+    const { borderTopLeftRadius, borderBottomLeftRadius } = getComputedStyle(part('container')!);
+    expect([borderTopLeftRadius, borderBottomLeftRadius]).toEqual(expected.corners);
+    expect(getComputedStyle(supporting).fontSize).toBe(expected.supporting);
+    expect(getComputedStyle(input).fontSize).toBe('16px');
+  });
+
+  test.each([
+    [
+      'expressive',
+      false,
+      { fill: 'surface-container', line: 'outline-variant', affix: 'on-surface' },
+    ],
+    [
+      'baseline',
+      true,
+      { fill: 'surface-container-highest', line: 'outline', affix: 'on-surface-variant' },
+    ],
+  ])('has the spec’s colors, %s', async (_, baseline, expected) => {
+    const filled = await setup({
+      baseline,
+      label: 'Amount',
+      value: '25',
+      prefix: '$',
+      attrs: { placeholder: '0' },
+    });
+    expect(getComputedStyle(filled.part('frame')!).backgroundColor).toBe(
+      filled.color(expected.fill),
+    );
+    expect(getComputedStyle(filled.part('prefix')!).color).toBe(filled.color(expected.affix));
+    expect(getComputedStyle(filled.input, '::placeholder').color).toBe(
+      filled.color('on-surface-variant'),
+    );
+    const outlined = await setup({ baseline, label: 'Amount', variant: 'outlined' });
+    const line = baseline
+      ? getComputedStyle(outlined.part('outline-end')!)
+      : getComputedStyle(outlined.part('frame')!, '::after');
+    expect([line.borderTopWidth, line.borderTopColor]).toEqual([
+      '1px',
+      outlined.color(expected.line),
+    ]);
+  });
+});
+
+describe.each([
+  ['RioTextField', TextField],
+  ['RioBaselineTextField', BaselineTextField],
+])('%s, what it passes on', (_, Field) => {
+  test('v-model’s modifiers apply to the value reported, and stay off the input', async () => {
+    const reported: unknown[] = [];
+    const screen = await render(Field, {
+      props: {
+        label: 'Name',
+        modelValue: '',
+        modelModifiers: { trim: true },
+        'onUpdate:modelValue': (next: unknown) => reported.push(next),
+      },
+    });
+    const input = screen.container.querySelector('input')!;
+    await userEvent.type(input, ' Ada ');
+    expect(reported.at(-1)).toBe('Ada');
+    expect(input.hasAttribute('modelmodifiers')).toBe(false);
+  });
+
+  test('without v-model, it keeps its own text', async () => {
+    const screen = await render(Field, { props: { label: 'Name', maxlength: 6 } });
+    const root = screen.container.querySelector('.rio-text-field')!;
+    await userEvent.type(root.querySelector('input')!, 'Ada');
+    expect(root.querySelector('input')!.value).toBe('Ada');
+    expect(root.hasAttribute('data-populated')).toBe(true);
+    expect(root.querySelector('.rio-text-field__counter')!.textContent).toContain('3 / 6');
+  });
+
+  test('an icon the app shows only while there is text comes and goes', async () => {
+    const text = ref('');
+    const screen = await render(
+      defineComponent(
+        () => () =>
+          h(
+            Field,
+            { label: 'Search', modelValue: text.value },
+            text.value ? { 'trailing-icon': () => icon(mdiClose) } : {},
+          ),
+      ),
+    );
+    const places = () =>
+      ['[data-trailing-icon]', '.rio-text-field__trailing-icon svg'].map(
+        (selector) => screen.container.querySelectorAll(selector).length,
+      );
+    expect(places()).toEqual([0, 0]);
+    text.value = 'blue';
+    await nextTick();
+    expect(places()).toEqual([1, 1]);
+    text.value = '';
+    await nextTick();
+    expect(places()).toEqual([0, 0]);
+  });
+
+  test('it shows the browser’s validation messages, unless turned off', async () => {
+    const messages = async (props: Record<string, unknown>) => {
+      const screen = await render(
+        defineComponent(
+          () => () => h('form', [h(Field, { label: 'Name', required: true, ...props })]),
+        ),
+      );
+      screen.container.querySelector('form')!.reportValidity();
+      await nextTick();
+      const shown = screen.container.querySelector('.rio-text-field__supporting-text') !== null;
+      screen.unmount();
+      return shown;
+    };
+    expect(await messages({})).toBe(true);
+    expect(await messages({ validationMessages: false })).toBe(false);
   });
 });
 

@@ -39,6 +39,7 @@ import {
   RioTabGroup,
   RioTabs,
   RioTextField,
+  RioBaselineTextField,
   RioTimeInput,
   RioTimePickerDialog,
   RioTooltip,
@@ -76,6 +77,9 @@ const detent = ref<BottomSheetDetent>();
   <RioTextField v-model="text" label="Name" />
   <RioTextField v-model.trim="text" label="Name" />
   <RioTextField v-model="amount" label="Amount" />
+  <RioBaselineTextField v-model="text" label="Name" />
+  <RioBaselineTextField v-model.trim="text" label="Name" />
+  <RioBaselineTextField v-model="amount" label="Amount" />
   <RioScrollField v-model="choice" :options="['a', 'b']" label="Pick" />
   <RioTimeInput v-model="time" />
   <RioSlider v-model="amount" />

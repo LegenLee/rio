@@ -170,7 +170,7 @@ describe('RioDatePicker, docked', () => {
       return input.closest('.rio-text-field')!.getBoundingClientRect().height;
     };
     expect(await heightWith({})).toBe(56);
-    expect(await heightWith({ reserveSpace: true })).toBe(76);
+    expect(await heightWith({ reserveSpace: true })).toBe(74);
   });
 
   test('text that isn’t a date shows the error and leaves the value', async () => {
@@ -583,6 +583,22 @@ describe('RioDatePicker, modal', () => {
     await userEvent.type(field, '3/4/2027{Enter}');
     expect(state.value).toBe('2027-03-04');
     await vi.waitFor(() => expect(dialog.open).toBe(false));
+  });
+
+  test('baselineField: its field, and the text input in its dialog, in the baseline style', async () => {
+    const styles = async (baselineField?: boolean) => {
+      const { screen, container } = await setup({
+        props: { variant: 'modal', initialMode: 'input', baselineField },
+      });
+      await userEvent.click(screen.getByRole('button', { name: 'Choose date' }));
+      const fields = () => [...container.querySelectorAll('.rio-text-field')];
+      await vi.waitFor(() => expect(fields()).toHaveLength(2));
+      const found = fields().map((field) => field.hasAttribute('data-baseline'));
+      screen.unmount();
+      return found;
+    };
+    expect(await styles()).toEqual([false, false]);
+    expect(await styles(true)).toEqual([true, true]);
   });
 
   test('clearable: Clear, at the start of the buttons, empties the date', async () => {

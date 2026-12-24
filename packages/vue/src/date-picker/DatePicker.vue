@@ -21,7 +21,7 @@ import IconButton from '../icon-button/IconButton.vue';
 import { innerButtonProps } from '../icon-button/inner-button';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
-import TextField from '../text-field/TextField.vue';
+import TextFieldBase from '../text-field/TextFieldBase.vue';
 import DatePickerCalendar from './DatePickerCalendar.vue';
 import DatePickerDialog from './DatePickerDialog.vue';
 import RioIcon from '../icon/Icon.vue';
@@ -48,6 +48,7 @@ const {
   clearable,
   color,
   isDateDisabled,
+  baselineField,
   reserveSpace,
 } = defineProps<
   Omit<DatePickerProps, 'value' | 'open' | 'locale'> &
@@ -158,8 +159,9 @@ const rest = useRestAttrs();
 <template>
   <div ref="root" v-bind="picker.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div v-bind="picker.parts.field()" @click="picker.handleFieldClick">
-      <TextField
+      <TextFieldBase
         v-bind="mergeProps(picker.fieldInput(), rest, { ...picker.field() }, fieldInput)"
+        :baseline="baselineField"
         :model-value="state.text"
         :variant="picker.fieldVariant()"
         :label
@@ -177,7 +179,7 @@ const rest = useRestAttrs();
             <slot name="calendar-icon"><RioIcon :alias="picker.calendarButton().icon" /></slot>
           </IconButton>
         </template>
-      </TextField>
+      </TextFieldBase>
     </div>
     <input v-if="picker.submits()" v-bind="picker.parts.formValue()" />
     <div v-if="picker.docked()" ref="menu" v-bind="picker.parts.menu()" v-on="keepPresses">
@@ -229,6 +231,7 @@ const rest = useRestAttrs();
         :messages="text"
         :initial-mode="initialMode"
         :variant="dialogVariant"
+        :baseline-field="baselineField"
         :clearable
         :color
       >

@@ -28,6 +28,7 @@ import SelectOption from './select/SelectOption.vue';
 import RangeSlider from './slider/RangeSlider.vue';
 import Slider from './slider/Slider.vue';
 import Switch from './switch/Switch.vue';
+import BaselineTextField from './text-field/BaselineTextField.vue';
 import TextField from './text-field/TextField.vue';
 import TimePickerDialog from './time-picker/TimePickerDialog.vue';
 import { accentTheme, rgb, scheme, success } from './test/accent';
@@ -207,8 +208,22 @@ const CASES: Case[] = [
     expected: (r) => [r.container, r.onContainer],
   },
   {
-    name: 'RioTextField: the caret, and the label while focused',
+    name: 'RioTextField: the caret, and the ring while focused',
     render: (color) => h(TextField, { label: 'Name', modelValue: '', color }),
+    read: async (root) => {
+      const input = root.querySelector<HTMLInputElement>('input')!;
+      input.focus();
+      await settle(root);
+      return [
+        getComputedStyle(input).caretColor,
+        getComputedStyle(root.querySelector('.rio-text-field__frame')!).outlineColor,
+      ];
+    },
+    expected: (r) => [r.color, r.color],
+  },
+  {
+    name: 'RioBaselineTextField: the caret, and the label while focused',
+    render: (color) => h(BaselineTextField, { label: 'Name', modelValue: '', color }),
     read: async (root) => {
       const input = root.querySelector<HTMLInputElement>('input')!;
       input.focus();
@@ -221,9 +236,22 @@ const CASES: Case[] = [
     expected: (r) => [r.color, r.color],
   },
   {
-    name: 'RioSelect: the arrow while focused',
+    name: 'RioSelect: the ring while focused',
     render: (color) =>
       h(Select, { label: 'Size', color }, () => [h(SelectOption, { value: 's' }, () => 'Small')]),
+    read: async (root) => {
+      root.querySelector<HTMLElement>('.rio-select__field')!.focus();
+      await settle(root);
+      return [getComputedStyle(root.querySelector('.rio-text-field__frame')!).outlineColor];
+    },
+    expected: (r) => [r.color],
+  },
+  {
+    name: 'RioSelect, with a baseline field: the arrow while focused',
+    render: (color) =>
+      h(Select, { label: 'Size', baselineField: true, color }, () => [
+        h(SelectOption, { value: 's' }, () => 'Small'),
+      ]),
     read: async (root) => {
       root.querySelector<HTMLElement>('.rio-select__field')!.focus();
       await settle(root);
@@ -457,10 +485,21 @@ describe('the states and groups around the color', () => {
   });
 
   test("a text field in error keeps error's colors, whatever its color", async () => {
-    const read = (root: HTMLElement) => [getComputedStyle(root.querySelector('input')!).caretColor];
-    const field = (color?: string) => () =>
-      h(TextField, { label: 'Name', modelValue: '', error: true, color });
-    expect(await paint(field('tertiary'), read)).toEqual(await paint(field(), read));
+    const read = async (root: HTMLElement) => {
+      const input = root.querySelector('input')!;
+      input.focus();
+      await settle(root);
+      return [
+        getComputedStyle(input).caretColor,
+        getComputedStyle(root.querySelector('.rio-text-field__frame')!).outlineColor,
+        getComputedStyle(root.querySelector('.rio-text-field__label')!).color,
+      ];
+    };
+    for (const Field of [TextField, BaselineTextField]) {
+      const field = (color?: string) => () =>
+        h(Field, { label: 'Name', modelValue: '', error: true, color });
+      expect(await paint(field('tertiary'), read)).toEqual(await paint(field(), read));
+    }
   });
 
   test("a radio group's color reaches its radio buttons; one's own comes first", async () => {

@@ -12,6 +12,7 @@ import {
   RioBaselineFilterChip,
   RioBaselineInputChip,
   RioBaselineSuggestionChip,
+  RioBaselineTextField,
   RioBottomSheet,
   RioButton,
   RioButtonGroup,
@@ -148,6 +149,7 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioSplitButton menu-label="More" id="x" aria-label="x" @focus="onFocus" />
   <RioSubMenu id="x" aria-label="x" @focus="onFocus" />
   <RioBaselineSuggestionChip id="x" aria-label="x" @focus="onFocus" />
+  <RioBaselineTextField id="x" aria-label="x" @focus="onFocus" />
   <RioSwitch id="x" aria-label="x" @focus="onFocus" />
   <RioTab value="a" label="Flights" id="x" aria-label="x" @focus="onFocus" />
   <RioTabPanel value="a" id="x" aria-label="x" @focus="onFocus" />
@@ -202,4 +204,6 @@ const onTouch = (event: TouchEvent) => event.touches;
   <RioFilterChip baseline />
   <!-- @vue-expect-error -->
   <RioInputChip baseline />
+  <!-- @vue-expect-error -->
+  <RioTextField baseline />
 </template>

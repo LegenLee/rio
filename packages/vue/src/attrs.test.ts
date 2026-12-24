@@ -33,6 +33,7 @@ import SnackbarHost from './snackbar/SnackbarHost.vue';
 import Switch from './switch/Switch.vue';
 import Tab from './tabs/Tab.vue';
 import Tabs from './tabs/Tabs.vue';
+import BaselineTextField from './text-field/BaselineTextField.vue';
 import TextField from './text-field/TextField.vue';
 import Toolbar from './toolbar/Toolbar.vue';
 
@@ -53,11 +54,16 @@ interface Case {
 }
 
 const CASES: [string, Case][] = [
-  [
-    'RioTextField',
+  ...(
+    [
+      ['RioTextField', TextField],
+      ['RioBaselineTextField', BaselineTextField],
+    ] as const
+  ).map(([name, Field]): [string, Case] => [
+    name,
     {
       vnode: ({ on }) =>
-        h(TextField, {
+        h(Field, {
           ...app('aria-invalid'),
           error: on,
           supportingText: on ? 'Hint' : undefined,
@@ -67,7 +73,7 @@ const CASES: [string, Case][] = [
       describedBy: (input) =>
         input.closest('.rio-text-field')!.querySelector('.rio-text-field__supporting-text')!.id,
     },
-  ],
+  ]),
   [
     'RioSelect',
     {
