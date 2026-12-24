@@ -1,7 +1,7 @@
 import type { SelectProps, SelectSelected } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { cdp, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { createApp, createSSRApp, defineComponent, h, reactive, ref, type VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
@@ -548,9 +548,13 @@ describe('RioSelect', () => {
     const container = root.querySelector<HTMLElement>('.rio-text-field__container')!;
     const look = () => {
       const style = getComputedStyle(root);
-      return ['--_label', '--_line', '--_line-width', '--_trailing', '--_label-top'].map((name) =>
-        style.getPropertyValue(name),
-      );
+      return [
+        ...['--_label', '--_line', '--_trailing', '--_label-top'].map((name) =>
+          style.getPropertyValue(name),
+        ),
+        getComputedStyle(container.parentElement!).outlineStyle,
+        getComputedStyle(container.parentElement!, '::before').opacity,
+      ];
     };
     const resting = look();
     (screen.container as HTMLElement).querySelector('button')!.focus();
@@ -564,6 +568,31 @@ describe('RioSelect', () => {
     expect(look()).toEqual(resting);
     expect(getComputedStyle(container).outlineStyle).toBe('none');
   });
+
+  test.skipIf(server.browser !== 'chromium').each([false, true])(
+    'soft-disabled in forced colors mode, its ring is Highlight, its text GrayText, baselineField %s',
+    async (baselineField) => {
+      await cdp().send('Emulation.setEmulatedMedia', {
+        features: [{ name: 'forced-colors', value: 'active' }],
+      });
+      onTestFinished(async () => {
+        await cdp().send('Emulation.setEmulatedMedia', { features: [] });
+      });
+      const { screen, field, root } = await setup({ softDisabled: true, baselineField });
+      const system = (name: string) => {
+        const probe = document.body.appendChild(document.createElement('span'));
+        probe.style.color = name;
+        const { color } = getComputedStyle(probe);
+        probe.remove();
+        return color;
+      };
+      (screen.container as HTMLElement).querySelector('button')!.focus();
+      await userEvent.tab();
+      const ring = getComputedStyle(root.querySelector('.rio-text-field__container')!);
+      expect([ring.outlineStyle, ring.outlineColor]).toEqual(['solid', system('Highlight')]);
+      expect(getComputedStyle(field).color).toBe(system('GrayText'));
+    },
+  );
 
   test.each(['disabled', 'softDisabled'] as const)(
     '%s while open, the list closes',
@@ -612,9 +641,37 @@ describe('RioSelect', () => {
     const heightWith = async (props: Partial<SelectProps>) =>
       rect((await setup(props)).root).height;
     expect(await heightWith({})).toBe(56);
-    expect(await heightWith({ reserveSpace: true })).toBe(76);
-    expect(await heightWith({ reserveSpace: true, error: true, errorText: 'Required' })).toBe(76);
+    expect(await heightWith({ reserveSpace: true })).toBe(74);
+    expect(await heightWith({ reserveSpace: true, error: true, errorText: 'Required' })).toBe(74);
   });
+
+  test.each([
+    ['filled', false],
+    ['outlined', false],
+    ['filled', true],
+    ['outlined', true],
+  ] as const)(
+    'open, the field shows its focus, a baseline one without a state layer, and pointing at the list doesn’t show it hovered, %s, baselineField %s',
+    async (variant, baselineField) => {
+      const { root, listbox, opened } = await setup({ variant, baselineField });
+      const frame = root.querySelector<HTMLElement>('.rio-text-field__frame')!;
+      const arrow = root.querySelector('.rio-select__arrow')!;
+      const resting = getComputedStyle(arrow).color;
+      const layer = () => getComputedStyle(frame, '::before').opacity;
+      await opened();
+      // Opened by a press, so the pointer is on the field.
+      const hovered = variant === 'filled' ? '0.08' : '0';
+      await vi.waitFor(() => expect(layer()).toBe(baselineField ? hovered : '0.1'));
+      expect(getComputedStyle(frame).outlineStyle).toBe(baselineField ? 'none' : 'solid');
+      // Primary in the baseline style only
+      expect(getComputedStyle(arrow).color !== resting).toBe(baselineField);
+      await userEvent.hover(listbox.querySelector('[role="option"]')!);
+      await Promise.all(
+        frame.getAnimations({ subtree: true }).map((animation) => animation.finished),
+      );
+      expect(layer()).toBe(baselineField ? '0' : '0.1');
+    },
+  );
 
   describe('multiple', () => {
     test('a multi-select list stays open, and toggles each option', async () => {

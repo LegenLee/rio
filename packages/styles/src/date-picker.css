@@ -32,9 +32,9 @@
 @layer rio.components {
   /*
    * A density set around the calendar stays outside it, docked or in a dialog: what is inside lays
-   * out at its default, unless it sets its own (`base/density.css`). The field a docked picker
-   * opens from takes the density around it. The calendar's own buttons have none, so their targets
-   * stay whole (`base/touch-target.css`). The rule adds no specificity.
+   * out at its default, unless it sets its own (`base/density.css`). The field a picker opens from
+   * takes the picker's `density`, or else the one around it. The calendar's own buttons have none,
+   * so their targets stay whole (`base/touch-target.css`). The rule adds no specificity.
    */
   :where(.rio-date-picker__menu, .rio-date-picker__calendar) {
     --rio-density: 0;

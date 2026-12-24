@@ -11,7 +11,7 @@ import OverflowItem from '../overflow/OverflowItem.vue';
 import Radio from '../radio/Radio.vue';
 import Search from '../search/Search.vue';
 import Switch from '../switch/Switch.vue';
-import TextField from '../text-field/TextField.vue';
+import BaselineTextField from '../text-field/BaselineTextField.vue';
 import Tooltip from '../tooltip/Tooltip.vue';
 import { scrollOn } from '../test/scroll';
 import { keyboardFocus } from '../test/vrt';
@@ -592,7 +592,7 @@ describe('RioAppBar', () => {
                 style: 'position: sticky; top: 0; z-index: 1',
               }),
               h('div', { style: 'display: flex; align-items: center; gap: 16px; padding: 8px' }, [
-                h(TextField, { label: 'Name', variant: 'outlined', modelValue: '' }),
+                h(BaselineTextField, { label: 'Name', variant: 'outlined', modelValue: '' }),
                 h(Checkbox, { 'aria-label': 'Agree' }),
                 h(Radio, { 'aria-label': 'One', value: 'one' }),
                 h(Switch, { 'aria-label': 'Wi-Fi' }),

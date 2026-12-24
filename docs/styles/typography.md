@@ -35,10 +35,10 @@ The type scale provides 15 styles: five roles, `display`, `headline`, `title`, `
 | `title-small`     | `plain`  | 14 / 20            | 500    | 0.1            | `RioTabs`' tabs, the subhead of a rich `RioTooltip`                                          |
 | `body-large`      | `plain`  | 16 / 24            | 400    | 0.5            | `RioTextField`, `RioList` items, `RioSearch`                                                 |
 | `body-medium`     | `plain`  | 14 / 20            | 400    | 0.25           | `RioDialog`'s body, `RioSnackbar`, the supporting text of `RioList` items, rich `RioTooltip` |
-| `body-small`      | `plain`  | 12 / 16            | 400    | 0.4            | `RioTextField`'s supporting text, plain `RioTooltip`                                         |
+| `body-small`      | `plain`  | 12 / 16            | 400    | 0.4            | `RioBaselineTextField`'s supporting text, plain `RioTooltip`                                 |
 | `label-large`     | `plain`  | 14 / 20            | 500    | 0.1            | `RioButton`, chips, `RioMenu`'s items                                                        |
 | `label-medium`    | `plain`  | 12 / 16            | 500    | 0.5            | The labels of `RioNavigationBar` and `RioNavigationRail`                                     |
-| `label-small`     | `plain`  | 11 / 16            | 500    | 0.5            | `RioBadge`, the overline of `RioList` items                                                  |
+| `label-small`     | `plain`  | 11 / 16            | 500    | 0.5            | `RioTextField`'s supporting text, `RioBadge`, the overline of `RioList` items                |
 
 The values in the table are in px, and the line heights are those for Latin script.  
 The CSS variables hold them in rem (16px = 1rem), so they follow the browser's font size setting.

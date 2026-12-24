@@ -15,18 +15,18 @@ Rio는 [Material 3의 모서리 둥글기 단계](https://m3.material.io/styles/
 <<< @/demos/styles/corner-radius/Steps.vue
 :::
 
-| 단계                    | 기본값 | Rio에서 쓰이는 곳                                        | 특이사항                         |
-| ----------------------- | ------ | -------------------------------------------------------- | -------------------------------- |
-| `none`                  | 0px    | 전체 화면 `RioDialog`                                    | -                                |
-| `extra-small`           | 4px    | `RioTextField`, plain `RioTooltip`, `RioSnackbar`        | -                                |
-| `small`                 | 8px    | `RioBaselineFilterChip`, `RioBaselineInputChip`          | -                                |
-| `medium`                | 12px   | `RioCard`, rich `RioTooltip`, 칩                         | -                                |
-| `large`                 | 16px   | `RioFab`                                                 | -                                |
-| `large-increased`       | 20px   | 중간 크기 `RioFab`                                       | Material 3 Expressive에서 추가됨 |
-| `extra-large`           | 28px   | `RioDialog`, 큰 `RioFab`, `RioBottomSheet`의 위쪽 모서리 |                                  |
-| `extra-large-increased` | 32px   | -                                                        | Material 3 Expressive에서 추가됨 |
-| `extra-extra-large`     | 48px   | -                                                        | Material 3 Expressive에서 추가됨 |
-| `full`                  | 9999px | `RioBadge`, `RioSearch`, `RioSwitch`                     |                                  |
+| 단계                    | 기본값 | Rio에서 쓰이는 곳                                         | 특이사항                         |
+| ----------------------- | ------ | --------------------------------------------------------- | -------------------------------- |
+| `none`                  | 0px    | 전체 화면 `RioDialog`                                     | -                                |
+| `extra-small`           | 4px    | `RioBaselineTextField`, plain `RioTooltip`, `RioSnackbar` | -                                |
+| `small`                 | 8px    | `RioBaselineFilterChip`, `RioBaselineInputChip`           | -                                |
+| `medium`                | 12px   | `RioTextField`, `RioCard`, rich `RioTooltip`, 칩          | -                                |
+| `large`                 | 16px   | `RioFab`                                                  | -                                |
+| `large-increased`       | 20px   | 중간 크기 `RioFab`                                        | Material 3 Expressive에서 추가됨 |
+| `extra-large`           | 28px   | `RioDialog`, 큰 `RioFab`, `RioBottomSheet`의 위쪽 모서리  |                                  |
+| `extra-large-increased` | 32px   | -                                                         | Material 3 Expressive에서 추가됨 |
+| `extra-extra-large`     | 48px   | -                                                         | Material 3 Expressive에서 추가됨 |
+| `full`                  | 9999px | `RioBadge`, `RioSearch`, `RioSwitch`                      |                                  |
 
 ## CSS에서 사용
 

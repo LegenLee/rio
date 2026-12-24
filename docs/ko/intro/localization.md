@@ -146,7 +146,7 @@ Rio는 `RioLocaleProvider` 컴포넌트로 별도 영역의 다국어를 변경�
 | [`slider`](#slider)                 | `SliderMessages`         | `RioRangeSlider`                                                                 |
 | [`snackbar`](#snackbar)             | `SnackbarMessages`       | `RioSnackbar`, `RioSnackbarHost`                                                 |
 | [`tabs`](#tabs)                     | `TabsMessages`           | `RioTabs`                                                                        |
-| [`textField`](#textfield)           | `TextFieldMessages`      | `RioTextField`                                                                   |
+| [`textField`](#textfield)           | `TextFieldMessages`      | `RioTextField`, `RioBaselineTextField`                                           |
 | [`timePicker`](#timepicker)         | `TimePickerMessages`     | `RioTimePickerDialog`, `RioTimeInput`, `RioTimeScroll`                           |
 
 #### `chip`

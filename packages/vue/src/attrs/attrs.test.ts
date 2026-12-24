@@ -29,6 +29,7 @@ import SnackbarHost from '../snackbar/SnackbarHost.vue';
 import Switch from '../switch/Switch.vue';
 import Tab from '../tabs/Tab.vue';
 import Tabs from '../tabs/Tabs.vue';
+import BaselineTextField from '../text-field/BaselineTextField.vue';
 import TextField from '../text-field/TextField.vue';
 import Toolbar from '../toolbar/Toolbar.vue';
 
@@ -40,6 +41,7 @@ const COMPONENTS = {
   BaselineFilterChip,
   BaselineInputChip,
   BaselineSuggestionChip,
+  BaselineTextField,
   DatePicker,
   Fab,
   FilterChip,

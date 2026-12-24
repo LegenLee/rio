@@ -7,6 +7,7 @@ import {
   type DatePickerMode,
   type DatePickerProps,
   type DatePickerState,
+  type Density,
   type DialogVariant,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -21,7 +22,7 @@ import IconButton from '../icon-button/IconButton.vue';
 import { innerButtonProps } from '../icon-button/inner-button';
 import { useLocale, useMessages } from '../locale/locale';
 import { keepPresses } from '../overlay/presses';
-import TextField from '../text-field/TextField.vue';
+import TextFieldBase from '../text-field/TextFieldBase.vue';
 import DatePickerCalendar from './DatePickerCalendar.vue';
 import DatePickerDialog from './DatePickerDialog.vue';
 import RioIcon from '../icon/Icon.vue';
@@ -48,7 +49,9 @@ const {
   clearable,
   color,
   isDateDisabled,
+  baselineField,
   reserveSpace,
+  density,
 } = defineProps<
   Omit<DatePickerProps, 'value' | 'open' | 'locale'> &
     DatePickerAppProps & {
@@ -61,6 +64,12 @@ const {
        * error that comes doesn't move what is below, as on the text field. Defaults to false.
        */
       reserveSpace?: boolean;
+      /**
+       * The field's density, 0 to -3, as the text field's: each step takes 4px off its height, and
+       * one with a label stops at -1, but not a baseline outlined one. Without it, the density
+       * around it (`--rio-density`). The calendar, whose dates are targets, keeps its size.
+       */
+      density?: Density;
       /** Modal: what the dialog starts in, the calendar or the text input. */
       initialMode?: DatePickerMode;
       /**
@@ -158,14 +167,16 @@ const rest = useRestAttrs();
 <template>
   <div ref="root" v-bind="picker.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div v-bind="picker.parts.field()" @click="picker.handleFieldClick">
-      <TextField
+      <TextFieldBase
         v-bind="mergeProps(picker.fieldInput(), rest, { ...picker.field() }, fieldInput)"
+        :baseline="baselineField"
         :model-value="state.text"
         :variant="picker.fieldVariant()"
         :label
         :required
         :disabled
         :reserve-space
+        :density
         @update:model-value="(text: string | number) => picker.textInput(String(text))"
       >
         <template #trailing-icon>
@@ -177,7 +188,7 @@ const rest = useRestAttrs();
             <slot name="calendar-icon"><RioIcon :alias="picker.calendarButton().icon" /></slot>
           </IconButton>
         </template>
-      </TextField>
+      </TextFieldBase>
     </div>
     <input v-if="picker.submits()" v-bind="picker.parts.formValue()" />
     <div v-if="picker.docked()" ref="menu" v-bind="picker.parts.menu()" v-on="keepPresses">
@@ -229,6 +240,7 @@ const rest = useRestAttrs();
         :messages="text"
         :initial-mode="initialMode"
         :variant="dialogVariant"
+        :baseline-field="baselineField"
         :clearable
         :color
       >

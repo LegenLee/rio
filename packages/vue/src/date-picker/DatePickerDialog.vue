@@ -16,7 +16,7 @@ import '@rio-m3e/styles/date-picker.css';
 import '@rio-m3e/styles/dialog.css';
 import { reactive, ref, useId, watch } from 'vue';
 import { useLocale, useMessages } from '../locale/locale';
-import TextField from '../text-field/TextField.vue';
+import TextFieldBase from '../text-field/TextFieldBase.vue';
 import DatePickerCalendar from './DatePickerCalendar.vue';
 import DateRangeCalendar from './DateRangeCalendar.vue';
 import PickerDialog from './PickerDialog.vue';
@@ -24,12 +24,22 @@ import type { DatePickerAppProps } from './props';
 import type { ElementAttrs } from '../attrs/attrs';
 import { useShownWhileOpen } from '../overlay/shown';
 
-const { locale, messages, min, max, clearable, color, initialMode, variant, isDateDisabled } =
-  defineProps<
-    Omit<DatePickerDialogProps, 'value' | 'open' | 'locale'> &
-      DatePickerAppProps &
-      /* @vue-ignore */ ElementAttrs
-  >();
+const {
+  locale,
+  messages,
+  min,
+  max,
+  clearable,
+  color,
+  initialMode,
+  variant,
+  isDateDisabled,
+  baselineField,
+} = defineProps<
+  Omit<DatePickerDialogProps, 'value' | 'open' | 'locale'> &
+    DatePickerAppProps &
+    /* @vue-ignore */ ElementAttrs
+>();
 /** The chosen date, `YYYY-MM-DD`, with `v-model`. It changes on OK. */
 const model = defineModel<string | undefined>();
 /** Whether the dialog is shown, with `v-model:open`. */
@@ -145,8 +155,9 @@ const fieldInput = { onKeydown: dialog.handleFieldKeydown };
       </DatePickerCalendar>
     </template>
     <template #input>
-      <TextField
+      <TextFieldBase
         v-bind="{ ...dialog.field(), ...fieldInput }"
+        :baseline="baselineField"
         :model-value="state.text"
         @update:model-value="(text: string | number) => dialog.textInput(String(text))"
       />

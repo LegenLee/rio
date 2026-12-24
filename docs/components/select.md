@@ -82,6 +82,14 @@ In a field without supporting text, what is below moves down when the error text
 <RioSelect label="Size" :error="!size" error-text="Choose a size" reserve-space>...</RioSelect>
 ```
 
+## Baseline field {#baseline}
+
+For the field's look from before Expressive, set `baseline-field`.
+
+```vue
+<RioSelect v-model="size" label="Size" baseline-field>...</RioSelect>
+```
+
 ## Color
 
 `color` changes the field's color while focused, and `menu-variant` the menu's colors. `menu-variant` takes the same values as a [menu](./menu.md)'s `variant`.
@@ -122,14 +130,14 @@ Resetting the form doesn't change the select's value. Restore the value bound wi
 
 Where content is packed closely, lower `density` to reduce the field's height. The menu's size doesn't change.
 
-| `density` | `filled` | `outlined` |
-| --------- | -------- | ---------- |
-| `0`       | 56px     | 56px       |
-| `-1`      | 52px     | 52px       |
-| `-2`      | 52px     | 48px       |
-| `-3`      | 52px     | 44px       |
+| `density` | With a `label` | Without a `label` |
+| --------- | -------------- | ----------------- |
+| `0`       | 56px           | 56px              |
+| `-1`      | 52px           | 52px              |
+| `-2`      | 52px           | 48px              |
+| `-3`      | 52px           | 44px              |
 
-A `filled` select without a `label` shrinks to the same heights as `outlined`.
+With a `label`, every field but the baseline `outlined` one applies `density` only down to `-1`.
 
 ## Accessibility {#accessibility}
 
@@ -159,7 +167,7 @@ Rio's own choices, besides these, are below.
 
 Material 3 has no separate component called a select, and describes it as a menu opened from a text field. The field follows the specs of the [text field](./text-field.md), and the menu those of the [menu](./menu.md).
 
-The dropdown arrow is `on-surface-variant`, and `primary` while focused.
+The dropdown arrow is `on-surface-variant`. In a baseline field, it is `primary` while focused.
 
 ## Recommendations
 
@@ -192,6 +200,7 @@ These are Rio's own choices, where the spec doesn't say.
 | `open`           | `boolean`                               | `false`      | Whether the menu is open. If not bound with `v-model:open`, the select keeps the value itself.                          |
 | `label`          | `string`                                | -            | The field's name                                                                                                        |
 | `variant`        | `'filled' \| 'outlined'`                | `'filled'`   | The field's look                                                                                                        |
+| `baselineField`  | `boolean`                               | `false`      | Draws the field in the look from before Expressive                                                                      |
 | `multiple`       | `boolean`                               | `false`      | Selects several options                                                                                                 |
 | `supportingText` | `string`                                | -            | The description under the field                                                                                         |
 | `error`          | `boolean`                               | `false`      | Shows it as an error                                                                                                    |

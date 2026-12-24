@@ -1,24 +1,31 @@
 /*
- * M3 text fields, filled and outlined.
+ * M3 text fields, filled and outlined, in the expressive style, or in the baseline one with
+ * `data-baseline`, from before M3 Expressive.
  *
- * Values come from Material Web's component tokens (`_md-comp-filled-text-field.scss`,
- * `_md-comp-outlined-text-field.scss`, Material 3 v34.0.21) and the spec page's measurements: a
- * 56px container, 16px padding at each side (12px beside an icon), 16px between an icon and the
- * text, and 4px above the supporting text. The outlined variant's gap for the label is Material
- * Web's: the outline in three pieces, the middle one as wide as the label at its top size plus 4px
- * at each side.
+ * The expressive values come from the spec page's token table (`md.comp.text-fields`) and
+ * measurements: a 56px container with 12px corners and the label inside in both variants, 16px
+ * padding at each side, 16px between an icon and the text, and 2px above the supporting text. The
+ * page's text says 16px corners, but its token, its drawings, and Compose Material3 have 12px. The
+ * focus is as in the tokens, a ring and a state layer, though neither the drawings nor Compose show
+ * them.
  *
- * The root carries `data-variant`, and `data-populated`, `data-label`, `data-leading-icon`,
- * `data-trailing-icon`, `data-multiline`, `data-grow`, `data-error`, and `data-disabled` when they
- * apply.
+ * The baseline values come from Material Web's component tokens
+ * (`_md-comp-filled-text-field.scss`, `_md-comp-outlined-text-field.scss`, Material 3 v34.0.21) and
+ * the spec page's measurements: the same container, but 12px padding beside an icon, and 4px above
+ * the supporting text. The outlined variant's gap for the label is Material Web's: the outline in
+ * three pieces, the middle one as wide as the label at its top size plus 4px at each side.
+ *
+ * The root carries `data-variant`, and `data-baseline`, `data-populated`, `data-label`,
+ * `data-leading-icon`, `data-trailing-icon`, `data-multiline`, `data-grow`, `data-error`, and
+ * `data-disabled` when they apply.
  * `data-focused` makes the field look focused while the focus is elsewhere, as a select's is while
  * its list is open. The label moves to the top while the field is populated or focused, and for
  * inputs that always show something, such as dates. A disabled field that takes the focus, as a
  * soft-disabled select's, keeps its disabled look, and its label rests.
  *
- * Colors: the caret, and the focused label and line, go through the accent variables
- * (`base/accent.css`), which a `color` prop sets, with primary as the fallback. Error keeps its
- * own.
+ * Colors: the caret, the expressive focus ring, and the focused baseline label and line go through
+ * the accent variables (`base/accent.css`), which a `color` prop sets, with primary as the
+ * fallback. Error keeps its own.
  */
 
 @import './base/layers.css';
@@ -36,33 +43,48 @@
     --_leading-space: 16px;
     --_trailing-space: 16px;
     --_icon-gap: 16px;
-    /* Where the label's text starts, measured from the container's edge */
+    /* Where the label's text starts, and where it ends at the latest, measured from the
+       container's edges */
     --_label-start: var(--_leading-space);
+    --_label-end: var(--_trailing-space);
     --_label-float-start: var(--_label-start);
+    --_label-float-end: var(--_label-end);
     /* Density (`base/density.css`): 4px less height per step, 2px above the text and 2px below */
     --_density: clamp(-3, var(--rio-density, 0), 0);
     --_label-float-top: calc(8px + 2px * var(--_density));
+    --_label-float-size: var(--rio-typescale-label-small-size);
+    --_label-float-line-height: var(--rio-typescale-label-small-line-height);
+    --_label-float-tracking: var(--rio-typescale-label-small-tracking);
+    --_label-float-weight: var(--rio-typescale-label-small-weight);
 
     /* The label resting in the field. The rule for the label at the top changes these. */
     --_label-top: calc(16px + 2px * var(--_density));
     --_label-x: var(--_label-start);
+    --_label-x-end: var(--_label-end);
     --_label-size: var(--rio-typescale-body-large-size);
     --_label-line-height: var(--rio-typescale-body-large-line-height);
     --_label-tracking: var(--rio-typescale-body-large-tracking);
-    --_notch-top: var(--_line);
-    --_affix-opacity: 1;
-    --_placeholder: var(--rio-color-on-surface-variant);
+    --_label-weight: var(--rio-typescale-body-large-weight);
+    --_covered-opacity: 1;
+
+    /* The line below the field */
+    --_supporting-space: 2px;
+    --_supporting-font: var(--rio-typescale-label-small);
+    --_supporting-tracking: var(--rio-typescale-label-small-tracking);
 
     /* Colors at rest */
+    --_fill: var(--rio-color-surface-container);
     --_label: var(--rio-color-on-surface-variant);
     --_input: var(--rio-color-on-surface);
-    --_affix: var(--rio-color-on-surface-variant);
+    --_affix: var(--rio-color-on-surface);
+    --_hint: var(--rio-color-on-surface-variant);
     --_icon: var(--rio-color-on-surface-variant);
     --_trailing: var(--rio-color-on-surface-variant);
     --_supporting: var(--rio-color-on-surface-variant);
     --_caret: var(--rio-accent, var(--rio-color-primary));
-    --_line: var(--rio-color-on-surface-variant);
-    --_line-width: 1px;
+    --_line: var(--rio-color-outline-variant);
+    --_state-layer: var(--rio-color-on-surface);
+    --_focus: var(--rio-accent, var(--rio-color-primary));
 
     /* Keeps the label's z-index inside, rather than over what the page stacks above the field, such
        as a sticky app bar. */
@@ -75,26 +97,55 @@
     letter-spacing: var(--rio-typescale-body-large-tracking);
   }
 
-  .rio-text-field[data-variant='outlined'] {
+  /* The baseline style. Its rules sit inside `:where()`, so the error and disabled ones win. */
+  .rio-text-field:where([data-baseline]) {
+    --_label-float-size: var(--rio-typescale-body-small-size);
+    --_label-float-line-height: var(--rio-typescale-body-small-line-height);
+    --_label-float-tracking: var(--rio-typescale-body-small-tracking);
+    --_label-float-weight: var(--rio-typescale-body-small-weight);
+    --_supporting-space: 4px;
+    --_supporting-font: var(--rio-typescale-body-small);
+    --_supporting-tracking: var(--rio-typescale-body-small-tracking);
+    --_fill: var(--rio-color-surface-container-highest);
+    --_affix: var(--rio-color-on-surface-variant);
+    --_line: var(--rio-color-on-surface-variant);
+    --_line-width: 1px;
+    --_notch-top: var(--_line);
+    --_notch-gap: transparent;
+  }
+
+  .rio-text-field:where([data-baseline])[data-variant='outlined'] {
     --_line: var(--rio-color-outline);
   }
 
   .rio-text-field[data-leading-icon] {
-    --_leading-space: 12px;
     --_label-start: calc(var(--_leading-space) + 24px + var(--_icon-gap));
   }
 
-  /* An outlined label moves up into the outline's gap, across the top edge, at the container's
-     start. */
-  .rio-text-field[data-variant='outlined'] {
+  .rio-text-field[data-trailing-icon] {
+    --_label-end: calc(var(--_trailing-space) + 24px + var(--_icon-gap));
+  }
+
+  .rio-text-field:where([data-baseline])[data-leading-icon] {
+    --_leading-space: 12px;
+  }
+
+  .rio-text-field:where([data-baseline])[data-trailing-icon] {
+    --_trailing-space: 12px;
+  }
+
+  /* A baseline outlined label moves up into the outline's gap, across the top edge, at the
+     container's start and over its icons. */
+  .rio-text-field:where([data-baseline])[data-variant='outlined'] {
     --_label-float-start: 16px;
+    --_label-float-end: var(--_trailing-space);
     --_label-float-top: calc(-1 * var(--rio-typescale-body-small-line-height) / 2);
   }
 
-  /* While the label rests in the field, it covers the prefix, the suffix, and the placeholder. */
+  /* While the label rests in the field, it covers the prefix, the suffix, and the placeholder. They
+     hide by their opacity: forced colors would show a transparent text. */
   .rio-text-field[data-label] {
-    --_affix-opacity: 0;
-    --_placeholder: transparent;
+    --_covered-opacity: 0;
   }
 
   /*
@@ -117,42 +168,61 @@
   ) {
     --_label-top: var(--_label-float-top);
     --_label-x: var(--_label-float-start);
-    --_label-size: var(--rio-typescale-body-small-size);
-    --_label-line-height: var(--rio-typescale-body-small-line-height);
-    --_label-tracking: var(--rio-typescale-body-small-tracking);
-    --_notch-top: transparent;
-    --_affix-opacity: 1;
-    --_placeholder: var(--rio-color-on-surface-variant);
+    --_label-x-end: var(--_label-float-end);
+    --_label-size: var(--_label-float-size);
+    --_label-line-height: var(--_label-float-line-height);
+    --_label-tracking: var(--_label-float-tracking);
+    --_label-weight: var(--_label-float-weight);
+    --_notch-top: var(--_notch-gap);
+    --_covered-opacity: 1;
   }
 
-  .rio-text-field[data-trailing-icon] {
-    --_trailing-space: 12px;
-  }
-
-  /* Hovered. No more specific than the focused rules below, which come after it and win. */
+  /* Hovered: a state layer, but on a baseline outlined field the outline's and the label's color.
+     No more specific than the focused rules below, which come after it and win. */
   @media (hover: hover) {
-    .rio-text-field:not([data-disabled]):hover {
+    .rio-text-field:where([data-baseline]):not([data-disabled]):hover {
       --_line: var(--rio-color-on-surface);
     }
 
-    .rio-text-field:where([data-variant='outlined']):not([data-disabled]):hover {
+    .rio-text-field:where([data-baseline][data-variant='outlined']):not([data-disabled]):hover {
       --_label: var(--rio-color-on-surface);
     }
 
-    .rio-text-field[data-variant='filled']:not([data-disabled]):hover
-      .rio-text-field__container::before {
+    .rio-text-field:is([data-variant='filled'], :not([data-baseline])):not([data-disabled]):hover
+      .rio-text-field__frame::before {
       opacity: var(--rio-state-hover-state-layer-opacity);
     }
   }
 
-  /* Focused, but not disabled */
-  .rio-text-field:not([data-disabled]):is([data-focused], :has(.rio-text-field__input:focus)) {
-    --_label: var(--rio-accent, var(--rio-color-primary));
-    --_line: var(--rio-accent, var(--rio-color-primary));
+  /* Focused, but not disabled: a ring inside the frame's edge over a state layer, or a baseline
+     field's label and line */
+  .rio-text-field:where(:not([data-baseline])):not([data-disabled]):is(
+      [data-focused],
+      :has(.rio-text-field__input:focus)
+    )
+    .rio-text-field__frame {
+    outline: var(--rio-state-focus-indicator-thickness) solid var(--_focus);
+    outline-offset: var(--rio-state-focus-indicator-inner-offset);
+  }
+
+  .rio-text-field:where(:not([data-baseline])):not([data-disabled]):is(
+      [data-focused],
+      :has(.rio-text-field__input:focus)
+    )
+    .rio-text-field__frame::before {
+    opacity: var(--rio-state-focus-state-layer-opacity);
+  }
+
+  .rio-text-field:where([data-baseline]):not([data-disabled]):is(
+      [data-focused],
+      :has(.rio-text-field__input:focus)
+    ) {
+    --_label: var(--_focus);
+    --_line: var(--_focus);
     --_line-width: 2px;
   }
 
-  .rio-text-field[data-variant='outlined']:not([data-disabled]):is(
+  .rio-text-field:where([data-baseline])[data-variant='outlined']:not([data-disabled]):is(
       [data-focused],
       :has(.rio-text-field__input:focus)
     ) {
@@ -166,17 +236,37 @@
     --_trailing: var(--rio-color-error);
     --_supporting: var(--rio-color-error);
     --_caret: var(--rio-color-error);
+    --_focus: var(--rio-color-error);
+  }
+
+  /* Deviates from the spec's token table, where what a filled field holds is error. That is about
+     2.4:1 on error-container in a light scheme, and the spec asks for 4.5:1, or 3:1 for icons. Its
+     color roles pair error-container with on-error-container. */
+  .rio-text-field:where([data-variant='filled']:not([data-baseline]))[data-error] {
+    --_fill: var(--rio-color-error-container);
+    --_label: var(--rio-color-on-error-container);
+    --_input: var(--_label);
+    --_affix: var(--_label);
+    --_hint: var(--_label);
+    --_icon: var(--_label);
+    --_trailing: var(--_label);
+    --_caret: var(--_label);
+    --_focus: var(--_label);
+  }
+
+  .rio-text-field:where(:not([data-baseline]))[data-error] {
+    --_state-layer: var(--rio-color-on-error);
   }
 
   @media (hover: hover) {
-    .rio-text-field[data-error]:not([data-disabled]):hover {
+    .rio-text-field:where([data-baseline])[data-error]:not([data-disabled]):hover {
       --_label: var(--rio-color-on-error-container);
       --_line: var(--rio-color-on-error-container);
       --_trailing: var(--rio-color-on-error-container);
     }
   }
 
-  .rio-text-field[data-error]:not([data-disabled]):is(
+  .rio-text-field:where([data-baseline])[data-error]:not([data-disabled]):is(
       [data-focused],
       :has(.rio-text-field__input:focus)
     ) {
@@ -187,6 +277,7 @@
 
   /* Disabled */
   .rio-text-field[data-disabled] {
+    --_fill: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
     --_label: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
@@ -194,27 +285,77 @@
     );
     --_input: var(--_label);
     --_affix: var(--_label);
+    --_hint: var(--_label);
     --_icon: var(--_label);
     --_trailing: var(--_label);
     --_supporting: var(--_label);
     --_line: var(--_label);
   }
 
-  .rio-text-field[data-variant='outlined'][data-disabled] {
+  .rio-text-field:where([data-baseline])[data-disabled] {
+    --_fill: color-mix(in srgb, var(--rio-color-on-surface) 4%, transparent);
+  }
+
+  .rio-text-field:where([data-variant='outlined'])[data-disabled] {
     --_line: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
   }
 
-  /* The frame holds the outline and the label over the container. */
+  /*
+   * The frame holds the label over the container, and draws the field's box: the fill, the state
+   * layer, and an expressive field's outline and focus ring. A text area's container clips what it
+   * draws.
+   */
 
   .rio-text-field__frame {
     position: relative;
+    isolation: isolate;
     display: flex;
-    border-radius: var(--rio-shape-corner-extra-small);
+    border-radius: var(--rio-shape-corner-medium);
   }
 
   .rio-text-field[data-variant='filled'] .rio-text-field__frame {
+    background-color: var(--_fill);
+  }
+
+  .rio-text-field:where([data-baseline]) .rio-text-field__frame {
+    border-radius: var(--rio-shape-corner-extra-small);
+  }
+
+  /* A filled baseline field has only its top corners rounded. */
+  .rio-text-field:where([data-baseline])[data-variant='filled'] .rio-text-field__frame {
     border-end-start-radius: 0;
     border-end-end-radius: 0;
+  }
+
+  .rio-text-field__frame::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-color: var(--_state-layer);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity var(--rio-motion-fast-effects);
+  }
+
+  /* Under the content, so the focus ring covers it */
+  .rio-text-field:where(:not([data-baseline])) .rio-text-field__frame::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border: 1px solid var(--_line);
+    border-radius: inherit;
+    pointer-events: none;
+  }
+
+  /* A filled field has an outline only where forced colors take its fill away. */
+  @media (forced-colors: none) {
+    .rio-text-field:where(:not([data-baseline]))[data-variant='filled']
+      .rio-text-field__frame::after {
+      display: none;
+    }
   }
 
   .rio-text-field__container {
@@ -254,31 +395,13 @@
     cursor: default;
   }
 
-  /* Filled: a fill with only its top corners rounded, the hover state layer, and the active
-     indicator along the bottom */
-  .rio-text-field[data-variant='filled'] .rio-text-field__container {
-    background-color: var(--rio-color-surface-container-highest);
+  /* Baseline, filled: the active indicator along the bottom */
+  .rio-text-field:where([data-baseline])[data-variant='filled'] .rio-text-field__container {
     box-shadow: inset 0 calc(-1 * var(--_line-width)) var(--_line);
     transition: box-shadow var(--rio-motion-fast-effects);
   }
 
-  .rio-text-field[data-variant='filled'][data-disabled] .rio-text-field__container {
-    background-color: color-mix(in srgb, var(--rio-color-on-surface) 4%, transparent);
-  }
-
-  .rio-text-field[data-variant='filled'] .rio-text-field__container::before {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background-color: var(--rio-color-on-surface);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity var(--rio-motion-fast-effects);
-  }
-
-  /* Outlined: the outline in three pieces, the middle one leaving a gap for the label */
+  /* Baseline, outlined: the outline in three pieces, the middle one leaving a gap for the label */
 
   .rio-text-field__outline {
     position: absolute;
@@ -383,13 +506,14 @@
     padding-block: calc(16px + 2px * var(--_density));
   }
 
-  /* A filled label sits above the input, so the input moves down. With density, it keeps room for
-     both: it stops at -1. */
-  .rio-text-field[data-variant='filled'][data-label] {
+  /* A label inside the field sits above the input, so the input moves down. With density, the field
+     keeps room for both: it stops at -1. */
+  .rio-text-field[data-label]:is([data-variant='filled'], :not([data-baseline])) {
     --_density: clamp(-1, var(--rio-density, 0), 0);
   }
 
-  .rio-text-field[data-variant='filled'][data-label] .rio-text-field__content {
+  .rio-text-field[data-label]:is([data-variant='filled'], :not([data-baseline]))
+    .rio-text-field__content {
     padding-block: calc(24px + 2px * var(--_density)) calc(8px + 2px * var(--_density));
   }
 
@@ -430,8 +554,8 @@
   }
 
   .rio-text-field__input::placeholder {
-    color: var(--_placeholder);
-    opacity: 1;
+    color: var(--_hint);
+    opacity: var(--_covered-opacity);
   }
 
   .rio-text-field__prefix,
@@ -439,7 +563,7 @@
     flex: none;
     color: var(--_affix);
     white-space: nowrap;
-    opacity: var(--_affix-opacity);
+    opacity: var(--_covered-opacity);
     transition: opacity var(--rio-motion-fast-effects);
   }
 
@@ -456,11 +580,12 @@
     z-index: 1;
     inset-block-start: var(--_label-top);
     inset-inline-start: var(--_label-x);
-    max-inline-size: calc(100% - var(--_label-x) - var(--_trailing-space));
+    max-inline-size: calc(100% - var(--_label-x) - var(--_label-x-end));
     overflow: hidden;
     color: var(--_label);
     font: var(--rio-typescale-body-large);
     font-size: var(--_label-size);
+    font-weight: var(--_label-weight);
     line-height: var(--_label-line-height);
     letter-spacing: var(--_label-tracking);
     text-overflow: ellipsis;
@@ -470,6 +595,7 @@
       inset-block-start var(--rio-motion-fast-spatial),
       inset-inline-start var(--rio-motion-fast-spatial),
       font-size var(--rio-motion-fast-spatial),
+      font-weight var(--rio-motion-fast-spatial),
       line-height var(--rio-motion-fast-spatial),
       color var(--rio-motion-fast-effects);
   }
@@ -482,11 +608,11 @@
     justify-content: flex-end;
     gap: 16px;
     box-sizing: border-box;
-    min-block-size: calc(4px + 1lh);
-    padding: 4px 16px 0;
+    min-block-size: calc(var(--_supporting-space) + 1lh);
+    padding: var(--_supporting-space) 16px 0;
     color: var(--_supporting);
-    font: var(--rio-typescale-body-small);
-    letter-spacing: var(--rio-typescale-body-small-tracking);
+    font: var(--_supporting-font);
+    letter-spacing: var(--_supporting-tracking);
   }
 
   .rio-text-field__supporting-text {
@@ -519,14 +645,29 @@
 
     .rio-text-field:not([data-disabled]):is([data-focused], :has(.rio-text-field__input:focus)) {
       --_line: Highlight;
+      --_focus: Highlight;
     }
 
     .rio-text-field[data-disabled] {
+      --_label: GrayText;
       --_line: GrayText;
     }
 
-    .rio-text-field[data-variant='filled'] .rio-text-field__container {
+    .rio-text-field:where([data-baseline])[data-variant='filled'] .rio-text-field__container {
       border: 1px solid var(--_line);
+    }
+
+    .rio-text-field:where([data-baseline]) {
+      /* A transparent line would show, too. */
+      --_notch-gap: Canvas;
+    }
+
+    /* The copy of the label that sizes the gap would show in the forced color: a line this tall puts
+       it past the outline, which clips it. Its color is the forced outline's in Firefox, which keeps
+       a transparent one. */
+    .rio-text-field__outline-notch {
+      color: CanvasText;
+      line-height: 9999px;
     }
   }
 }

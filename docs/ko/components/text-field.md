@@ -4,6 +4,7 @@ import Icons from '/demos/components/text-field/Icons.vue';
 import Supporting from '/demos/components/text-field/Supporting.vue';
 import Validation from '/demos/components/text-field/Validation.vue';
 import TextArea from '/demos/components/text-field/TextArea.vue';
+import Baseline from '/demos/components/text-field/Baseline.vue';
 import Disabled from '/demos/components/text-field/Disabled.vue';
 </script>
 
@@ -81,9 +82,21 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 <<< @/demos/components/text-field/TextArea.vue
 :::
 
+## 기본형 텍스트 필드 {#baseline}
+
+Expressive 이전의 모습이 필요하다면 `RioBaselineTextField`를 사용해 주세요. 사용법은 `RioTextField`와 같습니다.
+
+<Demo><Baseline /></Demo>
+
+::: details
+<<< @/demos/components/text-field/Baseline.vue
+:::
+
+[셀렉트](./select.md#baseline)와 [날짜 선택기](./date-picker.md#baseline)의 필드는 `baseline-field`를 지정하면 기본형으로 그립니다.
+
 ## 색상
 
-`color`로 포커스했을 때의 이름과 밑줄, 외곽선, 입력 커서의 색상을 바꿀 수 있습니다. 오류일 때는 오류 색상을 유지합니다.
+`color`로 포커스 링과 입력 커서의 색상을 바꿀 수 있습니다. `error`가 `true`이거나 브라우저 검증 오류가 표시 중일 땐 `color`를 무시합니다.
 
 ```vue
 <RioTextField v-model="name" label="Name" color="tertiary" />
@@ -106,14 +119,14 @@ import Disabled from '/demos/components/text-field/Disabled.vue';
 
 내용을 촘촘히 배치하는 곳에서는 `density`를 낮춰 필드의 높이를 줄일 수 있습니다. 텍스트의 크기는 바뀌지 않습니다.
 
-| `density` | `filled` | `outlined` |
-| --------- | -------- | ---------- |
-| `0`       | 56px     | 56px       |
-| `-1`      | 52px     | 52px       |
-| `-2`      | 52px     | 48px       |
-| `-3`      | 52px     | 44px       |
+| `density` | `label`이 있을 때 | `label`이 없을 때 |
+| --------- | ----------------- | ----------------- |
+| `0`       | 56px              | 56px              |
+| `-1`      | 52px              | 52px              |
+| `-2`      | 52px              | 48px              |
+| `-3`      | 52px              | 44px              |
 
-`filled`는 이름과 텍스트가 함께 들어갈 수 있도록 52px까지만 줄어듭니다. `label`이 없으면 `outlined`와 같은 높이로 줄어듭니다.  
+기본형 `outlined`를 제외한 필드는 `label`이 있을 경우 `density`를 `-1`까지만 적용합니다.  
 여러 줄 필드는 줄 수에 맞춘 높이에서 단계마다 4px씩 줄어듭니다.
 
 ## 접근성 {#accessibility}
@@ -137,38 +150,56 @@ Material 3가 규정하는 텍스트 필드 명세입니다.
 
 ### 치수
 
-| 요소                    | 크기 |
-| ----------------------- | ---- |
-| 높이                    | 56px |
-| 모서리                  | 4px  |
-| 좌우 여백               | 16px |
-| 아이콘이 있는 쪽 여백   | 12px |
-| 아이콘                  | 24px |
-| 아이콘과 텍스트 사이    | 16px |
-| 필드와 보조 텍스트 사이 | 4px  |
+| 요소                    | Expressive | 기본형 |
+| ----------------------- | ---------- | ------ |
+| 높이                    | 56px       | 56px   |
+| 모서리                  | 12px       | 4px    |
+| 좌우 여백               | 16px       | 16px   |
+| 아이콘이 있는 쪽 여백   | 16px       | 12px   |
+| 아이콘                  | 24px       | 24px   |
+| 아이콘과 텍스트 사이    | 16px       | 16px   |
+| 필드와 보조 텍스트 사이 | 2px        | 4px    |
 
-`filled`는 위쪽 모서리만 둥급니다. 입력한 텍스트는 body-large, 위로 옮겨진 이름과 보조 텍스트는 body-small입니다.
+입력한 텍스트는 body-large, 위로 옮겨진 이름과 보조 텍스트는 label-small(기본형은 body-small)입니다.
+
+기본형 `filled` 텍스트 필드의 경우, 모서리 둥글기는 컴포넌트 상단에만 적용됩니다.
+
+> **스펙과 다른 점.** Material 3의 스펙은 모서리를 본문에서는 16dp로, 토큰에서는 12dp로 설명합니다. Rio의 텍스트 필드는 현재 스펙 본문 대신 토큰을 따릅니다.
 
 ### 색상
 
-| 요소                             | `filled`                    | `outlined`           |
-| -------------------------------- | --------------------------- | -------------------- |
-| 배경                             | `surface-container-highest` | -                    |
-| 밑줄, 외곽선                     | `on-surface-variant` 1px    | `outline` 1px        |
-| 밑줄, 외곽선(포커스)             | `primary` 2px               | `primary` 3px        |
-| 이름                             | `on-surface-variant`        | `on-surface-variant` |
-| 이름(포커스), 입력 커서          | `primary`                   | `primary`            |
-| 입력한 텍스트                    | `on-surface`                | `on-surface`         |
-| 보조 텍스트, 아이콘, 앞뒤 텍스트 | `on-surface-variant`        | `on-surface-variant` |
+| 요소                       | Expressive            | 기본형                               |
+| -------------------------- | --------------------- | ------------------------------------ |
+| 배경(`filled`)             | `surface-container`   | `surface-container-highest`          |
+| 밑줄(`filled`)             | -                     | `on-surface-variant` 1px             |
+| 밑줄(`filled`, 포커스)     | -                     | `primary` 2px                        |
+| 외곽선(`outlined`)         | `outline-variant` 1px | `outline` 1px                        |
+| 외곽선(`outlined`, 포커스) | -                     | `primary` 3px                        |
+| 포커스 링                  | `primary` 3px         | -                                    |
+| 이름                       | `on-surface-variant`  | `on-surface-variant`                 |
+| 이름(포커스)               | `on-surface-variant`  | `primary`                            |
+| 입력 커서                  | `primary`             | `primary`                            |
+| 입력한 텍스트              | `on-surface`          | `on-surface`                         |
+| 앞뒤 텍스트                | `on-surface`          | `on-surface-variant`                 |
+| 보조 텍스트, 아이콘        | `on-surface-variant`  | `on-surface-variant`                 |
+| 상태 레이어                | `on-surface`          | `on-surface`(`filled`를 호버할 때만) |
 
-오류일 때는 이름과 밑줄, 외곽선, 입력 커서, 오류 텍스트, 뒤쪽 아이콘이 `error`입니다.  
-비활성화된 필드는 텍스트와 아이콘이 `on-surface` 38%, 배경이 `on-surface` 4%, 외곽선이 `on-surface` 12%입니다.
+오류일 때의 색상은 아래와 같습니다.
+
+- `filled`: 배경은 `error-container`, 필드 안의 텍스트와 아이콘, 입력 커서, 포커스 링은 `on-error-container`, 필드 아래의 오류 텍스트는 `error`로 칠해집니다.
+- `outlined`: 이름과 외곽선, 입력 커서, 포커스 링, 오류 텍스트, 뒤쪽 아이콘이 `error`로 칠해집니다.
+- 기본형: 이름과 밑줄, 외곽선, 입력 커서, 오류 텍스트, 뒤쪽 아이콘이 `error`로 칠해집니다.
+
+비활성화된 필드는 텍스트와 아이콘이 `on-surface` 38%, 배경이 `on-surface` 10%(기본형은 4%), 외곽선이 `on-surface` 12%입니다.
+
+> **스펙과 다른 점.** Material 3의 토큰은 오류인 `filled` 안의 텍스트와 아이콘에 `error`를 사용합니다. 라이트 모드에서 `error-container`와의 대비가 약 2.4:1로, 스펙이 요구하는 텍스트 4.5:1과 아이콘 3:1에 미치지 못합니다. 따라서 `error-container`와 짝을 이루는 `on-error-container`를 사용합니다.
 
 ## 권장 사항
 
 Material 3의 [텍스트 필드 가이드라인](https://m3.material.io/components/text-fields/guidelines)이 권장하는 사용법입니다.
 
 - 모든 필드에 `label`을 지정하고, 잘리지 않도록 짧게 적어 주세요.
+- `filled`를 기본으로 사용하고, 필드의 배경이 주변과 잘 구분되지 않는 곳에서는 `outlined`를 사용해 주세요.
 - 한 영역 안에서는 `filled`와 `outlined`를 섞지 마세요.
 - 보조 텍스트와 오류 텍스트는 되도록 한 줄에 들어가도록 짧게 적어 주세요.
 - 오류 텍스트에는 무엇이 잘못되었는지보다 어떻게 고칠 수 있는지 적어 주세요. 오류 아이콘도 함께 보여 주세요.
@@ -187,7 +218,7 @@ Material 3의 [텍스트 필드 가이드라인](https://m3.material.io/componen
 
 ## API
 
-### `RioTextField`
+### `RioTextField`, `RioBaselineTextField`
 
 `class`와 `style`은 필드의 루트 요소에, `id`, `type`, `name`, `placeholder` 등 나머지 속성과 이벤트 리스너는 내부의 `<input>`이나 `<textarea>`에 적용됩니다.
 
@@ -239,4 +270,5 @@ Material 3의 [텍스트 필드 가이드라인](https://m3.material.io/componen
 ## 출처
 
 - Material 3 텍스트 필드: [스펙](https://m3.material.io/components/text-fields/specs), [가이드라인](https://m3.material.io/components/text-fields/guidelines), [접근성](https://m3.material.io/components/text-fields/accessibility)
-- 치수와 색상 토큰: [Material Web `_md-comp-*-text-field.scss`](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass)
+- Expressive 텍스트 필드의 토큰: [Material 3 텍스트 필드 스펙](https://m3.material.io/components/text-fields/specs)의 토큰 표
+- 기본형 텍스트 필드의 토큰: [Material Web `_md-comp-*-text-field.scss`](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass)

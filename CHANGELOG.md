@@ -6,6 +6,28 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+## [0.17.0] - 2026-12-25
+
+### Added
+
+- **`RioBaselineTextField`**, the text field in M3's baseline style, from before M3 Expressive, as `RioTextField` was, filled or outlined, with the same props, events, and slots.
+- **`baselineField` on `RioSelect`, `RioDatePicker`, `RioDatePickerDialog`, and `RioDateRangePickerDialog`**, which gives their text fields the baseline style: `<RioSelect label="Size" baseline-field>`. The menu and the calendar stay the same.
+- **`density` on `RioDatePicker`**, its field's, from `0` to `-3`, as on `RioTextField`, so it lines up with the dense fields beside it: `<RioDatePicker label="Date" :density="-1" />`. The calendar keeps its size. Without it, the field takes the density around it, as before.
+- In `@rio-m3e/core`: `baseline` in `createTextField`'s options and `baselineField` in `SelectProps`, for a field in the baseline style, which mark the root with `data-baseline`.
+
+### Changed
+
+- **BREAKING**: `RioTextField` takes M3 Expressive's style. Its label stays inside the field in both variants, where an outlined one's moved into a gap in the outline, and it is 12px round at every corner, with 16px beside the icons, where it had 12px. The filled one is on surface-container, without the line along its bottom; the outlined one has a 1px outline-variant outline. A focused field has a 3px ring inside its edge in primary, or in its `color`, over a state layer, and its label keeps its color; a hovered one has a state layer, outlined too, and an outlined one's outline and label keep their colors. A disabled filled field's fill is on-surface at 10%, where it was at 4%. The label at the top and the supporting text are label-small, 11px, and the supporting text sits 2px below the field, so a field with one is 74px tall, where it was 76px. The prefix and the suffix are on-surface. In error, a filled field is on error-container, and what it holds is on-error-container, where the spec's tokens have error, which reads at about 2.4:1 there in a light scheme, under the 4.5:1 the spec asks for. For the style as it was, use `RioBaselineTextField`.
+- **BREAKING**: `RioSelect` and the date pickers' text fields take that style too, and a focused select's arrow keeps its color. For the style as it was, set `baselineField` on them.
+- **BREAKING**: An outlined text field or select with a label stops at density -1, 52px tall, as a filled one does, since its label is inside it, where it went down to 44px at -3; so does a date picker's field. `RioBaselineTextField` and `baselineField` keep it, and one without a label still goes down to 44px.
+- **BREAKING** for adapters: `text-field.css` draws a field in the expressive style unless its root carries `data-baseline`, and `showsOutline()` of `createTextField` and `createSelect` is true only for a baseline outlined field, the only one with the outline's pieces. The fill and the hover state layer are the `frame` part's, where they were the `container` part's.
+
+### Fixed
+
+- A label too long for a text field or a select ends before the trailing icon or the arrow, with an ellipsis, where it ran on over it.
+- A disabled text field without a label shows its placeholder as dim as its text, where it kept the color of an enabled one's.
+- In forced colors mode, a disabled text field's or select's texts and icons are GrayText, and an outlined one's outline too, where they looked enabled. A baseline outlined one no longer shows the hidden copy of its label that sizes the gap in its outline. Its outline leaves the gap clear beside the label, where it ran up to it in Chromium, and is whole elsewhere, where Firefox left out the bottom as wide as the label, and the top while the label rests. A baseline field's label is Highlight while focused, as its line is. An empty field with a label and a placeholder shows only the label until it is focused, where the placeholder showed through under it in Chromium.
+
 ## [0.16.0] - 2026-12-23
 
 ### Added
@@ -659,3 +681,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.14.0]: https://github.com/LegenLee/rio/releases/tag/v0.14.0
 [0.15.0]: https://github.com/LegenLee/rio/releases/tag/v0.15.0
 [0.16.0]: https://github.com/LegenLee/rio/releases/tag/v0.16.0
+[0.17.0]: https://github.com/LegenLee/rio/releases/tag/v0.17.0

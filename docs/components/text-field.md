@@ -8,6 +8,7 @@ import Icons from '/demos/components/text-field/Icons.vue';
 import Supporting from '/demos/components/text-field/Supporting.vue';
 import Validation from '/demos/components/text-field/Validation.vue';
 import TextArea from '/demos/components/text-field/TextArea.vue';
+import Baseline from '/demos/components/text-field/Baseline.vue';
 import Disabled from '/demos/components/text-field/Disabled.vue';
 </script>
 
@@ -85,9 +86,21 @@ With `grow` too, it gets taller as text is typed. `max-rows` sets the most lines
 <<< @/demos/components/text-field/TextArea.vue
 :::
 
+## Baseline text fields {#baseline}
+
+For the look from before Expressive, use `RioBaselineTextField`. It is used in the same way as `RioTextField`.
+
+<Demo><Baseline /></Demo>
+
+::: details
+<<< @/demos/components/text-field/Baseline.vue
+:::
+
+The fields of a [select](./select.md#baseline) and a [date picker](./date-picker.md#baseline) are drawn in the baseline look with `baseline-field`.
+
 ## Color
 
-`color` changes the color of the name, the underline, the outline, and the text cursor while focused. In an error, the error colors stay.
+`color` changes the color of the focus ring and the text cursor. While `error` is `true` or a browser's validation error is showing, `color` is ignored.
 
 ```vue
 <RioTextField v-model="name" label="Name" color="tertiary" />
@@ -110,14 +123,14 @@ Unlike other components, it has no `soft-disabled`. Use `readonly` instead.
 
 Where content is packed closely, lower `density` to reduce the field's height. The size of the text doesn't change.
 
-| `density` | `filled` | `outlined` |
-| --------- | -------- | ---------- |
-| `0`       | 56px     | 56px       |
-| `-1`      | 52px     | 52px       |
-| `-2`      | 52px     | 48px       |
-| `-3`      | 52px     | 44px       |
+| `density` | With a `label` | Without a `label` |
+| --------- | -------------- | ----------------- |
+| `0`       | 56px           | 56px              |
+| `-1`      | 52px           | 52px              |
+| `-2`      | 52px           | 48px              |
+| `-3`      | 52px           | 44px              |
 
-`filled` stops at 52px, so that the name and the text both fit. Without a `label`, it shrinks to the same heights as `outlined`.  
+With a `label`, every field but the baseline `outlined` one applies `density` only down to `-1`.  
 A field with several lines loses 4px per step from the height of its lines.
 
 ## Accessibility {#accessibility}
@@ -141,38 +154,56 @@ These are Material 3's specs for text fields.
 
 ### Dimensions
 
-| Element                                   | Size |
-| ----------------------------------------- | ---- |
-| Height                                    | 56px |
-| Corners                                   | 4px  |
-| Side padding                              | 16px |
-| Side padding beside an icon               | 12px |
-| Icon                                      | 24px |
-| Between icon and text                     | 16px |
-| Between the field and the supporting text | 4px  |
+| Element                                   | Expressive | Baseline |
+| ----------------------------------------- | ---------- | -------- |
+| Height                                    | 56px       | 56px     |
+| Corners                                   | 12px       | 4px      |
+| Side padding                              | 16px       | 16px     |
+| Side padding beside an icon               | 16px       | 12px     |
+| Icon                                      | 24px       | 24px     |
+| Between icon and text                     | 16px       | 16px     |
+| Between the field and the supporting text | 2px        | 4px      |
 
-Only the top corners of `filled` are round. The typed text is body-large, and the name at the top and the supporting text are body-small.
+The typed text is body-large, and the name at the top and the supporting text are label-small (body-small on baseline fields).
+
+On a baseline `filled` text field, only the top corners are round.
+
+> **Differs from the spec.** Material 3's spec gives the corners as 16dp in its text, and as 12dp in its tokens. For now, Rio's text fields follow the tokens rather than the text.
 
 ### Colors
 
-| Element                                    | `filled`                    | `outlined`           |
-| ------------------------------------------ | --------------------------- | -------------------- |
-| Background                                 | `surface-container-highest` | -                    |
-| Underline, outline                         | `on-surface-variant` 1px    | `outline` 1px        |
-| Underline, outline (focused)               | `primary` 2px               | `primary` 3px        |
-| Name                                       | `on-surface-variant`        | `on-surface-variant` |
-| Name (focused), text cursor                | `primary`                   | `primary`            |
-| Typed text                                 | `on-surface`                | `on-surface`         |
-| Supporting text, icons, prefix, and suffix | `on-surface-variant`        | `on-surface-variant` |
+| Element                       | Expressive            | Baseline                                  |
+| ----------------------------- | --------------------- | ----------------------------------------- |
+| Background (`filled`)         | `surface-container`   | `surface-container-highest`               |
+| Underline (`filled`)          | -                     | `on-surface-variant` 1px                  |
+| Underline (`filled`, focused) | -                     | `primary` 2px                             |
+| Outline (`outlined`)          | `outline-variant` 1px | `outline` 1px                             |
+| Outline (`outlined`, focused) | -                     | `primary` 3px                             |
+| Focus ring                    | `primary` 3px         | -                                         |
+| Name                          | `on-surface-variant`  | `on-surface-variant`                      |
+| Name (focused)                | `on-surface-variant`  | `primary`                                 |
+| Text cursor                   | `primary`             | `primary`                                 |
+| Typed text                    | `on-surface`          | `on-surface`                              |
+| Prefix and suffix             | `on-surface`          | `on-surface-variant`                      |
+| Supporting text, icons        | `on-surface-variant`  | `on-surface-variant`                      |
+| State layer                   | `on-surface`          | `on-surface` (only on a hovered `filled`) |
 
-In an error, the name, the underline, the outline, the text cursor, the error text, and the trailing icon are `error`.  
-A disabled field has text and icons of `on-surface` at 38%, a background of `on-surface` at 4%, and an outline of `on-surface` at 12%.
+The colors in an error are as follows.
+
+- `filled`: the background is `error-container`, the text and icons in the field, the text cursor, and the focus ring are `on-error-container`, and the error text under the field is `error`.
+- `outlined`: the name, the outline, the text cursor, the focus ring, the error text, and the trailing icon are `error`.
+- Baseline: the name, the underline, the outline, the text cursor, the error text, and the trailing icon are `error`.
+
+A disabled field has text and icons of `on-surface` at 38%, a background of `on-surface` at 10% (4% on baseline fields), and an outline of `on-surface` at 12%.
+
+> **Differs from the spec.** Material 3's tokens use `error` for the text and icons in a `filled` field with an error. In light mode, its contrast with `error-container` is about 2.4:1, below the 4.5:1 for text and the 3:1 for icons that the spec asks for. So Rio uses `on-error-container`, the color paired with `error-container`.
 
 ## Recommendations
 
 This is the usage that Material 3's [text field guidelines](https://m3.material.io/components/text-fields/guidelines) recommend.
 
 - Give every field a `label`, and keep it short so that it isn't cut off.
+- Use `filled` by default, and `outlined` where the field's background is hard to tell from what is around it.
 - Don't mix `filled` and `outlined` in the same area.
 - Keep supporting text and error text short, to fit on one line where you can.
 - In error text, say how to fix the problem rather than what is wrong. Show an error icon too.
@@ -191,7 +222,7 @@ These are Rio's own choices, where the spec doesn't say.
 
 ## API
 
-### `RioTextField`
+### `RioTextField`, `RioBaselineTextField`
 
 `class` and `style` go to the field's root element, and other attributes, such as `id`, `type`, `name`, and `placeholder`, and event listeners go to the `<input>` or `<textarea>` inside.
 
@@ -243,4 +274,5 @@ These are Rio's own choices, where the spec doesn't say.
 ## Sources
 
 - Material 3 text fields: [Specs](https://m3.material.io/components/text-fields/specs), [Guidelines](https://m3.material.io/components/text-fields/guidelines), [Accessibility](https://m3.material.io/components/text-fields/accessibility)
-- Dimension and color tokens: [Material Web `_md-comp-*-text-field.scss`](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass)
+- The Expressive text fields' tokens: the token table in [Material 3's text field specs](https://m3.material.io/components/text-fields/specs)
+- The baseline text fields' tokens: [Material Web `_md-comp-*-text-field.scss`](https://github.com/material-components/material-web/tree/37aa14b843dcaeb3a46f898679fa6fcd109b1905/tokens/versions/latest/sass)

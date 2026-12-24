@@ -299,6 +299,7 @@ import FilterChip from './chip/FilterChip.vue';
 import InputChip from './chip/InputChip.vue';
 import RangeSlider from './slider/RangeSlider.vue';
 import Slider from './slider/Slider.vue';
+import BaselineTextField from './text-field/BaselineTextField.vue';
 import TextField from './text-field/TextField.vue';
 import TimeInput from './time-picker/TimeInput.vue';
 import TimePickerDialog from './time-picker/TimePickerDialog.vue';
@@ -1861,7 +1862,10 @@ describe('RioRadioGroup and RioRadio', () => {
   });
 });
 
-describe('RioTextField', () => {
+describe.each([
+  ['RioTextField', TextField, false],
+  ['RioBaselineTextField', BaselineTextField, true],
+] as [string, Component, boolean][])('%s', (_, Field, baseline) => {
   test.each<[string, Omit<TextFieldProps, 'value'> & { modelValue?: string }, TextFieldContent]>([
     ['filled, with its label only', { label: 'Name' }, { leadingIcon: false, trailingIcon: false }],
     // Every prop away from its default, with every slot
@@ -1897,7 +1901,7 @@ describe('RioTextField', () => {
       { leadingIcon: false, trailingIcon: false },
     ],
   ])('%s', async (_, props, content) => {
-    const screen = await render(TextField, {
+    const screen = await render(Field, {
       props,
       slots: {
         ...(content.leadingIcon ? { 'leading-icon': () => h('svg') } : {}),
@@ -1913,6 +1917,7 @@ describe('RioTextField', () => {
       content: () => content,
       id,
       messages: () => messagesFor('en').textField,
+      baseline: () => baseline,
     });
     expectSkeleton(root, textFieldSkeleton, api);
     if (props.label) {
@@ -1981,11 +1986,13 @@ describe('RioSelect', () => {
       plain,
       false,
     ],
+    ['outlined', { label: 'Size', variant: 'outlined' }, plain, false],
     // Every prop away from its default, with every slot
     [
       'an outlined multi-select with everything',
       {
         variant: 'outlined',
+        baselineField: true,
         label: 'Sizes',
         multiple: true,
         modelValue: ['s', 2],

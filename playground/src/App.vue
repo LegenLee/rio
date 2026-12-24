@@ -84,6 +84,7 @@ import {
   RioCardHeader,
   RioCardMedia,
   RioBaselineAssistChip,
+  RioBaselineTextField,
   RioCheckbox,
   RioChipSet,
   RioCircularProgress,
@@ -1536,6 +1537,14 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           multiline
           :maxlength="120"
         />
+      </div>
+      <div class="controls">
+        <RioBaselineTextField v-model="fields.name" label="Baseline name" />
+        <RioBaselineTextField v-model="fields.email" variant="outlined" label="Baseline email" />
+        <RioSelect v-model="selects.size" variant="outlined" label="Baseline size" baseline-field>
+          <RioSelectOption value="s">Small</RioSelectOption>
+          <RioSelectOption value="m">Medium</RioSelectOption>
+        </RioSelect>
       </div>
       <code>{{ fields }}</code>
     </section>
