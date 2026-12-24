@@ -147,6 +147,17 @@ export default defineConfig({
   cleanUrls: true,
   // `sitemap.xml`: the pages' paths resolve against the hostname, so it ends with the base.
   sitemap: { hostname: 'https://legenlee.github.io/rio/' },
+  head: [
+    // Proves to Google Search Console that the site is ours. It checks again from time to time, so
+    // the tag stays.
+    [
+      'meta',
+      {
+        name: 'google-site-verification',
+        content: 'YyyyYx0gtBD7po7soWruKykV0piP_L1GQabIXIdeu_U',
+      },
+    ],
+  ],
 
   locales: {
     root: { label: 'English', lang: 'en' },
