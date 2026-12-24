@@ -1,5 +1,6 @@
 ---
 layout: home
+titleTemplate: Material 3 Expressive for Vue
 
 hero:
   name: Rio

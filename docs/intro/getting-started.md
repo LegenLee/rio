@@ -8,8 +8,8 @@ import Counter from '/demos/intro/getting-started/Counter.vue';
 
 # Getting started
 
-Rio supports **Node.js 22** and later.  
-As its web framework, it supports **Vue 3.5** and later.
+Rio is a design library that provides the design system and components of Google's Material 3 Expressive.  
+It supports **Node.js 22** and later as its runtime, and **Vue 3.5** and later as its web framework.
 
 ## Install
 
