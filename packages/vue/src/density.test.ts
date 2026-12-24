@@ -510,6 +510,27 @@ const CASES: [string, Case][] = [
       ],
     },
   ],
+  [
+    'RioDatePicker: its field with a label, without one, and baseline',
+    {
+      vnode: (density) =>
+        h('div', [
+          h(DatePicker, { density, label: 'Date', class: 'labeled' }),
+          h(DatePicker, { density, 'aria-label': 'Date', class: 'bare' }),
+          h(DatePicker, { density, label: 'Date', baselineField: true, class: 'baseline' }),
+        ]),
+      measure: (c) =>
+        ['.labeled', '.bare', '.baseline'].map((picker) =>
+          size(c, `${picker} .rio-text-field__container`),
+        ),
+      steps: [
+        [56, 56, 56],
+        [52, 52, 52],
+        [52, 48, 48],
+        [52, 44, 44],
+      ],
+    },
+  ],
 ];
 
 describe.each(CASES)('%s', (_, { vnode, measure, steps }) => {
@@ -725,11 +746,24 @@ describe('the density around', () => {
     expect(fields.map((field) => field.offsetHeight)).toEqual([56, 52]);
   });
 
-  test('a date picker’s field takes it, and its calendar button keeps its size', async () => {
-    const container = await mount(() => h(DatePicker, { label: 'Date' }), -1);
-    expect(size(container, '.rio-text-field__container')).toBe(52);
-    expect(size(container, '.rio-text-field__trailing-icon .rio-icon-button')).toBe(40);
-  });
+  test.each([
+    ['a density of its own', -3, undefined],
+    ['one around it', undefined, -3],
+  ] as const)(
+    'a date picker’s calendar and calendar button keep their size, with %s',
+    async (_, density, around) => {
+      const container = await mount(() => h(DatePicker, { label: 'Date', density }), around);
+      expect(size(container, '.rio-text-field__container')).toBe(52);
+      expect(size(container, '.rio-text-field__trailing-icon .rio-icon-button')).toBe(40);
+      await userEvent.click(container.querySelector('.rio-text-field__trailing-icon button')!);
+      await vi.waitFor(() =>
+        expect(container.querySelector('.rio-date-picker__day')).not.toBeNull(),
+      );
+      expect(size(container, '.rio-date-picker__day')).toBe(40);
+      const calendar = getComputedStyle(container.querySelector('.rio-date-picker__calendar')!);
+      expect(calendar.getPropertyValue('--rio-density')).toBe('0');
+    },
+  );
 
   test('icon buttons in a field’s icon places keep their size and line up as plain icons', async () => {
     const container = await mount(() =>

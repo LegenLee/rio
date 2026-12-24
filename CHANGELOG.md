@@ -10,6 +10,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 - **`RioBaselineTextField`**, the text field in M3's baseline style, from before M3 Expressive, as `RioTextField` was, filled or outlined, with the same props, events, and slots.
 - **`baselineField` on `RioSelect`, `RioDatePicker`, `RioDatePickerDialog`, and `RioDateRangePickerDialog`**, which gives their text fields the baseline style: `<RioSelect label="Size" baseline-field>`. The menu and the calendar stay the same.
+- **`density` on `RioDatePicker`**, its field's, from `0` to `-3`, as on `RioTextField`, so it lines up with the dense fields beside it: `<RioDatePicker label="Date" :density="-1" />`. The calendar keeps its size. Without it, the field takes the density around it, as before.
 - In `@rio-m3e/core`: `baseline` in `createTextField`'s options and `baselineField` in `SelectProps`, for a field in the baseline style, which mark the root with `data-baseline`.
 
 ### Changed

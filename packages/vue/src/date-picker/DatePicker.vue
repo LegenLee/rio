@@ -7,6 +7,7 @@ import {
   type DatePickerMode,
   type DatePickerProps,
   type DatePickerState,
+  type Density,
   type DialogVariant,
 } from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
@@ -50,6 +51,7 @@ const {
   isDateDisabled,
   baselineField,
   reserveSpace,
+  density,
 } = defineProps<
   Omit<DatePickerProps, 'value' | 'open' | 'locale'> &
     DatePickerAppProps & {
@@ -62,6 +64,12 @@ const {
        * error that comes doesn't move what is below, as on the text field. Defaults to false.
        */
       reserveSpace?: boolean;
+      /**
+       * The field's density, 0 to -3, as the text field's: each step takes 4px off its height, and
+       * one with a label stops at -1, but not a baseline outlined one. Without it, the density
+       * around it (`--rio-density`). The calendar, whose dates are targets, keeps its size.
+       */
+      density?: Density;
       /** Modal: what the dialog starts in, the calendar or the text input. */
       initialMode?: DatePickerMode;
       /**
@@ -168,6 +176,7 @@ const rest = useRestAttrs();
         :required
         :disabled
         :reserve-space
+        :density
         @update:model-value="(text: string | number) => picker.textInput(String(text))"
       >
         <template #trailing-icon>
