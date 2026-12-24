@@ -1,5 +1,6 @@
 ---
 layout: home
+titleTemplate: Vue 3용 Material 3 Expressive 라이브러리
 
 hero:
   name: Rio

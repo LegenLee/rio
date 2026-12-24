@@ -3,6 +3,7 @@ import { defineConfig } from 'vitepress';
 import llmstxt from 'vitepress-plugin-llms';
 import { rioCodeGroup } from './code-group.ts';
 import { navIn, sidebarIn, type NavItem, type SidebarGroup } from './i18n.ts';
+import { pageDescription } from './page-description.ts';
 
 // Import workspace packages straight from src, like the playground, so the docs always show the
 // current code without a build.
@@ -238,6 +239,7 @@ export default defineConfig({
   markdown: {
     config: (md) => {
       md.use(rioCodeGroup);
+      md.use(pageDescription);
     },
   },
 
