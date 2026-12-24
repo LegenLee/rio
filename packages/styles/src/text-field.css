@@ -111,6 +111,7 @@
     --_line: var(--rio-color-on-surface-variant);
     --_line-width: 1px;
     --_notch-top: var(--_line);
+    --_notch-gap: transparent;
   }
 
   .rio-text-field:where([data-baseline])[data-variant='outlined'] {
@@ -172,7 +173,7 @@
     --_label-line-height: var(--_label-float-line-height);
     --_label-tracking: var(--_label-float-tracking);
     --_label-weight: var(--_label-float-weight);
-    --_notch-top: transparent;
+    --_notch-top: var(--_notch-gap);
     --_covered-opacity: 1;
   }
 
@@ -648,6 +649,7 @@
     }
 
     .rio-text-field[data-disabled] {
+      --_label: GrayText;
       --_line: GrayText;
     }
 
@@ -655,9 +657,16 @@
       border: 1px solid var(--_line);
     }
 
+    .rio-text-field:where([data-baseline]) {
+      /* A transparent line would show, too. */
+      --_notch-gap: Canvas;
+    }
+
     /* The copy of the label that sizes the gap would show in the forced color: a line this tall puts
-       it past the outline, which clips it. */
+       it past the outline, which clips it. Its color is the forced outline's in Firefox, which keeps
+       a transparent one. */
     .rio-text-field__outline-notch {
+      color: CanvasText;
       line-height: 9999px;
     }
   }

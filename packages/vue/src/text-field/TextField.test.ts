@@ -528,6 +528,52 @@ describe('RioTextField', () => {
       },
     );
 
+    test.each([false, true])(
+      'disabled, its texts and icons are GrayText, as its outline, baseline %s',
+      async (baseline) => {
+        const { input, label, part } = await setup({
+          baseline,
+          label: 'Amount',
+          value: '25',
+          prefix: '$',
+          supportingText: 'Hint',
+          disabled: true,
+          leading: true,
+          trailing: true,
+        });
+        const parts = ['prefix', 'supporting-text', 'leading-icon', 'trailing-icon'];
+        const texts = [label!, input, ...parts.map((name) => part(name)!)];
+        expect(texts.map((each) => getComputedStyle(each).color)).toEqual(
+          texts.map(() => system('GrayText')),
+        );
+      },
+    );
+
+    test('baseline, outlined: the outline’s middle has a color of its own for Firefox to draw it in', async () => {
+      const { part } = await setup({ baseline: true, variant: 'outlined', label: 'Name' });
+      const notch = part('outline-notch')!;
+      // Chromium forces a transparent color, too: this shows the stylesheet's.
+      notch.style.setProperty('forced-color-adjust', 'none');
+      expect(getComputedStyle(notch).color).toBe(system('CanvasText'));
+    });
+
+    test('baseline, outlined: the outline is whole around a resting label, and has its gap at the top', async () => {
+      const lines = async (props: { value?: string; disabled?: boolean }) => {
+        const { part } = await setup({
+          baseline: true,
+          variant: 'outlined',
+          label: 'Name',
+          ...props,
+        });
+        const style = getComputedStyle(part('outline-notch')!);
+        return [style.borderTopColor, style.borderBottomColor];
+      };
+      const [canvas, text, gray] = ['Canvas', 'CanvasText', 'GrayText'].map(system);
+      expect(await lines({})).toEqual([text, text]);
+      expect(await lines({ value: 'Ada' })).toEqual([canvas, text]);
+      expect(await lines({ value: 'Ada', disabled: true })).toEqual([canvas, gray]);
+    });
+
     test('baseline, outlined: the outline alone shows its gap, whose copy of the label doesn’t', async () => {
       const { part } = await setup({ baseline: true, variant: 'outlined', label: 'Name' });
       const notch = part('outline-notch')!;

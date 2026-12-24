@@ -23,7 +23,7 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 - A label too long for a text field or a select ends before the trailing icon or the arrow, with an ellipsis, where it ran on over it.
 - A disabled text field without a label shows its placeholder as dim as its text, where it kept the color of an enabled one's.
-- In forced colors mode, a disabled outlined text field's outline is GrayText, where it looked enabled, and the baseline one no longer shows the hidden copy of its label that sizes the gap in its outline. A baseline field's label is Highlight while focused, as its line is. An empty field with a label and a placeholder shows only the label until it is focused, where the placeholder showed through under it in Chromium.
+- In forced colors mode, a disabled text field or select is GrayText, its outline, its texts, and its icons, where it looked enabled. A baseline outlined one no longer shows the hidden copy of its label that sizes the gap in its outline. Its outline leaves the gap clear beside the label, where it ran up to it in Chromium, and is whole elsewhere, where Firefox left out the bottom as wide as the label, and the top while the label rests. A baseline field's label is Highlight while focused, as its line is. An empty field with a label and a placeholder shows only the label until it is focused, where the placeholder showed through under it in Chromium.
 
 ## [0.16.0] - 2026-12-23
 
