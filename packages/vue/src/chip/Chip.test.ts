@@ -748,7 +748,7 @@ describe.each(inputChips)('%s', (_, Chip, style) => {
       expect(circle.backgroundColor).toBe(getComputedStyle(root).color);
     });
 
-    test('in a chip set that keeps a selection, it keeps its own', async () => {
+    test('in a chip set that keeps a selection, without a value, it keeps its own', async () => {
       const changes = vi.fn();
       const screen = await render(ChipSet, {
         props: { selection: 'single', 'onUpdate:modelValue': changes },

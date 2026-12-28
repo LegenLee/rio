@@ -12,6 +12,7 @@ import {
   type ChipSetProps,
   type FilterChipContent,
   type FilterChipProps,
+  type InputChipApi,
   type InputChipContent,
   type InputChipProps,
 } from './chip';
@@ -325,15 +326,16 @@ describe('filter chips', () => {
   });
 });
 
+/** A set with a single selection holding 'b' */
+const keepingSet = (selection: ChipSetContext['selection'] = () => 'single'): ChipSetContext => ({
+  selection,
+  isSelected: (value) => value === 'b',
+  select: vi.fn(),
+  isTabStop: () => undefined,
+});
+
 describe('a filter chip in a chip set', () => {
-  /** A set with a single selection holding 'b' */
-  const set = (selection: ChipSetContext['selection'] = () => 'single'): ChipSetContext => ({
-    selection,
-    isSelected: (value) => value === 'b',
-    select: vi.fn(),
-    isTabStop: () => undefined,
-  });
-  const inSet = (props: FilterChipProps, context = set()) => {
+  const inSet = (props: FilterChipProps, context = keepingSet()) => {
     const onChange = vi.fn();
     const chip = createFilterChip({
       key: 'k',
@@ -357,9 +359,9 @@ describe('a filter chip in a chip set', () => {
 
   test('without a value, as a menu chip, or in a set without a selection, it keeps its own', () => {
     for (const [props, context] of [
-      [{ selected: true }, set()],
-      [{ value: 'b', selected: false, menu: true }, set()],
-      [{ value: 'b', selected: false }, set(() => 'none')],
+      [{ selected: true }, keepingSet()],
+      [{ value: 'b', selected: false, menu: true }, keepingSet()],
+      [{ value: 'b', selected: false }, keepingSet(() => 'none')],
     ] as const) {
       const { chip, context: used } = inSet(props, context);
       expect(chip.parts.root()['data-selected']).toBe(props.selected ? '' : undefined);
@@ -612,6 +614,68 @@ describe('input chips', () => {
       class: 'rio-chip__selected-icon',
       'aria-hidden': 'true',
     });
+  });
+});
+
+describe('an input chip in a chip set', () => {
+  const inSet = (props: InputChipProps, context = keepingSet()) => {
+    const onClick = vi.fn();
+    const onChange = vi.fn();
+    const onRemove = vi.fn();
+    const chip = createInputChip({
+      key: 'k',
+      id: 'c',
+      props: () => props,
+      messages: () => messagesFor('en').chip,
+      set: () => context,
+      onClick,
+      onChange,
+      onRemove,
+    });
+    return { chip, onClick, onChange, onRemove, context };
+  };
+  const pressed = (chip: InputChipApi) => chip.parts.action()['aria-pressed'];
+
+  test('a chip with a value is a toggle, selected as the set says, and asks the set to change it', () => {
+    for (const toggle of [undefined, false, true]) {
+      const on = inSet({ value: 'b', selected: false, toggle }).chip;
+      expect([pressed(on), on.parts.root()['data-selected']]).toEqual(['true', '']);
+      const { chip, onClick, onChange, context } = inSet({ value: 'a', selected: true, toggle });
+      expect([pressed(chip), chip.parts.root()['data-selected']]).toEqual(['false', undefined]);
+      chip.handleClick(event());
+      expect(context.select).toHaveBeenCalledExactlyOnceWith('a', true);
+      expect(onClick).toHaveBeenCalledBefore(vi.mocked(context.select));
+      expect(onChange).not.toHaveBeenCalled();
+    }
+  });
+
+  test('without a value, or in a set without a selection, it keeps its own, with `toggle`', () => {
+    for (const [value, context] of [
+      [undefined, keepingSet()],
+      ['b', keepingSet(() => 'none')],
+    ] as const) {
+      const { chip, onChange } = inSet({ value, toggle: true, selected: false }, context);
+      expect(pressed(chip)).toBe('false');
+      chip.handleClick(event());
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(true);
+      expect(context.select).not.toHaveBeenCalled();
+      expect(pressed(inSet({ value }, context).chip)).toBeUndefined();
+    }
+  });
+
+  test('remove-only, it is never selected, and a press removes it; blocked, a press asks nothing', () => {
+    const only = inSet({ value: 'b', removeOnly: true });
+    expect(pressed(only.chip)).toBeUndefined();
+    expect(only.chip.parts.root()['data-selected']).toBeUndefined();
+    only.chip.handleClick(event());
+    expect(only.onRemove).toHaveBeenCalledOnce();
+    expect(only.context.select).not.toHaveBeenCalled();
+    for (const blocked of [{ disabled: true }, { softDisabled: true }]) {
+      const { chip, context } = inSet({ value: 'b', ...blocked });
+      chip.handleClick(event());
+      expect(pressed(chip)).toBe('true');
+      expect(context.select).not.toHaveBeenCalled();
+    }
   });
 });
 

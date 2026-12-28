@@ -23,7 +23,10 @@ export interface FilterChipEmits {
    * it, or opens its menu: none while it is disabled or soft-disabled
    */
   click: [event: MouseEvent];
-  /** A `removable` chip's remove button, Backspace, or Delete asks to remove it. */
+  /**
+   * A `removable` chip's remove button, Backspace, or Delete asks to remove it. The app takes the
+   * chip out, and its `value` out of its set's selection.
+   */
   remove: [];
 }
 
@@ -54,11 +57,14 @@ export interface FilterChipSlots {
 export interface InputChipEmits {
   /**
    * A click on the chip's action, by the pointer, the keyboard, or assistive technology, which
-   * selects or deselects a `toggle` chip: none on a `removeOnly` chip, and none while it is
-   * disabled or soft-disabled
+   * selects or deselects a `toggle` chip, or one whose chip set keeps its selection: none on a
+   * `removeOnly` chip, and none while it is disabled or soft-disabled
    */
   click: [event: MouseEvent];
-  /** The person asked to remove the chip: its remove button, or Backspace or Delete. */
+  /**
+   * The person asked to remove the chip: its remove button, or Backspace or Delete. The app takes
+   * the chip out, and its `value` out of its set's selection.
+   */
   remove: [];
 }
 
@@ -71,7 +77,7 @@ export interface InputChipSlots {
   /** A leading image, such as a person's avatar, in a 24px circle. It wins over the icon. */
   avatar?: () => unknown;
   /**
-   * The icon in a circle, such as a checkmark, in place of the avatar while a `toggle` chip is
+   * The icon in a circle, such as a checkmark, in place of the avatar while the chip is
    * selected, and of the icon in the expressive style. Hidden from assistive technology. Without
    * one, the `check` icon registered with `createRio`, or else the avatar or the icon stays.
    */

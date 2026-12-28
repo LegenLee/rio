@@ -36,7 +36,10 @@ const { selection, required, scroll, color, density, modelValue } = defineProps<
 defineEmits<{ 'update:modelValue': [selected: SelectionChange<T, R>] }>();
 const model = useValueModel(() => modelValue);
 defineSlots<{
-  /** The chips. Filter chips with a `value` take their selection from the set, with `selection`. */
+  /**
+   * The chips. Filter and input chips with a `value` take their selection from the set, with
+   * `selection`.
+   */
   default?: () => unknown;
 }>();
 

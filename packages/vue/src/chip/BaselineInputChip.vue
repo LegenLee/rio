@@ -10,9 +10,12 @@ import type { InputChipAppProps, InputChipEmits, InputChipSlots } from './props'
 // chip on a `removeOnly` one.
 defineOptions({ inheritAttrs: false });
 
-const { removeOnly, toggle, color, density, disabled, softDisabled, locale, messages } =
+const { removeOnly, toggle, value, color, density, disabled, softDisabled, locale, messages } =
   defineProps<InputChipAppProps & /* @vue-ignore */ ActionAttrs>();
-/** Whether a `toggle` chip is selected, with `v-model`. The chip keeps it when it isn't bound. */
+/**
+ * Whether a `toggle` chip is selected, with `v-model`. The chip keeps it when it isn't bound. In a
+ * chip set that keeps a selection, the set decides it for a chip with a `value`.
+ */
 const selected = defineModel<boolean>({ default: chipDefaults.selected });
 const emit = defineEmits<InputChipEmits>();
 const slots = defineSlots<InputChipSlots>();
@@ -26,6 +29,7 @@ const passed = computed(
     ({
       removeOnly,
       toggle,
+      value,
       color,
       density,
       disabled,

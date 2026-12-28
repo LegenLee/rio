@@ -30,13 +30,23 @@ import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 // and every listener belongs to the chip's action, or to the chip on a `removeOnly` one.
 defineOptions({ inheritAttrs: false });
 
-const { baseline, locale, messages, removeOnly, toggle, color, density, disabled, softDisabled } =
-  defineProps<
-    InputChipAppProps & {
-      /** The baseline style, as `RioBaselineInputChip` has it, rather than the expressive one */
-      baseline: boolean;
-    } & /* @vue-ignore */ ActionAttrs
-  >();
+const {
+  baseline,
+  locale,
+  messages,
+  removeOnly,
+  toggle,
+  value,
+  color,
+  density,
+  disabled,
+  softDisabled,
+} = defineProps<
+  InputChipAppProps & {
+    /** The baseline style, as `RioBaselineInputChip` has it, rather than the expressive one */
+    baseline: boolean;
+  } & /* @vue-ignore */ ActionAttrs
+>();
 // The chips around it keep the model when the app doesn't bind it; here it is always bound.
 const selected = defineModel<boolean>({ default: chipDefaults.selected });
 const emit = defineEmits<InputChipEmits>();
@@ -57,6 +67,7 @@ const chip = createInputChip({
       removeOnly,
       toggle,
       selected: selected.value,
+      value,
       color,
       density,
       disabled,

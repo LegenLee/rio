@@ -160,10 +160,15 @@ const navigationBar = reactive({
 const chips = reactive({
   filters: ['wifi'] as (string | number)[],
   people: ['Ada', 'Grace', 'Alan'],
+  person: undefined as string | undefined,
   menuOpen: false,
   size: undefined as string | undefined,
   last: '',
 });
+const removePerson = (person: string) => {
+  chips.people = chips.people.filter((p) => p !== person);
+  if (chips.person === person) chips.person = undefined;
+};
 const sizeChip = useTemplateRef('sizeChip');
 const scrollFields = reactive({
   minutes: 15,
@@ -1785,13 +1790,13 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           {{ size }}
         </RioMenuItem>
       </RioMenu>
-      <RioChipSet scroll aria-label="Input chips">
+      <RioChipSet v-model="chips.person" selection="single" scroll aria-label="Input chips">
         <RioInputChip
           v-for="person in chips.people"
           :key="person"
-          toggle
+          :value="person"
           @click="chips.last = person"
-          @remove="chips.people = chips.people.filter((p) => p !== person)"
+          @remove="removePerson(person)"
         >
           {{ person }}
         </RioInputChip>
