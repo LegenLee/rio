@@ -253,8 +253,9 @@
   }
 
   @media (hover: hover) {
-    .rio-list-item:is([data-kind='option'], [data-kind='link'], [data-kind='button']):not(
-        [data-disabled]
+    /* In `:where()`, so the corners of an item that is focused, pressed, or selected win */
+    .rio-list-item:where(
+        :is([data-kind='option'], [data-kind='link'], [data-kind='button']):not([data-disabled])
       ):hover {
       --_radius: var(--rio-shape-corner-medium);
     }

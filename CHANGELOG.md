@@ -28,6 +28,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Fixed
 
 - A `border-radius` the app gives a component whose corners change shape with its state, as when it is pressed, in a stylesheet or inline, stays, where the component's own corners showed while they moved: `RioButton`, `RioIconButton`, `RioFilterChip`, `RioInputChip`, and `RioListItem`. Radii of single corners set inline, as `border-start-start-radius`, stay after a press too, where it took them off.
+- A pressable `RioListItem` that is pressed, focused, or selected keeps its 16px corners under the pointer, where they went to a hovered item's 12px.
+- An `inline-size` the app gives a button inline, in a standard `RioButtonGroup`, stays through a press: the button grows from that width and goes back to it, where a press took it off.
 - A disabled `RioFilterChip` that is selected has its container at 10% of on-surface, as the spec's expressive chips have it, where it had the baseline's 12%.
 
 ## [0.17.0] - 2026-12-25
