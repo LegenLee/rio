@@ -9,6 +9,7 @@ import {
   RIO_LAYER_ORDER,
   attachTheme,
   attachThemeSheet,
+  createPageCss,
   createPageThemeCss,
   createThemeCss,
   createThemeStyle,
@@ -92,7 +93,7 @@ describe('createThemeVariables', () => {
 describe('createThemeCss', () => {
   test('in the theme’s layer, after the order: the color-scheme and every variable', () => {
     const css = createThemeCss({ ...options, selector: '.app' });
-    expect(RIO_LAYER_ORDER).toBe('@layer rio.theme, rio.base, rio.components;');
+    expect(RIO_LAYER_ORDER).toBe('@layer rio.reset, rio.theme, rio.base, rio.components;');
     expect(
       css.startsWith(
         `${RIO_LAYER_ORDER}\n\n@layer rio.theme {\n  .app {\n    color-scheme: light dark;\n`,
@@ -254,15 +255,16 @@ describe('attachTheme', () => {
   });
 });
 
-describe('createPageThemeCss', () => {
+describe('createPageCss', () => {
   test('the app’s theme, as createThemeCss writes it; with false, nothing', () => {
-    expect(createPageThemeCss(options)).toBe(createThemeCss(options));
-    expect(createPageThemeCss(false)).toBe('');
-    expect(createPageThemeCss(false, 'ko')).toBe('');
+    expect(createPageCss({ theme: options })).toBe(createThemeCss(options));
+    expect(createPageCss({ theme: false })).toBe('');
+    expect(createPageCss({ theme: false, language: 'ko' })).toBe('');
   });
 
   test('without one, the default theme, following the system, in a layer inside rio.theme', () => {
-    const css = createPageThemeCss(undefined);
+    const css = createPageCss();
+    expect(createPageCss({ theme: undefined })).toBe(css);
     // The default theme is #6750a4's.
     expect(DEFAULT_SOURCE_COLOR).toBe('#6750a4');
     expect(css).toBe(
@@ -280,13 +282,32 @@ describe('createPageThemeCss', () => {
   test('the line heights for the language’s script, unless the theme gives its own', () => {
     const lineHeight = (css: string) =>
       css.match(/--rio-typescale-body-large-line-height: ([^;]+);/)?.[1];
-    expect(lineHeight(createPageThemeCss(options))).toBe('1.5rem');
-    expect(lineHeight(createPageThemeCss(options, 'ko'))).toBe('1.6875rem');
-    expect(lineHeight(createPageThemeCss(undefined, 'my'))).toBe('1.9375rem');
-    expect(lineHeight(createPageThemeCss({ ...options, languageHeight: 'small' }, 'ja'))).toBe(
-      '1.5rem',
-    );
+    expect(lineHeight(createPageCss({ theme: options }))).toBe('1.5rem');
+    expect(lineHeight(createPageCss({ theme: options, language: 'ko' }))).toBe('1.6875rem');
+    expect(lineHeight(createPageCss({ language: 'my' }))).toBe('1.9375rem');
+    const small = { ...options, languageHeight: 'small' } as const;
+    expect(lineHeight(createPageCss({ theme: small, language: 'ja' }))).toBe('1.5rem');
   });
+
+  test('reset: its layer before the theme’s, after the order, which comes once; off by default', () => {
+    const reset =
+      '@layer rio.reset {\n  html,\n  body {\n    margin: 0;\n    padding: 0;\n  }\n}\n';
+    expect(createPageCss({ theme: false, reset: true })).toBe(`${RIO_LAYER_ORDER}\n\n${reset}`);
+    for (const theme of [options, undefined]) {
+      const css = createPageCss({ theme });
+      expect(css).not.toContain('@layer rio.reset {');
+      expect(createPageCss({ theme, reset: false })).toBe(css);
+      expect(createPageCss({ theme, reset: true })).toBe(
+        css.replace(`${RIO_LAYER_ORDER}\n\n`, `${RIO_LAYER_ORDER}\n\n${reset}\n`),
+      );
+    }
+  });
+});
+
+test('createPageThemeCss: createPageCss’s stylesheet with the theme alone', () => {
+  expect(createPageThemeCss(options, 'ko')).toBe(createPageCss({ theme: options, language: 'ko' }));
+  expect(createPageThemeCss(undefined)).toBe(createPageCss());
+  expect(createPageThemeCss(false)).toBe('');
 });
 
 describe('outerThemeOptions', () => {

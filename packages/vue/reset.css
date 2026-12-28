@@ -1,0 +1,10 @@
+/*
+ * Rio's reset for the page (`@rio-m3e/styles/reset.css`), for an app that installs `@rio-m3e/vue`
+ * alone: no margin or padding on `html` and `body`. `createRio({ reset: true })` writes the same
+ * rule, and needs no import of this. A page without a bundler uses that instead, as a browser can't
+ * resolve the import below.
+ *
+ *   import '@rio-m3e/vue/reset.css';
+ */
+
+@import '@rio-m3e/styles/reset.css';

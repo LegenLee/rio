@@ -1,7 +1,7 @@
 import { resolveLocale, type PartialMessages } from '@rio-m3e/core';
 import {
   attachThemeSheet,
-  createPageThemeCss,
+  createPageCss,
   outerThemeOptions,
   type ThemeOptions,
 } from '@rio-m3e/tokens';
@@ -33,6 +33,15 @@ export interface RioOptions {
    */
   theme?: MaybeRefOrGetter<RioThemeOptions | false | undefined>;
   /**
+   * Whether to take the margin and the padding off `html` and `body`, in the stylesheet the theme
+   * is in, as `@rio-m3e/vue/reset.css` does. A ref or a getter changes it later. It is in
+   * `rio.reset`, the first of Rio's cascade layers: the app's styles outside any layer, or in a
+   * layer after `rio`, win over it, and those in a layer before `rio`, as Tailwind's `base`, lose
+   * to it, so an app that sets the body's margin or padding there leaves this off. Defaults to
+   * `false`.
+   */
+  reset?: MaybeRefOrGetter<boolean | undefined>;
+  /**
    * The app's language, such as `ko` or `en-GB`. A ref or a getter changes it later. Without one,
    * the document's, then the browser's, then English.
    */
@@ -57,8 +66,9 @@ export interface RioOptions {
 export interface RioPlugin {
   install(app: App): void;
   /**
-   * The theme as the stylesheet the page gets, for server rendering: put it in the page's `<head>`.
-   * Without a theme, the default one; empty with `theme: false`.
+   * The stylesheet the page gets, with the theme and the reset, for server rendering: put it in the
+   * page's `<head>`. Without a theme, the default one; with `theme: false`, the reset alone, and
+   * empty without `reset`.
    */
   readonly css: string;
 }
@@ -71,7 +81,11 @@ export interface RioPlugin {
 export function createRio(options: RioOptions = {}): RioPlugin {
   /** The page's stylesheet, with the line heights for the script of the app's language */
   const pageCss = () =>
-    createPageThemeCss(toValue(options.theme), resolveLocale(toValue(options.locale)));
+    createPageCss({
+      theme: toValue(options.theme),
+      language: resolveLocale(toValue(options.locale)),
+      reset: toValue(options.reset),
+    });
   return {
     get css() {
       return pageCss();
@@ -96,8 +110,8 @@ export function createRio(options: RioOptions = {}): RioPlugin {
       );
       // On a server there is no document: the page takes `css` instead.
       if (typeof document === 'undefined') return;
-      // Written at once, before the app mounts, and again as the theme changes, in a stylesheet of
-      // its own, as `css` has it
+      // Written at once, before the app mounts, and again as the theme or the reset changes, in a
+      // stylesheet of its own, as `css` has it
       const sheet = attachThemeSheet(document);
       const scope = effectScope(true);
       scope.run(() => watchEffect(() => sheet.update(pageCss())));

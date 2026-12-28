@@ -27,11 +27,15 @@
   },
   "files": [
     "dist",
+    "css.d.ts",
+    "reset.css",
     "tailwind.css",
     "NOTICE"
   ],
   "type": "module",
-  "sideEffects": false,
+  "sideEffects": [
+    "**/*.css"
+  ],
   "unpkg": "dist/browser/rio-vue.global.js",
   "jsdelivr": "dist/browser/rio-vue.global.js",
   "exports": {
@@ -39,6 +43,10 @@
       "@rio-m3e/source": "./src/index.ts",
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./reset.css": {
+      "types": "./css.d.ts",
+      "default": "./reset.css"
     },
     "./tailwind.css": "./tailwind.css",
     "./package.json": "./package.json"

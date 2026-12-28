@@ -10,4 +10,6 @@ import App from './App.vue';
 import { icons } from '../../docs/.vitepress/theme/icons/mdi';
 import { theme } from './theme';
 
-createApp(App).use(createRio({ theme, icons })).mount('#app');
+createApp(App)
+  .use(createRio({ theme, icons, reset: true }))
+  .mount('#app');

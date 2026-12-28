@@ -14,7 +14,7 @@ theme.update(createThemeCss({ sourceColor: '#006a6a' })); // writes another them
 theme.detach(); // takes it off
 ```
 
-- `createThemeCss(theme)` returns the stylesheet, for server rendering or a static file too, and `createThemeVariables(theme)` the variables as an object. `createPageThemeCss(theme, language)` returns the page's, as `createRio` writes it: the default theme without one, beneath a theme the page writes itself.
+- `createThemeCss(theme)` returns the stylesheet, for server rendering or a static file too, and `createThemeVariables(theme)` the variables as an object. `createPageCss({ theme, language, reset })` returns the page's, as `createRio` writes it: the default theme without one, beneath a theme the page writes itself, and with `reset`, no margin or padding on `html` and `body`.
 - `attachTheme(element, theme)` writes a theme inline on an element, for a part of the page.
 - A theme takes `sourceColor`, `variant`, `contrast`, `keyColors`, `staticColors`, `colorScheme`, `motion`, `shapes`, `typefaces`, `languageHeight`, and `typescale` ([the theme's options](https://legenlee.github.io/rio/intro/customization#theme-options)).
 - `languageHeightOf(locale)` gives the line heights for the script of a language, taller for Korean, Chinese, Japanese, Arabic, or Thai than for Latin.

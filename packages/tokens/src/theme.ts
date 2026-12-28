@@ -119,11 +119,11 @@ export function createThemeVariables(options: ThemeOptions): Record<ThemeVar, st
 
 /**
  * The order of Rio's cascade layers, which `@rio-m3e/styles/base/layers.css` declares and every
- * other stylesheet imports first, and which a theme's stylesheet declares first: the theme, then
- * what the components share, then the components. A page puts `rio` among its own layers by
- * declaring it before any of Rio's stylesheets loads.
+ * other stylesheet imports first, and which the page's stylesheet declares first: the reset, then
+ * the theme, then what the components share, then the components. A page puts `rio` among its own
+ * layers by declaring it before any of Rio's stylesheets loads.
  */
-export const RIO_LAYER_ORDER = '@layer rio.theme, rio.base, rio.components;';
+export const RIO_LAYER_ORDER = '@layer rio.reset, rio.theme, rio.base, rio.components;';
 
 /**
  * The default theme's layer, inside `rio.theme`: a rule of `rio.theme` outside it wins over it,
@@ -131,12 +131,26 @@ export const RIO_LAYER_ORDER = '@layer rio.theme, rio.base, rio.components;';
  */
 const DEFAULT_THEME_LAYER = 'rio.theme.default';
 
-/** The theme as a stylesheet in `layer`, after the order of Rio's layers */
-function themeCss(options: ThemeOptions & { selector?: string }, layer: string): string {
+/** The page's reset, in its layer, as `@rio-m3e/styles/reset.css` has it */
+const RESET_LAYER = `@layer rio.reset {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}
+`;
+
+/** A stylesheet of the layers' blocks given, after the order of Rio's layers; `''` for none */
+const layersCss = (...blocks: string[]): string =>
+  blocks.length ? `${RIO_LAYER_ORDER}\n\n${blocks.join('\n')}` : '';
+
+/** The theme as the block of `layer` */
+function themeLayer(options: ThemeOptions & { selector?: string }, layer: string): string {
   const { selector = ':root', colorScheme = DEFAULT_COLOR_SCHEME, ...rest } = options;
   const lines = Object.entries(createThemeVariables(rest)).map(([k, v]) => `    ${k}: ${v};`);
   if (colorScheme) lines.unshift(`    color-scheme: ${colorScheme};`);
-  return `${RIO_LAYER_ORDER}\n\n@layer ${layer} {\n  ${selector} {\n${lines.join('\n')}\n  }\n}\n`;
+  return `@layer ${layer} {\n  ${selector} {\n${lines.join('\n')}\n  }\n}\n`;
 }
 
 /**
@@ -145,7 +159,7 @@ function themeCss(options: ThemeOptions & { selector?: string }, layer: string):
  * layers' order. The page's own styles outside Rio's layers win over it.
  */
 export function createThemeCss(options: ThemeOptions & { selector?: string }): string {
-  return themeCss(options, 'rio.theme');
+  return layersCss(themeLayer(options, 'rio.theme'));
 }
 
 /**
@@ -160,25 +174,51 @@ function withLanguageHeight<O extends { languageHeight?: LanguageHeight }>(
   return { ...options, languageHeight: languageHeightOf(language) };
 }
 
+export interface PageCssOptions {
+  /**
+   * The app's theme, in `rio.theme`, as `createThemeCss` writes it. Without one, the default theme:
+   * every option at its default, as a theme of the app's has them, its `color-scheme` following the
+   * system's light or dark. It is in `rio.theme.default`, a layer inside `rio.theme`, so a theme
+   * the page writes itself, as with `createThemeCss`, wins over it, whichever stylesheet comes
+   * later. With `false`, none, for an app that writes its own and wants no default beneath it.
+   */
+  theme?: ThemeOptions | false;
+  /**
+   * The app's language tag: a theme without its own `languageHeight` takes the line heights for its
+   * script.
+   */
+  language?: string;
+  /**
+   * Whether to take the margin and the padding off `html` and `body`, in `rio.reset`, beneath the
+   * rest of Rio's. Defaults to `false`.
+   */
+  reset?: boolean;
+}
+
 /**
- * The page's stylesheet for an app's `theme` option, as an adapter's `createRio` writes it
- * (`attachThemeSheet`) and gives a server-rendered page. Without its own `languageHeight`, the
- * theme takes the line heights for the script of `language`, the app's language tag.
- * - The app's theme, in `rio.theme`, as `createThemeCss` writes it.
- * - Without one, the default theme: every option at its default, as a theme of the app's has them,
- *   its `color-scheme` following the system's light or dark. It is in `rio.theme.default`, a layer
- *   inside `rio.theme`, so a theme the page writes itself, as with `createThemeCss`, wins over it,
- *   whichever stylesheet comes later.
- * - With `false`, nothing, for an app that writes its own and wants no default beneath it.
+ * The page's stylesheet for an app's options, as an adapter's `createRio` writes it
+ * (`attachThemeSheet`) and gives a server-rendered page: the reset and the theme, each in its
+ * layer, after the layers' order. Without either, `''`.
+ */
+export function createPageCss({ theme, language, reset = false }: PageCssOptions = {}): string {
+  const blocks = reset ? [RESET_LAYER] : [];
+  if (theme !== false) {
+    const options: ThemeOptions = withLanguageHeight(theme ?? {}, language);
+    blocks.push(themeLayer(options, theme ? 'rio.theme' : DEFAULT_THEME_LAYER));
+  }
+  return layersCss(...blocks);
+}
+
+/**
+ * The page's stylesheet with the theme alone.
+ * @deprecated Use `createPageCss({ theme, language })`, which gives the same stylesheet. Removed in
+ * 0.18.0.
  */
 export function createPageThemeCss(
   theme: ThemeOptions | false | undefined,
   language?: string,
 ): string {
-  if (theme === false) return '';
-  if (theme) return createThemeCss(withLanguageHeight(theme, language));
-  const defaults: ThemeOptions = {};
-  return themeCss(withLanguageHeight(defaults, language), DEFAULT_THEME_LAYER);
+  return createPageCss({ theme, language });
 }
 
 /**
@@ -253,9 +293,9 @@ export interface ThemeHandle {
 /**
  * Writes the theme on an element, as inline styles: the variables and the `color-scheme`, for a
  * part of the page, or a test's. Inline, it wins over every stylesheet, the page's own too; for the
- * whole page, `attachThemeSheet` writes it beneath them, as `createPageThemeCss` gives it. Only
- * what it wrote changes later: `update` writes another theme over it, taking off what the new one
- * leaves out, and `detach` takes it all off.
+ * whole page, `attachThemeSheet` writes it beneath them, as `createPageCss` gives it. Only what it
+ * wrote changes later: `update` writes another theme over it, taking off what the new one leaves
+ * out, and `detach` takes it all off.
  */
 export function attachTheme(target: HTMLElement, options?: ThemeOptions): ThemeHandle {
   let written = new Set<string>();
@@ -284,8 +324,8 @@ export interface ThemeSheetHandle {
 }
 
 /**
- * Writes a stylesheet of its own in the document, as `createPageThemeCss` or `createThemeCss` gives
- * it: one the document adopts, which a strict Content-Security-Policy allows where it blocks a
+ * Writes a stylesheet of its own in the document, as `createPageCss` or `createThemeCss` gives it:
+ * one the document adopts, which a strict Content-Security-Policy allows where it blocks a
  * `<style>`, made in the document's own window, as a frame's document needs, or a `<style>` where
  * the document can't adopt one, as jsdom's. `update` writes another in its place, and `detach`
  * takes it off the document.

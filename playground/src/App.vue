@@ -1947,7 +1947,6 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
 <style>
 body {
-  margin: 0;
   font-family: var(--rio-typeface-plain);
   background: var(--rio-color-surface);
   color: var(--rio-color-on-surface);

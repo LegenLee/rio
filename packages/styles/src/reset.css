@@ -1,0 +1,16 @@
+/*
+ * A reset for the page: no margin or padding on `html` and `body`, where a browser gives the body
+ * 8px. No component imports it. An app imports it, or has `createRio({ reset: true })` write the
+ * same rule, and then needs no import. It is in the first of Rio's layers: the app's styles outside
+ * any layer, or in a layer after `rio`, win over it, and those in a layer before `rio` lose to it.
+ */
+
+@import './base/layers.css';
+
+@layer rio.reset {
+  html,
+  body {
+    margin: 0;
+    padding: 0;
+  }
+}

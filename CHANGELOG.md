@@ -10,7 +10,18 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 - **`toggle` on `RioInputChip` and `RioBaselineInputChip`**, which makes a press on the chip, or Space or Enter, select it or deselect it, with `v-model`: `<RioInputChip v-model="selected" toggle>Ada</RioInputChip>`. A selected chip is on secondary container, or its `color`'s, without an outline, and fully rounded in the expressive style, and assistive technology hears whether it is pressed. The app can select it from outside, too. Without `toggle`, a press only emits `click`, as before; a `remove-only` chip, which has no action to press, ignores it.
 - **A `selected-icon` slot on both**, or the `check` icon registered with `createRio`: a checkmark in a circle, which takes the avatar's place while the chip is selected, and a `RioInputChip`'s icon's. A baseline chip keeps its icon, in primary. Without either, the avatar or the icon stays.
+- **`reset` in `createRio`'s options**, which takes the margin and the padding off `html` and `body`: `createRio({ reset: true })`. It is off by default, takes a ref or a getter as the other options do, and is in `rio.css` for a server-rendered page. The app's own styles outside any layer, or in a layer after `rio`, win over it. Those in a layer before `rio`, as Tailwind's `base`, lose to it, so an app that sets the body's margin or padding there leaves it off.
+- **`@rio-m3e/vue/reset.css`** (from `@rio-m3e/styles/reset.css`), the same reset as a stylesheet to import, for an app that doesn't use the option.
+- In `@rio-m3e/tokens`: `createPageCss({ theme, language, reset })`, the page's stylesheet as `createRio` writes it, and its `PageCssOptions`.
 - In `@rio-m3e/core`: `toggle` and `selected` in `InputChipProps`, `onChange` in `createInputChip`'s options, `selectedIcon` in what the adapter says the chip holds, and the `selectedIcon` part, in the skeletons while `showsSelectedIcon()`.
+
+### Changed
+
+- Rio's cascade layers begin with a new one, `rio.reset`: `@layer rio.reset, rio.theme, rio.base, rio.components;`. An order that names `rio` alone, as `@layer reset, rio;`, needs no change.
+
+### Deprecated
+
+- `createPageThemeCss(theme, language)` in `@rio-m3e/tokens`, for `createPageCss({ theme, language })`, which gives the same stylesheet. It still works in this version and is to be removed in 0.18.0. Apps that use `@rio-m3e/vue` alone aren't affected.
 
 ### Fixed
 

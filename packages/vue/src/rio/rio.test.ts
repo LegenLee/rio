@@ -1,6 +1,6 @@
 import type { PartialMessages, TimePickerMessages } from '@rio-m3e/core';
 import { RIO_LAYER_ORDER, createThemeCss, createThemeVariables } from '@rio-m3e/tokens';
-import { describe, expect, onTestFinished, test, vi } from 'vitest';
+import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
 import { createApp, defineComponent, h, ref, type Component } from 'vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import LocaleProvider from '../locale/LocaleProvider.vue';
@@ -106,7 +106,11 @@ describe('createRio, the theme', () => {
   test('css is what the app writes as it installs Rio, so a server’s page agrees', () => {
     /** The rules of a stylesheet, as the browser reads them */
     const rules = (sheet: CSSStyleSheet) => [...sheet.cssRules].map((rule) => rule.cssText);
-    for (const options of [{ locale: 'ko' }, { theme: { sourceColor: '#006a6a' }, locale: 'en' }]) {
+    for (const options of [
+      { locale: 'ko' },
+      { theme: { sourceColor: '#006a6a' }, locale: 'en' },
+      { reset: true },
+    ]) {
       const rio = createRio(options);
       const app = createApp({ render: () => null });
       app.use(rio);
@@ -199,6 +203,117 @@ describe('createRio, the theme', () => {
     unmount();
     expect(computedPrimary()).toBe('');
     expect(document.head.querySelectorAll('style').length).toBe(before);
+  });
+});
+
+describe('createRio, the reset', () => {
+  // Vitest's page has a reset of its own, outside any layer, which would win over what is tested.
+  beforeEach(() => {
+    const own = [...document.styleSheets].filter((sheet) =>
+      [...sheet.cssRules].some((rule) => 'selectorText' in rule && rule.selectorText === 'body'),
+    );
+    for (const sheet of own) sheet.disabled = true;
+    return () => {
+      for (const sheet of own) sheet.disabled = false;
+    };
+  });
+
+  /** The margins and paddings of the root and the body, as the page's styles have them */
+  const spacing = () =>
+    [root, document.body].map((element) => {
+      const { margin, padding } = getComputedStyle(element);
+      return `${margin} ${padding}`;
+    });
+  /** As a browser has them on its own */
+  const BROWSER = ['0px 0px', '8px 0px'];
+  const RESET = ['0px 0px', '0px 0px'];
+
+  test('takes the margin and the padding off the page before the app mounts; not without it', () => {
+    expect(spacing()).toEqual(BROWSER);
+    for (const reset of [undefined, false]) {
+      const { unmount } = mount({ reset });
+      expect(spacing()).toEqual(BROWSER);
+      unmount();
+    }
+    let seen: string[] = [];
+    const { unmount } = mount(
+      { reset: true },
+      defineComponent(() => {
+        seen = spacing();
+        return () => null;
+      }),
+    );
+    expect(seen).toEqual(RESET);
+    // Beside the theme
+    expect(computedPrimary()).toBe(primary('#6750a4'));
+    // Unmounting takes it off again.
+    unmount();
+    expect(spacing()).toEqual(BROWSER);
+  });
+
+  test('a ref puts it on and takes it off', async () => {
+    const reset = ref(false);
+    mount({ reset });
+    expect(spacing()).toEqual(BROWSER);
+    reset.value = true;
+    await vi.waitFor(() => expect(spacing()).toEqual(RESET));
+    reset.value = false;
+    await vi.waitFor(() => expect(spacing()).toEqual(BROWSER));
+  });
+
+  test('the page’s styles outside any layer, or in one after rio, win; in one before, lose', () => {
+    // First in the page, so its order of layers is the page's
+    const style = document.createElement('style');
+    document.head.prepend(style);
+    onTestFinished(() => style.remove());
+    const { unmount } = mount({ reset: true });
+    style.textContent = 'html { padding: 4px; } body { margin: 16px; padding: 24px; }';
+    expect(spacing()).toEqual(['0px 4px', '16px 24px']);
+    unmount();
+    const bodyIn = (layer: string) => {
+      style.textContent = `@layer before, rio, after; @layer ${layer} { body { margin: 16px; } }`;
+      const { unmount } = mount({ reset: true });
+      const { margin } = getComputedStyle(document.body);
+      unmount();
+      return margin;
+    };
+    expect(bodyIn('after')).toBe('16px');
+    expect(bodyIn('before')).toBe('0px');
+  });
+
+  test('css holds it, for server rendering, with `theme: false` too, as the app writes it', () => {
+    const layer = '@layer rio.reset {';
+    expect(createRio().css).not.toContain(layer);
+    const rio = createRio({ theme: { sourceColor: '#6750a4' }, reset: true });
+    expect(rio.css).toContain(layer);
+    expect(rio.css).toContain('--rio-color-primary: ');
+    const css = createRio({ theme: false, reset: true }).css;
+    expect(css.startsWith(`${RIO_LAYER_ORDER}\n\n${layer}`)).toBe(true);
+    expect(css).not.toContain('--rio-');
+    // A server's page, before the app
+    pageStyle(css);
+    expect(spacing()).toEqual(RESET);
+    mount({ theme: false, reset: true });
+    expect(spacing()).toEqual(RESET);
+    expect(computedPrimary()).toBe('');
+  });
+
+  test('where the document can’t adopt a stylesheet, as jsdom’s, in a <style>', () => {
+    vi.stubGlobal('CSSStyleSheet', undefined);
+    onTestFinished(() => {
+      vi.unstubAllGlobals();
+    });
+    const { unmount } = mount({ reset: true });
+    expect(spacing()).toEqual(RESET);
+    unmount();
+    expect(spacing()).toEqual(BROWSER);
+  });
+
+  test('reset.css, which an app imports in place of the option, does the same', async () => {
+    const { default: css } = await import('../../reset.css?inline');
+    expect(spacing()).toEqual(BROWSER);
+    pageStyle(css);
+    expect(spacing()).toEqual(RESET);
   });
 });
 

@@ -34,6 +34,8 @@ import {
   type SpringParams,
   type TypeStyle,
 } from '@rio-m3e/vue';
+// TypeScript needs a declaration to import a stylesheet
+import '@rio-m3e/vue/reset.css';
 
 // A prop's values, and their type
 const variant: FabVariant = FAB_VARIANTS[0];
