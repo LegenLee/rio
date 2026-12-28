@@ -196,8 +196,8 @@ export interface PageCssOptions {
    */
   reset?: boolean;
   /**
-   * The utility classes, in `rio.utilities`, over the rest of Rio's: `true` for every one, or those
-   * asked for, as `{ typography: true }`. Without it, none.
+   * The utility classes, in `rio.utilities`, over the rest of Rio's: `true` for every one, those
+   * added later included, or those asked for, as `{ typography: true }`. Without it, none.
    */
   utilities?: UtilitiesOptions | boolean | null;
 }
@@ -218,7 +218,8 @@ export function createPageCss({
     const options: ThemeOptions = withLanguageHeight(theme ?? {}, language);
     blocks.push(themeLayer(options, theme ? 'rio.theme' : DEFAULT_THEME_LAYER));
   }
-  const utilityClasses = utilitiesLayer(utilities);
+  const staticColorNames = theme ? Object.keys(theme.staticColors ?? {}) : [];
+  const utilityClasses = utilitiesLayer(utilities, staticColorNames);
   if (utilityClasses) blocks.push(utilityClasses);
   return layersCss(...blocks);
 }

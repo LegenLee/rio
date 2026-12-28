@@ -320,6 +320,20 @@ describe('createPageCss', () => {
       `${RIO_LAYER_ORDER}\n\n${elevation}`,
     );
   });
+
+  test('utilities: the color classes have the theme’s static colors', () => {
+    const utilities = { color: true };
+    const theme = { ...options, staticColors: { success: '#2e7d32' } };
+    const css = createPageCss({ theme, utilities });
+    expect(css.endsWith(`\n${utilitiesLayer(utilities, ['success'])}`)).toBe(true);
+    for (const none of [
+      undefined,
+      false,
+      options,
+      { ...options, staticColors: undefined },
+    ] as const)
+      expect(createPageCss({ theme: none, utilities })).toContain(utilitiesLayer(utilities));
+  });
 });
 
 test('createPageThemeCss: createPageCss’s stylesheet with the theme alone', () => {

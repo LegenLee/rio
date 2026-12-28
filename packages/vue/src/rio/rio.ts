@@ -46,12 +46,14 @@ export interface RioOptions {
    */
   reset?: MaybeRefOrGetter<boolean | undefined>;
   /**
-   * Utility classes for the app's own elements, as `typography-headline-medium`, `elevation-1`, and
-   * `rounded-medium`, in the stylesheet the theme is in: `true` for every one, or those asked for,
-   * as `{ typography: true }`. A ref or a getter changes them later. They are in `rio.utilities`,
-   * the last of Rio's cascade layers: the app's inline styles, and those outside any layer or in a
-   * layer after `rio`, win over them, and those in a layer before `rio` lose to them. On a
-   * component, they win over what its `variant`, `shape`, and `size` give it. Without it, none.
+   * Utility classes for the app's own elements, as `typography-headline-medium`, `elevation-1`,
+   * `rounded-medium`, and `bg-primary-container`, in the stylesheet the theme is in: `true` for
+   * every one, those added later included, or those asked for, as `{ typography: true }`. The color
+   * classes include the `staticColors` of `theme`. A ref or a getter changes them later. They are
+   * in `rio.utilities`, the last of Rio's cascade layers: the app's inline styles, and those
+   * outside any layer or in a layer after `rio`, win over them, and those in a layer before `rio`
+   * lose to them. On a component, they win over what its `variant`, `shape`, `size`, and `color`
+   * give it. Without it, none.
    */
   utilities?: MaybeRefOrGetter<RioUtilities | boolean | null | undefined>;
   /**

@@ -478,7 +478,10 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioButton disabled>Disabled</RioButton>
         <RioButton variant="outlined" disabled>Disabled outlined</RioButton>
         <RioButton soft-disabled>Soft-disabled (Tab to it)</RioButton>
-        <div v-ripple class="demo-card rio-state-layer typography-body-medium rounded-medium">
+        <div
+          v-ripple
+          class="demo-card rio-state-layer typography-body-medium rounded-medium bg-surface-container-highest"
+        >
           Any element can ripple
         </div>
       </div>
@@ -2231,8 +2234,6 @@ main {
   place-items: center;
   inline-size: 240px;
   block-size: 96px;
-  background: var(--rio-color-surface-container-highest);
-  color: var(--rio-color-on-surface);
   cursor: pointer;
 }
 

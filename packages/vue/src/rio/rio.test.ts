@@ -414,6 +414,85 @@ describe('createRio, the utility classes', () => {
     expect(getComputedStyle(host.querySelector('p')!).borderRadius).toBe('5px');
   });
 
+  /** The background and the text color of an element, or as the variables of the roles give them */
+  const colors = (element: Element) => {
+    const { backgroundColor, color } = getComputedStyle(element);
+    return [backgroundColor, color];
+  };
+  const roles = (near: Element, background: string, text: string) => {
+    const probe = near.parentElement!.appendChild(document.createElement('i'));
+    probe.style.cssText = `background: var(--rio-color-${background}); color: var(--rio-color-${text})`;
+    const seen = colors(probe);
+    probe.remove();
+    return seen;
+  };
+  /** Mounts an element with each of the classes given */
+  const mountEach = (options: RioOptions, classes: string[]) => {
+    const { host } = mount(options, () => classes.map((name) => h('p', { class: name })));
+    return [...host.querySelectorAll('p')];
+  };
+
+  test('a background brings its text color; a text color on it wins, a static color’s too', () => {
+    const [plain, text, onStatic, ofStatic, container] = mountEach(
+      { theme: { ...theme, staticColors: { success: '#2e7d32' } }, utilities: { color: true } },
+      [
+        'bg-primary-container',
+        'text-error bg-primary-container',
+        'text-error bg-success',
+        'text-success bg-primary',
+        'bg-success-container',
+      ],
+    );
+    expect(colors(plain!)).toEqual(roles(plain!, 'primary-container', 'on-primary-container'));
+    expect(colors(text!)).toEqual(roles(text!, 'primary-container', 'error'));
+    expect(colors(onStatic!)).toEqual(roles(onStatic!, 'success', 'error'));
+    expect(colors(ofStatic!)).toEqual(roles(ofStatic!, 'primary', 'success'));
+    expect(colors(container!)).toEqual(
+      roles(container!, 'success-container', 'on-success-container'),
+    );
+    expect(
+      new Set([plain, text, onStatic, ofStatic, container].map((p) => `${colors(p!)}`)).size,
+    ).toBe(5);
+  });
+
+  test('a static color the theme gains or loses gains or loses its classes', async () => {
+    const appTheme = ref<RioThemeOptions>(theme);
+    const [p] = mountEach({ theme: appTheme, utilities: { color: true } }, ['bg-success']);
+    const none = colors(p!);
+    expect(none[0]).toBe('rgba(0, 0, 0, 0)');
+    appTheme.value = { ...theme, staticColors: { success: '#2e7d32' } };
+    await vi.waitFor(() => expect(colors(p!)).not.toEqual(none));
+    expect(colors(p!)).toEqual(roles(p!, 'success', 'on-success'));
+    appTheme.value = theme;
+    await vi.waitFor(() => expect(colors(p!)).toEqual(none));
+  });
+
+  test('under a theme provider, the colors are its own, a static color’s of the app’s too', () => {
+    const names = ['bg-primary', 'bg-success', 'bg-info'];
+    const own = { sourceColor: '#006a6a', staticColors: { success: '#b3261e', info: '#0061a4' } };
+    const { host } = mount(
+      { theme: { ...theme, staticColors: { success: '#2e7d32' } }, utilities: { color: true } },
+      () => [
+        h(
+          'div',
+          names.map((name) => h('p', { class: name })),
+        ),
+        h(ThemeProvider, { theme: own }, () => names.map((name) => h('p', { class: name }))),
+      ],
+    );
+    const [primary, success, info, nestedPrimary, nestedSuccess, nestedInfo] = [
+      ...host.querySelectorAll('p'),
+    ].map(colors);
+    const inner = host.querySelectorAll('p')[3]!;
+    expect(nestedPrimary).toEqual(roles(inner, 'primary', 'on-primary'));
+    expect(nestedPrimary).not.toEqual(primary);
+    expect(nestedSuccess).toEqual(roles(inner, 'success', 'on-success'));
+    expect(nestedSuccess).not.toEqual(success);
+    // The app's theme has no such color, so there is no class.
+    expect(info![0]).toBe('rgba(0, 0, 0, 0)');
+    expect(nestedInfo![0]).toBe('rgba(0, 0, 0, 0)');
+  });
+
   test('on a component, they win over its variant and shape, through a press; the app’s win over them', async () => {
     const { host } = mount({ theme, utilities: true }, () => [
       h(Button, { variant: 'elevated', class: 'rounded-medium elevation-3' }, () => 'Save'),
@@ -439,6 +518,17 @@ describe('createRio, the utility classes', () => {
     }
     cancelAnimationFrame(frame);
     expect([...seen]).toEqual(['12px,3px,true']);
+  });
+
+  test('on a component, the color classes win over its `color`, and the app’s styles over them', () => {
+    const { host } = mount({ theme, utilities: { color: true } }, () => [
+      h(Button, { color: 'tertiary', class: 'bg-error-container' }, () => 'Save'),
+      h(Button, { class: 'bg-error-container', style: { color: 'rgb(1, 2, 3)' } }, () => 'Send'),
+    ]);
+    const [save, send] = [...host.querySelectorAll('button')];
+    const expected = roles(save!, 'error-container', 'on-error-container');
+    expect(colors(save!)).toEqual(expected);
+    expect(colors(send!)).toEqual([expected[0], 'rgb(1, 2, 3)']);
   });
 
   test('css holds them, for server rendering, with `theme: false` too', () => {
