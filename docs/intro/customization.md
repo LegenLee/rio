@@ -88,6 +88,24 @@ The colors change to suit light or dark mode automatically.
 }
 ```
 
+Turn on `color` in the `utilities` option of `createRio()`, and you can set colors with the `bg-<role>` and `text-<role>` classes. Colors added with `staticColors` are supported too.  
+`bg-<role>` changes not only the background but also the color of the text on it. If you need another, add a `text-<role>` to the classes.
+
+```js
+createRio({ utilities: { color: true } });
+```
+
+```html
+<div class="bg-primary-container">...</div>
+<p class="text-on-surface-variant">...</p>
+```
+
+::: warning
+The color utility classes have none for `background` and `surface-variant`. Use `bg-surface` and `bg-surface-container-highest`, which have the same colors.
+:::
+
+For the precedence of utility classes and what to watch out for, see [`utilities`](#utilities-options).
+
 If you use Tailwind CSS 4, import the `@rio-m3e/vue/tailwind.css` stylesheet before `tailwindcss`. You can then set colors by their role's name, as in `bg-primary-container`.
 
 ```css
@@ -98,6 +116,10 @@ If you use Tailwind CSS 4, import the `@rio-m3e/vue/tailwind.css` stylesheet bef
 ```html
 <div class="bg-primary-container text-on-primary-container">...</div>
 ```
+
+::: warning
+Don't use Tailwind CSS and the `color` of `utilities` together. Tailwind's `bg-<role>`, which has the same name, sets the background alone, but Rio's class changes the color of the text too. `utilities: true` includes `color` as well.
+:::
 
 In JavaScript, you can get a role's variable name with `colorVar()`, and the list of every role with the constant `COLOR_ROLES`.
 
@@ -413,15 +435,15 @@ Options can be given as a ref or a getter function, besides a plain value.
 
 - `RioOptions`
 
-| Option           | Type                              | Default                                                   | Description                                                                                                                     |
-| ---------------- | --------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| `theme`          | `object \| false`                 | The default theme                                         | The app's theme (see [`theme`](#theme-options)). Without one, a theme with every option at its default; with `false`, no theme. |
-| `reset`          | `boolean`                         | `false`                                                   | Removes the `margin` and `padding` of `html` and `body` (see [Getting started](./getting-started.md#reset-styles)).             |
-| `utilities`      | `object \| boolean`               | `false`                                                   | Utility classes for the app's elements (see [`utilities`](#utilities-options)). With `true`, adds every class.                  |
-| `locale`         | `string`                          | The document's language → the browser's language → `'en'` | The app's language. A language tag, such as `'ko'` or `'en-GB'`                                                                 |
-| `fallbackLocale` | `string`                          | `'en'`                                                    | The language to use instead, for a language Rio has no messages for                                                             |
-| `messages`       | `Record<string, PartialMessages>` | -                                                         | Messages by language tag. Adds languages Rio doesn't have, or changes Rio's messages.                                           |
-| `icons`          | `object`                          | -                                                         | The app's icons (see [`icons`](#icons-options))                                                                                 |
+| Option           | Type                              | Default                                                   | Description                                                                                                                                            |
+| ---------------- | --------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `theme`          | `object \| false`                 | The default theme                                         | The app's theme (see [`theme`](#theme-options)). Without one, a theme with every option at its default; with `false`, no theme.                        |
+| `reset`          | `boolean`                         | `false`                                                   | Removes the `margin` and `padding` of `html` and `body` (see [Getting started](./getting-started.md#reset-styles)).                                    |
+| `utilities`      | `object \| boolean`               | `false`                                                   | Utility classes for the app's elements (see [`utilities`](#utilities-options)). With `true`, adds every class, those added in later versions included. |
+| `locale`         | `string`                          | The document's language → the browser's language → `'en'` | The app's language. A language tag, such as `'ko'` or `'en-GB'`                                                                                        |
+| `fallbackLocale` | `string`                          | `'en'`                                                    | The language to use instead, for a language Rio has no messages for                                                                                    |
+| `messages`       | `Record<string, PartialMessages>` | -                                                         | Messages by language tag. Adds languages Rio doesn't have, or changes Rio's messages.                                                                  |
+| `icons`          | `object`                          | -                                                         | The app's icons (see [`icons`](#icons-options))                                                                                                        |
 
 #### Return type
 
@@ -457,12 +479,13 @@ Utility classes that apply Rio's styles to the app's elements. Only the utilitie
 | `typography` | `boolean` | `false` | `typography-<style>`, `typography-emphasized-<style>` | Typeface and letter spacing (see [Typography](../styles/typography.md#utility-classes)) |
 | `elevation`  | `boolean` | `false` | `elevation-0` to `elevation-5`                        | Shadow (see [Elevation](../styles/elevation.md#utility-classes))                        |
 | `rounded`    | `boolean` | `false` | `rounded-<step>`                                      | Corners (see [Corner radius](../styles/corner-radius.md#utility-classes))               |
+| `color`      | `boolean` | `false` | `bg-<role>`, `text-<role>`                            | Background and text colors (see [Using colors](#using-colors))                          |
 
 The classes use the theme's variables, so inside a `RioThemeProvider`, they follow the provider's theme.  
 The app's inline styles and styles written without a CSS layer take precedence over utility classes.
 
 ::: warning
-Utility classes can override the styles that `variant`, `shape`, and `size` set on Rio's components. So we recommend not using utility classes on components.
+Utility classes can override the styles that `variant`, `shape`, `size`, and `color` set on Rio's components. So we recommend not using utility classes on components.
 :::
 
 ### `icons` {#icons-options}

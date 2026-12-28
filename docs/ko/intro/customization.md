@@ -74,7 +74,7 @@ createRio({
 
 ### 색상 사용 {#using-colors}
 
-앱에서 만든 요소에 테마의 색상을 사용하려면 `--rio-color-<역할>` 변수를 지정해 주세요.  
+앱에서 만든 요소에 테마의 색상을 사용하려면 `--rio-color-<role>` 변수를 지정해 주세요.  
 사용하는 색상은 자동으로 라이트/다크 모드에 맞게 변경됩니다.
 
 ```css
@@ -83,6 +83,24 @@ createRio({
   background: var(--rio-color-primary-container);
 }
 ```
+
+`createRio()`의 `utilities` 옵션에서 `color`를 켜면 `bg-<role>`, `text-<role>` 클래스로 색상을 지정할 수 있습니다. `staticColors`로 추가한 색상도 지원합니다.  
+`bg-<role>`은 배경뿐만 아니라 그 위의 텍스트 색상도 같이 변경합니다. 필요한 경우 별도의 `text-<role>`을 클래스에 추가해 주세요.
+
+```js
+createRio({ utilities: { color: true } });
+```
+
+```html
+<div class="bg-primary-container">...</div>
+<p class="text-on-surface-variant">...</p>
+```
+
+::: warning
+색상 유틸리티 클래스에는 `background`와 `surface-variant`에 대응하는 클래스가 없습니다. 색상이 같은 `bg-surface`와 `bg-surface-container-highest`를 사용해 주세요.
+:::
+
+유틸리티 클래스의 우선순위와 주의할 점은 [`utilities`](#utilities-options)를 확인해 주세요.
 
 Tailwind CSS 4를 사용한다면 `tailwindcss`보다 먼저 `@rio-m3e/vue/tailwind.css` 스타일시트를 불러온 뒤, `bg-primary-container`처럼 역할의 이름으로 색상을 지정할 수 있습니다.
 
@@ -94,6 +112,10 @@ Tailwind CSS 4를 사용한다면 `tailwindcss`보다 먼저 `@rio-m3e/vue/tailw
 ```html
 <div class="bg-primary-container text-on-primary-container">...</div>
 ```
+
+::: warning
+Tailwind CSS와 `utilities`의 `color`는 함께 사용하지 마세요. 이름이 같은 Tailwind의 `bg-<role>`은 배경만 지정하지만, Rio의 클래스가 글자의 색상까지 바꿉니다. `utilities: true`도 `color`를 포함합니다.
+:::
 
 JavaScript에서는 `colorVar()`로 역할의 변수 이름을 가져올 수 있으며, 상수 `COLOR_ROLES`로 전체 역할 목록을 가져올 수 있습니다.
 
@@ -409,15 +431,15 @@ const wifi = ref(true);
 
 - `RioOptions`
 
-| 옵션             | 타입                              | 기본값                             | 설명                                                                                                              |
-| ---------------- | --------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| `theme`          | `object \| false`                 | 기본 테마                          | 앱 테마([`theme`](#theme-options) 참고). 지정하지 않으면 모든 옵션이 기본값인 테마를, `false`면 테마를 쓰지 않음. |
-| `reset`          | `boolean`                         | `false`                            | `html`과 `body`의 `margin`과 `padding`을 없앰([시작하기](./getting-started.md#reset-styles) 참고).                |
-| `utilities`      | `object \| boolean`               | `false`                            | 앱의 요소에 쓰는 유틸리티 클래스([`utilities`](#utilities-options) 참고). `true`면 모든 클래스를 추가.            |
-| `locale`         | `string`                          | 문서 언어 → 브라우저 언어 → `'en'` | 앱 언어. `'ko'`, `'en-GB'` 같은 언어 태그                                                                         |
-| `fallbackLocale` | `string`                          | `'en'`                             | Rio에 메시지가 없는 언어일 때 대신 쓸 언어                                                                        |
-| `messages`       | `Record<string, PartialMessages>` | -                                  | 언어 태그별 메시지. Rio에 없는 언어를 추가하거나 Rio의 메시지를 변경.                                             |
-| `icons`          | `object`                          | -                                  | 앱 아이콘([`icons`](#icons-options) 참고)                                                                         |
+| 옵션             | 타입                              | 기본값                             | 설명                                                                                                                               |
+| ---------------- | --------------------------------- | ---------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `theme`          | `object \| false`                 | 기본 테마                          | 앱 테마([`theme`](#theme-options) 참고). 지정하지 않으면 모든 옵션이 기본값인 테마를, `false`면 테마를 쓰지 않음.                  |
+| `reset`          | `boolean`                         | `false`                            | `html`과 `body`의 `margin`과 `padding`을 없앰([시작하기](./getting-started.md#reset-styles) 참고).                                 |
+| `utilities`      | `object \| boolean`               | `false`                            | 앱의 요소에 쓰는 유틸리티 클래스([`utilities`](#utilities-options) 참고). `true`면 이후 버전에 추가되는 것까지 모든 클래스를 추가. |
+| `locale`         | `string`                          | 문서 언어 → 브라우저 언어 → `'en'` | 앱 언어. `'ko'`, `'en-GB'` 같은 언어 태그                                                                                          |
+| `fallbackLocale` | `string`                          | `'en'`                             | Rio에 메시지가 없는 언어일 때 대신 쓸 언어                                                                                         |
+| `messages`       | `Record<string, PartialMessages>` | -                                  | 언어 태그별 메시지. Rio에 없는 언어를 추가하거나 Rio의 메시지를 변경.                                                              |
+| `icons`          | `object`                          | -                                  | 앱 아이콘([`icons`](#icons-options) 참고)                                                                                          |
 
 #### 반환 타입
 
@@ -453,12 +475,13 @@ const wifi = ref(true);
 | `typography` | `boolean` | `false` | `typography-<style>`, `typography-emphasized-<style>` | 글꼴과 자간([타이포그래피](../styles/typography.md#utility-classes) 참고) |
 | `elevation`  | `boolean` | `false` | `elevation-0` ~ `elevation-5`                         | 그림자([위계](../styles/elevation.md#utility-classes) 참고)               |
 | `rounded`    | `boolean` | `false` | `rounded-<step>`                                      | 모서리([모서리 둥글기](../styles/corner-radius.md#utility-classes) 참고)  |
+| `color`      | `boolean` | `false` | `bg-<role>`, `text-<role>`                            | 배경과 글자의 색상([색상 사용](#using-colors) 참고)                       |
 
 클래스는 테마의 변수를 사용하므로 `RioThemeProvider` 안에서는 Provider의 테마를 따릅니다.  
 앱의 인라인 스타일과 CSS 레이어 없이 작성한 스타일은 유틸리티 클래스보다 우선합니다.
 
 ::: warning
-유틸리티 클래스는 Rio의 컴포넌트에서 `variant`, `shape`, `size`로 지정되는 스타일을 덮을 수 있습니다. 따라서 컴포넌트에는 유틸리티 클래스를 사용하지 않는 것을 권장합니다.
+유틸리티 클래스는 Rio의 컴포넌트에서 `variant`, `shape`, `size`, `color`로 지정되는 스타일을 덮을 수 있습니다. 따라서 컴포넌트에는 유틸리티 클래스를 사용하지 않는 것을 권장합니다.
 :::
 
 ### `icons` {#icons-options}
