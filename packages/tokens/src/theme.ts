@@ -22,6 +22,7 @@ import {
   type TypefaceOverrides,
   type TypographyVar,
 } from './typography/typography';
+import { utilitiesLayer, type UtilitiesOptions } from './utilities';
 
 /**
  * The `color-scheme` that picks each color's light or dark value: `'light dark'` follows the
@@ -120,10 +121,11 @@ export function createThemeVariables(options: ThemeOptions): Record<ThemeVar, st
 /**
  * The order of Rio's cascade layers, which `@rio-m3e/styles/base/layers.css` declares and every
  * other stylesheet imports first, and which the page's stylesheet declares first: the reset, then
- * the theme, then what the components share, then the components. A page puts `rio` among its own
- * layers by declaring it before any of Rio's stylesheets loads.
+ * the theme, then what the components share, then the components, then the utility classes. A page
+ * puts `rio` among its own layers by declaring it before any of Rio's stylesheets loads.
  */
-export const RIO_LAYER_ORDER = '@layer rio.reset, rio.theme, rio.base, rio.components;';
+export const RIO_LAYER_ORDER =
+  '@layer rio.reset, rio.theme, rio.base, rio.components, rio.utilities;';
 
 /**
  * The default theme's layer, inside `rio.theme`: a rule of `rio.theme` outside it wins over it,
@@ -193,19 +195,31 @@ export interface PageCssOptions {
    * rest of Rio's. Defaults to `false`.
    */
   reset?: boolean;
+  /**
+   * The utility classes, in `rio.utilities`, over the rest of Rio's: `true` for every one, or those
+   * asked for, as `{ typography: true }`. Without it, none.
+   */
+  utilities?: UtilitiesOptions | boolean | null;
 }
 
 /**
  * The page's stylesheet for an app's options, as an adapter's `createRio` writes it
- * (`attachThemeSheet`) and gives a server-rendered page: the reset and the theme, each in its
- * layer, after the layers' order. Without either, `''`.
+ * (`attachThemeSheet`) and gives a server-rendered page: the reset, the theme, and the utility
+ * classes, each in its layer, after the layers' order. Without any of them, `''`.
  */
-export function createPageCss({ theme, language, reset = false }: PageCssOptions = {}): string {
+export function createPageCss({
+  theme,
+  language,
+  reset = false,
+  utilities,
+}: PageCssOptions = {}): string {
   const blocks = reset ? [RESET_LAYER] : [];
   if (theme !== false) {
     const options: ThemeOptions = withLanguageHeight(theme ?? {}, language);
     blocks.push(themeLayer(options, theme ? 'rio.theme' : DEFAULT_THEME_LAYER));
   }
+  const utilityClasses = utilitiesLayer(utilities);
+  if (utilityClasses) blocks.push(utilityClasses);
   return layersCss(...blocks);
 }
 

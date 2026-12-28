@@ -11,5 +11,5 @@ import { icons } from '../../docs/.vitepress/theme/icons/mdi';
 import { theme } from './theme';
 
 createApp(App)
-  .use(createRio({ theme, icons, reset: true }))
+  .use(createRio({ theme, icons, reset: true, utilities: true }))
   .mount('#app');

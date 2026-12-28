@@ -473,7 +473,9 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioButton disabled>Disabled</RioButton>
         <RioButton variant="outlined" disabled>Disabled outlined</RioButton>
         <RioButton soft-disabled>Soft-disabled (Tab to it)</RioButton>
-        <div v-ripple class="demo-card rio-state-layer">Any element can ripple</div>
+        <div v-ripple class="demo-card rio-state-layer typography-body-medium rounded-medium">
+          Any element can ripple
+        </div>
       </div>
       <div class="controls">
         <RioButton :href="M3_URL" target="_blank" rel="noopener">
@@ -2224,10 +2226,8 @@ main {
   place-items: center;
   inline-size: 240px;
   block-size: 96px;
-  border-radius: var(--rio-shape-corner-medium);
   background: var(--rio-color-surface-container-highest);
   color: var(--rio-color-on-surface);
-  font: var(--rio-typescale-body-medium);
   cursor: pointer;
 }
 

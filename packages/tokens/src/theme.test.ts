@@ -18,6 +18,7 @@ import {
   outerThemeOptions,
 } from './theme';
 import { createTypographyVariables } from './typography/typography';
+import { utilitiesLayer } from './utilities';
 
 const options = { sourceColor: '#6750a4' };
 
@@ -93,7 +94,9 @@ describe('createThemeVariables', () => {
 describe('createThemeCss', () => {
   test('in the theme’s layer, after the order: the color-scheme and every variable', () => {
     const css = createThemeCss({ ...options, selector: '.app' });
-    expect(RIO_LAYER_ORDER).toBe('@layer rio.reset, rio.theme, rio.base, rio.components;');
+    expect(RIO_LAYER_ORDER).toBe(
+      '@layer rio.reset, rio.theme, rio.base, rio.components, rio.utilities;',
+    );
     expect(
       css.startsWith(
         `${RIO_LAYER_ORDER}\n\n@layer rio.theme {\n  .app {\n    color-scheme: light dark;\n`,
@@ -301,6 +304,21 @@ describe('createPageCss', () => {
         css.replace(`${RIO_LAYER_ORDER}\n\n`, `${RIO_LAYER_ORDER}\n\n${reset}\n`),
       );
     }
+  });
+
+  test('utilities: their layer last, with the order once; off by default', () => {
+    const css = createPageCss({ theme: options, reset: true });
+    for (const utilities of [undefined, null, false, {}]) {
+      expect(createPageCss({ theme: options, reset: true, utilities })).toBe(css);
+      expect(createPageCss({ theme: false, utilities })).toBe('');
+    }
+    const elevation = utilitiesLayer({ elevation: true });
+    expect(createPageCss({ theme: options, reset: true, utilities: { elevation: true } })).toBe(
+      `${css}\n${elevation}`,
+    );
+    expect(createPageCss({ theme: false, utilities: { elevation: true } })).toBe(
+      `${RIO_LAYER_ORDER}\n\n${elevation}`,
+    );
   });
 });
 

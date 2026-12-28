@@ -5,10 +5,12 @@ import { createApp, defineComponent, h, ref, type Component } from 'vue';
 import DatePicker from '../date-picker/DatePicker.vue';
 import LocaleProvider from '../locale/LocaleProvider.vue';
 import { useLocale, useMessages } from '../locale/locale';
+import Button from '../button/Button.vue';
+import ThemeProvider from '../theme/ThemeProvider.vue';
 import NavigationBar from '../navigation-bar/NavigationBar.vue';
 import NavigationBarItem from '../navigation-bar/NavigationBarItem.vue';
 import TimeInput from '../time-picker/TimeInput.vue';
-import { createRio, type RioOptions, type RioThemeOptions } from './rio';
+import { createRio, type RioOptions, type RioThemeOptions, type RioUtilities } from './rio';
 
 const root = document.documentElement;
 const primary = (sourceColor: string) =>
@@ -110,6 +112,7 @@ describe('createRio, the theme', () => {
       { locale: 'ko' },
       { theme: { sourceColor: '#006a6a' }, locale: 'en' },
       { reset: true },
+      { utilities: true },
     ]) {
       const rio = createRio(options);
       const app = createApp({ render: () => null });
@@ -314,6 +317,136 @@ describe('createRio, the reset', () => {
     expect(spacing()).toEqual(BROWSER);
     pageStyle(css);
     expect(spacing()).toEqual(RESET);
+  });
+});
+
+describe('createRio, the utility classes', () => {
+  const NAMES = 'typography-body-small elevation-1 rounded-medium';
+  const theme = { sourceColor: '#6750a4' };
+  /** What the classes set on an element, as the page's styles have it */
+  const looks = (element: Element) => {
+    const { fontSize, letterSpacing, boxShadow, borderRadius } = getComputedStyle(element);
+    return { fontSize, letterSpacing, boxShadow, borderRadius };
+  };
+  /** Mounts an element of the app's with the classes, or with `attrs` over them */
+  const mountText = (options: RioOptions, attrs: Record<string, unknown> = {}) => {
+    const { host, unmount } = mount({ theme, ...options }, () =>
+      h('p', { class: NAMES, ...attrs }),
+    );
+    return { text: host.querySelector('p')!, unmount };
+  };
+  const PLAIN = {
+    fontSize: '16px',
+    letterSpacing: 'normal',
+    boxShadow: 'none',
+    borderRadius: '0px',
+  };
+
+  test('none without the option; every one with `true`; or those asked for', () => {
+    for (const utilities of [undefined, null, false, {}]) {
+      const { text, unmount } = mountText({ utilities });
+      expect(looks(text)).toEqual(PLAIN);
+      unmount();
+    }
+    const { text, unmount } = mountText({ utilities: true });
+    const all = looks(text);
+    expect(all).toMatchObject({
+      fontSize: '12px',
+      letterSpacing: '0.4px',
+      borderRadius: '12px',
+    });
+    // As the variables give them, written out
+    const { text: written } = mountText(
+      {},
+      {
+        class: '',
+        style: {
+          font: 'var(--rio-typescale-body-small)',
+          letterSpacing: 'var(--rio-typescale-body-small-tracking)',
+          boxShadow: 'var(--rio-elevation-level1)',
+          borderRadius: 'var(--rio-shape-corner-medium)',
+        },
+      },
+    );
+    expect(all).toEqual(looks(written));
+    expect(all.boxShadow).not.toBe('none');
+    unmount();
+
+    const { text: some } = mountText({ utilities: { elevation: true, rounded: true } });
+    expect(looks(some)).toEqual({ ...all, fontSize: '16px', letterSpacing: 'normal' });
+  });
+
+  test('a ref puts them on and takes them off', async () => {
+    const utilities = ref<RioUtilities | boolean | null>(null);
+    const { text } = mountText({ utilities });
+    expect(looks(text)).toEqual(PLAIN);
+    utilities.value = { rounded: true };
+    await vi.waitFor(() => expect(looks(text)).toEqual({ ...PLAIN, borderRadius: '12px' }));
+    utilities.value = null;
+    await vi.waitFor(() => expect(looks(text)).toEqual(PLAIN));
+  });
+
+  test('the app’s styles outside any layer, inline, or in one after rio win; in one before, lose', () => {
+    // First in the page, so its order of layers is the page's
+    const style = document.createElement('style');
+    document.head.prepend(style);
+    onTestFinished(() => style.remove());
+    const radius = (css: string, attrs = {}) => {
+      style.textContent = css;
+      const { text, unmount } = mountText({ utilities: true }, attrs);
+      const { borderRadius } = getComputedStyle(text);
+      unmount();
+      return borderRadius;
+    };
+    expect(radius('')).toBe('12px');
+    // Whatever its specificity
+    expect(radius(':where(p) { border-radius: 3px; }')).toBe('3px');
+    expect(radius('', { style: { borderRadius: '3px' } })).toBe('3px');
+    const order = '@layer before, rio, after;';
+    expect(radius(`${order} @layer after { :where(p) { border-radius: 3px; } }`)).toBe('3px');
+    expect(radius(`${order} @layer before { p { border-radius: 3px; } }`)).toBe('12px');
+  });
+
+  test('under a theme provider, they take its theme', () => {
+    const { host } = mount({ theme, utilities: true }, () =>
+      h(ThemeProvider, { theme: { shapes: { medium: 5 } } }, () => h('p', { class: NAMES })),
+    );
+    expect(getComputedStyle(host.querySelector('p')!).borderRadius).toBe('5px');
+  });
+
+  test('on a component, they win over its variant and shape, through a press; the app’s win over them', async () => {
+    const { host } = mount({ theme, utilities: true }, () => [
+      h(Button, { variant: 'elevated', class: 'rounded-medium elevation-3' }, () => 'Save'),
+      h(Button, { class: 'rounded-medium', style: { borderRadius: '3px' } }, () => 'Send'),
+      h('p', { class: 'elevation-3' }),
+    ]);
+    const buttons = [...host.querySelectorAll('button')];
+    const shadow = getComputedStyle(host.querySelector('p')!).boxShadow;
+    const seen = new Set<string>();
+    let frame = requestAnimationFrame(function record() {
+      seen.add(
+        [
+          ...buttons.map((button) => getComputedStyle(button).borderRadius),
+          getComputedStyle(buttons[0]!).boxShadow === shadow,
+        ].join(),
+      );
+      frame = requestAnimationFrame(record);
+    });
+    const press = { bubbles: true, isPrimary: true, buttons: 1, pointerId: 1 };
+    for (const type of ['pointerdown', 'pointerup']) {
+      for (const button of buttons) button.dispatchEvent(new PointerEvent(type, press));
+      await new Promise((resolve) => setTimeout(resolve, 400));
+    }
+    cancelAnimationFrame(frame);
+    expect([...seen]).toEqual(['12px,3px,true']);
+  });
+
+  test('css holds them, for server rendering, with `theme: false` too', () => {
+    const layer = '@layer rio.utilities {';
+    expect(createRio().css).not.toContain(layer);
+    expect(createRio({ utilities: true }).css).toContain(layer);
+    const css = createRio({ theme: false, utilities: { rounded: true } }).css;
+    expect(css.startsWith(`${RIO_LAYER_ORDER}\n\n${layer}`)).toBe(true);
   });
 });
 

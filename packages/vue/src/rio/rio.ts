@@ -4,6 +4,7 @@ import {
   createPageCss,
   outerThemeOptions,
   type ThemeOptions,
+  type UtilitiesOptions,
 } from '@rio-m3e/tokens';
 import {
   computed,
@@ -20,6 +21,9 @@ import { themeKey } from '../theme/context';
 
 /** The theme: `@rio-m3e/tokens`' options, with the `color-scheme` written with it */
 export type RioThemeOptions = ThemeOptions;
+
+/** The utility classes, by what they set: `@rio-m3e/tokens`' options */
+export type RioUtilities = UtilitiesOptions;
 
 export interface RioOptions {
   /**
@@ -41,6 +45,15 @@ export interface RioOptions {
    * `false`.
    */
   reset?: MaybeRefOrGetter<boolean | undefined>;
+  /**
+   * Utility classes for the app's own elements, as `typography-headline-medium`, `elevation-1`, and
+   * `rounded-medium`, in the stylesheet the theme is in: `true` for every one, or those asked for,
+   * as `{ typography: true }`. A ref or a getter changes them later. They are in `rio.utilities`,
+   * the last of Rio's cascade layers: the app's inline styles, and those outside any layer or in a
+   * layer after `rio`, win over them, and those in a layer before `rio` lose to them. On a
+   * component, they win over what its `variant`, `shape`, and `size` give it. Without it, none.
+   */
+  utilities?: MaybeRefOrGetter<RioUtilities | boolean | null | undefined>;
   /**
    * The app's language, such as `ko` or `en-GB`. A ref or a getter changes it later. Without one,
    * the document's, then the browser's, then English.
@@ -66,9 +79,9 @@ export interface RioOptions {
 export interface RioPlugin {
   install(app: App): void;
   /**
-   * The stylesheet the page gets, with the theme and the reset, for server rendering: put it in the
-   * page's `<head>`. Without a theme, the default one; with `theme: false`, the reset alone, and
-   * empty without `reset`.
+   * The stylesheet the page gets, with the theme, the reset, and the utility classes, for server
+   * rendering: put it in the page's `<head>`. Without a theme, the default one; with
+   * `theme: false`, the other two alone, and empty without them.
    */
   readonly css: string;
 }
@@ -85,6 +98,7 @@ export function createRio(options: RioOptions = {}): RioPlugin {
       theme: toValue(options.theme),
       language: resolveLocale(toValue(options.locale)),
       reset: toValue(options.reset),
+      utilities: toValue(options.utilities),
     });
   return {
     get css() {
@@ -110,8 +124,8 @@ export function createRio(options: RioOptions = {}): RioPlugin {
       );
       // On a server there is no document: the page takes `css` instead.
       if (typeof document === 'undefined') return;
-      // Written at once, before the app mounts, and again as the theme or the reset changes, in a
-      // stylesheet of its own, as `css` has it
+      // Written at once, before the app mounts, and again as an option changes, in a stylesheet of
+      // its own, as `css` has it
       const sheet = attachThemeSheet(document);
       const scope = effectScope(true);
       scope.run(() => watchEffect(() => sheet.update(pageCss())));

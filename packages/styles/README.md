@@ -20,7 +20,7 @@ What moves, such as the ripple and the corner morph, is `@rio-m3e/core`'s, as `a
 
 ## Cascade layers
 
-Every stylesheet puts its rules in cascade layers under `rio`: the page's reset (`rio.reset`), the theme (`rio.theme`), what the components share (`rio.base`), and the components (`rio.components`). The app's own styles outside any layer win over Rio's, whatever their specificity. A reset outside any layer wins too, and takes Rio's spacing and colors off: put it in a layer that comes before Rio's, declared before any of Rio's stylesheets loads, in a `<style>` at the start of `index.html`'s `<head>`:
+Every stylesheet puts its rules in cascade layers under `rio`: the page's reset (`rio.reset`), the theme (`rio.theme`), what the components share (`rio.base`), the components (`rio.components`), and the utility classes (`rio.utilities`), which `createPageCss` of `@rio-m3e/tokens` writes. The app's own styles outside any layer win over Rio's, whatever their specificity. A reset outside any layer wins too, and takes Rio's spacing and colors off: put it in a layer that comes before Rio's, declared before any of Rio's stylesheets loads, in a `<style>` at the start of `index.html`'s `<head>`:
 
 ```html
 <style>

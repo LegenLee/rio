@@ -1,8 +1,8 @@
 // Loads the browser build of `@rio-m3e/vue` the way a page without a bundler does, from plain
 // files: once as an ES module through an import map, once as scripts that set globals. Each page
 // writes its components in its HTML, registers them with `RioComponents`, and fails on any error,
-// a missing stylesheet, theme, or reset, a component that doesn't respond, or core and tokens out
-// of reach.
+// a missing stylesheet, theme, reset, or utility classes, a component that doesn't respond, or core
+// and tokens out of reach.
 // Build first: `pnpm build && pnpm test:browser-build`.
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
@@ -34,7 +34,7 @@ const { createApp, ref } = Vue;
 const { createRio, RioComponents } = RioVue;
 window.RioVue = RioVue;
 window.app = createApp({ setup: () => ({ count: ref(0), on: ref(false), name: ref('') }) })
-  .use(createRio({ theme: { sourceColor: '#6750a4' }, reset: true }))
+  .use(createRio({ theme: { sourceColor: '#6750a4' }, reset: true, utilities: true }))
   .use(RioComponents);
 window.app.mount('#app');`;
 
@@ -139,6 +139,16 @@ try {
       // The reset, which `createRio` writes: `rio-vue.css` holds none.
       const margin = await tab.evaluate(() => getComputedStyle(document.body).margin);
       if (margin !== '0px') fail(`the body has a margin of ${margin}: no reset`);
+
+      // The utility classes, which `createRio` writes too
+      const radius = await tab.evaluate(() => {
+        const probe = document.body.appendChild(document.createElement('div'));
+        probe.className = 'rounded-medium';
+        const { borderRadius } = getComputedStyle(probe);
+        probe.remove();
+        return borderRadius;
+      });
+      if (radius !== '12px') fail(`rounded-medium is ${radius}: no utility classes`);
 
       // The order of Rio's layers, once, before any rule, and no import left in the stylesheet
       const layers = await tab.evaluate(() => {

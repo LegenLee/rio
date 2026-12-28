@@ -103,3 +103,4 @@ export {
   type ThemeSheetHandle,
   type ThemeVar,
 } from './theme';
+export { type UtilitiesOptions } from './utilities';

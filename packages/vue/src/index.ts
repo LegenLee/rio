@@ -31,7 +31,13 @@ export { iconsKey, useIconOfAlias, type RioIconValue, type RioIcons } from './ic
 export { default as RioIconButton } from './icon-button/IconButton.vue';
 export { localeKey, messagesKey, useLocale, useMessages } from './locale/locale';
 export { default as RioOverflowItem } from './overflow/OverflowItem.vue';
-export { createRio, type RioOptions, type RioPlugin, type RioThemeOptions } from './rio/rio';
+export {
+  createRio,
+  type RioOptions,
+  type RioPlugin,
+  type RioThemeOptions,
+  type RioUtilities,
+} from './rio/rio';
 export { default as RioList } from './list/List.vue';
 export { default as RioListItem } from './list/ListItem.vue';
 export { default as RioLocaleProvider } from './locale/LocaleProvider.vue';
