@@ -1,7 +1,13 @@
 <script setup lang="ts">
 // An input chip, as `RioInputChip` and `RioBaselineInputChip` render it, in the style `baseline`
 // picks. Not exported.
-import { CHIP_ICON, createInputChip, mergePartAttrs, type InputChipProps } from '@rio-m3e/core';
+import {
+  CHIP_ICON,
+  chipDefaults,
+  createInputChip,
+  mergePartAttrs,
+  type InputChipProps,
+} from '@rio-m3e/core';
 import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/density.css';
 import '@rio-m3e/styles/base/focus-ring.css';
@@ -17,19 +23,22 @@ import { useRipple } from '../ripple/ripple';
 import { useChipSetItem } from './context';
 import type { InputChipAppProps, InputChipEmits, InputChipSlots } from './props';
 import RioIcon from '../icon/Icon.vue';
+import { useIconOfAlias } from '../icon/icons';
 import { useRestAttrs, type ActionAttrs } from '../attrs/attrs';
 
 // `class` and `style` dress the whole chip; every other attribute, such as `aria-describedby`,
 // and every listener belongs to the chip's action, or to the chip on a `removeOnly` one.
 defineOptions({ inheritAttrs: false });
 
-const { baseline, locale, messages, removeOnly, color, density, disabled, softDisabled } =
+const { baseline, locale, messages, removeOnly, toggle, color, density, disabled, softDisabled } =
   defineProps<
     InputChipAppProps & {
       /** The baseline style, as `RioBaselineInputChip` has it, rather than the expressive one */
       baseline: boolean;
     } & /* @vue-ignore */ ActionAttrs
   >();
+// The chips around it keep the model when the app doesn't bind it; here it is always bound.
+const selected = defineModel<boolean>({ default: chipDefaults.selected });
 const emit = defineEmits<InputChipEmits>();
 const slots = defineSlots<InputChipSlots>();
 
@@ -39,22 +48,31 @@ const resolvedLocale = useLocale(() => locale);
 const text = useMessages('chip', resolvedLocale, () => messages);
 const id = useId();
 const item = useChipSetItem();
+// The app's registered icon, where its slot gives none
+const checkIcon = useIconOfAlias(CHIP_ICON.selected);
 const chip = createInputChip({
   // `satisfies` fails the build if a prop added to InputChipProps is missing here.
   props: () =>
     ({
       removeOnly,
+      toggle,
+      selected: selected.value,
       color,
       density,
       disabled,
       softDisabled,
     }) satisfies Record<keyof InputChipProps, unknown>,
-  content: () => ({ icon: !!slots.icon, avatar: !!slots.avatar }),
+  content: () => ({
+    icon: !!slots.icon,
+    avatar: !!slots.avatar,
+    selectedIcon: !!slots['selected-icon'] || !!checkIcon.value,
+  }),
   messages: () => text.value,
   id,
   set: item.set,
   key: item.key,
   onClick: (event) => emit('click', event),
+  onChange: (next) => (selected.value = next),
   onRemove: () => emit('remove'),
   baseline,
 });
@@ -81,6 +99,9 @@ const vExpressiveCornerMorph = baseline ? {} : vCornerMorph;
       @click="chip.handleClick"
     >
       <span v-bind="chip.parts.touch()" />
+      <span v-if="chip.showsSelectedIcon()" v-bind="chip.parts.selectedIcon()"
+        ><slot name="selected-icon"><RioIcon :alias="CHIP_ICON.selected" /></slot
+      ></span>
       <span v-if="chip.showsAvatar()" v-bind="chip.parts.avatar()"><slot name="avatar" /></span>
       <span v-if="chip.showsIcon()" v-bind="chip.parts.icon()"><slot name="icon" /></span>
       <span v-bind="chip.parts.label()"><slot /></span>

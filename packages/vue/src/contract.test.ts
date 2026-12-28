@@ -786,14 +786,36 @@ describe.each([
     ['disabled', { disabled: true }, { icon: false, avatar: true }],
     ['soft-disabled', { softDisabled: true }, { icon: true, avatar: false }],
     ['dense', { density: -2 }, { icon: false, avatar: false }],
+    ['a toggle, off', { toggle: true }, { icon: false, avatar: true, selectedIcon: true }],
+    [
+      'selected, with an avatar',
+      { toggle: true, selected: true },
+      { icon: true, avatar: true, selectedIcon: true },
+    ],
+    [
+      'selected, with an icon',
+      { toggle: true, selected: true },
+      { icon: true, avatar: false, selectedIcon: true },
+    ],
+    [
+      'selected and disabled, without a selected icon',
+      { toggle: true, selected: true, disabled: true },
+      { icon: false, avatar: true },
+    ],
+    [
+      'remove-only, which is never selected',
+      { toggle: true, selected: true, removeOnly: true },
+      { icon: false, avatar: true, selectedIcon: true },
+    ],
   ])('%s', async (_, { locale = 'en', ...props }, content) => {
     const screen = await render(Chip, {
-      props: { ...props, locale },
+      props: { ...toggleProps(props), locale },
       slots: {
         default: () => 'Ada',
         'remove-icon': () => h('svg'),
         ...(content.icon ? { icon: () => h('svg') } : {}),
         ...(content.avatar ? { avatar: () => h('img') } : {}),
+        ...(content.selectedIcon ? { 'selected-icon': () => h('svg') } : {}),
       },
     });
     const root = rootOf(screen);

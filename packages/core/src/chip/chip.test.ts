@@ -12,6 +12,7 @@ import {
   type ChipSetProps,
   type FilterChipContent,
   type FilterChipProps,
+  type InputChipContent,
   type InputChipProps,
 } from './chip';
 
@@ -375,11 +376,13 @@ describe('input chips', () => {
   const setup = (
     props: InputChipProps = {},
     locale = 'en',
-    content = { icon: false, avatar: false },
+    content: InputChipContent = { icon: false, avatar: false },
     tabStop?: boolean,
+    baseline?: boolean,
   ) => {
     const onRemove = vi.fn();
     const onClick = vi.fn();
+    const onChange = vi.fn();
     return {
       chip: createInputChip({
         props: () => props,
@@ -389,10 +392,13 @@ describe('input chips', () => {
         set: tabStop === undefined ? undefined : () => setStopping(tabStop),
         key: 'k',
         onClick,
+        onChange,
         onRemove,
+        baseline,
       }),
       onRemove,
       onClick,
+      onChange,
     };
   };
 
@@ -418,6 +424,7 @@ describe('input chips', () => {
       type: 'button',
       disabled: undefined,
       'aria-disabled': undefined,
+      'aria-pressed': undefined,
       tabindex: undefined,
       'data-chip-focus': undefined,
     });
@@ -529,6 +536,83 @@ describe('input chips', () => {
     expect(both.parts.avatar()).toEqual({ class: 'rio-chip__avatar', 'aria-hidden': 'true' });
     expect(setup({}, 'en', { icon: true, avatar: false }).chip.showsIcon()).toBe(true);
   });
+
+  test('toggle: its action is a toggle button, and a click asks to turn it over, after the click', () => {
+    for (const selected of [false, true]) {
+      const { chip, onClick, onChange } = setup({ toggle: true, selected });
+      expect(chip.parts.action()['aria-pressed']).toBe(String(selected));
+      expect(chip.parts.root()['data-selected']).toBe(selected ? '' : undefined);
+      const click = event();
+      chip.handleClick(click);
+      expect(onClick).toHaveBeenCalledExactlyOnceWith(click);
+      expect(onChange).toHaveBeenCalledExactlyOnceWith(!selected);
+      expect(onClick).toHaveBeenCalledBefore(onChange);
+    }
+  });
+
+  test('toggle, with the selection changed by the click’s own listener: the click asks for what it was not', () => {
+    const props: InputChipProps = { toggle: true, selected: false };
+    const { chip, onClick, onChange } = setup(props);
+    onClick.mockImplementation(() => (props.selected = true));
+    chip.handleClick(event());
+    expect(onChange).toHaveBeenCalledExactlyOnceWith(true);
+  });
+
+  test('toggle, disabled or soft-disabled: a click changes nothing, and it stays selected', () => {
+    for (const props of [{ disabled: true }, { softDisabled: true }]) {
+      const { chip, onChange } = setup({ toggle: true, selected: true, ...props });
+      chip.handleClick(event());
+      expect(onChange).not.toHaveBeenCalled();
+      expect(chip.parts.action()['aria-pressed']).toBe('true');
+      expect(chip.parts.root()).toMatchObject({ 'data-selected': '', 'data-disabled': '' });
+    }
+  });
+
+  test('without toggle, or remove-only, it is never selected', () => {
+    const content = { icon: false, avatar: true, selectedIcon: true };
+    for (const props of [{}, { toggle: true, removeOnly: true }]) {
+      const { chip, onChange } = setup({ ...props, selected: true }, 'en', content);
+      chip.handleClick(event());
+      expect(onChange).not.toHaveBeenCalled();
+      expect(chip.parts.action()['aria-pressed']).toBeUndefined();
+      expect(chip.parts.root()['data-selected']).toBeUndefined();
+      expect([chip.showsSelectedIcon(), chip.showsAvatar()]).toEqual([false, true]);
+    }
+  });
+
+  test('selected, its selected icon takes the avatar’s place, or an expressive chip’s icon’s', () => {
+    const shown = (content: InputChipContent, baseline?: boolean, selected = true) => {
+      const { chip } = setup({ toggle: true, selected }, 'en', content, undefined, baseline);
+      const root = chip.parts.root();
+      return [
+        ...(chip.showsSelectedIcon() ? ['selected icon'] : []),
+        ...(chip.showsAvatar() ? ['avatar'] : []),
+        ...(chip.showsIcon() ? ['icon'] : []),
+        ...['data-selected-icon', 'data-avatar', 'data-icon'].filter((name) => root[name] === ''),
+      ];
+    };
+    const icon = { icon: true, avatar: false, selectedIcon: true };
+    const avatar = { icon: false, avatar: true, selectedIcon: true };
+    expect(shown(icon)).toEqual(['selected icon', 'data-selected-icon']);
+    expect(shown(icon, true)).toEqual(['icon', 'data-icon']);
+    for (const baseline of [false, true]) {
+      // The root keeps `data-avatar`, which limits the chip's height.
+      expect(shown(avatar, baseline)).toEqual([
+        'selected icon',
+        'data-selected-icon',
+        'data-avatar',
+      ]);
+      expect(shown(avatar, baseline, false)).toEqual(['avatar', 'data-avatar']);
+      // Without a selected icon, what leads stays; with nothing leading, nothing is added.
+      expect(shown({ icon: true, avatar: false }, baseline)).toEqual(['icon', 'data-icon']);
+      expect(shown({ icon: false, avatar: true }, baseline)).toEqual(['avatar', 'data-avatar']);
+      expect(shown({ icon: false, avatar: false, selectedIcon: true }, baseline)).toEqual([]);
+    }
+    expect(setup().chip.parts.selectedIcon()).toEqual({
+      class: 'rio-chip__selected-icon',
+      'aria-hidden': 'true',
+    });
+  });
 });
 
 describe('the chip set', () => {
@@ -617,13 +701,14 @@ describe('props an adapter passes as undefined take the defaults', () => {
   test('an input chip has its action', () => {
     const chip = createInputChip({
       key: 'k',
-      props: () => ({ removeOnly: undefined, disabled: undefined }),
+      props: () => ({ removeOnly: undefined, disabled: undefined, toggle: undefined }),
       messages: () => messagesFor('en').chip,
       id: 'c',
       onClick: vi.fn(),
       onRemove: vi.fn(),
     });
     expect(chip.isAction()).toBe(true);
+    expect(chip.parts.action()['aria-pressed']).toBeUndefined();
   });
 });
 

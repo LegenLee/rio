@@ -1787,6 +1787,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioInputChip
           v-for="person in chips.people"
           :key="person"
+          toggle
           @click="chips.last = person"
           @remove="chips.people = chips.people.filter((p) => p !== person)"
         >
@@ -1797,6 +1798,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioBaselineFilterChip>Baseline</RioBaselineFilterChip>
         <RioBaselineFilterChip :model-value="true">Baseline, on</RioBaselineFilterChip>
         <RioBaselineInputChip @click="chips.last = 'Baseline'">Baseline</RioBaselineInputChip>
+        <RioBaselineInputChip toggle :model-value="true">Baseline, on</RioBaselineInputChip>
       </RioChipSet>
       <code>chips={{ chips }}</code>
     </section>

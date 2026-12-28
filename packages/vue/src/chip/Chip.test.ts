@@ -9,6 +9,7 @@ import BaselineAssistChip from './BaselineAssistChip.vue';
 import BaselineFilterChip from './BaselineFilterChip.vue';
 import BaselineInputChip from './BaselineInputChip.vue';
 import BaselineSuggestionChip from './BaselineSuggestionChip.vue';
+import ChipSet from './ChipSet.vue';
 import FilterChip from './FilterChip.vue';
 import InputChip from './InputChip.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
@@ -69,8 +70,10 @@ interface Style {
   avatarPressed: string;
   /** An unselected filter chip's leading icon, plain and with `color="tertiary"` */
   leading: [string, string];
-  /** How much on-surface a disabled chip's outline takes */
+  /** How much on-surface a disabled chip's outline takes, and a selected one's container */
   disabledOutline: string;
+  /** Whether a selected input chip's icon gives way to the selected icon, as its avatar does */
+  replacesIcon: boolean;
   /** Whether the corners spring between their states, with the corner-morph primitive */
   morphs: boolean;
 }
@@ -81,6 +84,7 @@ const EXPRESSIVE: Style = {
   avatarPressed: '8px',
   leading: ['var(--rio-color-on-surface-variant)', 'var(--rio-color-on-surface-variant)'],
   disabledOutline: '10%',
+  replacesIcon: true,
   morphs: true,
 };
 
@@ -90,6 +94,7 @@ const BASELINE: Style = {
   avatarPressed: '16px',
   leading: ['var(--rio-color-primary)', 'var(--rio-color-tertiary)'],
   disabledOutline: '12%',
+  replacesIcon: false,
   morphs: false,
 };
 
@@ -348,15 +353,22 @@ describe.each(filterChips)('%s', (_, Chip, style) => {
     }
   });
 
-  test(`disabled, its outline is on-surface at ${style.disabledOutline}`, async () => {
+  test(`disabled, its outline is on-surface at ${style.disabledOutline}, or its container while selected, elevated too`, async () => {
     withTheme();
-    const screen = await render(Chip, {
-      props: { disabled: true },
-      slots: { default: () => 'Wi-Fi' },
-    });
-    const root = screen.container.querySelector('.rio-chip')!;
     const expected = `color-mix(in srgb, var(--rio-color-on-surface) ${style.disabledOutline}, transparent)`;
-    expect(getComputedStyle(root).borderTopColor).toBe(colorOf(root, expected));
+    for (const [props, property] of [
+      [{}, 'borderTopColor'],
+      [{ modelValue: true }, 'backgroundColor'],
+      [{ modelValue: true, elevated: true }, 'backgroundColor'],
+    ] as const) {
+      const screen = await render(Chip, {
+        props: { disabled: true, ...props },
+        slots: { default: () => 'Wi-Fi' },
+      });
+      const root = screen.container.querySelector('.rio-chip')!;
+      expect(getComputedStyle(root)[property]).toBe(colorOf(root, expected));
+      screen.unmount();
+    }
   });
 
   test('a press shows the color it leads to: selected’s on an unselected chip, and the other way round', async () => {
@@ -568,6 +580,184 @@ describe.each(inputChips)('%s', (_, Chip, style) => {
       pointer(action, 'pointerup');
       screen.unmount();
     }
+  });
+
+  describe('toggle', () => {
+    const selectedIcon = { 'selected-icon': svg };
+    const action = (screen: Awaited<ReturnType<typeof setup>>['screen']) =>
+      screen.getByRole('button', { name: 'Ada', exact: true });
+
+    test('a press, Space, and Enter turn it over, unbound too; its remove button doesn’t', async () => {
+      const changes: boolean[] = [];
+      const { screen, root, onClick, onRemove } = await setup({
+        toggle: true,
+        'onUpdate:modelValue': (selected: boolean) => changes.push(selected),
+      });
+      const button = action(screen);
+      await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+      expect(root.hasAttribute('data-selected')).toBe(false);
+      await userEvent.click(button);
+      await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+      expect(root.hasAttribute('data-selected')).toBe(true);
+      (button.element() as HTMLElement).focus();
+      await userEvent.keyboard('{Enter}');
+      await userEvent.keyboard(' ');
+      expect(changes).toEqual([true, false, true]);
+      expect(onClick).toHaveBeenCalledTimes(3);
+      const remove = screen.getByRole('button', { name: 'Remove Ada' });
+      await userEvent.click(remove);
+      expect(remove.element().hasAttribute('aria-pressed')).toBe(false);
+      expect(onRemove).toHaveBeenCalledOnce();
+      expect(changes).toHaveLength(3);
+    });
+
+    test('with v-model, the app selects it, and may turn a change down', async () => {
+      const selected = ref(false);
+      const accepts = ref(false);
+      const screen = await render(
+        defineComponent(
+          () => () =>
+            h(
+              Chip,
+              {
+                toggle: true,
+                modelValue: selected.value,
+                'onUpdate:modelValue': (next: boolean) => {
+                  if (accepts.value) selected.value = next;
+                },
+              },
+              { default: () => 'Ada', ...remove },
+            ),
+        ),
+      );
+      const button = action(screen);
+      await userEvent.click(button);
+      await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+      selected.value = true;
+      await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+      accepts.value = true;
+      await userEvent.click(button);
+      await expect.element(button).toHaveAttribute('aria-pressed', 'false');
+      expect(selected.value).toBe(false);
+    });
+
+    test('without it, or remove-only, a model selects nothing', async () => {
+      for (const props of [{}, { toggle: true, removeOnly: true }]) {
+        const { root, screen } = await setup({ ...props, modelValue: true }, selectedIcon);
+        expect(root.hasAttribute('data-selected')).toBe(false);
+        expect(root.querySelector('[aria-pressed]')).toBeNull();
+        screen.unmount();
+      }
+    });
+
+    test('selected, secondary container without an outline, and on-secondary-container on it, or its color’s', async () => {
+      withTheme();
+      for (const [color, role] of [
+        [undefined, 'secondary'],
+        ['tertiary', 'tertiary'],
+      ]) {
+        const { root, screen } = await setup({ toggle: true, modelValue: true, color });
+        const on = colorOf(root, `var(--rio-color-on-${role}-container)`);
+        const chip = getComputedStyle(root);
+        expect(chip.backgroundColor).toBe(colorOf(root, `var(--rio-color-${role}-container)`));
+        expect(chip.borderTopColor).toBe('rgba(0, 0, 0, 0)');
+        expect(chip.color).toBe(on);
+        for (const part of ['remove-icon', 'state'])
+          expect(getComputedStyle(root.querySelector(`.rio-chip__${part}`)!).color).toBe(on);
+        screen.unmount();
+      }
+    });
+
+    test(`selected, ${style.corners.selected[0]} corners; an avatar’s stay fully rounded`, async () => {
+      withTheme();
+      const selected = { toggle: true, modelValue: true };
+      const plain = await setup(selected);
+      expect(getComputedStyle(plain.root).borderTopLeftRadius).toBe(style.corners.selected[0]);
+      plain.screen.unmount();
+      const avatar = await setup(selected, { avatar: svg, ...selectedIcon });
+      expect(getComputedStyle(avatar.root).borderTopLeftRadius).toBe('16px');
+    });
+
+    test('selected, a checkmark in a 24px circle takes the avatar’s place, in the container’s color on the label’s', async () => {
+      withTheme();
+      const { root } = await setup(
+        { toggle: true, modelValue: true },
+        { avatar: svg, ...selectedIcon },
+      );
+      expect(root.querySelector('.rio-chip__avatar')).toBeNull();
+      const box = offsets(root, 'selected-icon');
+      expect([box.start, box.width]).toEqual([4, 24]);
+      expect(offsets(root, 'label').start).toBe(4 + 24 + style.gap);
+      const circle = getComputedStyle(root.querySelector('.rio-chip__selected-icon')!);
+      expect(circle.color).toBe(getComputedStyle(root).backgroundColor);
+      expect(circle.backgroundColor).toBe(getComputedStyle(root).color);
+    });
+
+    test(`selected, its icon ${style.replacesIcon ? 'gives way to the checkmark' : 'stays, in primary'}`, async () => {
+      withTheme();
+      for (const [color, role] of [
+        [undefined, 'primary'],
+        ['tertiary', 'on-tertiary-container'],
+      ]) {
+        const { root, screen } = await setup(
+          { toggle: true, modelValue: true, color },
+          { icon: svg, ...selectedIcon },
+        );
+        const icon = root.querySelector('.rio-chip__icon');
+        const circle = root.querySelector('.rio-chip__selected-icon');
+        if (style.replacesIcon) {
+          expect(icon).toBeNull();
+          expect(offsets(root, 'selected-icon').start).toBe(4);
+        } else {
+          expect(circle).toBeNull();
+          expect(offsets(root, 'icon').start).toBe(8);
+          expect(getComputedStyle(icon!).color).toBe(colorOf(root, `var(--rio-color-${role})`));
+        }
+        screen.unmount();
+      }
+    });
+
+    test('selected, without a checkmark, its icon or its avatar stays; with neither, no checkmark is added', async () => {
+      const selected = { toggle: true, modelValue: true };
+      for (const leading of ['icon', 'avatar']) {
+        const { root, screen } = await setup(selected, { [leading]: svg });
+        expect(root.querySelector(`.rio-chip__${leading}`)).not.toBeNull();
+        expect(root.querySelector('.rio-chip__selected-icon')).toBeNull();
+        screen.unmount();
+      }
+      const plain = await setup(selected, selectedIcon);
+      expect(plain.root.querySelector('.rio-chip__selected-icon')).toBeNull();
+      expect(offsets(plain.root, 'label').start).toBe(12);
+    });
+
+    test(`selected and disabled, on-surface at ${style.disabledOutline}, with the checkmark in surface on a dim circle`, async () => {
+      withTheme();
+      const { root } = await setup(
+        { toggle: true, modelValue: true, disabled: true },
+        { avatar: svg, ...selectedIcon },
+      );
+      expect(getComputedStyle(root).backgroundColor).toBe(
+        colorOf(
+          root,
+          `color-mix(in srgb, var(--rio-color-on-surface) ${style.disabledOutline}, transparent)`,
+        ),
+      );
+      const circle = getComputedStyle(root.querySelector('.rio-chip__selected-icon')!);
+      expect(circle.color).toBe(colorOf(root, 'var(--rio-color-surface)'));
+      expect(circle.backgroundColor).toBe(getComputedStyle(root).color);
+    });
+
+    test('in a chip set that keeps a selection, it keeps its own', async () => {
+      const changes = vi.fn();
+      const screen = await render(ChipSet, {
+        props: { selection: 'single', 'onUpdate:modelValue': changes },
+        slots: { default: () => h(Chip, { toggle: true }, { default: () => 'Ada', ...remove }) },
+      });
+      const button = action(screen);
+      await userEvent.click(button);
+      await expect.element(button).toHaveAttribute('aria-pressed', 'true');
+      expect(changes).not.toHaveBeenCalled();
+    });
   });
 
   test('with an action of its own, at least 88px wide; remove-only, as wide as it needs', async () => {

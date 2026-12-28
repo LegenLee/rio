@@ -19,8 +19,10 @@ import {
   RioDialog,
   RioFabMenu,
   RioBaselineFilterChip,
+  RioBaselineInputChip,
   RioFilterChip,
   RioIconButton,
+  RioInputChip,
   RioList,
   RioMenu,
   RioListItem,
@@ -96,6 +98,8 @@ const detent = ref<BottomSheetDetent>();
   <RioIconButton v-model="off" toggle label="Bold" />
   <RioFilterChip v-model="off">Vegetarian</RioFilterChip>
   <RioBaselineFilterChip v-model="off">Vegetarian</RioBaselineFilterChip>
+  <RioInputChip v-model="off" toggle>Ada</RioInputChip>
+  <RioBaselineInputChip v-model="off" toggle>Ada</RioBaselineInputChip>
 
   <!-- Every other state binds by its name, without `undefined` where it has a default. -->
   <RioDialog v-model:open="off" />

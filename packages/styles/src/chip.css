@@ -6,11 +6,11 @@
  * Web's component tokens (`_md-comp-*-chip.scss`, Material 3 v34.0.21) match.
  *
  * The root carries `data-type`, plus `data-baseline`, `data-selected`, `data-elevated`,
- * `data-icon`, `data-avatar`, `data-trailing`, `data-removable`, `data-remove-only`, and
- * `data-disabled`, as core's chip parts set them. A removable filter chip lays out as an input
- * chip: its toggle, then its remove button. The state part draws the state layer and the ripple
- * over the whole chip in its own color, so a press can show the color it leads to. Type and state
- * rules sit inside `:where()`, so the disabled rules always win.
+ * `data-icon`, `data-avatar`, `data-selected-icon`, `data-trailing`, `data-removable`,
+ * `data-remove-only`, and `data-disabled`, as core's chip parts set them. A removable filter chip
+ * lays out as an input chip: its toggle, then its remove button. The state part draws the state
+ * layer and the ripple over the whole chip in its own color, so a press can show the color it leads
+ * to. Type and state rules sit inside `:where()`, so the disabled rules always win.
  *
  * Colors: primary and secondary container, and on-secondary container, go through the accent
  * variables (`base/accent.css`), which a `color` prop sets on the chip or its set, with the spec's
@@ -151,16 +151,29 @@
     --_hover-elevation: var(--rio-elevation-level2);
   }
 
-  .rio-chip:where([data-type='filter'][data-selected]) {
+  /* The circle with a selected input chip's checkmark sits where an avatar does. */
+  .rio-chip:where([data-selected-icon]) {
+    --_start: 4px;
+  }
+
+  .rio-chip:where([data-selected]) {
     --_container: var(--rio-accent-container, var(--rio-color-secondary-container));
     --_outline: transparent;
     --_focus-outline: transparent;
     --_label: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
     --_leading: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
     --_trailing: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
+    --rio-corner-morph-target: var(--_selected-shape);
+  }
+
+  .rio-chip:where([data-type='filter'][data-selected]) {
     --_pressed: var(--rio-color-on-surface-variant);
     --_hover-elevation: var(--rio-elevation-level1);
-    --rio-corner-morph-target: var(--_selected-shape);
+  }
+
+  /* A selected baseline input chip's icon is primary; with a `color`, it reads on its container. */
+  .rio-chip:where([data-type='input'][data-baseline][data-selected]) {
+    --_leading: var(--rio-on-accent-container, var(--rio-color-primary));
   }
 
   .rio-chip:where([data-type='filter'][data-selected][data-elevated]) {
@@ -234,12 +247,22 @@
     --_focus-outline: transparent;
   }
 
+  /* A selected expressive chip's container, elevated too */
+  .rio-chip[data-disabled]:where([data-selected]:not([data-baseline])) {
+    --_container: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
+  }
+
   .rio-chip[data-disabled] > .rio-chip__state {
     display: none;
   }
 
   .rio-chip[data-disabled] .rio-chip__avatar {
     opacity: var(--rio-state-disabled-state-layer-opacity);
+  }
+
+  /* The dim container's color wouldn't show on the dim circle. */
+  .rio-chip[data-disabled] .rio-chip__selected-icon {
+    color: var(--rio-color-surface);
   }
 
   /* Parts */
@@ -302,6 +325,28 @@
     block-size: 24px;
     overflow: hidden;
     border-radius: var(--rio-shape-corner-full);
+  }
+
+  /* A selected input chip's checkmark, in the container's color on a circle in the label's: 24px,
+     or 2px from the chip's edges above and below where a denser chip has no room for that */
+  .rio-chip__selected-icon {
+    --_circle: min(24px, calc(var(--_height) - 4px));
+
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: var(--_circle);
+    min-block-size: var(--_circle);
+    border-radius: var(--rio-shape-corner-full);
+    background-color: var(--_label);
+    color: var(--_container);
+  }
+
+  .rio-chip__selected-icon > :is(svg, img, :where(.rio-icon)) {
+    inline-size: calc(var(--_circle) * 2 / 3);
+    block-size: calc(var(--_circle) * 2 / 3);
+    object-fit: cover;
   }
 
   :is(.rio-chip__icon, .rio-chip__trailing, .rio-chip__remove-icon, .rio-chip__avatar)
@@ -417,7 +462,7 @@
       display: none;
     }
 
-    .rio-chip:where([data-type='filter'][data-selected]) {
+    .rio-chip:where([data-selected]) {
       border-color: Highlight;
     }
   }

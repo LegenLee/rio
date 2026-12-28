@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { chipDefaults } from '@rio-m3e/core';
 import { computed, useAttrs } from 'vue';
 import type { ActionAttrs } from '../attrs/attrs';
 import InputChipBase from './InputChipBase.vue';
@@ -9,9 +10,10 @@ import type { InputChipAppProps, InputChipEmits, InputChipSlots } from './props'
 // chip on a `removeOnly` one.
 defineOptions({ inheritAttrs: false });
 
-const { removeOnly, color, density, disabled, softDisabled, locale, messages } = defineProps<
-  InputChipAppProps & /* @vue-ignore */ ActionAttrs
->();
+const { removeOnly, toggle, color, density, disabled, softDisabled, locale, messages } =
+  defineProps<InputChipAppProps & /* @vue-ignore */ ActionAttrs>();
+/** Whether a `toggle` chip is selected, with `v-model`. The chip keeps it when it isn't bound. */
+const selected = defineModel<boolean>({ default: chipDefaults.selected });
 const emit = defineEmits<InputChipEmits>();
 const slots = defineSlots<InputChipSlots>();
 
@@ -23,6 +25,7 @@ const passed = computed(
     // `satisfies` fails the build if a prop added to InputChipAppProps isn't passed on.
     ({
       removeOnly,
+      toggle,
       color,
       density,
       disabled,
@@ -36,6 +39,7 @@ const passed = computed(
 <template>
   <InputChipBase
     v-bind="{ ...attrs, ...passed }"
+    v-model="selected"
     :baseline="false"
     @click="emit('click', $event)"
     @remove="emit('remove')"

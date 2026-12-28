@@ -6,6 +6,16 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- **`toggle` on `RioInputChip` and `RioBaselineInputChip`**, which makes a press on the chip, or Space or Enter, select it or deselect it, with `v-model`: `<RioInputChip v-model="selected" toggle>Ada</RioInputChip>`. A selected chip is on secondary container, or its `color`'s, without an outline, and fully rounded in the expressive style, and assistive technology hears whether it is pressed. The app can select it from outside, too. Without `toggle`, a press only emits `click`, as before; a `remove-only` chip, which has no action to press, ignores it.
+- **A `selected-icon` slot on both**, or the `check` icon registered with `createRio`: a checkmark in a circle, which takes the avatar's place while the chip is selected, and a `RioInputChip`'s icon's. A baseline chip keeps its icon, in primary. Without either, the avatar or the icon stays.
+- In `@rio-m3e/core`: `toggle` and `selected` in `InputChipProps`, `onChange` in `createInputChip`'s options, `selectedIcon` in what the adapter says the chip holds, and the `selectedIcon` part, in the skeletons while `showsSelectedIcon()`.
+
+### Fixed
+
+- A disabled `RioFilterChip` that is selected has its container at 10% of on-surface, as the spec's expressive chips have it, where it had the baseline's 12%.
+
 ## [0.17.0] - 2026-12-25
 
 ### Added
