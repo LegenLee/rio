@@ -61,15 +61,15 @@
     border-width: 1px;
     border-style: solid;
     border-color: var(--_outline);
-    /* On an expressive chip, the corner-morph primitive springs the inline radii toward these
-       targets, as on a button. */
+    /* On an expressive chip, the corner-morph primitive springs the corners toward these targets,
+       as on a button. */
     --rio-corner-morph-target: var(--_shape);
     --rio-corner-morph-start-target: var(--rio-corner-morph-target);
     --rio-corner-morph-end-target: var(--rio-corner-morph-target);
-    border-start-start-radius: var(--rio-corner-morph-start-target);
-    border-end-start-radius: var(--rio-corner-morph-start-target);
-    border-start-end-radius: var(--rio-corner-morph-end-target);
-    border-end-end-radius: var(--rio-corner-morph-end-target);
+    border-start-start-radius: var(--rio-corner-morph-start, var(--rio-corner-morph-start-target));
+    border-end-start-radius: var(--rio-corner-morph-start, var(--rio-corner-morph-start-target));
+    border-start-end-radius: var(--rio-corner-morph-end, var(--rio-corner-morph-end-target));
+    border-end-end-radius: var(--rio-corner-morph-end, var(--rio-corner-morph-end-target));
     background-color: var(--_container);
     box-shadow: var(--_elevation);
     color: var(--_label);

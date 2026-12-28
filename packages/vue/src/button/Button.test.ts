@@ -26,6 +26,10 @@ const canceled = async (target: Locator) => {
   return prevented;
 };
 
+/** Whether the springs are moving the corners */
+const springing = (button: HTMLElement) =>
+  button.style.getPropertyValue('--rio-corner-morph-start') !== '';
+
 describe('RioButton', () => {
   test('renders a native button with its label', async () => {
     const screen = await render(Button, label);
@@ -240,12 +244,12 @@ describe('RioButton', () => {
       new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, buttons: 1, pointerId: 1 }),
     );
     if (springs) {
-      await vi.waitFor(() => expect(button.style.borderStartStartRadius).not.toBe(''));
+      await vi.waitFor(() => expect(springing(button)).toBe(true));
     } else {
       // Small's pressed corner is corner-small, 8px.
       await vi.waitFor(() => expect(getComputedStyle(button).borderStartStartRadius).toBe('8px'));
       await new Promise((resolve) => setTimeout(resolve, 100));
-      expect(button.style.borderStartStartRadius).toBe('');
+      expect(springing(button)).toBe(false);
     }
   });
 

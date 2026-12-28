@@ -18,13 +18,16 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Changed
 
 - Rio's cascade layers begin with a new one, `rio.reset`: `@layer rio.reset, rio.theme, rio.base, rio.components;`. An order that names `rio` alone, as `@layer reset, rio;`, needs no change.
+- For adapters, and stylesheets of your own for `attachCornerMorph` of `@rio-m3e/core`: while the corners move, it writes their radii inline as `--rio-corner-morph-start` and `--rio-corner-morph-end`, where it wrote the `border-*-radius` properties. Draw each corner from its side's, or else from its target, as `border-start-start-radius: var(--rio-corner-morph-start, var(--rio-corner-morph-start-target))`. One that draws them from the targets alone still changes shape, at once, without the spring.
 
 ### Deprecated
 
 - `createPageThemeCss(theme, language)` in `@rio-m3e/tokens`, for `createPageCss({ theme, language })`, which gives the same stylesheet. It still works in this version and is to be removed in 0.18.0. Apps that use `@rio-m3e/vue` alone aren't affected.
+- `axis` in `attachCornerMorph`'s options, in `@rio-m3e/core`. It does nothing now, as the stylesheet says which corners are the start and the end, and is to be removed in 0.18.0.
 
 ### Fixed
 
+- A `border-radius` the app gives a component whose corners change shape with its state, as when it is pressed, in a stylesheet or inline, stays, where the component's own corners showed while they moved: `RioButton`, `RioIconButton`, `RioFilterChip`, `RioInputChip`, and `RioListItem`. Radii of single corners set inline, as `border-start-start-radius`, stay after a press too, where it took them off.
 - A disabled `RioFilterChip` that is selected has its container at 10% of on-surface, as the spec's expressive chips have it, where it had the baseline's 12%.
 
 ## [0.17.0] - 2026-12-25

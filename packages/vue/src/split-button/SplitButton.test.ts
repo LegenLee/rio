@@ -58,14 +58,9 @@ const iconShift = (trailing: Element) => {
 };
 /** The springs are done: they've removed what they wrote. */
 const atRest = (el: HTMLElement) =>
-  [
-    '--_menu-turn',
-    '--_menu-shift',
-    'border-start-start-radius',
-    'border-start-end-radius',
-    'border-end-end-radius',
-    'border-end-start-radius',
-  ].every((name) => el.style.getPropertyValue(name) === '');
+  ['--_menu-turn', '--_menu-shift', '--rio-corner-morph-start', '--rio-corner-morph-end'].every(
+    (name) => el.style.getPropertyValue(name) === '',
+  );
 const press = (el: Element) =>
   el.dispatchEvent(
     new PointerEvent('pointerdown', { bubbles: true, isPrimary: true, buttons: 1, pointerId: 1 }),

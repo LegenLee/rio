@@ -1,17 +1,24 @@
 /*
  * Corner morphing, driven by `attachCornerMorph` from `@rio-m3e/core`. A component sets
  * `--rio-corner-morph-target` to the corner radius it wants in each state. The primitive reads
- * the targets in px, which needs the registrations below, and springs the inline radii toward
- * them. It marks the element with `data-corner-morph`.
+ * the targets in px, which needs the registrations below, and springs toward them, writing the
+ * radii inline as `--rio-corner-morph-start` and `--rio-corner-morph-end` while they move. It marks
+ * the element with `data-corner-morph`.
  *
  * Shapes whose sides differ set `--rio-corner-morph-start-target` and
- * `--rio-corner-morph-end-target` (the corners at the start and end of the line, in the writing
- * direction, or with the primitive's `axis: 'block'`, at the top and the bottom) with any class or
- * attribute selector; otherwise both follow `--rio-corner-morph-target`.
+ * `--rio-corner-morph-end-target` with any class or attribute selector; otherwise both follow
+ * `--rio-corner-morph-target`.
  *
- * The component also draws its corners from the per-side targets, so it still works without
- * JavaScript, and lists both targets in its `transition` as `1ms step-end`, so the springs see
- * them change (see "Primitives" in CONVENTIONS.md, and button.css).
+ * The component draws each corner from the moving radius of its side, or else from the target, as
+ * `var(--rio-corner-morph-start, var(--rio-corner-morph-start-target))`, so it still works without
+ * JavaScript, and a radius of the app's wins while the corners move too. Which corners are the
+ * start and the end is the component's: the sides of the line, in the writing direction, as a
+ * button's, or the top and the bottom, as a list item's. It lists both targets in its `transition`
+ * as `1ms step-end`, so the springs see them change (see "Primitives" in CONVENTIONS.md, and
+ * button.css).
+ *
+ * The moving radii have no initial value, so the target shows without one, and aren't inherited, so
+ * a button in a list item keeps its corners while the item's move.
  */
 
 @import './layers.css';
@@ -32,6 +39,16 @@
   syntax: '<length>';
   inherits: false;
   initial-value: 0px;
+}
+
+@property --rio-corner-morph-start {
+  syntax: '*';
+  inherits: false;
+}
+
+@property --rio-corner-morph-end {
+  syntax: '*';
+  inherits: false;
 }
 
 @layer rio.base {

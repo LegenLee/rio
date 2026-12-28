@@ -305,11 +305,12 @@ describe.each(filterChips)('%s', (_, Chip, style) => {
       expect(cornerTarget(off!)).toBe(style.corners.pressed);
       expect(cornerTarget(on!)).toBe(style.corners.pressed);
     });
-    // An expressive chip's spring draws the corners, inline while they move; a baseline chip has
-    // none.
+    // An expressive chip's spring moves the corners, writing them inline; a baseline chip has none.
     expect(off!.hasAttribute('data-corner-morph')).toBe(style.morphs);
     if (style.morphs) {
-      await vi.waitFor(() => expect(off!.style.borderStartStartRadius).not.toBe(''));
+      await vi.waitFor(() =>
+        expect(off!.style.getPropertyValue('--rio-corner-morph-start')).not.toBe(''),
+      );
     }
     for (const chip of [off!, on!]) pointer(chip, 'pointerup');
     await vi.waitFor(() => expect(cornerTarget(on!)).toBe(style.corners.selected[0]));
