@@ -412,6 +412,8 @@ const wifi = ref(true);
 | 옵션             | 타입                              | 기본값                             | 설명                                                                                                              |
 | ---------------- | --------------------------------- | ---------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
 | `theme`          | `object \| false`                 | 기본 테마                          | 앱 테마([`theme`](#theme-options) 참고). 지정하지 않으면 모든 옵션이 기본값인 테마를, `false`면 테마를 쓰지 않음. |
+| `reset`          | `boolean`                         | `false`                            | `html`과 `body`의 `margin`과 `padding`을 없앰([시작하기](./getting-started.md#reset-styles) 참고).                |
+| `utilities`      | `object \| boolean`               | `false`                            | 앱의 요소에 쓰는 유틸리티 클래스([`utilities`](#utilities-options) 참고). `true`면 모든 클래스를 추가.            |
 | `locale`         | `string`                          | 문서 언어 → 브라우저 언어 → `'en'` | 앱 언어. `'ko'`, `'en-GB'` 같은 언어 태그                                                                         |
 | `fallbackLocale` | `string`                          | `'en'`                             | Rio에 메시지가 없는 언어일 때 대신 쓸 언어                                                                        |
 | `messages`       | `Record<string, PartialMessages>` | -                                  | 언어 태그별 메시지. Rio에 없는 언어를 추가하거나 Rio의 메시지를 변경.                                             |
@@ -421,10 +423,10 @@ const wifi = ref(true);
 
 - `RioPlugin`
 
-| 속성           | 타입       | 설명                                                            |
-| -------------- | ---------- | --------------------------------------------------------------- |
-| `install(app)` | `Function` | `app.use()`가 호출하는 설치 함수                                |
-| `css`          | `string`   | 서버 렌더링용 테마 스타일시트. `theme: false`면 빈 문자열로 옴. |
+| 속성           | 타입       | 설명                                                                                                                                 |
+| -------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `install(app)` | `Function` | `app.use()`가 호출하는 설치 함수                                                                                                     |
+| `css`          | `string`   | 서버 렌더링용 스타일시트. 테마와 `reset`, `utilities`의 스타일이 들어 있음. `theme: false`이고 둘 다 사용하지 않으면 빈 문자열로 옴. |
 
 ### `theme` {#theme-options}
 
@@ -441,6 +443,23 @@ const wifi = ref(true);
 | `languageHeight` | `'small' \| 'medium' \| 'large' \| 'extra-large'`                  | 앱 언어를 따름         | 문자 높이에 맞춘 줄 높이. 라틴, 그리스, 키릴, 히브리 문자는 `small`, 베트남어와 한글, 한자, 가나, 아랍, 타이 문자 등 대부분은 `medium` 등                                                                               |
 | `motion`         | `'expressive' \| 'standard'`                                       | `'expressive'`         | 모션 스킴. `'standard'`는 튀지 않는 스프링 모션을 제공.                                                                                                                                                                 |
 | `shapes`         | `{ medium?: number, … }`                                           | -                      | 모서리 반경 단계별 크기(px). 단계는 `extra-small`, `small`, `medium`, `large`, `large-increased`, `extra-large`, `extra-large-increased`, `extra-extra-large`.                                                          |
+
+### `utilities` {#utilities-options}
+
+앱의 요소에 Rio의 스타일을 적용하는 유틸리티 클래스입니다. `true`로 지정한 유틸리티만 추가됩니다.
+
+| 옵션         | 타입      | 기본값  | 클래스                                                | 설명                                                                      |
+| ------------ | --------- | ------- | ----------------------------------------------------- | ------------------------------------------------------------------------- |
+| `typography` | `boolean` | `false` | `typography-<style>`, `typography-emphasized-<style>` | 글꼴과 자간([타이포그래피](../styles/typography.md#utility-classes) 참고) |
+| `elevation`  | `boolean` | `false` | `elevation-0` ~ `elevation-5`                         | 그림자([위계](../styles/elevation.md#utility-classes) 참고)               |
+| `rounded`    | `boolean` | `false` | `rounded-<step>`                                      | 모서리([모서리 둥글기](../styles/corner-radius.md#utility-classes) 참고)  |
+
+클래스는 테마의 변수를 사용하므로 `RioThemeProvider` 안에서는 Provider의 테마를 따릅니다.  
+앱의 인라인 스타일과 CSS 레이어 없이 작성한 스타일은 유틸리티 클래스보다 우선합니다.
+
+::: warning
+유틸리티 클래스는 Rio의 컴포넌트에서 `variant`, `shape`, `size`로 지정되는 스타일을 덮을 수 있습니다. 따라서 컴포넌트에는 유틸리티 클래스를 사용하지 않는 것을 권장합니다.
+:::
 
 ### `icons` {#icons-options}
 

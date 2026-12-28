@@ -54,6 +54,20 @@ With one of Rio's motions, such as `--rio-motion-fast-effects`, the shadow chang
 }
 ```
 
+## Use with utility classes {#utility-classes}
+
+Turn on `elevation` in the `utilities` option of `createRio()`, and you can set shadows with the `elevation-<step>` classes.
+
+```js
+createRio({ utilities: { elevation: true } });
+```
+
+```html
+<div class="elevation-1">...</div>
+```
+
+For the precedence of utility classes and what to watch out for, see [Customization](../intro/customization.md#utilities-options).
+
 ## Use in Tailwind CSS
 
 If you use Tailwind CSS 4, you need to import the `@rio-m3e/vue/tailwind.css` stylesheet before `tailwindcss`, as in the example below.

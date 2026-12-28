@@ -416,6 +416,8 @@ Options can be given as a ref or a getter function, besides a plain value.
 | Option           | Type                              | Default                                                   | Description                                                                                                                     |
 | ---------------- | --------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
 | `theme`          | `object \| false`                 | The default theme                                         | The app's theme (see [`theme`](#theme-options)). Without one, a theme with every option at its default; with `false`, no theme. |
+| `reset`          | `boolean`                         | `false`                                                   | Removes the `margin` and `padding` of `html` and `body` (see [Getting started](./getting-started.md#reset-styles)).             |
+| `utilities`      | `object \| boolean`               | `false`                                                   | Utility classes for the app's elements (see [`utilities`](#utilities-options)). With `true`, adds every class.                  |
 | `locale`         | `string`                          | The document's language → the browser's language → `'en'` | The app's language. A language tag, such as `'ko'` or `'en-GB'`                                                                 |
 | `fallbackLocale` | `string`                          | `'en'`                                                    | The language to use instead, for a language Rio has no messages for                                                             |
 | `messages`       | `Record<string, PartialMessages>` | -                                                         | Messages by language tag. Adds languages Rio doesn't have, or changes Rio's messages.                                           |
@@ -425,10 +427,10 @@ Options can be given as a ref or a getter function, besides a plain value.
 
 - `RioPlugin`
 
-| Property       | Type       | Description                                                                     |
-| -------------- | ---------- | ------------------------------------------------------------------------------- |
-| `install(app)` | `Function` | The install function `app.use()` calls                                          |
-| `css`          | `string`   | The theme stylesheet for server rendering. An empty string with `theme: false`. |
+| Property       | Type       | Description                                                                                                                                                        |
+| -------------- | ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `install(app)` | `Function` | The install function `app.use()` calls                                                                                                                             |
+| `css`          | `string`   | The stylesheet for server rendering. Holds the theme and the styles of `reset` and `utilities`. An empty string with `theme: false` and neither of the two in use. |
 
 ### `theme` {#theme-options}
 
@@ -445,6 +447,23 @@ Options can be given as a ref or a getter function, besides a plain value.
 | `languageHeight` | `'small' \| 'medium' \| 'large' \| 'extra-large'`                  | Follows the app's language | Line heights for the script's height. `small` for the Latin, Greek, Cyrillic, and Hebrew scripts; `medium` for most, such as Vietnamese and the Hangul, Han, Kana, Arabic, and Thai scripts; and so on                                                            |
 | `motion`         | `'expressive' \| 'standard'`                                       | `'expressive'`             | Motion scheme. `'standard'` provides spring motion that doesn't bounce.                                                                                                                                                                                           |
 | `shapes`         | `{ medium?: number, … }`                                           | -                          | Sizes for the steps of the corner radius scale (px). The steps are `extra-small`, `small`, `medium`, `large`, `large-increased`, `extra-large`, `extra-large-increased`, and `extra-extra-large`.                                                                 |
+
+### `utilities` {#utilities-options}
+
+Utility classes that apply Rio's styles to the app's elements. Only the utilities set to `true` are added.
+
+| Option       | Type      | Default | Classes                                               | Description                                                                             |
+| ------------ | --------- | ------- | ----------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `typography` | `boolean` | `false` | `typography-<style>`, `typography-emphasized-<style>` | Typeface and letter spacing (see [Typography](../styles/typography.md#utility-classes)) |
+| `elevation`  | `boolean` | `false` | `elevation-0` to `elevation-5`                        | Shadow (see [Elevation](../styles/elevation.md#utility-classes))                        |
+| `rounded`    | `boolean` | `false` | `rounded-<step>`                                      | Corners (see [Corner radius](../styles/corner-radius.md#utility-classes))               |
+
+The classes use the theme's variables, so inside a `RioThemeProvider`, they follow the provider's theme.  
+The app's inline styles and styles written without a CSS layer take precedence over utility classes.
+
+::: warning
+Utility classes can override the styles that `variant`, `shape`, and `size` set on Rio's components. So we recommend not using utility classes on components.
+:::
 
 ### `icons` {#icons-options}
 
@@ -478,7 +497,7 @@ When the nearest parent's `dir` is `rtl`, icons drawn by the aliases `previous`,
 | `keyboard`, `clock`, `swipe`   | The switches to text input, the dial, and the scroll fields in `RioTimePickerDialog`; in `RioTimeScroll`, the switches to text input and swipe             |
 | `remove`                       | The remove button of `RioInputChip` and of a removable `RioFilterChip`                                                                                     |
 | `menu`                         | The menu button of `RioSplitButton`                                                                                                                        |
-| `check`                        | The check mark of a selected `RioFilterChip`                                                                                                               |
+| `check`                        | The check mark of a selected `RioFilterChip` or `RioInputChip`                                                                                             |
 | `submenu`                      | The arrow of an item with a submenu                                                                                                                        |
 | `close`                        | The close button of a full-screen `RioDialog`, `RioDatePickerDialog`, `RioSideSheet`, `RioSnackbar`, and `RioFabMenu`, and the clear button of `RioSearch` |
 | `expand-rail`, `collapse-rail` | The menu button that expands and collapses `RioNavigationRail`                                                                                             |
