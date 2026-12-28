@@ -7,6 +7,7 @@ import BaselineAssistChip from './BaselineAssistChip.vue';
 import BaselineFilterChip from './BaselineFilterChip.vue';
 import BaselineInputChip from './BaselineInputChip.vue';
 import ChipSet from './ChipSet.vue';
+import InputChip from './InputChip.vue';
 
 const svg = () => h('svg', { viewBox: '0 0 24 24' });
 
@@ -284,6 +285,38 @@ describe('RioChipSet', () => {
       expect(state.selected).toEqual(['m']);
       expect(state.changes).toHaveLength(2);
     });
+
+    test.each([
+      ['RioInputChip', InputChip],
+      ['RioBaselineInputChip', BaselineInputChip],
+    ])(
+      '%s: the set keeps its selection too, without `toggle`, beside filter chips',
+      async (_, Chip) => {
+        const own = vi.fn();
+        const { button, state } = await setup(
+          () => [
+            h(Chip, { value: 'ada', 'onUpdate:modelValue': own }, () => 'Ada'),
+            h(Chip, { value: 'grace' }, () => 'Grace'),
+            h(BaselineFilterChip, { value: 'all' }, () => 'All'),
+          ],
+          { selection: 'single', required: true, modelValue: 'all' },
+        );
+        const pressed = () => ['Ada', 'Grace', 'All'].map((name) => button(name).ariaPressed);
+        expect(pressed()).toEqual(['false', 'false', 'true']);
+        await userEvent.click(button('Ada'));
+        await vi.waitFor(() => expect(pressed()).toEqual(['true', 'false', 'false']));
+        expect(button('Ada').closest<HTMLElement>('.rio-chip')!.dataset.selected).toBe('');
+        // With the keyboard, and required, the last one stays
+        await userEvent.keyboard('{ArrowRight}{ArrowRight} ');
+        await vi.waitFor(() => expect(pressed()).toEqual(['false', 'true', 'false']));
+        await userEvent.keyboard(' ');
+        expect(state.changes).toEqual(['ada', 'grace']);
+        expect(pressed()).toEqual(['false', 'true', 'false']);
+        expect(own).not.toHaveBeenCalled();
+        // The value is the set's, not an attribute of the button.
+        expect(button('Ada').hasAttribute('value')).toBe(false);
+      },
+    );
 
     test('without a selection, chips with a value keep their own selection too', async () => {
       const onSelected = vi.fn();

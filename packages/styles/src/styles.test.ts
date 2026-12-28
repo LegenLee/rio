@@ -8,7 +8,7 @@ import { BREAKPOINT_WIDTHS } from '../../core/src/breakpoints/breakpoints';
 import { COLOR_ROLES, colorVar } from '../../tokens/src/color/color';
 import { ELEVATION_LEVELS, elevationVar } from '../../tokens/src/elevation/elevation';
 import { SHAPE_CORNERS, shapeVar } from '../../tokens/src/shape/shape';
-import { RIO_LAYER_ORDER, createThemeVariables } from '../../tokens/src/theme';
+import { RIO_LAYER_ORDER, createPageCss, createThemeVariables } from '../../tokens/src/theme';
 import {
   TYPE_STYLES,
   typefaceVar,
@@ -122,6 +122,8 @@ test('top-level statements, without comments or what is in their blocks', () => 
 });
 
 const LAYERS = join(src, 'base', 'layers.css');
+/** The page's reset, in a layer of its own */
+const RESET = join(src, 'reset.css');
 
 test('layers.css declares the order of the layers, and nothing else', () => {
   expect(topLevel(readFileSync(LAYERS, 'utf8'))).toEqual([
@@ -132,7 +134,7 @@ test('layers.css declares the order of the layers, and nothing else', () => {
 test('each stylesheet imports the order first, then is in its layer, `@property` aside', () => {
   for (const file of sheets(src).filter((file) => file !== TAILWIND && file !== LAYERS)) {
     const base = file.includes(`${join('src', 'base')}/`);
-    const layer = base ? 'rio.base' : 'rio.components';
+    const layer = file === RESET ? 'rio.reset' : base ? 'rio.base' : 'rio.components';
     const [order, ...rest] = topLevel(readFileSync(file, 'utf8'));
     const path = base ? './layers.css' : './base/layers.css';
     expect([file, order]).toEqual([file, { prelude: `@import '${path}'`, block: false }]);
@@ -145,6 +147,18 @@ test('each stylesheet imports the order first, then is in its layer, `@property`
     // One layer block, or none in a file of `@property` alone, so the file reads as one piece
     expect(rest.filter(({ prelude }) => prelude.startsWith('@layer')).length, file).toBeLessThan(2);
   }
+});
+
+test('reset.css is the reset a page’s stylesheet holds with `reset`, rule for rule', () => {
+  const plain = (css: string) =>
+    css
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace("@import './base/layers.css';", RIO_LAYER_ORDER)
+      .replace(/\s+/g, ' ')
+      .trim();
+  expect(plain(readFileSync(RESET, 'utf8'))).toBe(
+    plain(createPageCss({ theme: false, reset: true })),
+  );
 });
 
 /** Tailwind's theme variable for each of Rio's variables, as tailwind.css has to have them */

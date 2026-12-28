@@ -71,6 +71,20 @@ If the corners need a `transition` and the element must be pill-shaped, use half
 }
 ```
 
+## Use with utility classes {#utility-classes}
+
+Turn on `rounded` in the `utilities` option of `createRio()`, and you can set an element's corners with the `rounded-<step>` classes.
+
+```js
+createRio({ utilities: { rounded: true } });
+```
+
+```html
+<div class="rounded-medium">...</div>
+```
+
+For the precedence of utility classes and what to watch out for, see [Customization](../intro/customization.md#utilities-options).
+
 ## Use in Tailwind CSS
 
 If you use Tailwind CSS 4, you need to import the `@rio-m3e/vue/tailwind.css` stylesheet before `tailwindcss`, as in the example below.

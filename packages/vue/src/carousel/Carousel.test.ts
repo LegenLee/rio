@@ -103,11 +103,15 @@ describe('RioCarousel', () => {
   // A real mouse's presses and moves, sent through Chromium's DevTools protocol
   describe.skipIf(server.browser !== 'chromium')('a mouse drags the list', () => {
     /**
-     * Presses on the list, moves `by` px along it in `steps`, and lets go, after a pause if `slow`
+     * Presses on the list, moves `by` px along it in `steps`, a frame apart, and lets go, after a
+     * pause if `slow`
      */
     const drag = async (list: HTMLElement, by: number, steps: number, slow = false) => {
       const box = list.getBoundingClientRect();
       const at = { x: box.left + 300, y: box.top + box.height / 2 };
+      // Each event says when it happened, in seconds: the drag's speed is measured from these
+      // times, and how long an event takes to get to the page would change it otherwise.
+      let timestamp = Date.now() / 1000;
       const mouse = (type: 'mousePressed' | 'mouseMoved' | 'mouseReleased', x: number) =>
         cdp().send('Input.dispatchMouseEvent', {
           type,
@@ -116,10 +120,14 @@ describe('RioCarousel', () => {
           button: 'left',
           buttons: type === 'mouseReleased' ? 0 : 1,
           clickCount: 1,
+          timestamp,
         });
       await mouse('mousePressed', at.x);
-      for (let i = 1; i <= steps; i++) await mouse('mouseMoved', at.x + (by * i) / steps);
-      if (slow) await new Promise((resolve) => setTimeout(resolve, 200));
+      for (let i = 1; i <= steps; i++) {
+        timestamp += 0.016;
+        await mouse('mouseMoved', at.x + (by * i) / steps);
+      }
+      timestamp += slow ? 0.2 : 0.016;
       await mouse('mouseReleased', at.x + by);
     };
     const restsAt = (list: HTMLElement, left: number) =>

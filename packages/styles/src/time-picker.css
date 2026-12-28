@@ -210,10 +210,10 @@
     margin: 0;
     padding: 0;
     border: 0;
-    border-start-start-radius: var(--rio-corner-morph-start-target);
-    border-end-start-radius: var(--rio-corner-morph-start-target);
-    border-start-end-radius: var(--rio-corner-morph-end-target);
-    border-end-end-radius: var(--rio-corner-morph-end-target);
+    border-start-start-radius: var(--rio-corner-morph-start, var(--rio-corner-morph-start-target));
+    border-end-start-radius: var(--rio-corner-morph-start, var(--rio-corner-morph-start-target));
+    border-start-end-radius: var(--rio-corner-morph-end, var(--rio-corner-morph-end-target));
+    border-end-end-radius: var(--rio-corner-morph-end, var(--rio-corner-morph-end-target));
     background-color: var(--rio-color-surface-container-lowest);
     color: var(--rio-color-on-surface-variant);
     font: var(--rio-typescale-title-medium);

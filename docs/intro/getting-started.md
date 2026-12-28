@@ -79,6 +79,26 @@ const rio = createRio();
 createApp(App).use(rio).mount('#app');
 ```
 
+### Reset styles {#reset-styles}
+
+Browsers give `body` a margin of `8px` by default.  
+You can turn on the `reset` option to set the `margin` and `padding` of `html` and `body` to 0.
+
+```js
+const rio = createRio({ reset: true });
+```
+
+If you use a bundler, you can also import a stylesheet instead of using the option.
+
+```js
+import '@rio-m3e/vue/reset.css';
+```
+
+::: info
+The app's styles written without a CSS layer take precedence over `reset`.  
+On the other hand, `reset` overrides styles in a layer before `rio`, such as Tailwind CSS's `base`. If you set the margin of `body` in such a layer, don't use `reset`.
+:::
+
 ## Use the components {#use-the-components}
 
 Import the components by hand, and use them right away.
@@ -179,3 +199,5 @@ In an SSR environment, you can put the stylesheet in the `head` block of the gen
 const rio = createRio({ locale: 'en' });
 const head = `<style>${rio.css}</style>`;
 ```
+
+If you use the `reset` and `utilities` options, their styles are in `rio.css` too.

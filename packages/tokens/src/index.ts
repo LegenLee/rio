@@ -89,15 +89,18 @@ export {
   RIO_LAYER_ORDER,
   attachTheme,
   attachThemeSheet,
+  createPageCss,
   createPageThemeCss,
   createThemeCss,
   createThemeStyle,
   createThemeVariables,
   nestThemeOptions,
   outerThemeOptions,
+  type PageCssOptions,
   type ThemeColorScheme,
   type ThemeHandle,
   type ThemeOptions,
   type ThemeSheetHandle,
   type ThemeVar,
 } from './theme';
+export { type UtilitiesOptions } from './utilities';

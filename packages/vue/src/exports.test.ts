@@ -114,6 +114,7 @@ test('of core’s and tokens’ values, only lists of values and the functions a
   for (const name of [
     'attachTheme',
     'attachThemeSheet',
+    'createPageCss',
     'createPageThemeCss',
     'createThemeVariables',
     'nestThemeOptions',
@@ -151,21 +152,32 @@ test('the docs’ examples import Rio from @rio-m3e/vue alone', () => {
   expect(others).toEqual([]);
 });
 
-const own = import.meta.glob<string>(['../tailwind.css', '../package.json'], {
+const own = import.meta.glob<string>(['../*.css', '../css.d.ts', '../package.json'], {
   query: '?raw',
   import: 'default',
   eager: true,
 });
 
-test('it passes on Rio’s theme for Tailwind, in the files it ships and exports', () => {
-  // An import of styles' own, which an app that installs @rio-m3e/vue alone reaches through it
-  expect(own['../tailwind.css']!.replace(/\/\*[\s\S]*?\*\//g, '').trim()).toBe(
-    "@import '@rio-m3e/styles/tailwind.css';",
-  );
+test('it passes on Rio’s theme for Tailwind and its reset, in the files it ships and exports', () => {
   const pkg = JSON.parse(own['../package.json']!) as {
     files: string[];
+    sideEffects: string[];
     exports: Record<string, unknown>;
   };
-  expect(pkg.files).toContain('tailwind.css');
+  const passedOn = Object.keys(own).filter((file) => file.endsWith('.css'));
+  expect(passedOn).toEqual(['../reset.css', '../tailwind.css']);
+  for (const file of passedOn.map((path) => path.slice(3))) {
+    // An import of styles' own, which an app that installs @rio-m3e/vue alone reaches through it
+    expect(own[`../${file}`]!.replace(/\/\*[\s\S]*?\*\//g, '').trim()).toBe(
+      `@import '@rio-m3e/styles/${file}';`,
+    );
+    expect(pkg.files).toContain(file);
+  }
   expect(pkg.exports['./tailwind.css']).toBe('./tailwind.css');
+  // An app imports the reset from JavaScript: TypeScript finds a declaration for it, and webpack,
+  // which drops an import without side effects, keeps it. No JavaScript is on that list.
+  expect(pkg.exports['./reset.css']).toEqual({ types: './css.d.ts', default: './reset.css' });
+  expect(own['../css.d.ts']).toMatch(/^export \{\};$/m);
+  expect(pkg.files).toContain('css.d.ts');
+  expect(pkg.sideEffects).toEqual(['**/*.css']);
 });

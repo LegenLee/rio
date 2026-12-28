@@ -214,7 +214,7 @@ useAttached(
 <template>
   <li
     ref="root"
-    v-corner-morph="{ axis: 'block' }"
+    v-corner-morph
     v-bind="{ ...item.parts.root(), ...(item.acts() ? {} : rest) }"
     :class="attrs.class"
     :style="attrs.style"

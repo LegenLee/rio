@@ -448,6 +448,79 @@ describe('RioButtonGroup', () => {
       expect(two!.style.inlineSize).toBe('');
     });
 
+    describe('buttons with a width of the app’s', () => {
+      // 120, 160, and 200px, in rem: the springs write px, so an inline width in rem is the app's,
+      // where a px one could be a spring's, rounded, just before it rests.
+      const renderWide = async () => {
+        const wide = ref('10rem');
+        const screen = await renderGroup(
+          {},
+          () => [
+            h(Button, { style: { inlineSize: '7.5rem' } }, () => 'One'),
+            h(Button, { style: { inlineSize: wide.value } }, () => 'Two'),
+            h(Button, () => 'Six'),
+          ],
+          { themed: true },
+        );
+        const items = screen.getByRole('button').elements() as HTMLElement[];
+        return { wide, items, own: width(items[2]!) };
+      };
+      const inline = (items: HTMLElement[]) => items.map((el) => el.style.inlineSize);
+
+      test('grow and make room from it, and have it back after a press, each time', async () => {
+        const { items, own } = await renderWide();
+        const [one, two, six] = items;
+        // 15% of 160px, half from each neighbor, or as much as 15% of its own
+        const given = Math.min(12, own * 0.15);
+        for (let i = 0; i < 2; i++) {
+          press(two!);
+          await vi.waitFor(() => {
+            expect(width(one!)).toBeCloseTo(108, 1);
+            expect(width(two!)).toBeCloseTo(160 + 12 + given, 1);
+            expect(width(six!)).toBeCloseTo(own - given, 1);
+          });
+          release(two!);
+          await vi.waitFor(() => expect(inline(items)).toEqual(['7.5rem', '10rem', '']));
+          expect(items.map(width)).toEqual([120, 160, own]);
+        }
+      });
+
+      test('changed at rest, the next press starts from the new one', async () => {
+        const { wide, items } = await renderWide();
+        const [, two] = items;
+        press(two!);
+        await vi.waitFor(() => expect(width(two!)).toBeGreaterThan(170));
+        release(two!);
+        await vi.waitFor(() => expect(inline(items)).toEqual(['7.5rem', '10rem', '']));
+
+        wide.value = '12.5rem';
+        await nextTick();
+        press(two!);
+        const frames = await widthsOverFrames([two!], 5);
+        for (const [middle] of frames) expect(middle!).toBeGreaterThanOrEqual(200);
+        release(two!);
+      });
+
+      test('changed during a press, it is the new one they go back to', async () => {
+        const { wide, items, own } = await renderWide();
+        const [, two] = items;
+        press(two!);
+        await vi.waitFor(() => expect(width(two!)).toBeGreaterThan(170));
+        wide.value = '12.5rem';
+        await nextTick();
+        release(two!);
+        await vi.waitFor(() => expect(inline(items)).toEqual(['7.5rem', '12.5rem', '']));
+        expect(items.map(width)).toEqual([120, 200, own]);
+
+        press(two!);
+        await vi.waitFor(() => expect(width(two!)).toBeGreaterThan(210));
+        wide.value = '';
+        await nextTick();
+        release(two!);
+        await vi.waitFor(() => expect(inline(items)).toEqual(['7.5rem', '', '']));
+      });
+    });
+
     test('a hidden button takes no part: those showing beside it are its neighbors', async () => {
       const screen = await renderGroup({}, () => [
         h(Button, () => 'One'),

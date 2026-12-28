@@ -73,18 +73,19 @@
     padding-inline: var(--_padding);
     border: var(--_outline-width) solid var(--_outline);
     /*
-     * The corner-morph primitive springs the inline radii toward these targets. The corners show
-     * the targets, not `--_radius`: when the state changes, a target holds its old value until the
-     * spring takes over (see `transition` below), so the new shape doesn't flash first. Button
+     * The corner-morph primitive springs the corners toward these targets, writing the radii as
+     * `--rio-corner-morph-start` and `--rio-corner-morph-end` while they move. At rest the corners
+     * show the targets, not `--_radius`: when the state changes, a target holds its old value until
+     * the spring takes over (see `transition` below), so the new shape doesn't flash first. Button
      * groups and split buttons set the per-side targets.
      */
     --rio-corner-morph-target: var(--_radius);
     --rio-corner-morph-start-target: var(--rio-corner-morph-target);
     --rio-corner-morph-end-target: var(--rio-corner-morph-target);
-    border-start-start-radius: var(--rio-corner-morph-start-target);
-    border-end-start-radius: var(--rio-corner-morph-start-target);
-    border-start-end-radius: var(--rio-corner-morph-end-target);
-    border-end-end-radius: var(--rio-corner-morph-end-target);
+    border-start-start-radius: var(--rio-corner-morph-start, var(--rio-corner-morph-start-target));
+    border-end-start-radius: var(--rio-corner-morph-start, var(--rio-corner-morph-start-target));
+    border-start-end-radius: var(--rio-corner-morph-end, var(--rio-corner-morph-end-target));
+    border-end-end-radius: var(--rio-corner-morph-end, var(--rio-corner-morph-end-target));
     background-color: var(--_container);
     box-shadow: var(--_elevation);
     color: var(--_content);

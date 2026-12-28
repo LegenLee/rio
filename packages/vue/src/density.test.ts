@@ -28,6 +28,7 @@ import Checkbox from './checkbox/Checkbox.vue';
 import DatePicker from './date-picker/DatePicker.vue';
 import BaselineAssistChip from './chip/BaselineAssistChip.vue';
 import BaselineInputChip from './chip/BaselineInputChip.vue';
+import InputChip from './chip/InputChip.vue';
 import ChipSet from './chip/ChipSet.vue';
 import Dialog from './dialog/Dialog.vue';
 import IconButton from './icon-button/IconButton.vue';
@@ -193,6 +194,44 @@ const CASES: [string, Case][] = [
         ),
       measure: (c) => [size(c, '.rio-chip')],
       steps: [[32], [28], [28], [28]],
+    },
+  ],
+  [
+    'RioInputChip, selected: its height, as unselected, and its checkmark’s circle',
+    {
+      vnode: (density) =>
+        h(
+          'div',
+          (['icon', 'avatar'] as const).map((leading) =>
+            h(
+              InputChip,
+              { density, toggle: true, modelValue: true },
+              {
+                default: () => 'Ada',
+                [leading]: () => icon(mdiClose),
+                'selected-icon': () => icon(mdiClose),
+              },
+            ),
+          ),
+        ),
+      measure: (c) =>
+        [...c.querySelectorAll<HTMLElement>('.rio-chip')].flatMap((chip) => {
+          const circle = chip.querySelector('.rio-chip__selected-icon')!;
+          const box = circle.getBoundingClientRect();
+          return [
+            chip.getBoundingClientRect().height,
+            box.width,
+            box.height,
+            Math.round(circle.firstElementChild!.getBoundingClientRect().height),
+          ];
+        }),
+      // With an icon, then with an avatar
+      steps: [
+        [32, 24, 24, 16, 32, 24, 24, 16],
+        [28, 24, 24, 16, 28, 24, 24, 16],
+        [24, 20, 20, 13, 28, 24, 24, 16],
+        [24, 20, 20, 13, 28, 24, 24, 16],
+      ],
     },
   ],
   [

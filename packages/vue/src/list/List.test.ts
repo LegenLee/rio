@@ -740,6 +740,43 @@ describe('RioListItem', () => {
     });
   });
 
+  test('under the pointer, an item is 12px round, and 16px while pressed, focused, or selected', async () => {
+    const { screen, container } = await setup(
+      { variant: 'segmented', selection: 'single', modelValue: 'b' },
+      () => ['a', 'b', 'c', 'd', 'e'].map((value) => h(ListItem, { value }, () => value)),
+    );
+    const [, selected, pressed, tabbed] = [
+      ...container.querySelectorAll<HTMLElement>('.rio-list-item'),
+    ];
+    onTestFinished(() => userEvent.unhover(document.body));
+    const corner = (item: HTMLElement) => style(item).borderTopLeftRadius;
+
+    await userEvent.hover(pressed!);
+    await vi.waitFor(() => expect(corner(pressed!)).toBe('12px'));
+    const press = { bubbles: true, isPrimary: true, buttons: 1, pointerId: 1 };
+    pressed!.dispatchEvent(new PointerEvent('pointerdown', press));
+    await vi.waitFor(() => expect(corner(pressed!)).toBe('16px'));
+    pressed!.dispatchEvent(new PointerEvent('pointerup', press));
+    await vi.waitFor(() => expect(corner(pressed!)).toBe('12px'));
+
+    await userEvent.hover(tabbed!);
+    await vi.waitFor(() => expect(corner(tabbed!)).toBe('12px'));
+    // Tab enters at the selected item, two above the one under the pointer.
+    (screen.getByRole('button', { name: 'Before' }).element() as HTMLElement).focus();
+    await userEvent.keyboard('{Tab}{ArrowDown}{ArrowDown}');
+    expect(tabbed!.matches(':hover:focus-visible')).toBe(true);
+    await vi.waitFor(() => expect(corner(tabbed!)).toBe('16px'));
+
+    await userEvent.hover(selected!);
+    // Long enough for the spring to have left 16px, were it to
+    const frames = new Set<string>();
+    for (let i = 0; i < 20; i++) {
+      await new Promise(requestAnimationFrame);
+      frames.add(corner(selected!));
+    }
+    expect([...frames]).toEqual(['16px']);
+  });
+
   test('outside a list, an action item still takes the focus', async () => {
     const screen = await render(ListItem, {
       props: { onClick: vi.fn() },

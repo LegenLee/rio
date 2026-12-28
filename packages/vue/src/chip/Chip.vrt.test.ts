@@ -149,6 +149,50 @@ describe('chips', () => {
     await expect.element(gallery).toMatchScreenshot(`chips-expressive-${scheme}`);
   });
 
+  test.each(SCHEMES)('selected input chips, %s', async (scheme) => {
+    const person = { ...close, ...check, ...avatar };
+    const place = { ...close, ...check, icon: () => icon(mdiAccount) };
+    const gallery = await renderGallery(scheme, () =>
+      [InputChip, BaselineInputChip].flatMap((Chip) => [
+        [
+          h(Chip, { toggle: true }, { ...person, ...label('Off') }),
+          h(Chip, { toggle: true, modelValue: true }, { ...close, ...label('Selected') }),
+          h(Chip, { toggle: true, modelValue: true }, { ...person, ...label('Avatar') }),
+          h(Chip, { toggle: true, modelValue: true }, { ...place, ...label('Icon') }),
+          h(
+            Chip,
+            { toggle: true, modelValue: true },
+            { ...close, icon: () => icon(mdiAccount), ...label('No check') },
+          ),
+        ],
+        [
+          h(
+            Chip,
+            { toggle: true, modelValue: true, color: 'tertiary' },
+            { ...person, ...label('Tertiary') },
+          ),
+          h(
+            Chip,
+            { toggle: true, modelValue: true, color: 'tertiary' },
+            { ...place, ...label('Tertiary') },
+          ),
+          h(Chip, { toggle: true, modelValue: true, density: -2 }, { ...place, ...label('Dense') }),
+          h(
+            Chip,
+            { toggle: true, modelValue: true, disabled: true },
+            { ...person, ...label('Disabled') },
+          ),
+          h(
+            Chip,
+            { toggle: true, modelValue: true, softDisabled: true },
+            { ...place, ...label('Soft') },
+          ),
+        ],
+      ]),
+    );
+    await expect.element(gallery).toMatchScreenshot(`chips-input-selected-${scheme}`);
+  });
+
   test('keyboard focus on a chip and on a remove button, and hover', async () => {
     const gallery = await renderGallery('light', () => [
       [

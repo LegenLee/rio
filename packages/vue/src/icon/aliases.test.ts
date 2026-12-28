@@ -135,6 +135,13 @@ const cases: [string, () => VNode, string, string[]][] = [
     [CHIP_ICON.remove],
   ],
   [
+    'a selected input chip’s checkmark',
+    () =>
+      h(InputChip, { toggle: true, modelValue: true }, { default: () => 'Ann', avatar: () => 'A' }),
+    '.rio-chip__selected-icon',
+    [CHIP_ICON.selected],
+  ],
+  [
     'a baseline menu chip’s arrow',
     () => h(BaselineFilterChip, { menu: true }, () => 'Sort'),
     '.rio-chip__trailing',
@@ -151,6 +158,17 @@ const cases: [string, () => VNode, string, string[]][] = [
     () => h(BaselineInputChip, null, () => 'Ann'),
     '.rio-chip__remove-icon',
     [CHIP_ICON.remove],
+  ],
+  [
+    'a baseline selected input chip’s checkmark',
+    () =>
+      h(
+        BaselineInputChip,
+        { toggle: true, modelValue: true },
+        { default: () => 'Ann', avatar: () => 'A' },
+      ),
+    '.rio-chip__selected-icon',
+    [CHIP_ICON.selected],
   ],
   [
     'a date picker’s calendar button',

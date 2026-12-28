@@ -42,7 +42,8 @@ const PRESSED_WIDTH_RATIO = 0.15;
  * `root` is the group's root. Every element child of it with a box counts as an item, in DOM order,
  * or the element inside a tooltip's wrapper, which has no box. A press comes from the ripple's
  * `data-pressed` on each button. While a press moves the widths, it writes the buttons'
- * `inline-size`, and takes it off once each is back at its own width.
+ * `inline-size`, and once each is back at its own width, takes it off, or puts back the one the app
+ * gave it inline.
  */
 export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
   // A tooltip's wrapper (`.rio-tooltip-trigger`) has no box: the item is the element inside it.
@@ -107,11 +108,23 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     });
   });
 
-  const setWidth = (el: HTMLElement, value: number | undefined) =>
-    value === undefined
-      ? el.style.removeProperty('inline-size')
-      : el.style.setProperty('inline-size', `${value}px`);
-  /** Stops a button's spring, and takes the width it wrote off the button. */
+  /** The width written on each button while it moves, and the app's inline one in its place */
+  const written = new Map<HTMLElement, { width: string; app: string }>();
+  /** The app's inline width: the button's, unless that is the one written on it */
+  const appWidth = (el: HTMLElement) => {
+    const { inlineSize } = el.style;
+    const own = written.get(el);
+    return own?.width === inlineSize ? own.app : inlineSize;
+  };
+  /** Writes a width on a button, or with `undefined`, puts the app's back. */
+  const setWidth = (el: HTMLElement, value: number | undefined) => {
+    const app = appWidth(el);
+    el.style.inlineSize = value === undefined ? app : `${value}px`;
+    // Read back, as the browser rounds it
+    if (value === undefined) written.delete(el);
+    else written.set(el, { width: el.style.inlineSize, app });
+  };
+  /** Stops a button's spring, and puts the app's width back in place of the one it wrote. */
   const release = (el: HTMLElement, spring: Spring) => {
     spring.stop();
     setWidth(el, undefined);
@@ -135,14 +148,14 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
     return spring;
   };
 
-  // The inline width comes off and goes back within the same task, so it never shows.
+  // The width written comes off and goes back within the same task, so it never shows.
   /**
    * A button's own width, without the width a spring wrote on it, before a row shrinks it. The
    * computed width is in the button's px, as the width written is, whatever CSS zoom is around it.
    */
   const measure = (el: HTMLElement) => {
     const { inlineSize, flexShrink } = el.style;
-    el.style.removeProperty('inline-size');
+    el.style.inlineSize = appWidth(el);
     el.style.flexShrink = '0';
     const width = parseFloat(getComputedStyle(el).inlineSize);
     el.style.inlineSize = inlineSize;
@@ -194,7 +207,7 @@ export function attachButtonGroup(root: HTMLElement): ButtonGroupDomHandle {
       const spring = springOf(el);
       // A resting button may have changed size since its spring last moved. Start from its width
       // now, not from where the spring stopped.
-      if (!el.style.inlineSize && spring.value !== natural.get(el)) spring.jump(natural.get(el)!);
+      if (!written.has(el) && spring.value !== natural.get(el)) spring.jump(natural.get(el)!);
       if (spring.target === target) continue;
       if (params && !instant && !prefersReducedMotion()) spring.to(target, params);
       else spring.jump(target);

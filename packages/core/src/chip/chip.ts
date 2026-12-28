@@ -14,10 +14,16 @@ import { resolveProps } from '../utils/object';
 import { isSelected as isInSelection, nextSelection } from '../utils/selection';
 import type { IconAlias } from '../icon/icon';
 
-/** Identifies a filter chip inside a chip set that keeps a selection, through its `value` prop. */
+/**
+ * Identifies a filter or an input chip inside a chip set that keeps a selection, through its
+ * `value` prop.
+ */
 export type ChipValue = string | number;
 
-/** Whether the set's filter chips can be selected: on their own, one at a time, or any number. */
+/**
+ * Whether the set's filter and input chips can be selected: on their own, one at a time, or any
+ * number.
+ */
 export const CHIP_SET_SELECTIONS = ['none', 'single', 'multiple'] as const;
 export type ChipSetSelection = (typeof CHIP_SET_SELECTIONS)[number];
 
@@ -88,6 +94,19 @@ export interface InputChipProps extends ChipCommonProps {
    * on the chip is its own action, such as editing what it holds.
    */
   removeOnly?: boolean;
+  /**
+   * Makes the chip's action a toggle, which reports `selected` changes. Not needed on a chip whose
+   * set keeps its selection (`value`). Ignored on a `removeOnly` chip, which has no action.
+   */
+  toggle?: boolean;
+  /** Whether a `toggle` chip is selected. Ignored without `toggle`, and on a `removeOnly` chip. */
+  selected?: boolean;
+  /**
+   * Identifies the chip inside a chip set that keeps a selection. Such a set decides whether the
+   * chip is selected, and makes its action a toggle without `toggle`. Ignored on a `removeOnly`
+   * chip.
+   */
+  value?: ChipValue;
 }
 
 export const chipDefaults = {
@@ -97,6 +116,7 @@ export const chipDefaults = {
   open: false,
   removable: false,
   removeOnly: false,
+  toggle: false,
   disabled: false,
   softDisabled: false,
 } satisfies Omit<
@@ -131,6 +151,12 @@ const membership = (options: ChipSetMembership) => ({
   tabStop: () => options.set?.()?.isTabStop(options.key),
 });
 type Membership = ReturnType<typeof membership>;
+
+/** The set that keeps the selection of a chip with this `value`, if any */
+const keeperOf = ({ set }: ChipSetMembership, value: ChipValue | undefined) => {
+  const around = set?.();
+  return around && around.selection() !== 'none' && value !== undefined ? around : undefined;
+};
 
 // Assist and suggestion chips
 
@@ -443,9 +469,8 @@ export function createFilterChip<E extends CancelableEvent = MouseEvent>(
 ): FilterChipApi<E> {
   /** The set that keeps the chip's selection, if any */
   const keeper = () => {
-    const set = options.set?.();
     const { value, menu } = options.props();
-    return set && set.selection() !== 'none' && value !== undefined && !menu ? set : undefined;
+    return menu ? undefined : keeperOf(options, value);
   };
   const props = () => {
     const own = options.props();
@@ -544,6 +569,10 @@ export interface InputChipContent {
   icon: boolean;
   /** Whether there is a leading image, such as a person's avatar. It wins over the icon. */
   avatar: boolean;
+  /**
+   * Whether there is an icon for the selected chip, such as a checkmark. Left out, there is none.
+   */
+  selectedIcon?: boolean;
 }
 
 export interface InputChipOptions<
@@ -560,6 +589,11 @@ export interface InputChipOptions<
   id: string;
   /** Called for a click on the chip's action that isn't blocked (not on a `removeOnly` chip). */
   onClick: (event: E) => void;
+  /**
+   * Called after an unblocked click on a `toggle` chip's action, with the requested `selected`. In
+   * a chip set that keeps the selection (`set`), the set gets it instead.
+   */
+  onChange?: (selected: boolean) => void;
   /** Called when the person asks to remove the chip: its remove button, or Backspace or Delete. */
   onRemove: () => void;
   /**
@@ -578,6 +612,8 @@ export interface InputChipParts {
   state: () => PartAttrs;
   icon: () => PartAttrs;
   avatar: () => PartAttrs;
+  /** A selected chip's circle in place of its avatar or icon; holds the selected icon. */
+  selectedIcon: () => PartAttrs;
   label: () => PartAttrs;
   /** Named after the label, with the words around it (`removeBefore`, `removeAfter`). */
   remove: () => PartAttrs;
@@ -593,6 +629,7 @@ type InputChipWhen =
   | 'isAction'
   | 'showsIcon'
   | 'showsAvatar'
+  | 'showsSelectedIcon'
   | 'showsRemoveBefore'
   | 'showsRemoveAfter';
 
@@ -603,6 +640,7 @@ const inputChipChildren = (
   tag,
   children: [
     { part: 'touch', tag: 'span' },
+    { part: 'selectedIcon', tag: 'span', when: 'showsSelectedIcon', content: true },
     { part: 'avatar', tag: 'span', when: 'showsAvatar', content: true },
     { part: 'icon', tag: 'span', when: 'showsIcon', content: true },
     { part: 'label', tag: 'span', content: true },
@@ -644,6 +682,11 @@ export interface InputChipApi<E extends CancelableEvent = MouseEvent> {
   skeleton: () => PartNode<keyof InputChipParts, InputChipWhen>;
   showsIcon: () => boolean;
   showsAvatar: () => boolean;
+  /**
+   * Whether the selected icon shows, in place of the avatar, or of an expressive chip's icon: a
+   * baseline chip keeps its icon.
+   */
+  showsSelectedIcon: () => boolean;
   showsRemoveBefore: () => boolean;
   showsRemoveAfter: () => boolean;
   /** The remove button's words around the label, as the parts that hold them show them. */
@@ -769,7 +812,16 @@ function removeButton(
 export function createInputChip<E extends CancelableEvent = MouseEvent>(
   options: InputChipOptions<E>,
 ): InputChipApi<E> {
-  const props = () => resolveProps(chipDefaults, options.props());
+  /** The set that keeps the chip's selection, if any */
+  const keeper = () => keeperOf(options, options.props().value);
+  const props = () => {
+    const own = options.props();
+    const set = keeper();
+    return resolveProps(
+      chipDefaults,
+      set ? { ...own, toggle: true, selected: set.isSelected(own.value!) } : own,
+    );
+  };
   const content = () => options.content?.() ?? { icon: false, avatar: false };
   const ids = chipIds(options.id);
   const member = membership(options);
@@ -780,8 +832,14 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
     onRemove: options.onRemove,
     only: () => props().removeOnly,
   });
-  const showsAvatar = () => content().avatar;
-  const showsIcon = () => !showsAvatar() && content().icon;
+  const toggles = () => props().toggle && !props().removeOnly;
+  const isSelected = () => toggles() && props().selected;
+  const showsSelectedIcon = () => {
+    const { avatar, icon, selectedIcon } = content();
+    return isSelected() && !!selectedIcon && (avatar || (icon && !options.baseline));
+  };
+  const showsAvatar = () => content().avatar && !showsSelectedIcon();
+  const showsIcon = () => content().icon && !content().avatar && !showsSelectedIcon();
   const blocked = () => isBlocked(props());
 
   return {
@@ -793,8 +851,12 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
           'data-type': 'input',
           'data-baseline': options.baseline ? '' : undefined,
+          'data-selected': isSelected() ? '' : undefined,
           'data-icon': showsIcon() ? '' : undefined,
-          'data-avatar': showsAvatar() ? '' : undefined,
+          // Kept while the selected icon takes the avatar's place, as an avatar limits the height
+          // the chip has with density.
+          'data-avatar': content().avatar ? '' : undefined,
+          'data-selected-icon': showsSelectedIcon() ? '' : undefined,
           'data-remove-only': p.removeOnly ? '' : undefined,
           'data-disabled': blocked() ? '' : undefined,
         };
@@ -807,6 +869,7 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
           ...label,
           type: 'button',
           ...disabledAttrs(p),
+          'aria-pressed': toggles() ? String(p.selected) : undefined,
           tabindex: p.disabled ? undefined : rovingTabindex(member.tabStop()),
           'data-chip-focus': focusMark(member.key(), !p.disabled),
         };
@@ -815,6 +878,7 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
       state: statePart,
       icon: () => ({ class: 'rio-chip__icon', 'aria-hidden': 'true' }),
       avatar: () => ({ class: 'rio-chip__avatar', 'aria-hidden': 'true' }),
+      selectedIcon: () => ({ class: 'rio-chip__selected-icon', 'aria-hidden': 'true' }),
       label: () => ({ class: 'rio-chip__label', id: ids.label }),
       ...remove.parts,
     },
@@ -822,17 +886,24 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
     skeleton: () => (props().removeOnly ? inputChipRemoveOnlySkeleton : inputChipSkeleton),
     showsIcon,
     showsAvatar,
+    showsSelectedIcon,
     showsRemoveBefore: remove.showsRemoveBefore,
     showsRemoveAfter: remove.showsRemoveAfter,
     removeText: remove.removeText,
     blocked,
     handleClick(event) {
-      if (blocked()) {
+      const p = props();
+      if (isBlocked(p)) {
         event.preventDefault();
         return;
       }
-      if (props().removeOnly) options.onRemove();
-      else options.onClick(event);
+      if (p.removeOnly) {
+        options.onRemove();
+        return;
+      }
+      options.onClick(event);
+      if (keeper()) keeper()!.select(p.value!, !p.selected);
+      else if (p.toggle) options.onChange?.(!p.selected);
     },
     handleRemoveClick: remove.handleRemoveClick,
     handleKeydown: remove.handleKeydown,
@@ -843,8 +914,8 @@ export function createInputChip<E extends CancelableEvent = MouseEvent>(
 
 export interface ChipSetProps {
   /**
-   * Makes the filter chips that have a `value` keep their selection in the set. Defaults to
-   * `'none'`, where every chip keeps its own.
+   * Makes the filter and input chips that have a `value` keep their selection in the set. Defaults
+   * to `'none'`, where every chip keeps its own.
    */
   selection?: ChipSetSelection;
   /** With a selection, keeps at least one chip selected: the last one can't be turned off. */
@@ -910,7 +981,7 @@ export interface ChipSetApi {
 /** What a chip set gives the chips in it, as the adapter finds the set around a chip */
 export type ChipSetContext = Pick<ChipSetApi, 'selection' | 'isSelected' | 'select' | 'isTabStop'>;
 
-/** A chip set: its parts, its filter chips' selection, and the tab stop it gives its chips */
+/** A chip set: its parts, its chips' selection, and the tab stop it gives them */
 export function createChipSet(options: ChipSetOptions): ChipSetApi {
   const props = () => resolveProps(chipSetDefaults, options.props());
   const isSelected = (value: ChipValue) => isInSelection(props(), value);

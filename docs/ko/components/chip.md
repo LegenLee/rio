@@ -1,9 +1,11 @@
 <script setup>
+import Basic from '/demos/components/chip/Basic.vue';
 import Filter from '/demos/components/chip/Filter.vue';
 import Single from '/demos/components/chip/Single.vue';
 import Menu from '/demos/components/chip/Menu.vue';
 import Removable from '/demos/components/chip/Removable.vue';
 import Input from '/demos/components/chip/Input.vue';
+import Avatar from '/demos/components/chip/Avatar.vue';
 import Actions from '/demos/components/chip/Actions.vue';
 import Baseline from '/demos/components/chip/Baseline.vue';
 import Colors from '/demos/components/chip/Colors.vue';
@@ -14,10 +16,21 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 
 칩은 필터, 입력한 정보, 추천 답장처럼 화면의 내용에 따라 달라지는 선택지나 동작을 작은 단위로 보여 줍니다.
 
-## 필터 칩 {#filter}
+## 필터 칩과 입력 칩 {#filter-and-input}
 
-`RioFilterChip`은 내용을 걸러 내는 조건을 켜고 끄는 칩입니다.  
-칩은 `RioChipSet`으로 묶어 사용해 주세요. `selection="multiple"`을 지정하고 각 칩에 `value`를 넣으면, 선택한 값의 배열을 세트의 `v-model`로 받을 수 있습니다.
+`RioFilterChip`은 내용을 걸러 내는 조건을, `RioInputChip`은 받는 사람이나 태그처럼 사용자가 입력한 정보를 나타내는 칩입니다.  
+여러 칩을 보여 주는 용도로 사용할 땐 `RioChipSet`으로 묶을 수 있습니다.
+
+<Demo><Basic /></Demo>
+
+::: details
+<<< @/demos/components/chip/Basic.vue
+:::
+
+### 선택 {#selection}
+
+세트에 `selection="multiple"`을 지정하고 각 칩에 `value`를 넣으면, 선택한 값의 배열을 세트의 `v-model`로 받을 수 있습니다.  
+세트의 `selection`을 사용하지 않을 경우 칩마다 `v-model`을 연결해 주세요. 이때 입력 칩에는 `toggle`을 같이 지정해야 합니다.
 
 <Demo><Filter /></Demo>
 
@@ -25,15 +38,13 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 <<< @/demos/components/chip/Filter.vue
 :::
 
-세트의 `selection`을 사용하지 않는다면 칩마다 `v-model`을 연결해 켜짐 여부를 받을 수 있습니다.
-
 ::: info
 체크 표시, 삭제, 펼치기 화살표 아이콘은 앱의 [아이콘 별칭](../intro/customization.md#icons-options) `check`, `remove`, `dropdown`으로 등록하거나 각 칩의 슬롯에 넣어 주세요.
 :::
 
 ### 단일 선택 {#single}
 
-`selection="single"`을 지정하면 칩 중 하나만 선택할 수 있습니다. `required`를 지정하면 항상 하나는 선택된 상태를 유지합니다.
+`selection="single"`을 지정하면 세트의 칩 중 하나만 선택할 수 있습니다. `required`를 지정하면 항상 하나는 선택된 상태를 유지합니다.
 
 <Demo><Single /></Demo>
 
@@ -43,8 +54,8 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 
 ### 메뉴 칩 {#menu}
 
-`menu`를 지정한 칩은 누르면 선택되는 대신 메뉴를 엽니다.  
-칩과 [`RioMenu`](./menu.md)의 `v-model:open`에 같은 값을 연결하고, 조건이 적용되었는지에 따라 칩의 켜짐 여부를 직접 지정해 주세요.
+`menu`를 지정한 칩은 눌렀을 때 선택되는 대신 메뉴가 열립니다.  
+칩과 [`RioMenu`](./menu.md)의 `v-model:open`에 열림 상태를 묶고, `model-value`에 칩의 선택 여부를 직접 지정해 주세요.
 
 <Demo><Menu /></Demo>
 
@@ -54,8 +65,8 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 
 ### 삭제 가능한 칩 {#removable}
 
-`removable`을 지정하면 칩의 끝에 삭제 버튼이 생깁니다.  
-삭제 버튼을 누르면 `remove` 이벤트만 발생하므로, 앱에서 목록과 선택한 값을 함께 정리해 주세요.
+필터 칩에 `removable`을 지정하면 칩의 끝에 삭제 버튼이 생깁니다.  
+삭제 버튼을 누르면 `remove` 이벤트가 발생합니다. 해당 이벤트에 직접 칩을 목록에서 삭제 처리하는 로직을 붙여야 합니다.
 
 <Demo><Removable /></Demo>
 
@@ -63,10 +74,7 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 <<< @/demos/components/chip/Removable.vue
 :::
 
-## 입력 칩 {#input}
-
-`RioInputChip`은 받는 사람이나 태그처럼 사용자가 입력한 정보를 나타내는 칩입니다. 칩을 누르면 `click`, 삭제 버튼을 누르면 `remove` 이벤트가 발생합니다.  
-칩을 눌러서 할 동작이 없다면 `remove-only`를 지정해 주세요. 칩의 어느 곳을 눌러도 `remove` 이벤트가 발생합니다.
+입력 칩을 눌렀을 때 붙인 동작이 없을 경우 `remove-only`를 지정하여 눌렀을 때 `remove` 이벤트를 발생시킬 수 있습니다. 이 경우 `toggle`은 적용되지 않습니다.
 
 <Demo><Input /></Demo>
 
@@ -74,7 +82,17 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 <<< @/demos/components/chip/Input.vue
 :::
 
-`icon` 대신 `avatar` 슬롯에 이미지를 넣으면 칩 앞에 프로필 사진 등을 원형으로 보여 줍니다.
+### 프로필 사진 {#avatar}
+
+입력 칩의 `avatar` 슬롯에 사진을 넣으면 `icon` 대신 사진을 원형으로 보여 줍니다.  
+선택한 입력 칩의 체크 표시는 사진이나 아이콘의 자리에 나타납니다.  
+기본형 입력 칩의 아이콘은 선택해도 체크 표시로 바뀌지 않습니다.
+
+<Demo><Avatar /></Demo>
+
+::: details
+<<< @/demos/components/chip/Avatar.vue
+:::
 
 ## 도움 칩과 제안 칩 (기본형) {#assist-and-suggestion}
 
@@ -104,7 +122,8 @@ Expressive 이전의 모습이 필요하다면 `RioBaselineFilterChip`과 `RioBa
 
 ## 색상
 
-`color`로 선택된 필터 칩의 색상과 도움 칩, 제안 칩의 아이콘 색상을 바꿀 수 있습니다. 입력 칩의 색상은 바뀌지 않습니다. 세트에 지정하면 모든 칩에 적용되며, 칩에 직접 지정한 값은 세트의 값보다 우선합니다.
+`color`로 선택한 필터 칩과 입력 칩의 색상, 도움 칩과 제안 칩의 아이콘 색상을 바꿀 수 있습니다.  
+세트에 지정하면 모든 칩에 적용되며, 칩에 직접 지정한 값은 세트의 값보다 우선합니다.
 
 <Demo><Colors /></Demo>
 
@@ -151,7 +170,8 @@ Expressive 이전의 모습이 필요하다면 `RioBaselineFilterChip`과 `RioBa
 ## 접근성 {#accessibility}
 
 `RioChipSet`에는 `aria-label`이나 `aria-labelledby`로 이름을 지정해 주세요.  
-스크린 리더는 필터 칩을 켜짐 여부가 있는 토글 버튼으로 읽습니다. 삭제 버튼은 "Vegan 삭제"처럼 칩의 텍스트를 붙여 읽으며, `messages`로 바꿀 수 있습니다.
+스크린 리더는 필터 칩과 선택할 수 있는 입력 칩을 선택 여부가 있는 토글 버튼으로 읽습니다.  
+삭제 버튼은 스크린 리더가 "Vegan 삭제"처럼 칩의 텍스트를 붙여 읽습니다. 필요한 경우 `messages`로 바꿀 수 있습니다.
 
 `soft-disabled`의 접근성은 [버튼](./button.md#accessibility)과 같습니다.
 
@@ -196,17 +216,17 @@ Material 3가 규정하는 칩 명세입니다.
 
 ### 색상
 
-| 요소        | 필터 칩(꺼짐)        | 필터 칩(켜짐)            | 입력 칩              | 도움 칩           | 제안 칩              |
-| ----------- | -------------------- | ------------------------ | -------------------- | ----------------- | -------------------- |
-| 배경        | -                    | `secondary-container`    | -                    | -                 | -                    |
-| 외곽선      | `outline-variant`    | -                        | `outline-variant`    | `outline-variant` | `outline-variant`    |
-| 텍스트      | `on-surface-variant` | `on-secondary-container` | `on-surface-variant` | `on-surface`      | `on-surface-variant` |
-| 앞쪽 아이콘 | `on-surface-variant` | `on-secondary-container` | `on-surface-variant` | `primary`         | `primary`            |
-| 뒤쪽 아이콘 | `on-surface-variant` | `on-secondary-container` | `on-surface-variant` | -                 | -                    |
+| 요소        | 필터 칩, 입력 칩     | 필터 칩, 입력 칩(선택)   | 도움 칩           | 제안 칩              |
+| ----------- | -------------------- | ------------------------ | ----------------- | -------------------- |
+| 배경        | -                    | `secondary-container`    | -                 | -                    |
+| 외곽선      | `outline-variant`    | -                        | `outline-variant` | `outline-variant`    |
+| 텍스트      | `on-surface-variant` | `on-secondary-container` | `on-surface`      | `on-surface-variant` |
+| 앞쪽 아이콘 | `on-surface-variant` | `on-secondary-container` | `primary`         | `primary`            |
+| 뒤쪽 아이콘 | `on-surface-variant` | `on-secondary-container` | -                 | -                    |
 
-기본형 필터 칩은 꺼졌을 때 앞쪽 아이콘이 `primary`입니다.  
-`elevated`인 칩은 배경이 `surface-container-low`, 위계는 레벨 1이며 호버하면 레벨 2로 올라갑니다.  
-비활성화된 칩은 텍스트와 아이콘이 `on-surface` 38%, 외곽선이 `on-surface` 10%(기본형은 12%), 배경이 `on-surface` 12%입니다.
+기본형에서는 선택하지 않은 필터 칩과 선택한 입력 칩의 앞쪽 아이콘을 `primary`로 칠합니다.  
+`elevated`인 칩은 배경이 `surface-container-low`, 위계는 1단계이며 호버하면 2단계로 올라갑니다.  
+비활성화된 칩은 텍스트와 아이콘이 `on-surface` 38%, 외곽선과 선택한 칩의 배경이 `on-surface` 10%(기본형은 12%), 선택하지 않은 `elevated` 칩의 배경이 `on-surface` 12%로 칠해집니다.
 
 ## 권장 사항
 
@@ -258,77 +278,49 @@ Material 3의 [칩 가이드라인](https://m3.material.io/components/chips/guid
 | --------- | ---- |
 | `default` | 칩   |
 
-### `RioFilterChip`, `RioBaselineFilterChip`
+### `RioFilterChip`, `RioInputChip`
 
-`class`와 `style`은 칩의 루트 요소에, 나머지 속성은 칩의 버튼에 적용됩니다.
-
-#### Props
-
-| 이름           | 타입                    | 기본값  | 설명                                                                                                                                         |
-| -------------- | ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `boolean`               | `false` | 켜짐 여부. `v-model`에 연결하지 않으면 칩이 값을 직접 관리.                                                                                  |
-| `value`        | `string \| number`      | -       | 세트에서 칩을 구분하는 값                                                                                                                    |
-| `menu`         | `boolean`               | `false` | 누르면 선택하는 대신 메뉴를 엶.                                                                                                              |
-| `open`         | `boolean`               | `false` | 메뉴가 열렸는지 여부. `v-model:open`에 연결.                                                                                                 |
-| `removable`    | `boolean`               | `false` | 삭제 버튼을 표시                                                                                                                             |
-| `elevated`     | `boolean`               | `false` | 외곽선 대신 그림자를 그림.                                                                                                                   |
-| `color`        | `AccentColor`           | -       | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
-| `density`      | `0 \| -1 \| -2 \| -3`   | -       | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                    |
-| `disabled`     | `boolean`               | `false` | 비활성화                                                                                                                                     |
-| `softDisabled` | `boolean`               | `false` | 포커스를 받을 수 있는 비활성화                                                                                                               |
-| `locale`       | `string`                | 앱 언어 | 삭제 버튼의 언어                                                                                                                             |
-| `messages`     | `Partial<ChipMessages>` | -       | 삭제 버튼의 [메시지](../intro/localization.md#messages)                                                                                      |
-
-#### 이벤트
-
-| 이름                | 값           | 설명                         |
-| ------------------- | ------------ | ---------------------------- |
-| `click`             | `MouseEvent` | 칩을 누를 때                 |
-| `update:modelValue` | `boolean`    | 사용자가 칩을 켜거나 끌 때   |
-| `update:open`       | `boolean`    | `menu` 칩을 누를 때          |
-| `remove`            | -            | 사용자가 칩을 삭제하려 할 때 |
-
-#### 슬롯
-
-| 이름            | 설명                                                                                                                        |
-| --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `default`       | 칩의 텍스트                                                                                                                 |
-| `icon`          | 꺼졌을 때의 앞쪽 아이콘. 스크린 리더는 읽지 않음.                                                                           |
-| `selected-icon` | 켜졌을 때의 앞쪽 아이콘. 채우지 않으면 [별칭](../intro/customization.md#icons-options) `check`로 등록한 아이콘을 사용.      |
-| `dropdown-icon` | `menu` 칩의 뒤쪽 아이콘. 채우지 않으면 [별칭](../intro/customization.md#icons-options) `dropdown`으로 등록한 아이콘을 사용. |
-| `remove-icon`   | 삭제 버튼의 아이콘. 채우지 않으면 [별칭](../intro/customization.md#icons-options) `remove`로 등록한 아이콘을 사용.          |
-
-### `RioInputChip`, `RioBaselineInputChip`
-
-`class`와 `style`은 칩의 루트 요소에, 나머지 속성은 칩의 버튼에 적용됩니다.
+`RioBaselineFilterChip`과 `RioBaselineInputChip`의 API도 아래와 동일합니다.  
+`class`와 `style`은 칩의 루트 요소에, 나머지 속성은 칩의 버튼에 적용됩니다. `removeOnly`인 칩에서는 모두 루트 요소에 적용됩니다.
 
 #### Props
 
-| 이름           | 타입                    | 기본값  | 설명                                                      |
-| -------------- | ----------------------- | ------- | --------------------------------------------------------- |
-| `removeOnly`   | `boolean`               | `false` | 칩의 어느 곳을 눌러도 삭제                                |
-| `color`        | `AccentColor`           | -       | 색상. 입력 칩에는 적용되는 곳이 없음.                     |
-| `density`      | `0 \| -1 \| -2 \| -3`   | -       | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름. |
-| `disabled`     | `boolean`               | `false` | 비활성화                                                  |
-| `softDisabled` | `boolean`               | `false` | 포커스를 받을 수 있는 비활성화                            |
-| `locale`       | `string`                | 앱 언어 | 삭제 버튼의 언어                                          |
-| `messages`     | `Partial<ChipMessages>` | -       | 삭제 버튼의 [메시지](../intro/localization.md#messages)   |
+| 이름           | 대상 | 타입                    | 기본값  | 설명                                                                                                                                         |
+| -------------- | ---- | ----------------------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`   | 모두 | `boolean`               | `false` | 선택 여부. 입력 칩은 `toggle`이 필요. 세트가 선택을 관리하면 무시됨. `v-model`에 연결하지 않으면 칩이 값을 직접 관리.                        |
+| `value`        | 모두 | `string \| number`      | -       | 세트에서 칩을 구분하는 값. `removeOnly`인 칩에는 적용되지 않음.                                                                              |
+| `menu`         | 필터 | `boolean`               | `false` | 누르면 선택하는 대신 메뉴를 엶.                                                                                                              |
+| `open`         | 필터 | `boolean`               | `false` | 메뉴가 열렸는지 여부. `v-model:open`에 연결.                                                                                                 |
+| `removable`    | 필터 | `boolean`               | `false` | 삭제 버튼을 표시                                                                                                                             |
+| `elevated`     | 필터 | `boolean`               | `false` | 외곽선 대신 그림자를 그림.                                                                                                                   |
+| `toggle`       | 입력 | `boolean`               | `false` | 누르면 선택. 세트가 선택을 관리하면 필요 없음. `removeOnly`인 칩에는 적용되지 않음.                                                          |
+| `removeOnly`   | 입력 | `boolean`               | `false` | 칩의 어느 곳을 눌러도 삭제                                                                                                                   |
+| `color`        | 모두 | `AccentColor`           | -       | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
+| `density`      | 모두 | `0 \| -1 \| -2 \| -3`   | -       | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                    |
+| `disabled`     | 모두 | `boolean`               | `false` | 비활성화                                                                                                                                     |
+| `softDisabled` | 모두 | `boolean`               | `false` | 포커스를 받을 수 있는 비활성화                                                                                                               |
+| `locale`       | 모두 | `string`                | 앱 언어 | 삭제 버튼의 언어                                                                                                                             |
+| `messages`     | 모두 | `Partial<ChipMessages>` | -       | 삭제 버튼의 [메시지](../intro/localization.md#messages)                                                                                      |
 
 #### 이벤트
 
-| 이름     | 값           | 설명                                                 |
-| -------- | ------------ | ---------------------------------------------------- |
-| `click`  | `MouseEvent` | 칩을 누를 때. `removeOnly`인 칩에서는 발생하지 않음. |
-| `remove` | -            | 사용자가 칩을 삭제하려 할 때                         |
+| 이름                | 대상 | 값           | 설명                                                                  |
+| ------------------- | ---- | ------------ | --------------------------------------------------------------------- |
+| `click`             | 모두 | `MouseEvent` | 칩을 누를 때. `removeOnly`인 칩에서는 발생하지 않음.                  |
+| `update:modelValue` | 모두 | `boolean`    | 사용자가 칩의 선택을 바꿀 때. 세트가 선택을 관리하면 세트에서만 발생. |
+| `update:open`       | 필터 | `boolean`    | `menu` 칩을 누를 때                                                   |
+| `remove`            | 모두 | -            | 사용자가 칩을 삭제하려 할 때                                          |
 
 #### 슬롯
 
-| 이름          | 설명                                                                                                               |
-| ------------- | ------------------------------------------------------------------------------------------------------------------ |
-| `default`     | 칩의 텍스트                                                                                                        |
-| `icon`        | 앞쪽 아이콘. 스크린 리더는 읽지 않음.                                                                              |
-| `avatar`      | 앞쪽 이미지. `icon`보다 우선.                                                                                      |
-| `remove-icon` | 삭제 버튼의 아이콘. 채우지 않으면 [별칭](../intro/customization.md#icons-options) `remove`로 등록한 아이콘을 사용. |
+| 이름            | 대상 | 설명                                                                                                                        |
+| --------------- | ---- | --------------------------------------------------------------------------------------------------------------------------- |
+| `default`       | 모두 | 칩의 텍스트                                                                                                                 |
+| `icon`          | 모두 | 앞쪽 아이콘. 필터 칩에서는 선택하지 않았을 때만 표시. 스크린 리더는 읽지 않음.                                              |
+| `avatar`        | 입력 | 앞쪽 이미지. `icon`보다 우선.                                                                                               |
+| `selected-icon` | 모두 | 선택했을 때의 앞쪽 아이콘. 채우지 않으면 [별칭](../intro/customization.md#icons-options) `check`로 등록한 아이콘을 사용.    |
+| `dropdown-icon` | 필터 | `menu` 칩의 뒤쪽 아이콘. 채우지 않으면 [별칭](../intro/customization.md#icons-options) `dropdown`으로 등록한 아이콘을 사용. |
+| `remove-icon`   | 모두 | 삭제 버튼의 아이콘. 채우지 않으면 [별칭](../intro/customization.md#icons-options) `remove`로 등록한 아이콘을 사용.          |
 
 ### `RioBaselineAssistChip`, `RioBaselineSuggestionChip`
 

@@ -4,7 +4,35 @@ Notable changes to Rio, newest first. The format follows [Keep a Changelog](http
 
 Each version is published to npm and as a GitHub release, with the same tarballs attached.
 
-## [Unreleased]
+## [0.17.1] - 2026-12-29
+
+### Added
+
+- **`toggle` on `RioInputChip` and `RioBaselineInputChip`**, which makes a press on the chip, or Space or Enter, select it or deselect it, with `v-model`: `<RioInputChip v-model="selected" toggle>Ada</RioInputChip>`. A selected chip is on secondary container, or its `color`'s, without an outline, and fully rounded in the expressive style, and assistive technology hears whether it is pressed. The app can select it from outside, too. Without `toggle`, a press only emits `click`, as before; a `remove-only` chip, which has no action to press, ignores it.
+- **`value` on both**, with which a `RioChipSet` with a `selection` keeps the chip's selection, as it does a filter chip's: `<RioChipSet v-model="person" selection="single"><RioInputChip value="ada">Ada</RioInputChip></RioChipSet>`. The chip needs no `toggle` there. A `remove-only` chip ignores it.
+- **A `selected-icon` slot on both**, or the `check` icon registered with `createRio`: a checkmark in a circle, which takes the avatar's place while the chip is selected, and a `RioInputChip`'s icon's. A baseline chip keeps its icon, in primary. Without either, the avatar or the icon stays.
+- **`reset` in `createRio`'s options**, which takes the margin and the padding off `html` and `body`: `createRio({ reset: true })`. It is off by default, takes a ref or a getter as the other options do, and is in `rio.css` for a server-rendered page. The app's own styles outside any layer, or in a layer after `rio`, win over it. Those in a layer before `rio`, as Tailwind's `base`, lose to it, so an app that sets the body's margin or padding there leaves it off.
+- **`@rio-m3e/vue/reset.css`** (from `@rio-m3e/styles/reset.css`), the same reset as a stylesheet to import, for an app that doesn't use the option.
+- **`utilities` in `createRio`'s options**, classes for the app's own elements: `typography-headline-medium` and the like, with `typography-emphasized-headline-medium` for the emphasized ones, `elevation-0` to `elevation-5`, `rounded-medium` and the like, `bg-primary-container` and the like, a background with the color of the text on it, and `text-on-surface-variant` and the like, the text color alone. The theme's `staticColors` have the last two as well, as `bg-success` and `text-success`. `createRio({ utilities: true })` gives every one, those added in later versions included, and `{ utilities: { typography: true } }` those asked for, of `typography`, `elevation`, `rounded`, and `color`. It is off by default, takes a ref or a getter, and is in `rio.css` for a server-rendered page. The app's inline styles, and those outside any layer or in a layer after `rio`, win over the classes. They aren't meant for components: on one, they win over what its `variant`, `shape`, `size`, and `color` give it. Its type is `RioUtilities`.
+- In `@rio-m3e/tokens`: `createPageCss({ theme, language, reset, utilities })`, the page's stylesheet as `createRio` writes it, and its `PageCssOptions` and `UtilitiesOptions`.
+- In `@rio-m3e/core`: `toggle`, `selected`, and `value` in `InputChipProps`, `onChange` in `createInputChip`'s options, `selectedIcon` in what the adapter says the chip holds, and the `selectedIcon` part, in the skeletons while `showsSelectedIcon()`.
+
+### Changed
+
+- Rio's cascade layers begin and end with a new one, `rio.reset` and `rio.utilities`: `@layer rio.reset, rio.theme, rio.base, rio.components, rio.utilities;`. An order that names `rio` alone, as `@layer reset, rio;`, needs no change.
+- For adapters, and stylesheets of your own for `attachCornerMorph` of `@rio-m3e/core`: while the corners move, it writes their radii inline as `--rio-corner-morph-start` and `--rio-corner-morph-end`, where it wrote the `border-*-radius` properties. Draw each corner from its side's, or else from its target, as `border-start-start-radius: var(--rio-corner-morph-start, var(--rio-corner-morph-start-target))`. One that draws them from the targets alone still changes shape, at once, without the spring.
+
+### Deprecated
+
+- `createPageThemeCss(theme, language)` in `@rio-m3e/tokens`, for `createPageCss({ theme, language })`, which gives the same stylesheet. It still works in this version and is to be removed in 0.18.0. Apps that use `@rio-m3e/vue` alone aren't affected.
+- `axis` in `attachCornerMorph`'s options, in `@rio-m3e/core`. It does nothing now, as the stylesheet says which corners are the start and the end, and is to be removed in 0.18.0.
+
+### Fixed
+
+- A `border-radius` the app gives a component whose corners change shape with its state, as when it is pressed, in a stylesheet or inline, stays, where the component's own corners showed while they moved: `RioButton`, `RioIconButton`, `RioFilterChip`, `RioInputChip`, and `RioListItem`. Radii of single corners set inline, as `border-start-start-radius`, stay after a press too, where it took them off.
+- A pressable `RioListItem` that is pressed, focused, or selected keeps its 16px corners under the pointer, where they went to a hovered item's 12px.
+- An `inline-size` the app gives a button inline, in a standard `RioButtonGroup`, stays through a press: the button grows from that width and goes back to it, where a press took it off.
+- A disabled `RioFilterChip` that is selected has its container at 10% of on-surface, as the spec's expressive chips have it, where it had the baseline's 12%.
 
 ## [0.17.0] - 2026-12-25
 
@@ -682,3 +710,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.15.0]: https://github.com/LegenLee/rio/releases/tag/v0.15.0
 [0.16.0]: https://github.com/LegenLee/rio/releases/tag/v0.16.0
 [0.17.0]: https://github.com/LegenLee/rio/releases/tag/v0.17.0
+[0.17.1]: https://github.com/LegenLee/rio/releases/tag/v0.17.1

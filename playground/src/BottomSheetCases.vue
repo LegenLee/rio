@@ -68,10 +68,10 @@ onBeforeUnmount(() => observer.disconnect());
 
 <template>
   <div ref="cases" class="cases">
-    <h2>Standard bottom sheets</h2>
+    <h2 class="typography-title-large">Standard bottom sheets</h2>
     <div class="grid">
       <figure data-case="standard.full">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>Preview, expanded, full height</strong>
           A 96px preview with a headline. Its tracks fill the column, so expanded it reaches the
           top: the handle gives way to the collapse button. Tab into it to raise it; Tab out to
@@ -106,7 +106,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="standard.short">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>Expanded short of the top</strong>
           The default 56px preview, the handle's row. Its content is shorter than the column, so
           expanded it stops below the top, with its handle.
@@ -130,7 +130,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="standard.previewOnly">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>No more than its preview</strong>
           A 200px preview over less content than that: the sheet has only its expanded height, and
           its handle is disabled.
@@ -157,7 +157,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="standard.noHandle">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>Without the drag handle</strong>
           <code>:drag-handle="false"</code>: it opens expanded, however tall, and has only that
           height.
@@ -183,7 +183,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="standard.bar">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>The app's own bar</strong>
           The <code>bar</code> slot in place of the headline's row. At full height it shows its own
           collapse button, from <code>collapsible</code> and <code>collapse</code>.
@@ -221,7 +221,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="standard.switching">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>Turned modal while open, its height bound</strong>
           Switch <code>modal</code> with the sheet open: it moves to the top layer and back, still
           open, at its height, a preview becoming partly expanded. Closed, it opens again where it
@@ -269,10 +269,10 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
     </div>
 
-    <h2>Modal bottom sheets</h2>
+    <h2 class="typography-title-large">Modal bottom sheets</h2>
     <div class="grid">
       <figure data-case="modal.short">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>Shorter than half the window</strong>
           It opens expanded, and has only that height. The handle closes it.
         </figcaption>
@@ -290,7 +290,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="modal.tall">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>Taller than half the window</strong>
           It opens partly expanded. The handle, a scroll down, or Tab into its items expands it; the
           handle then closes it, and only a drag brings it back down.
@@ -309,7 +309,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="modal.headline">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>With a headline</strong>
           Taller than half the window, with its headline's row under the handle, which drags it too.
         </figcaption>
@@ -328,7 +328,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="modal.noHandle">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>Without the drag handle</strong>
           Taller than half the window, it opens expanded, with only that height. Escape, the scrim,
           or a touch swipe down on its content closes it.
@@ -352,7 +352,7 @@ onBeforeUnmount(() => observer.disconnect());
       </figure>
 
       <figure data-case="modal.refusing">
-        <figcaption>
+        <figcaption class="typography-body-medium">
           <strong>Closing turned down</strong>
           <code>:open</code> with an <code>@update:open</code> that keeps it open unless allowed:
           dragged down, it goes back to its height.
@@ -394,7 +394,6 @@ onBeforeUnmount(() => observer.disconnect());
 
 h2 {
   margin: 0;
-  font: var(--rio-typescale-title-large);
 }
 
 .grid {
@@ -411,7 +410,6 @@ figure {
 }
 
 figcaption {
-  font: var(--rio-typescale-body-medium);
   color: var(--rio-color-on-surface-variant);
 }
 

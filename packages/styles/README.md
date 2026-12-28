@@ -20,13 +20,15 @@ What moves, such as the ripple and the corner morph, is `@rio-m3e/core`'s, as `a
 
 ## Cascade layers
 
-Every stylesheet puts its rules in cascade layers under `rio`: the theme (`rio.theme`), what the components share (`rio.base`), and the components (`rio.components`). The app's own styles outside any layer win over Rio's, whatever their specificity. A reset outside any layer wins too, and takes Rio's spacing and colors off: put it in a layer that comes before Rio's, declared before any of Rio's stylesheets loads, in a `<style>` at the start of `index.html`'s `<head>`:
+Every stylesheet puts its rules in cascade layers under `rio`: the page's reset (`rio.reset`), the theme (`rio.theme`), what the components share (`rio.base`), the components (`rio.components`), and the utility classes (`rio.utilities`), which `createPageCss` of `@rio-m3e/tokens` writes. The app's own styles outside any layer win over Rio's, whatever their specificity. A reset outside any layer wins too, and takes Rio's spacing and colors off: put it in a layer that comes before Rio's, declared before any of Rio's stylesheets loads, in a `<style>` at the start of `index.html`'s `<head>`:
 
 ```html
 <style>
   @layer reset, rio;
 </style>
 ```
+
+`reset.css` takes the margin and the padding off `html` and `body`. No component imports it: an app that wants it does. The app's styles outside any layer, or in a layer after `rio`, win over it; those in a layer before `rio` lose to it.
 
 `tailwind.css` is Rio's theme for Tailwind CSS 4: Tailwind's utilities, as `bg-primary` or `rounded-medium`, read Rio's variables, and it declares the order `@layer theme, base, rio, components, utilities;`.
 

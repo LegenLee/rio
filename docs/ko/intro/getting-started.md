@@ -75,6 +75,26 @@ const rio = createRio();
 createApp(App).use(rio).mount('#app');
 ```
 
+### 리셋 스타일 {#reset-styles}
+
+브라우저는 기본적으로 `body`에 `8px`의 여백을 줍니다.  
+`reset` 옵션을 켜서 `html`과 `body`의 `margin`과 `padding`을 0으로 설정할 수 있습니다.
+
+```js
+const rio = createRio({ reset: true });
+```
+
+번들러를 사용한다면 옵션 대신 스타일시트를 불러올 수도 있습니다.
+
+```js
+import '@rio-m3e/vue/reset.css';
+```
+
+::: info
+앱에서 CSS 레이어 없이 작성한 스타일은 `reset`보다 우선합니다.  
+반대로 Tailwind CSS의 `base`처럼 `rio`보다 앞에 있는 레이어의 스타일은 `reset`이 덮어씁니다. 그런 레이어에서 `body`의 여백을 지정한다면 `reset`을 사용하지 마세요.
+:::
+
 ## 컴포넌트 사용 {#use-the-components}
 
 컴포넌트를 수동으로 import하여 바로 사용하실 수 있습니다.
@@ -175,3 +195,5 @@ SSR 환경에서 생성될 HTML의 `head` 블록에 아래의 예시처럼 스�
 const rio = createRio({ locale: 'en' });
 const head = `<style>${rio.css}</style>`;
 ```
+
+`reset`과 `utilities` 옵션을 사용한다면 그 스타일도 `rio.css`에 함께 들어 있습니다.

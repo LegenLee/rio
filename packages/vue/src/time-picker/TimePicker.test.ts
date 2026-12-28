@@ -187,16 +187,24 @@ describe('RioTimeInput', () => {
       .toHaveAttribute('aria-checked', 'true');
   });
 
-  test('AM and PM are 40px round buttons; a choice morphs the corners to 12px', async () => {
+  test('AM and PM are 40px round buttons; a choice springs the corners to 12px', async () => {
     const { screen } = await setupInput({}, '08:03');
     const am = screen.getByRole('radio', { name: 'AM' }).element() as HTMLElement;
     const pm = screen.getByRole('radio', { name: 'PM' }).element() as HTMLElement;
     expect([pm.offsetWidth, pm.offsetHeight]).toEqual([40, 40]);
     await vi.waitFor(() => expect(getComputedStyle(am).borderTopLeftRadius).toBe('12px'));
     expect(getComputedStyle(pm).borderTopLeftRadius).toBe('20px');
+    const seen = new Set<string>();
+    let frame = requestAnimationFrame(function record() {
+      seen.add(getComputedStyle(pm).borderTopLeftRadius);
+      frame = requestAnimationFrame(record);
+    });
     await userEvent.click(pm);
     await vi.waitFor(() => expect(getComputedStyle(pm).borderTopLeftRadius).toBe('12px'));
     await vi.waitFor(() => expect(getComputedStyle(am).borderTopLeftRadius).toBe('20px'));
+    cancelAnimationFrame(frame);
+    // More than the two it goes between
+    expect(seen.size).toBeGreaterThan(3);
   });
 
   test('AM and PM take presses 4px past their edges, reaching 48px', async () => {

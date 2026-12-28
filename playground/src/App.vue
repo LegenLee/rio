@@ -160,10 +160,15 @@ const navigationBar = reactive({
 const chips = reactive({
   filters: ['wifi'] as (string | number)[],
   people: ['Ada', 'Grace', 'Alan'],
+  person: undefined as string | undefined,
   menuOpen: false,
   size: undefined as string | undefined,
   last: '',
 });
+const removePerson = (person: string) => {
+  chips.people = chips.people.filter((p) => p !== person);
+  if (chips.person === person) chips.person = undefined;
+};
 const sizeChip = useTemplateRef('sizeChip');
 const scrollFields = reactive({
   minutes: 15,
@@ -473,7 +478,12 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioButton disabled>Disabled</RioButton>
         <RioButton variant="outlined" disabled>Disabled outlined</RioButton>
         <RioButton soft-disabled>Soft-disabled (Tab to it)</RioButton>
-        <div v-ripple class="demo-card rio-state-layer">Any element can ripple</div>
+        <div
+          v-ripple
+          class="demo-card rio-state-layer typography-body-medium rounded-medium bg-surface-container-highest"
+        >
+          Any element can ripple
+        </div>
       </div>
       <div class="controls">
         <RioButton :href="M3_URL" target="_blank" rel="noopener">
@@ -1783,12 +1793,13 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
           {{ size }}
         </RioMenuItem>
       </RioMenu>
-      <RioChipSet scroll aria-label="Input chips">
+      <RioChipSet v-model="chips.person" selection="single" scroll aria-label="Input chips">
         <RioInputChip
           v-for="person in chips.people"
           :key="person"
+          :value="person"
           @click="chips.last = person"
-          @remove="chips.people = chips.people.filter((p) => p !== person)"
+          @remove="removePerson(person)"
         >
           {{ person }}
         </RioInputChip>
@@ -1797,6 +1808,7 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
         <RioBaselineFilterChip>Baseline</RioBaselineFilterChip>
         <RioBaselineFilterChip :model-value="true">Baseline, on</RioBaselineFilterChip>
         <RioBaselineInputChip @click="chips.last = 'Baseline'">Baseline</RioBaselineInputChip>
+        <RioBaselineInputChip toggle :model-value="true">Baseline, on</RioBaselineInputChip>
       </RioChipSet>
       <code>chips={{ chips }}</code>
     </section>
@@ -1945,7 +1957,6 @@ const SPATIAL: MotionToken[] = ['fast-spatial', 'default-spatial', 'slow-spatial
 
 <style>
 body {
-  margin: 0;
   font-family: var(--rio-typeface-plain);
   background: var(--rio-color-surface);
   color: var(--rio-color-on-surface);
@@ -2223,10 +2234,6 @@ main {
   place-items: center;
   inline-size: 240px;
   block-size: 96px;
-  border-radius: var(--rio-shape-corner-medium);
-  background: var(--rio-color-surface-container-highest);
-  color: var(--rio-color-on-surface);
-  font: var(--rio-typescale-body-medium);
   cursor: pointer;
 }
 

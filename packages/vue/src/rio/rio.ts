@@ -1,9 +1,10 @@
 import { resolveLocale, type PartialMessages } from '@rio-m3e/core';
 import {
   attachThemeSheet,
-  createPageThemeCss,
+  createPageCss,
   outerThemeOptions,
   type ThemeOptions,
+  type UtilitiesOptions,
 } from '@rio-m3e/tokens';
 import {
   computed,
@@ -21,6 +22,9 @@ import { themeKey } from '../theme/context';
 /** The theme: `@rio-m3e/tokens`' options, with the `color-scheme` written with it */
 export type RioThemeOptions = ThemeOptions;
 
+/** The utility classes, by what they set: `@rio-m3e/tokens`' options */
+export type RioUtilities = UtilitiesOptions;
+
 export interface RioOptions {
   /**
    * The theme, written as `--rio-*` variables on the document's root as the app installs Rio,
@@ -32,6 +36,26 @@ export interface RioOptions {
    * over it; `false` writes none.
    */
   theme?: MaybeRefOrGetter<RioThemeOptions | false | undefined>;
+  /**
+   * Whether to take the margin and the padding off `html` and `body`, in the stylesheet the theme
+   * is in, as `@rio-m3e/vue/reset.css` does. A ref or a getter changes it later. It is in
+   * `rio.reset`, the first of Rio's cascade layers: the app's styles outside any layer, or in a
+   * layer after `rio`, win over it, and those in a layer before `rio`, as Tailwind's `base`, lose
+   * to it, so an app that sets the body's margin or padding there leaves this off. Defaults to
+   * `false`.
+   */
+  reset?: MaybeRefOrGetter<boolean | undefined>;
+  /**
+   * Utility classes for the app's own elements, as `typography-headline-medium`, `elevation-1`,
+   * `rounded-medium`, and `bg-primary-container`, in the stylesheet the theme is in: `true` for
+   * every one, those added later included, or those asked for, as `{ typography: true }`. The color
+   * classes include the `staticColors` of `theme`. A ref or a getter changes them later. They are
+   * in `rio.utilities`, the last of Rio's cascade layers: the app's inline styles, and those
+   * outside any layer or in a layer after `rio`, win over them, and those in a layer before `rio`
+   * lose to them. On a component, they win over what its `variant`, `shape`, `size`, and `color`
+   * give it. Without it, none.
+   */
+  utilities?: MaybeRefOrGetter<RioUtilities | boolean | null | undefined>;
   /**
    * The app's language, such as `ko` or `en-GB`. A ref or a getter changes it later. Without one,
    * the document's, then the browser's, then English.
@@ -57,8 +81,9 @@ export interface RioOptions {
 export interface RioPlugin {
   install(app: App): void;
   /**
-   * The theme as the stylesheet the page gets, for server rendering: put it in the page's `<head>`.
-   * Without a theme, the default one; empty with `theme: false`.
+   * The stylesheet the page gets, with the theme, the reset, and the utility classes, for server
+   * rendering: put it in the page's `<head>`. Without a theme, the default one; with
+   * `theme: false`, the other two alone, and empty without them.
    */
   readonly css: string;
 }
@@ -71,7 +96,12 @@ export interface RioPlugin {
 export function createRio(options: RioOptions = {}): RioPlugin {
   /** The page's stylesheet, with the line heights for the script of the app's language */
   const pageCss = () =>
-    createPageThemeCss(toValue(options.theme), resolveLocale(toValue(options.locale)));
+    createPageCss({
+      theme: toValue(options.theme),
+      language: resolveLocale(toValue(options.locale)),
+      reset: toValue(options.reset),
+      utilities: toValue(options.utilities),
+    });
   return {
     get css() {
       return pageCss();
@@ -96,7 +126,7 @@ export function createRio(options: RioOptions = {}): RioPlugin {
       );
       // On a server there is no document: the page takes `css` instead.
       if (typeof document === 'undefined') return;
-      // Written at once, before the app mounts, and again as the theme changes, in a stylesheet of
+      // Written at once, before the app mounts, and again as an option changes, in a stylesheet of
       // its own, as `css` has it
       const sheet = attachThemeSheet(document);
       const scope = effectScope(true);

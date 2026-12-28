@@ -231,6 +231,21 @@ Browsers give heading tags sizes and margins of their own, so set `margin` along
 }
 ```
 
+## Use with utility classes {#utility-classes}
+
+Turn on `typography` in the `utilities` option of `createRio()`, and you can set styles with the `typography-<style>` and `typography-emphasized-<style>` classes.
+
+```js
+createRio({ utilities: { typography: true } });
+```
+
+```html
+<h2 class="typography-headline-small">...</h2>
+<p class="typography-body-medium">...</p>
+```
+
+For the precedence of utility classes and what to watch out for, see [Customization](../intro/customization.md#utilities-options).
+
 ## Use in Tailwind CSS
 
 If you use Tailwind CSS 4, you need to import the `@rio-m3e/vue/tailwind.css` stylesheet before `tailwindcss`, as in the example below.

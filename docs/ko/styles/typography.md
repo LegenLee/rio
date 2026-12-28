@@ -227,6 +227,21 @@ createRio({
 }
 ```
 
+## 유틸리티 클래스로 사용 {#utility-classes}
+
+`createRio()`의 `utilities` 옵션에서 `typography`를 켜면 `typography-<style>`, `typography-emphasized-<style>` 클래스로 스타일을 지정할 수 있습니다.
+
+```js
+createRio({ utilities: { typography: true } });
+```
+
+```html
+<h2 class="typography-headline-small">...</h2>
+<p class="typography-body-medium">...</p>
+```
+
+유틸리티 클래스의 우선순위와 주의할 점은 [사용자 지정](../intro/customization.md#utilities-options)을 확인해 주세요.
+
 ## Tailwind CSS에서 사용
 
 Tailwind CSS 4를 사용한다면 아래의 예시처럼 `tailwindcss`보다 먼저 `@rio-m3e/vue/tailwind.css` 스타일시트를 불러와야 합니다.
