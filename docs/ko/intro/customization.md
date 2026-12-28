@@ -474,7 +474,7 @@ const wifi = ref(true);
 | `keyboard`, `clock`, `swipe`   | `RioTimePickerDialog`의 직접 입력 전환, 다이얼 전환, 스크롤 필드 전환, `RioTimeScroll`은 직접 입력 전환, 스와이프                 |
 | `remove`                       | `RioInputChip`과 제거할 수 있는 `RioFilterChip`의 제거 버튼                                                                       |
 | `menu`                         | `RioSplitButton`의 메뉴 버튼                                                                                                      |
-| `check`                        | 선택된 `RioFilterChip`의 체크 표시                                                                                                |
+| `check`                        | 선택된 `RioFilterChip`과 `RioInputChip`의 체크 표시                                                                               |
 | `submenu`                      | 하위 메뉴가 있는 항목의 화살표                                                                                                    |
 | `close`                        | 전체 화면 `RioDialog`, `RioDatePickerDialog`와 `RioSideSheet`, `RioSnackbar`, `RioFabMenu`의 닫기 버튼, `RioSearch`의 지우기 버튼 |
 | `expand-rail`, `collapse-rail` | `RioNavigationRail`을 펼치고 접는 메뉴 버튼                                                                                       |

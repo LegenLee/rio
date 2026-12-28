@@ -3,11 +3,13 @@ machineTranslatedFrom: ko
 ---
 
 <script setup>
+import Basic from '/demos/components/chip/Basic.vue';
 import Filter from '/demos/components/chip/Filter.vue';
 import Single from '/demos/components/chip/Single.vue';
 import Menu from '/demos/components/chip/Menu.vue';
 import Removable from '/demos/components/chip/Removable.vue';
 import Input from '/demos/components/chip/Input.vue';
+import Avatar from '/demos/components/chip/Avatar.vue';
 import Actions from '/demos/components/chip/Actions.vue';
 import Baseline from '/demos/components/chip/Baseline.vue';
 import Colors from '/demos/components/chip/Colors.vue';
@@ -18,10 +20,21 @@ import Disabled from '/demos/components/chip/Disabled.vue';
 
 Chips show choices and actions that depend on what is on the screen, such as filters, entered information, and suggested replies, in small units.
 
-## Filter chips {#filter}
+## Filter and input chips {#filter-and-input}
 
-`RioFilterChip` turns a condition that filters the content on or off.  
-Group chips in a `RioChipSet`. With `selection="multiple"` and a `value` on each chip, the set's `v-model` gives you an array of the selected values.
+`RioFilterChip` stands for a condition that filters the content, and `RioInputChip` for information that the user entered, such as a recipient or a tag.  
+To show several chips, you can group them in a `RioChipSet`.
+
+<Demo><Basic /></Demo>
+
+::: details
+<<< @/demos/components/chip/Basic.vue
+:::
+
+### Selection {#selection}
+
+With `selection="multiple"` on the set and a `value` on each chip, the set's `v-model` gives you an array of the selected values.  
+If you don't use the set's `selection`, bind `v-model` on each chip. Input chips then need `toggle` too.
 
 <Demo><Filter /></Demo>
 
@@ -29,15 +42,13 @@ Group chips in a `RioChipSet`. With `selection="multiple"` and a `value` on each
 <<< @/demos/components/chip/Filter.vue
 :::
 
-If you don't use the set's `selection`, bind `v-model` on each chip to get whether it is on.
-
 ::: info
 Register the check mark, remove, and dropdown arrow icons as the app's [icon aliases](../intro/customization.md#icons-options) `check`, `remove`, and `dropdown`, or put them in each chip's slots.
 :::
 
 ### Single selection {#single}
 
-With `selection="single"`, only one of the chips can be selected. With `required`, one always stays selected.
+With `selection="single"`, only one of the set's chips can be selected. With `required`, one always stays selected.
 
 <Demo><Single /></Demo>
 
@@ -48,7 +59,7 @@ With `selection="single"`, only one of the chips can be selected. With `required
 ### Menu chips {#menu}
 
 Pressing a chip with `menu` opens a menu instead of selecting the chip.  
-Bind the same value with `v-model:open` on the chip and the [`RioMenu`](./menu.md), and set whether the chip is on yourself, by whether the condition is applied.
+Bind the open state with `v-model:open` on both the chip and the [`RioMenu`](./menu.md), and set whether the chip is selected yourself, with `model-value`.
 
 <Demo><Menu /></Demo>
 
@@ -58,8 +69,8 @@ Bind the same value with `v-model:open` on the chip and the [`RioMenu`](./menu.m
 
 ### Removable chips {#removable}
 
-`removable` adds a remove button to the end of the chip.  
-Pressing the remove button only emits the `remove` event, so the app must take the chip out of both its list and the selected values.
+`removable` adds a remove button to the end of a filter chip.  
+Pressing the remove button emits the `remove` event. Handle the event yourself to take the chip out of the list.
 
 <Demo><Removable /></Demo>
 
@@ -67,10 +78,7 @@ Pressing the remove button only emits the `remove` event, so the app must take t
 <<< @/demos/components/chip/Removable.vue
 :::
 
-## Input chips {#input}
-
-`RioInputChip` stands for information that the user entered, such as a recipient or a tag. Pressing the chip emits `click`, and pressing its remove button emits `remove`.  
-If pressing the chip has nothing to do, set `remove-only`. Pressing anywhere on the chip then emits `remove`.
+If pressing an input chip has nothing to do, set `remove-only` to have a press emit `remove`. `toggle` doesn't apply then.
 
 <Demo><Input /></Demo>
 
@@ -78,7 +86,17 @@ If pressing the chip has nothing to do, set `remove-only`. Pressing anywhere on 
 <<< @/demos/components/chip/Input.vue
 :::
 
-Put an image in the `avatar` slot instead of `icon` to show a round picture, such as a profile photo, at the start of the chip.
+### Profile photos {#avatar}
+
+Put a photo in an input chip's `avatar` slot to show it in a circle instead of the `icon`.  
+The check mark of a selected input chip takes the place of the photo or the icon.  
+The icon of a baseline input chip doesn't change to the check mark when the chip is selected.
+
+<Demo><Avatar /></Demo>
+
+::: details
+<<< @/demos/components/chip/Avatar.vue
+:::
 
 ## Assist and suggestion chips (baseline) {#assist-and-suggestion}
 
@@ -108,7 +126,8 @@ For the look from before Expressive, use `RioBaselineFilterChip` and `RioBaselin
 
 ## Color
 
-`color` changes the color of selected filter chips, and the icon color of assist and suggestion chips. Input chips don't change color. Set on the set, it applies to every chip, and a color set on a chip itself comes before the set's.
+`color` changes the color of selected filter and input chips, and the icon color of assist and suggestion chips.  
+Set on the set, it applies to every chip, and a color set on a chip itself takes precedence over the set's.
 
 <Demo><Colors /></Demo>
 
@@ -155,7 +174,8 @@ An input chip with an `avatar` stops at `-1`, so that the image fits.
 ## Accessibility {#accessibility}
 
 Name the `RioChipSet` with `aria-label` or `aria-labelledby`.  
-Screen readers read a filter chip as a toggle button that is on or off. They read a remove button with the chip's text, as in "Remove Vegan", which you can change with `messages`.
+Screen readers read filter chips, and input chips that can be selected, as toggle buttons that are selected or not.  
+They read a remove button with the chip's text, as in "Remove Vegan". You can change it with `messages` if you need to.
 
 For the accessibility of `soft-disabled`, see [Button](./button.md#accessibility).
 
@@ -200,17 +220,17 @@ The text is label-large, and the touch target must be at least 48px. A chip with
 
 ### Colors
 
-| Element       | Filter chip (off)    | Filter chip (on)         | Input chip           | Assist chip       | Suggestion chip      |
-| ------------- | -------------------- | ------------------------ | -------------------- | ----------------- | -------------------- |
-| Background    | -                    | `secondary-container`    | -                    | -                 | -                    |
-| Outline       | `outline-variant`    | -                        | `outline-variant`    | `outline-variant` | `outline-variant`    |
-| Text          | `on-surface-variant` | `on-secondary-container` | `on-surface-variant` | `on-surface`      | `on-surface-variant` |
-| Leading icon  | `on-surface-variant` | `on-secondary-container` | `on-surface-variant` | `primary`         | `primary`            |
-| Trailing icon | `on-surface-variant` | `on-secondary-container` | `on-surface-variant` | -                 | -                    |
+| Element       | Filter and input chips | Filter and input chips (selected) | Assist chip       | Suggestion chip      |
+| ------------- | ---------------------- | --------------------------------- | ----------------- | -------------------- |
+| Background    | -                      | `secondary-container`             | -                 | -                    |
+| Outline       | `outline-variant`      | -                                 | `outline-variant` | `outline-variant`    |
+| Text          | `on-surface-variant`   | `on-secondary-container`          | `on-surface`      | `on-surface-variant` |
+| Leading icon  | `on-surface-variant`   | `on-secondary-container`          | `primary`         | `primary`            |
+| Trailing icon | `on-surface-variant`   | `on-secondary-container`          | -                 | -                    |
 
-The leading icon of a baseline filter chip is `primary` while off.  
+On baseline chips, the leading icon is `primary` on unselected filter chips and on selected input chips.  
 An `elevated` chip has a background of `surface-container-low` and an elevation of level 1, which rises to level 2 on hover.  
-A disabled chip has text and icons of `on-surface` at 38%, an outline of `on-surface` at 10% (12% on baseline chips), and a background of `on-surface` at 12%.
+A disabled chip has text and icons of `on-surface` at 38%. Its outline, and its background when selected, are `on-surface` at 10% (12% on baseline chips), and the background of an unselected `elevated` chip is `on-surface` at 12%.
 
 ## Recommendations
 
@@ -262,77 +282,49 @@ Other attributes, such as `aria-label`, go to the set's root element.
 | --------- | ----------- |
 | `default` | The chips   |
 
-### `RioFilterChip`, `RioBaselineFilterChip`
+### `RioFilterChip`, `RioInputChip`
 
-`class` and `style` go to the chip's root element, and other attributes to the chip's button.
-
-#### Props
-
-| Name           | Type                    | Default            | Description                                                                                                                                                     |
-| -------------- | ----------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `modelValue`   | `boolean`               | `false`            | Whether it is on. If not bound with `v-model`, the chip keeps the value itself.                                                                                 |
-| `value`        | `string \| number`      | -                  | The value that identifies the chip in a set                                                                                                                     |
-| `menu`         | `boolean`               | `false`            | Opens a menu when pressed, instead of being selected.                                                                                                           |
-| `open`         | `boolean`               | `false`            | Whether the menu is open. Bind it with `v-model:open`.                                                                                                          |
-| `removable`    | `boolean`               | `false`            | Shows a remove button                                                                                                                                           |
-| `elevated`     | `boolean`               | `false`            | Draws a shadow instead of the outline.                                                                                                                          |
-| `color`        | `AccentColor`           | -                  | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
-| `density`      | `0 \| -1 \| -2 \| -3`   | -                  | Density. Without it, follows its parent element's `--rio-density`.                                                                                              |
-| `disabled`     | `boolean`               | `false`            | Disables it                                                                                                                                                     |
-| `softDisabled` | `boolean`               | `false`            | Disables it, but it can still take focus                                                                                                                        |
-| `locale`       | `string`                | The app's language | The remove button's language                                                                                                                                    |
-| `messages`     | `Partial<ChipMessages>` | -                  | The remove button's [messages](../intro/localization.md#messages)                                                                                               |
-
-#### Events
-
-| Name                | Value        | Description                            |
-| ------------------- | ------------ | -------------------------------------- |
-| `click`             | `MouseEvent` | When the chip is pressed               |
-| `update:modelValue` | `boolean`    | When the user turns the chip on or off |
-| `update:open`       | `boolean`    | When a `menu` chip is pressed          |
-| `remove`            | -            | When the user asks to remove the chip  |
-
-#### Slots
-
-| Name            | Description                                                                                                                                        |
-| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `default`       | The chip's text                                                                                                                                    |
-| `icon`          | The leading icon while off. Screen readers don't read it.                                                                                          |
-| `selected-icon` | The leading icon while on. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `check` is used.             |
-| `dropdown-icon` | The trailing icon of a `menu` chip. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `dropdown` is used. |
-| `remove-icon`   | The remove button's icon. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `remove` is used.             |
-
-### `RioInputChip`, `RioBaselineInputChip`
-
-`class` and `style` go to the chip's root element, and other attributes to the chip's button.
+`RioBaselineFilterChip` and `RioBaselineInputChip` have the same API.  
+`class` and `style` go to the chip's root element, and other attributes to the chip's button. On a `removeOnly` chip, they all go to the root element.
 
 #### Props
 
-| Name           | Type                    | Default            | Description                                                        |
-| -------------- | ----------------------- | ------------------ | ------------------------------------------------------------------ |
-| `removeOnly`   | `boolean`               | `false`            | Removes the chip wherever it is pressed                            |
-| `color`        | `AccentColor`           | -                  | Color. It has no effect on an input chip.                          |
-| `density`      | `0 \| -1 \| -2 \| -3`   | -                  | Density. Without it, follows its parent element's `--rio-density`. |
-| `disabled`     | `boolean`               | `false`            | Disables it                                                        |
-| `softDisabled` | `boolean`               | `false`            | Disables it, but it can still take focus                           |
-| `locale`       | `string`                | The app's language | The remove button's language                                       |
-| `messages`     | `Partial<ChipMessages>` | -                  | The remove button's [messages](../intro/localization.md#messages)  |
+| Name           | Applies to | Type                    | Default            | Description                                                                                                                                                     |
+| -------------- | ---------- | ----------------------- | ------------------ | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `modelValue`   | Both       | `boolean`               | `false`            | Whether it is selected. An input chip needs `toggle`. Ignored when the set keeps the selection. If not bound with `v-model`, the chip keeps the value itself.   |
+| `value`        | Both       | `string \| number`      | -                  | The value that identifies the chip in a set. Doesn't apply to a `removeOnly` chip.                                                                              |
+| `menu`         | Filter     | `boolean`               | `false`            | Opens a menu when pressed, instead of being selected.                                                                                                           |
+| `open`         | Filter     | `boolean`               | `false`            | Whether the menu is open. Bind it with `v-model:open`.                                                                                                          |
+| `removable`    | Filter     | `boolean`               | `false`            | Shows a remove button                                                                                                                                           |
+| `elevated`     | Filter     | `boolean`               | `false`            | Draws a shadow instead of the outline.                                                                                                                          |
+| `toggle`       | Input      | `boolean`               | `false`            | Selects the chip when pressed. Not needed when the set keeps the selection. Doesn't apply to a `removeOnly` chip.                                               |
+| `removeOnly`   | Input      | `boolean`               | `false`            | Removes the chip wherever it is pressed                                                                                                                         |
+| `color`        | Both       | `AccentColor`           | -                  | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
+| `density`      | Both       | `0 \| -1 \| -2 \| -3`   | -                  | Density. Without it, follows its parent element's `--rio-density`.                                                                                              |
+| `disabled`     | Both       | `boolean`               | `false`            | Disables it                                                                                                                                                     |
+| `softDisabled` | Both       | `boolean`               | `false`            | Disables it, but it can still take focus                                                                                                                        |
+| `locale`       | Both       | `string`                | The app's language | The remove button's language                                                                                                                                    |
+| `messages`     | Both       | `Partial<ChipMessages>` | -                  | The remove button's [messages](../intro/localization.md#messages)                                                                                               |
 
 #### Events
 
-| Name     | Value        | Description                                                   |
-| -------- | ------------ | ------------------------------------------------------------- |
-| `click`  | `MouseEvent` | When the chip is pressed. Not emitted by a `removeOnly` chip. |
-| `remove` | -            | When the user asks to remove the chip                         |
+| Name                | Applies to | Value        | Description                                                                                           |
+| ------------------- | ---------- | ------------ | ----------------------------------------------------------------------------------------------------- |
+| `click`             | Both       | `MouseEvent` | When the chip is pressed. Not emitted by a `removeOnly` chip.                                         |
+| `update:modelValue` | Both       | `boolean`    | When the user selects or deselects the chip. When the set keeps the selection, only the set emits it. |
+| `update:open`       | Filter     | `boolean`    | When a `menu` chip is pressed                                                                         |
+| `remove`            | Both       | -            | When the user asks to remove the chip                                                                 |
 
 #### Slots
 
-| Name          | Description                                                                                                                            |
-| ------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| `default`     | The chip's text                                                                                                                        |
-| `icon`        | The leading icon. Screen readers don't read it.                                                                                        |
-| `avatar`      | The leading image. Comes before `icon`.                                                                                                |
-| `remove-icon` | The remove button's icon. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `remove` is used. |
+| Name            | Applies to | Description                                                                                                                                        |
+| --------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `default`       | Both       | The chip's text                                                                                                                                    |
+| `icon`          | Both       | The leading icon. On a filter chip, shown only while it isn't selected. Screen readers don't read it.                                              |
+| `avatar`        | Input      | The leading image. Takes precedence over `icon`.                                                                                                   |
+| `selected-icon` | Both       | The leading icon while selected. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `check` is used.       |
+| `dropdown-icon` | Filter     | The trailing icon of a `menu` chip. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `dropdown` is used. |
+| `remove-icon`   | Both       | The remove button's icon. If left empty, the icon registered as the [alias](../intro/customization.md#icons-options) `remove` is used.             |
 
 ### `RioBaselineAssistChip`, `RioBaselineSuggestionChip`
 
