@@ -11,6 +11,8 @@ import Toggle from '/demos/components/button/Toggle.vue';
 import Colors from '/demos/components/button/Colors.vue';
 import Link from '/demos/components/button/Link.vue';
 import Disabled from '/demos/components/button/Disabled.vue';
+import Loading from '/demos/components/button/Loading.vue';
+import LoadingIndicator from '/demos/components/button/LoadingIndicator.vue';
 </script>
 
 # Button
@@ -103,7 +105,7 @@ For a button that goes to another page, set `href` to draw it as an `<a>` elemen
 
 ::: warning
 `toggle` is ignored on a button with an `href`.  
-A link button with `disabled` or `soft-disabled` drops the `href` from its `<a>` element, so that nothing can follow it.
+A link button with `disabled`, `soft-disabled`, or `loading` drops the `href` from its `<a>` element, so that nothing can follow it.
 :::
 
 With Vue Router, pass it the `href` and `navigate` from the slot of a `RouterLink` with `custom`.
@@ -127,6 +129,33 @@ There are two ways to disable a button.
 <<< @/demos/components/button/Disabled.vue
 :::
 
+## Showing loading {#loading}
+
+While an action that takes time is in progress, such as saving or sending, set `loading` to block input and show a progress indicator in the button.
+
+- `true`, `'center'`: shown in the center, over the icon and the text. The button's width doesn't change.
+- `'leading'`: shown in the icon's place, beside the text. A button without an icon gets that much wider.
+
+<Demo><Loading /></Demo>
+
+::: details
+<<< @/demos/components/button/Loading.vue
+:::
+
+With `disabled` or `soft-disabled` too, the button is drawn in its disabled colors.
+
+To show a [loading indicator](./loading-indicator.md) instead of a progress indicator, pass the `RioLoadingIndicator` component to `loading-indicator`.
+
+<Demo><LoadingIndicator /></Demo>
+
+::: details
+<<< @/demos/components/button/LoadingIndicator.vue
+:::
+
+::: info
+To show how far the action has come inside a button, see [Progress indicator](./progress-indicator.md#button).
+:::
+
 ## Density {#density}
 
 Where content is packed closely, lower `density` to take 4px off the button's height per step, down to 24px. The padding and the sizes of the icon and text don't change.
@@ -143,6 +172,9 @@ A button larger than the touch target takes presses over its whole size.
 ## Accessibility {#accessibility}
 
 Screen readers read a button with an `href` as a link. With `disabled` or `soft-disabled`, they read it as a disabled link.
+
+A button with `loading` keeps its name and is exposed as disabled, and screen readers don't read the progress indicator.  
+Screen readers may not tell right away that loading has started or that the button's text has changed. If users must know about the progress, also use an element with `role="status"` or a [snackbar](./snackbar.md).
 
 > **Differs from the spec.** Material 3 says that disabled components don't take focus. `soft-disabled` does take it, so that keyboard and screen reader users can also find out that there is a button they can't use. To follow the spec, use `disabled`.
 
@@ -164,6 +196,8 @@ These are Material 3's specs for buttons.
 | Type scale            | label-large | label-large | title-medium | headline-small | headline-large |
 
 The touch target of `xsmall` and `small` must be at least 48px.
+
+> **Differs from the spec.** Material 3 says to use circular progress indicators at sizes of 24–240dp. The progress indicator of `loading` is as large as the icon, so it is drawn at 20px in `xsmall` and `small` buttons and in `xsmall` icon buttons.
 
 ### Colors
 
@@ -189,6 +223,9 @@ A disabled button has a background of `on-surface` at 10%, text and icon of `on-
 ## Recommendations
 
 - Lower `density` only where you need to. The touch target becomes smaller than the recommended 48px.
+- For short tasks that finish within 5 seconds, use `RioLoadingIndicator` as the `loading-indicator`.
+- Don't set `loading` for tasks shorter than 200ms.
+- Don't show a progress indicator in every button of a list.
 
 ## In Rio
 
@@ -196,6 +233,7 @@ These are Rio's own choices, where the spec doesn't say.
 
 - **Color**: the spec gives each `variant` a single color. With `color`, that color takes the place of `primary` and `secondary`, and its container the place of `secondary-container`.
 - **Links**: the spec has no link buttons. Rio provides `href` so that buttons that go somewhere are accessible too.
+- **Loading**: the spec only says that a progress indicator can be placed in a button. That the button can't be pressed while it loads, and keeps its colors and focus, is Rio's behavior. A button moved into the "More options" menu becomes a disabled item while it loads.
 - **Density**: the spec's density steps apply to every size, and stop at 24px so that the icon and text fit.
 - **Motion**: the corners move on the `fast-spatial` spring, and change at once with the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on.
 
@@ -207,29 +245,31 @@ Other attributes, such as `class` and `aria-label`, go to the button's root elem
 
 #### Props
 
-| Name           | Type                                                        | Default    | Description                                                                                                                                                     |
-| -------------- | ----------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`      | `'filled' \| 'tonal' \| 'outlined' \| 'elevated' \| 'text'` | `'filled'` | Its look, by emphasis                                                                                                                                           |
-| `size`         | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'`    | `'small'`  | Size                                                                                                                                                            |
-| `shape`        | `'round' \| 'square'`                                       | `'round'`  | Shape                                                                                                                                                           |
-| `color`        | `AccentColor`                                               | -          | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
-| `density`      | `0 \| -1 \| -2 \| -3`                                       | -          | Density. Without it, follows its parent element's `--rio-density`.                                                                                              |
-| `toggle`       | `boolean`                                                   | `false`    | Makes it a toggle button. Ignored if `variant` is `'text'` or there is an `href`.                                                                               |
-| `modelValue`   | `boolean`                                                   | `false`    | Whether the toggle button is on. If not bound with `v-model`, the button keeps the value itself.                                                                |
-| `disabled`     | `boolean`                                                   | `false`    | Disables it                                                                                                                                                     |
-| `softDisabled` | `boolean`                                                   | `false`    | Disables it, but it can still take focus                                                                                                                        |
-| `type`         | `'button' \| 'submit' \| 'reset'`                           | `'button'` | Its role in a form. Ignored if there is an `href`.                                                                                                              |
-| `href`         | `string`                                                    | -          | The address to go to. With it, drawn as a link.                                                                                                                 |
-| `value`        | `string \| number`                                          | -          | The value that identifies the button in a [button group](./button-group.md)                                                                                     |
+| Name               | Type                                                        | Default               | Description                                                                                                                                                     |
+| ------------------ | ----------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`          | `'filled' \| 'tonal' \| 'outlined' \| 'elevated' \| 'text'` | `'filled'`            | Its look, by emphasis                                                                                                                                           |
+| `size`             | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'`    | `'small'`             | Size                                                                                                                                                            |
+| `shape`            | `'round' \| 'square'`                                       | `'round'`             | Shape                                                                                                                                                           |
+| `color`            | `AccentColor`                                               | -                     | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
+| `density`          | `0 \| -1 \| -2 \| -3`                                       | -                     | Density. Without it, follows its parent element's `--rio-density`.                                                                                              |
+| `toggle`           | `boolean`                                                   | `false`               | Makes it a toggle button. Ignored if `variant` is `'text'` or there is an `href`.                                                                               |
+| `modelValue`       | `boolean`                                                   | `false`               | Whether the toggle button is on. If not bound with `v-model`, the button keeps the value itself.                                                                |
+| `disabled`         | `boolean`                                                   | `false`               | Disables it                                                                                                                                                     |
+| `softDisabled`     | `boolean`                                                   | `false`               | Disables it, but it can still take focus                                                                                                                        |
+| `loading`          | `boolean \| 'leading' \| 'center'`                          | `false`               | Shows a progress indicator, and the button can't be pressed. `true` is the same as `'center'`.                                                                  |
+| `loadingIndicator` | `RioCircularProgress` or `RioLoadingIndicator`              | `RioCircularProgress` | The component to show while loading                                                                                                                             |
+| `type`             | `'button' \| 'submit' \| 'reset'`                           | `'button'`            | Its role in a form. Ignored if there is an `href`.                                                                                                              |
+| `href`             | `string`                                                    | -                     | The address to go to. With it, drawn as a link.                                                                                                                 |
+| `value`            | `string \| number`                                          | -                     | The value that identifies the button in a [button group](./button-group.md)                                                                                     |
 
 In a [button group](./button-group.md), a button without its own `size`, `shape`, `color`, or `density` follows the group's.
 
 #### Events
 
-| Name                | Value        | Description                                                   |
-| ------------------- | ------------ | ------------------------------------------------------------- |
-| `click`             | `MouseEvent` | When the button is pressed. Not emitted by a disabled button. |
-| `update:modelValue` | `boolean`    | When the user changes the toggle button                       |
+| Name                | Value        | Description                                                                      |
+| ------------------- | ------------ | -------------------------------------------------------------------------------- |
+| `click`             | `MouseEvent` | When the button is pressed. Not emitted by a button that is disabled or loading. |
+| `update:modelValue` | `boolean`    | When the user changes the toggle button                                          |
 
 #### Slots
 
@@ -249,4 +289,5 @@ In a [button group](./button-group.md), a button without its own `size`, `shape`
 
 - Material 3 buttons: [Specs](https://m3.material.io/components/buttons/specs), [Guidelines](https://m3.material.io/components/buttons/guidelines), [Accessibility](https://m3.material.io/components/buttons/accessibility)
 - Dimension and color tokens: [Material Web `_md-comp-button*.scss`](https://github.com/material-components/material-web/tree/d872455c4be56022da2095349b30ef46e0b55bc3/tokens/versions/latest/sass)
+- Progress indicators in buttons: Material 3 progress indicator [Guidelines](https://m3.material.io/components/progress-indicators/guidelines), loading indicator [Guidelines](https://m3.material.io/components/loading-indicator/guidelines)
 - The type scale of each size: [Compose `ButtonDefaults.textStyleFor`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/Button.kt)

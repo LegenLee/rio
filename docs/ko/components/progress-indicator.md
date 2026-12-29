@@ -46,13 +46,17 @@ import InButton from '/demos/components/progress-indicator/InButton.vue';
 
 ## 진행 버튼 {#button}
 
-버튼의 `icon` 슬롯에 작은 원형 표시기를 넣어 버튼의 동작이 진행 중임을 표시할 수 있습니다. 버튼 안에서는 `--rio-progress-color`로 텍스트와 같은 색상을 사용하고, `--rio-progress-track-color`로 트랙을 숨겨 주세요.
+버튼의 동작이 진행 중임을 표시하려면 버튼의 [`loading`](./button.md#loading)을 사용해 주세요.
+
+진행률을 보여 주려면 버튼의 `icon` 슬롯에 `value`를 지정한 작은 원형 표시기를 넣어 주세요. 버튼 안에서는 `--rio-progress-color`로 텍스트와 같은 색상을 사용하고, `--rio-progress-track-color`로 트랙을 숨겨 주세요.
 
 <Demo><InButton /></Demo>
 
 ::: details
 <<< @/demos/components/progress-indicator/InButton.vue
 :::
+
+버튼을 비활성화하면 진행 표시기도 함께 흐려집니다. 예시처럼 작업을 취소하는 버튼으로 사용해 주세요.
 
 ## 색상
 
@@ -66,7 +70,8 @@ import InButton from '/demos/components/progress-indicator/InButton.vue';
 
 스크린 리더는 진행 표시줄로 읽고, `value`가 있으면 진행률도 읽습니다. "사진 업로드 중"처럼 어떤 작업인지 알 수 있는 이름을 `aria-label`이나 `aria-labelledby`로 지정해 주세요.
 
-버튼의 `icon` 슬롯에 넣은 진행 표시기는 스크린 리더가 읽지 않습니다. 예시처럼 버튼의 텍스트를 바꿔 진행 중임을 알려 주세요.
+버튼의 `icon` 슬롯에 넣은 진행 표시기는 스크린 리더가 읽지 않습니다. 예시처럼 버튼의 텍스트를 바꿔 진행 중임을 알려 주세요.  
+버튼의 텍스트가 바뀌어도 스크린 리더가 즉각 알리지 않을 수 있습니다. 진행 상황을 꼭 알려야 한다면 `role="status"`를 지정한 요소나 [스낵바](./snackbar.md)를 함께 사용해 주세요.
 
 ## 스펙
 

@@ -78,6 +78,8 @@ The pull gesture itself isn't provided, so implement it yourself. When the refre
 />
 ```
 
+To show loading in a button, use the button's [`loading-indicator`](./button.md#loading).
+
 ## Accessibility {#accessibility}
 
 Screen readers read it as a progress bar. Name it with `aria-label` or `aria-labelledby`, so that the name tells what the user is waiting for, as in "Loading news".

@@ -74,6 +74,15 @@ Wrap the button in a `RioTooltip` whose `text` is the same as the `label`, and i
 `shape`, `color`, `href`, `disabled`, and `soft-disabled` work as on the button. For details, see [Button](./button.md).  
 On a `standard` button, the icon takes the `color`. A toggle button that is off keeps the spec's color, though, so that it can be told from one that is on.
 
+## Showing loading {#loading}
+
+Set `loading` to block input and show a progress indicator in the icon's place. Unlike a regular button, it doesn't let you choose the position.  
+For details, see [Button](./button.md#loading).
+
+```vue
+<RioIconButton label="Refresh" :loading="refreshing" @click="refresh">...</RioIconButton>
+```
+
 ## Density {#density}
 
 Where content is packed closely, lower `density` to take 4px off the button's height and width per step, down to 24px. The icon's size doesn't change.  
@@ -90,7 +99,7 @@ The sizes below are for the default width.
 
 `label` is required: it is the button's name, which screen readers read. Describe the action, such as "Search", not what the icon looks like, such as "Magnifying glass".
 
-For links and `soft-disabled`, accessibility is the same as on the [button](./button.md#accessibility).
+For links, `soft-disabled`, and `loading`, accessibility is the same as on the [button](./button.md#accessibility).
 
 ## Specs
 
@@ -153,31 +162,33 @@ Other attributes, such as `class`, go to the button's root element, a `<button>`
 
 #### Props
 
-| Name           | Type                                                     | Default     | Description                                                                                                                                                     |
-| -------------- | -------------------------------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`        | `string`                                                 | (required)  | The button's name, which screen readers read                                                                                                                    |
-| `variant`      | `'filled' \| 'tonal' \| 'outlined' \| 'standard'`        | `'filled'`  | Its look, by emphasis                                                                                                                                           |
-| `size`         | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`   | Size                                                                                                                                                            |
-| `width`        | `'narrow' \| 'default' \| 'wide'`                        | `'default'` | Width                                                                                                                                                           |
-| `shape`        | `'round' \| 'square'`                                    | `'round'`   | Shape                                                                                                                                                           |
-| `color`        | `AccentColor`                                            | -           | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
-| `density`      | `0 \| -1 \| -2 \| -3`                                    | -           | Density. Without it, follows its parent element's `--rio-density`.                                                                                              |
-| `toggle`       | `boolean`                                                | `false`     | Makes it a toggle button. Ignored if there is an `href`.                                                                                                        |
-| `modelValue`   | `boolean`                                                | `false`     | Whether the toggle button is on. If not bound with `v-model`, the button keeps the value itself.                                                                |
-| `disabled`     | `boolean`                                                | `false`     | Disables it                                                                                                                                                     |
-| `softDisabled` | `boolean`                                                | `false`     | Disables it, but it can still take focus                                                                                                                        |
-| `type`         | `'button' \| 'submit' \| 'reset'`                        | `'button'`  | Its role in a form. Ignored if there is an `href`.                                                                                                              |
-| `href`         | `string`                                                 | -           | The address to go to. With it, drawn as a link.                                                                                                                 |
-| `value`        | `string \| number`                                       | -           | The value that identifies the button in a [button group](./button-group.md)                                                                                     |
+| Name               | Type                                                     | Default               | Description                                                                                                                                                     |
+| ------------------ | -------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`            | `string`                                                 | (required)            | The button's name, which screen readers read                                                                                                                    |
+| `variant`          | `'filled' \| 'tonal' \| 'outlined' \| 'standard'`        | `'filled'`            | Its look, by emphasis                                                                                                                                           |
+| `size`             | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`             | Size                                                                                                                                                            |
+| `width`            | `'narrow' \| 'default' \| 'wide'`                        | `'default'`           | Width                                                                                                                                                           |
+| `shape`            | `'round' \| 'square'`                                    | `'round'`             | Shape                                                                                                                                                           |
+| `color`            | `AccentColor`                                            | -                     | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
+| `density`          | `0 \| -1 \| -2 \| -3`                                    | -                     | Density. Without it, follows its parent element's `--rio-density`.                                                                                              |
+| `toggle`           | `boolean`                                                | `false`               | Makes it a toggle button. Ignored if there is an `href`.                                                                                                        |
+| `modelValue`       | `boolean`                                                | `false`               | Whether the toggle button is on. If not bound with `v-model`, the button keeps the value itself.                                                                |
+| `disabled`         | `boolean`                                                | `false`               | Disables it                                                                                                                                                     |
+| `softDisabled`     | `boolean`                                                | `false`               | Disables it, but it can still take focus                                                                                                                        |
+| `loading`          | `boolean`                                                | `false`               | Shows a progress indicator, and the button can't be pressed.                                                                                                    |
+| `loadingIndicator` | `RioCircularProgress` or `RioLoadingIndicator`           | `RioCircularProgress` | The component to show while loading                                                                                                                             |
+| `type`             | `'button' \| 'submit' \| 'reset'`                        | `'button'`            | Its role in a form. Ignored if there is an `href`.                                                                                                              |
+| `href`             | `string`                                                 | -                     | The address to go to. With it, drawn as a link.                                                                                                                 |
+| `value`            | `string \| number`                                       | -                     | The value that identifies the button in a [button group](./button-group.md)                                                                                     |
 
 In a [button group](./button-group.md), a button without its own `size`, `shape`, `color`, or `density` follows the group's.
 
 #### Events
 
-| Name                | Value        | Description                                                   |
-| ------------------- | ------------ | ------------------------------------------------------------- |
-| `click`             | `MouseEvent` | When the button is pressed. Not emitted by a disabled button. |
-| `update:modelValue` | `boolean`    | When the user changes the toggle button                       |
+| Name                | Value        | Description                                                                      |
+| ------------------- | ------------ | -------------------------------------------------------------------------------- |
+| `click`             | `MouseEvent` | When the button is pressed. Not emitted by a button that is disabled or loading. |
+| `update:modelValue` | `boolean`    | When the user changes the toggle button                                          |
 
 #### Slots
 
