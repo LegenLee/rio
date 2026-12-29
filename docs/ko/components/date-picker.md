@@ -5,6 +5,7 @@ import Dialog from '/demos/components/date-picker/Dialog.vue';
 import Range from '/demos/components/date-picker/Range.vue';
 import Limits from '/demos/components/date-picker/Limits.vue';
 import Language from '/demos/components/date-picker/Language.vue';
+import Disabled from '/demos/components/date-picker/Disabled.vue';
 </script>
 
 # 날짜 선택기
@@ -114,6 +115,16 @@ Expressive 이전의 필드 모습이 필요하다면 `baseline-field`를 지정
 <RioDatePicker v-model="date" label="Departure" color="tertiary" />
 ```
 
+## 비활성화 {#disabled}
+
+`disabled`를 지정하면 포커스를 받지 않고 폼에 값을 제출하지 않습니다.
+
+<Demo><Disabled /></Demo>
+
+::: details
+<<< @/demos/components/date-picker/Disabled.vue
+:::
+
 ## 밀도 {#density}
 
 내용을 촘촘히 배치하는 곳에서는 `RioDatePicker`의 `density`를 낮춰 필드의 높이를 줄일 수 있습니다. 달력의 크기는 바뀌지 않습니다.
@@ -194,6 +205,7 @@ Material 3의 [날짜 선택기 가이드라인](https://m3.material.io/componen
 - **필드의 모습**: 스펙의 날짜 선택기는 기본형 필드로 그려져 있고 Expressive 필드에 대한 설명이 없습니다. Rio는 [텍스트 필드](./text-field.md)와 같은 Expressive 필드를 사용합니다.
 - **기간을 고르는 순서**: 첫 번째로 누른 날짜가 시작일, 그 이후의 날짜를 누르면 종료일이 됩니다. 시작일보다 이른 날짜를 누르면 그 날짜가 새로운 시작일이 됩니다.
 - **연도의 범위**: `min`과 `max`가 없으면 1900년부터 2100년까지 고를 수 있습니다. 직접 입력할 때는 제한이 없습니다.
+- **열린 채로 비활성화**: 달력이나 대화상자가 열려 있을 때 비활성화되면 취소를 누른 것처럼 닫히며, 고르던 날짜는 반영되지 않습니다.
 - **클릭 이벤트**: 달력 안의 클릭은 선택기를 감싼 앱의 요소로 전달되지 않습니다.
 - **달력의 종류**: 언어와 관계없이 그레고리력만 지원하며, 필드에는 아라비아 숫자(0~9)만 입력할 수 있습니다.
 - **모션**: 대화상자의 달력은 옆으로 밀거나 화살표를 눌러 넘길 수 있습니다. [모션 줄이기](../styles/spring-animation.md#reduced-motion) 설정이 켜져 있으면 화살표를 눌렀을 때 달이 바로 바뀝니다.

@@ -7,6 +7,7 @@ import Input from '/demos/components/time-picker/Input.vue';
 import Scroll from '/demos/components/time-picker/Scroll.vue';
 import Dialog from '/demos/components/time-picker/Dialog.vue';
 import HourCycle from '/demos/components/time-picker/HourCycle.vue';
+import Disabled from '/demos/components/time-picker/Disabled.vue';
 </script>
 
 # Time picker
@@ -79,6 +80,18 @@ Whether the clock has 12 or 24 hours follows the app's language. You can also se
 <RioTimeInput v-model="time" color="tertiary" />
 ```
 
+## Disabling {#disabled}
+
+With `disabled`, a `RioTimeInput` or `RioTimeScroll` doesn't take focus, and its value can't be changed.
+
+<Demo><Disabled /></Demo>
+
+::: details
+<<< @/demos/components/time-picker/Disabled.vue
+:::
+
+`RioTimePickerDialog` has no `disabled`. Disable the button that opens the dialog instead.
+
 ## Accessibility {#accessibility}
 
 Screen readers read the hour, the minute, and AM and PM in the app's language. You can change what they read with `messages`.  
@@ -137,6 +150,9 @@ These are Material 3's specs for time pickers.
 | AM and PM buttons                                | `surface-container-lowest` / `on-surface-variant` |
 | Selected AM or PM button                         | `primary-container` / `on-primary-container`      |
 
+An hour or minute that isn't valid has a background of `error-container`, text of `on-error-container`, and an outline of `error`.  
+A disabled hour and minute have text of `on-surface` at 38% and a background of `surface-container-lowest` at 38%.
+
 ## Recommendations
 
 This is the usage that Material 3's [time picker guidelines](https://m3.material.io/components/time-pickers/guidelines) recommend.
@@ -152,6 +168,7 @@ These are Rio's own choices, where the spec doesn't say.
 - **No value**: without a time, the scroll picker and the dialog show 12:00 AM. `v-model`'s value doesn't change until the user chooses one.
 - **Reading what was typed**: an empty minute counts as 00, and leaving both the hour and minute empty clears the time. A time that isn't valid shows an error under the fields and isn't applied.
 - **Right-to-left languages**: the order of the hour and minute and the direction of the dial don't change.
+- **Disabled AM and PM buttons**: the spec has no disabled look for them, so Rio chose its own. The text is `on-surface` at 38% and the background is `surface-container-lowest` at 38%, and the selected button's background is `on-surface` at 10%.
 - **Density**: there is no `density`, since the spec has none for time pickers, and the parent elements' `--rio-density` isn't followed either.
 - **Not supported**: seconds, limits on the times that can be chosen, and minute intervals.
 - **Motion**: the corners of the AM and PM buttons move on a spring, and change at once with the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on.
@@ -169,6 +186,14 @@ These are the props that all three components take. Other attributes go to the p
 | `color`      | `AccentColor`                 | -                    | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
 | `locale`     | `string`                      | The app's language   | Language                                                                                                                                                        |
 | `messages`   | `Partial<TimePickerMessages>` | -                    | The picker's [messages](../intro/localization.md#messages)                                                                                                      |
+
+### `RioTimeInput`, `RioTimeScroll`
+
+#### Props
+
+| Name       | Type      | Default | Description |
+| ---------- | --------- | ------- | ----------- |
+| `disabled` | `boolean` | `false` | Disables it |
 
 ### `RioTimePickerDialog`
 

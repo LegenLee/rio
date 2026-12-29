@@ -3,6 +3,7 @@ import Input from '/demos/components/time-picker/Input.vue';
 import Scroll from '/demos/components/time-picker/Scroll.vue';
 import Dialog from '/demos/components/time-picker/Dialog.vue';
 import HourCycle from '/demos/components/time-picker/HourCycle.vue';
+import Disabled from '/demos/components/time-picker/Disabled.vue';
 </script>
 
 # 시간 선택기
@@ -75,6 +76,18 @@ import HourCycle from '/demos/components/time-picker/HourCycle.vue';
 <RioTimeInput v-model="time" color="tertiary" />
 ```
 
+## 비활성화 {#disabled}
+
+`RioTimeInput`이나 `RioTimeScroll`에 `disabled`를 지정하면 포커스를 받지 않고 값을 바꿀 수 없습니다.
+
+<Demo><Disabled /></Demo>
+
+::: details
+<<< @/demos/components/time-picker/Disabled.vue
+:::
+
+`RioTimePickerDialog`에는 `disabled`가 없습니다. 대신 대화상자를 여는 버튼을 비활성화해 주세요.
+
 ## 접근성 {#accessibility}
 
 스크린 리더는 시와 분, 오전과 오후를 앱의 언어로 읽습니다. 읽는 텍스트는 `messages`로 바꿀 수 있습니다.  
@@ -133,6 +146,9 @@ Material 3가 규정하는 시간 선택기 명세입니다.
 | 오전과 오후 버튼                        | `surface-container-lowest` / `on-surface-variant` |
 | 선택된 오전과 오후 버튼                 | `primary-container` / `on-primary-container`      |
 
+올바르지 않은 시나 분은 배경이 `error-container`, 텍스트가 `on-error-container`, 외곽선이 `error`로 그려집니다.  
+비활성화된 시와 분은 텍스트가 `on-surface` 38%, 배경이 `surface-container-lowest` 38%로 그려집니다.
+
 ## 권장 사항
 
 Material 3의 [시간 선택기 가이드라인](https://m3.material.io/components/time-pickers/guidelines)이 권장하는 사용법입니다.
@@ -148,6 +164,7 @@ Material 3의 [시간 선택기 가이드라인](https://m3.material.io/componen
 - **빈 값**: 시간이 없으면 스크롤과 대화상자는 오전 12:00을 보여 줍니다. 사용자가 고르기 전까지 `v-model`의 값은 바뀌지 않습니다.
 - **입력 정리**: 분을 비워 두면 00으로 읽고, 시와 분을 모두 비우면 시간을 지웁니다. 올바르지 않은 시간은 필드 아래에 오류를 표시하고 반영하지 않습니다.
 - **오른쪽에서 왼쪽으로 쓰는 언어**: 시와 분의 순서, 다이얼의 방향은 바뀌지 않습니다.
+- **비활성화된 오전과 오후 버튼**: 스펙에 비활성화된 모습이 없어 Rio에서 임의로 정했습니다. 텍스트는 `on-surface` 38%, 배경은 `surface-container-lowest` 38%이며, 선택된 버튼의 배경은 `on-surface` 10%입니다.
 - **밀도**: 스펙이 시간 선택기에 밀도를 정하지 않으므로 `density`가 없으며, 상위 요소의 `--rio-density`도 따르지 않습니다.
 - **지원하지 않는 기능**: 초 단위, 선택할 수 있는 시간의 제한, 분의 간격은 지원하지 않습니다.
 - **모션**: 오전과 오후 버튼의 모서리는 스프링으로 움직이며, [모션 줄이기](../styles/spring-animation.md#reduced-motion) 설정이 켜져 있으면 바로 바뀝니다.
@@ -165,6 +182,14 @@ Material 3의 [시간 선택기 가이드라인](https://m3.material.io/componen
 | `color`      | `AccentColor`                 | -           | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
 | `locale`     | `string`                      | 앱 언어     | 언어                                                                                                                                         |
 | `messages`   | `Partial<TimePickerMessages>` | -           | 선택기의 [메시지](../intro/localization.md#messages)                                                                                         |
+
+### `RioTimeInput`, `RioTimeScroll`
+
+#### Props
+
+| 이름       | 타입      | 기본값  | 설명     |
+| ---------- | --------- | ------- | -------- |
+| `disabled` | `boolean` | `false` | 비활성화 |
 
 ### `RioTimePickerDialog`
 
