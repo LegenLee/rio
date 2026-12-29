@@ -138,3 +138,27 @@ describe('clicks', () => {
     },
   );
 });
+
+describe('loading', () => {
+  test('is the leading button’s, in its icon’s place or over what it holds', () => {
+    const both = { icon: true, label: true };
+    const leading = setup({ loading: 'leading', size: 'large' }, both).button;
+    expect(leading.showsLoading()).toBe(true);
+    expect([leading.showsIcon(), leading.showsLabel()]).toEqual([false, true]);
+    expect(leading.indicator('circular')).toEqual({ size: 32, thickness: 4 });
+    const center = setup({ loading: true }, both).button;
+    expect([center.showsIcon(), center.showsLabel()]).toEqual([true, true]);
+    expect(center.parts.loading()['data-position']).toBe('center');
+    expect(setup({}, both).button.showsLoading()).toBe(false);
+  });
+
+  test('stops it, and leaves the trailing button as it is', () => {
+    const { button, onClick, onChange } = setup({ loading: true });
+    expect(button.parts.leading()).toMatchObject({ 'aria-disabled': 'true', 'data-loading': '' });
+    expect(button.parts.trailing()).toEqual(setup().button.parts.trailing());
+    button.handleLeadingClick(click());
+    expect(onClick).not.toHaveBeenCalled();
+    button.handleTrailingClick(click());
+    expect(onChange).toHaveBeenCalledWith(true);
+  });
+});

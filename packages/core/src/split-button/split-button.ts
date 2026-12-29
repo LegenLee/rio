@@ -1,7 +1,13 @@
 import { accentVars, type AccentColor } from '../accent/accent';
 import { densityVars, type Density } from '../density/density';
 import { partStyle } from '../utils/style';
-import { createButton, type ButtonSize } from '../button/button';
+import {
+  createButton,
+  type ButtonIndicatorKind,
+  type ButtonIndicatorProps,
+  type ButtonLoading,
+  type ButtonSize,
+} from '../button/button';
 import type { CancelableEvent, PartAttrs, PartNode } from '../parts';
 import { resolveProps } from '../utils/object';
 import type { IconAlias } from '../icon/icon';
@@ -44,6 +50,11 @@ export interface SplitButtonProps {
   /** Disabled but still focusable, on both buttons, as on the button. Deviates from the spec. */
   softDisabled?: boolean;
   /**
+   * Shows that the leading button's action is under way, as on the button. The trailing button
+   * still opens its menu, whose items are actions of their own.
+   */
+  loading?: ButtonLoading;
+  /**
    * The leading button's type. Defaults to `'button'`; the trailing button is always `'button'`.
    */
   type?: 'button' | 'submit' | 'reset';
@@ -56,6 +67,7 @@ export const splitButtonDefaults = {
   popup: 'menu',
   disabled: false,
   softDisabled: false,
+  loading: false,
   type: 'button',
 } satisfies Omit<Required<SplitButtonProps>, 'menuLabel' | 'label' | 'color' | 'density'>;
 
@@ -92,6 +104,8 @@ export interface SplitButtonParts {
   trailing: () => PartAttrs;
   /** Extends each button to the target, 48px, less with density. Both buttons have one. */
   touch: () => PartAttrs;
+  /** Holds the leading button's indicator while it is loading, as the button's. */
+  loading: () => PartAttrs;
   icon: () => PartAttrs;
   label: () => PartAttrs;
   /** Holds the expand icon, which turns when the menu opens. */
@@ -102,10 +116,14 @@ export interface SplitButtonParts {
 export const SPLIT_BUTTON_ICON = { menu: 'menu' } as const satisfies Record<string, IconAlias>;
 
 /**
- * How the adapter renders the split button's parts. The icon and the label hold the leading
- * button's content; the menu icon holds the expand icon the app provides.
+ * How the adapter renders the split button's parts. The loading part holds the indicator, which the
+ * adapter renders with `indicator()`'s props. The icon and the label hold the leading button's
+ * content; the menu icon holds the expand icon the app provides.
  */
-export const splitButtonSkeleton: PartNode<keyof SplitButtonParts, 'showsIcon' | 'showsLabel'> = {
+export const splitButtonSkeleton: PartNode<
+  keyof SplitButtonParts,
+  'showsLoading' | 'showsIcon' | 'showsLabel'
+> = {
   part: 'root',
   tag: 'div',
   children: [
@@ -114,6 +132,7 @@ export const splitButtonSkeleton: PartNode<keyof SplitButtonParts, 'showsIcon' |
       tag: 'button',
       children: [
         { part: 'touch', tag: 'span' },
+        { part: 'loading', tag: 'span', when: 'showsLoading', content: true },
         { part: 'icon', tag: 'span', when: 'showsIcon', content: true },
         { part: 'label', tag: 'span', when: 'showsLabel', content: true },
       ],
@@ -131,7 +150,11 @@ export const splitButtonSkeleton: PartNode<keyof SplitButtonParts, 'showsIcon' |
 
 export interface SplitButtonApi<E extends CancelableEvent = MouseEvent> {
   parts: SplitButtonParts;
-  /** Whether to render the icon part. */
+  /** Whether to render the loading part. */
+  showsLoading: () => boolean;
+  /** The props of the indicator in the loading part, by which one the adapter shows. */
+  indicator: (kind: ButtonIndicatorKind) => ButtonIndicatorProps;
+  /** Whether to render the icon part: with an icon, unless the indicator is in its place. */
   showsIcon: () => boolean;
   /** Whether to render the label part. */
   showsLabel: () => boolean;
@@ -159,7 +182,8 @@ export function createSplitButton<E extends CancelableEvent = MouseEvent>(
     };
   };
   const leading = createButton<E>({
-    props: () => ({ ...shared(), type: props().type }),
+    props: () => ({ ...shared(), loading: props().loading, type: props().type }),
+    content,
     onClick: options.onClick,
     onChange: () => {},
   });
@@ -200,11 +224,14 @@ export function createSplitButton<E extends CancelableEvent = MouseEvent>(
         };
       },
       touch: leading.parts.touch,
+      loading: leading.parts.loading,
       icon: leading.parts.icon,
       label: leading.parts.label,
       menuIcon: () => ({ class: 'rio-split-button__menu-icon', 'aria-hidden': 'true' }),
     },
-    showsIcon: () => content().icon,
+    showsLoading: leading.showsLoading,
+    indicator: leading.indicator,
+    showsIcon: leading.showsIcon,
     showsLabel: () => content().label,
     handleLeadingClick: leading.handleClick,
     handleTrailingClick: trailing.handleClick,

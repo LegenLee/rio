@@ -1,6 +1,13 @@
 import { describe, expect, test, vi } from 'vitest';
 import type { ButtonGroupContext } from '../button-group/button-group';
-import { createButton, type ButtonContent, type ButtonProps } from './button';
+import {
+  BUTTON_LOADING_POSITIONS,
+  BUTTON_SIZES,
+  createButton,
+  type ButtonContent,
+  type ButtonIndicatorKind,
+  type ButtonProps,
+} from './button';
 
 const setup = (props: ButtonProps = {}, content?: ButtonContent) => {
   const onClick = vi.fn();
@@ -75,6 +82,102 @@ describe('parts', () => {
       );
     }
     expect(setup().button.parts.root().style).toBeUndefined();
+  });
+});
+
+describe('loading', () => {
+  const root = (props: ButtonProps) => setup(props).button.parts.root();
+
+  test('is off by default, `true` is the center, and it goes where it says', () => {
+    const position = (props: ButtonProps) => {
+      const { button } = setup(props);
+      return button.showsLoading() ? button.parts.loading()['data-position'] : undefined;
+    };
+    expect(position({})).toBeUndefined();
+    expect(position({ loading: false })).toBeUndefined();
+    expect(position({ loading: undefined })).toBeUndefined();
+    expect(position({ loading: true })).toBe('center');
+    for (const loading of BUTTON_LOADING_POSITIONS) expect(position({ loading })).toBe(loading);
+    expect(setup({ loading: true }).button.parts.loading()).toEqual({
+      class: 'rio-button__loading',
+      'aria-hidden': 'true',
+      'data-position': 'center',
+    });
+  });
+
+  test('leading, it takes the icon’s place; in the center, the icon stays under it', () => {
+    const shown = (loading: ButtonProps['loading'], icon: boolean) =>
+      setup({ loading }, { icon }).button.showsIcon();
+    expect([shown(false, true), shown('center', true), shown(true, true)]).toEqual([
+      true,
+      true,
+      true,
+    ]);
+    expect([shown('leading', true), shown('leading', false), shown(true, false)]).toEqual([
+      false,
+      false,
+      false,
+    ]);
+  });
+
+  test('stops the button as soft-disabled does, but isn’t disabled', () => {
+    expect(root({ loading: true })).toMatchObject({
+      disabled: undefined,
+      'aria-disabled': 'true',
+      'data-disabled': undefined,
+      'data-loading': '',
+    });
+    expect(root({ loading: true, href: '/s' })).toMatchObject({
+      href: undefined,
+      role: 'link',
+      'aria-disabled': 'true',
+      tabindex: '0',
+      'data-disabled': undefined,
+      'data-loading': '',
+    });
+  });
+
+  test.each([{}, { href: '/s' }])('disabled or soft-disabled too, it says so: %o', (link) => {
+    for (const off of [{ disabled: true }, { softDisabled: true }]) {
+      const { 'data-loading': loading, ...loadingToo } = root({ ...link, ...off, loading: true });
+      const { 'data-loading': none, ...alone } = root({ ...link, ...off });
+      expect([loading, none]).toEqual(['', undefined]);
+      expect(loadingToo).toEqual(alone);
+      expect(alone['data-disabled']).toBe('');
+    }
+    expect(root(link)['data-disabled']).toBeUndefined();
+  });
+
+  test('blocks clicks, a toggle’s change, and a link’s and a form’s own action', () => {
+    for (const props of [{ toggle: true }, { href: '/s' }, { type: 'submit' }] as const) {
+      const { button, onClick, onChange } = setup({ ...props, loading: 'leading' });
+      const event = click();
+      button.handleClick(event);
+      expect(event.preventDefault).toHaveBeenCalledOnce();
+      expect(onClick).not.toHaveBeenCalled();
+      expect(onChange).not.toHaveBeenCalled();
+      expect(button.blocked()).toBe(true);
+    }
+  });
+
+  test('the indicator’s props, by the button’s size and by which it is', () => {
+    const sizes = (kind: ButtonIndicatorKind) =>
+      BUTTON_SIZES.map((size) => setup({ size }).button.indicator(kind));
+    expect(sizes('circular')).toEqual([
+      { size: 20, thickness: 3 },
+      { size: 20, thickness: 3 },
+      { size: 24, thickness: 3 },
+      { size: 32, thickness: 4 },
+      { size: 40, thickness: 4 },
+    ]);
+    expect(sizes('morphing')).toEqual([
+      { size: 25 },
+      { size: 25 },
+      { size: 30 },
+      { size: 40 },
+      { size: 51 },
+    ]);
+    expect(setup().button.indicator('circular')).toEqual({ size: 20, thickness: 3 });
   });
 });
 
@@ -251,11 +354,14 @@ describe('in a button group', () => {
       'data-size': 'large',
       'data-shape': 'square',
     });
+    // The group's size is the indicator's too.
+    expect(grouped({}).button.indicator('circular').size).toBe(24);
   });
 
   test('the group’s disabled over the button’s own', () => {
     const { button } = grouped({}, group({ disabled: () => true }));
     expect(button.parts.root().disabled).toBe('');
+    expect(button.parts.root()['data-disabled']).toBe('');
     expect(button.blocked()).toBe(true);
   });
 

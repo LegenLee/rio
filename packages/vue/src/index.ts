@@ -2,6 +2,7 @@ export { default as RioAppBar } from './app-bar/AppBar.vue';
 export { default as RioBadge } from './badge/Badge.vue';
 export { default as RioBottomSheet } from './bottom-sheet/BottomSheet.vue';
 export { default as RioButton } from './button/Button.vue';
+export type { ButtonLoadingIndicator } from './button/indicator';
 export { default as RioButtonGroup } from './button-group/ButtonGroup.vue';
 export { default as RioCard } from './card/Card.vue';
 export { default as RioCardActions } from './card/CardActions.vue';
@@ -97,6 +98,7 @@ export {
   BREAKPOINT_WIDTHS,
   BUTTON_GROUP_SELECTIONS,
   BUTTON_GROUP_VARIANTS,
+  BUTTON_LOADING_POSITIONS,
   BUTTON_SHAPES,
   BUTTON_SIZES,
   BUTTON_VARIANTS,
@@ -184,6 +186,8 @@ export type {
   ButtonGroupSelection,
   ButtonGroupValue,
   ButtonGroupVariant,
+  ButtonLoading,
+  ButtonLoadingPosition,
   ButtonShape,
   ButtonSize,
   ButtonVariant,

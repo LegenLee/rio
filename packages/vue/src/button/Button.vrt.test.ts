@@ -1,9 +1,12 @@
-import { mdiPlus } from '@mdi/js';
-import { BUTTON_SIZES, BUTTON_VARIANTS } from '@rio-m3e/core';
-import { describe, expect, test } from 'vitest';
+/// <reference types="@vitest/browser-playwright" />
+import { mdiChevronDown, mdiPlus } from '@mdi/js';
+import { BUTTON_SIZES, BUTTON_VARIANTS, ICON_BUTTON_VARIANTS } from '@rio-m3e/core';
+import { describe, expect, onTestFinished, test } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { h } from 'vue';
 import { icon, keyboardFocus, renderGallery, SCHEMES } from '../test/vrt';
+import IconButton from '../icon-button/IconButton.vue';
+import SplitButton from '../split-button/SplitButton.vue';
 import Button from './Button.vue';
 
 // Text buttons can't toggle.
@@ -52,6 +55,45 @@ describe('RioButton', () => {
       ),
     ]);
     await expect.element(gallery).toMatchScreenshot(`colors-${scheme}`);
+  });
+
+  // The indicators over the icon and the label, in the icon's place, in every size, and in the
+  // disabled colors; an icon button's and a split button's too. They are held 600ms into their turn.
+  test.each(SCHEMES)('loading, %s', async (scheme) => {
+    const style = document.head.appendChild(document.createElement('style'));
+    onTestFinished(() => style.remove());
+    style.textContent = `.rio-button__loading * {
+      animation-play-state: paused !important;
+      animation-delay: -600ms !important;
+    }`;
+    const add = { default: () => 'Add', icon: () => icon(mdiPlus) };
+    const gallery = await renderGallery(scheme, () => [
+      BUTTON_VARIANTS.map((variant) => h(Button, { variant, loading: true }, add)),
+      BUTTON_VARIANTS.map((variant) => h(Button, { variant, loading: 'leading' }, add)),
+      BUTTON_VARIANTS.map((variant) =>
+        h(Button, { variant, loading: 'leading', disabled: true }, add),
+      ),
+      (['xsmall', 'medium', 'large'] as const).flatMap((size) => [
+        h(Button, { size, loading: true }, add),
+        h(Button, { size, loading: 'leading' }, add),
+      ]),
+      [
+        ...ICON_BUTTON_VARIANTS.map((variant) =>
+          h(IconButton, { label: 'Add', variant, loading: true }, () => icon(mdiPlus)),
+        ),
+        ...([true, 'leading'] as const).map((loading) =>
+          h(
+            SplitButton,
+            { menuLabel: 'More', loading },
+            { ...add, 'menu-icon': () => icon(mdiChevronDown) },
+          ),
+        ),
+      ],
+    ]);
+    // The screenshot would otherwise reset the indicators' endless animations.
+    await expect
+      .element(gallery)
+      .toMatchScreenshot(`loading-${scheme}`, { screenshotOptions: { animations: 'allow' } });
   });
 
   // A link looks like the button it stands in for: no underline, no link color.

@@ -349,6 +349,10 @@ describe('RioButton', () => {
     ['a link asked to toggle', { href: '/settings', toggle: true, selected: true }, false],
     ['a disabled link', { href: '/settings', disabled: true }, false],
     ['a soft-disabled link', { href: '/settings', softDisabled: true }, false],
+    ['loading, over its icon and its label', { loading: true }, true],
+    ['loading, in its icon’s place', { loading: 'leading' }, true],
+    ['loading and disabled, without an icon', { loading: 'center', disabled: true }, false],
+    ['a loading link', { loading: 'leading', href: '/settings' }, false],
   ])('%s', async (_, props, icon) => {
     const screen = await render(Button, {
       props: toggleProps(props),
@@ -420,6 +424,12 @@ describe('RioIconButton', () => {
     ['disabled', { label: 'Go', disabled: true }, false],
     ['a link asked to toggle', { label: 'Go', href: '/go', toggle: true, selected: true }, true],
     ['a soft-disabled link', { label: 'Go', href: '/go', softDisabled: true }, false],
+    ['loading', { label: 'Go', loading: true }, false],
+    [
+      'loading, a selected toggle',
+      { label: 'Go', loading: true, toggle: true, selected: true },
+      true,
+    ],
   ])('%s', async (_, props, selectedIcon) => {
     const screen = await render(IconButton, {
       props: toggleProps(props),
@@ -436,7 +446,8 @@ describe('RioIconButton', () => {
     expectSkeleton(rootOf(screen), skeleton, api);
     // Which icon fills the icon part is core's call too.
     const icon = findPart(rootOf(screen), skeleton, 'icon', api);
-    expect(icon?.textContent).toBe(api.showsSelectedIcon() ? '♥' : '♡');
+    const shown = api.showsSelectedIcon() ? '♥' : '♡';
+    expect(icon?.textContent).toBe(api.showsIcon() ? shown : undefined);
   });
 });
 
@@ -1370,6 +1381,8 @@ describe('RioSplitButton', () => {
     ],
     ['disabled', { menuLabel: 'More', disabled: true }, labelOnly],
     ['soft-disabled and open', { menuLabel: 'More', softDisabled: true, open: true }, labelOnly],
+    ['loading, over an icon and a label', { menuLabel: 'More', loading: true }, both],
+    ['loading, in the icon’s place', { menuLabel: 'More', loading: 'leading' }, both],
   ])('%s', async (_, props, content) => {
     const screen = await render(SplitButton, {
       props,

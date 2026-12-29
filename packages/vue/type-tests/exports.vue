@@ -5,6 +5,7 @@
 -->
 <script setup lang="ts">
 import {
+  BUTTON_LOADING_POSITIONS,
   COLOR_ROLES,
   FAB_VARIANTS,
   breakpointQuery,
@@ -18,6 +19,7 @@ import {
   sourceColorsFromImage,
   sourceColorsFromPixels,
   starPolygon,
+  type ButtonLoading,
   type ColorRole,
   type DialogCancelEvent,
   type FabVariant,
@@ -39,6 +41,7 @@ import '@rio-m3e/vue/reset.css';
 
 // A prop's values, and their type
 const variant: FabVariant = FAB_VARIANTS[0];
+const loading: ButtonLoading = BUTTON_LOADING_POSITIONS[0];
 // The values the components take and report
 const selected: SelectSelected = ['a'];
 const cleared: SelectionChange<string, false> = undefined;
@@ -71,6 +74,7 @@ const wrong: FabVariant = 'square';
 
 defineExpose({
   variant,
+  loading,
   selected,
   cleared,
   modifiers,

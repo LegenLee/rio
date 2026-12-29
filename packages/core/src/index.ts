@@ -75,6 +75,7 @@ export {
 } from './button-group/button-group';
 export { attachButtonGroup, type ButtonGroupDomHandle } from './button-group/interaction';
 export {
+  BUTTON_LOADING_POSITIONS,
   BUTTON_SHAPES,
   BUTTON_SIZES,
   BUTTON_VARIANTS,
@@ -84,6 +85,10 @@ export {
   createButton,
   type ButtonApi,
   type ButtonContent,
+  type ButtonIndicatorKind,
+  type ButtonIndicatorProps,
+  type ButtonLoading,
+  type ButtonLoadingPosition,
   type ButtonOptions,
   type ButtonParts,
   type ButtonProps,

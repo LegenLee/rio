@@ -353,7 +353,7 @@ describe('an overflow menu, in a toolbar', () => {
     await vi.waitFor(() => expect(menuItems()).toEqual(['Copy', 'Cut']));
   });
 
-  test('a toggle shows as selected, and turns in the open menu; a disabled one can’t be chosen', async () => {
+  test('a toggle shows as selected, and turns in the open menu; a disabled or loading one can’t be chosen', async () => {
     const bold = ref(false);
     const clicks: string[] = [];
     await inBox(
@@ -366,14 +366,15 @@ describe('an overflow menu, in a toolbar', () => {
             'onUpdate:modelValue': (next: boolean) => (bold.value = next),
           }),
           action('Link', clicks, { disabled: true }),
+          action('Save', clicks, { loading: true }),
         ]),
       900,
     );
     const row = document.querySelector<HTMLElement>('.rio-toolbar')!;
     await settle();
     await userEvent.click(more(row));
-    await vi.waitFor(() => expect(menuItems()).toEqual(['Bold', 'Link']));
-    const [boldItem, linkItem] = document.querySelectorAll<HTMLElement>('.rio-menu-item');
+    await vi.waitFor(() => expect(menuItems()).toEqual(['Bold', 'Link', 'Save']));
+    const [boldItem, linkItem, saveItem] = document.querySelectorAll<HTMLElement>('.rio-menu-item');
     expect(boldItem!.getAttribute('aria-checked')).toBe('false');
     await userEvent.click(boldItem!);
     await vi.waitFor(() => expect(bold.value).toBe(true));
@@ -381,6 +382,7 @@ describe('an overflow menu, in a toolbar', () => {
     expect(boldItem!.getAttribute('aria-checked')).toBe('true');
     expect(document.querySelector('.rio-menu:popover-open')).not.toBeNull();
     expect(linkItem!.getAttribute('aria-disabled')).toBe('true');
+    expect(saveItem!.getAttribute('aria-disabled')).toBe('true');
   });
 
   test('a button that doesn’t toggle, as a text button or a link, is a plain item there', async () => {
