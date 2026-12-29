@@ -401,5 +401,42 @@
     .rio-menu[data-layout='grouped'] > .rio-menu-group {
       border: 1px solid CanvasText;
     }
+
+    .rio-menu-item[data-selected='true'] {
+      forced-color-adjust: none;
+      --_item-content: HighlightText;
+      --_item-icon: HighlightText;
+      --_item-supporting: HighlightText;
+      --_item-container: Highlight;
+      --rio-focus-ring-color: HighlightText;
+      --rio-loading-indicator-color: currentColor;
+      --rio-loading-indicator-container-color: transparent;
+
+      /* The ring is inside the item, with the fill around it too: the page may be in its color. */
+      outline-offset: calc(-2 * var(--rio-state-focus-indicator-thickness));
+    }
+
+    .rio-menu-item[aria-disabled='true'][data-selected='true'] {
+      --_item-content: Canvas;
+      --_item-icon: Canvas;
+      --_item-supporting: Canvas;
+      --_item-container: GrayText;
+      --rio-focus-ring-color: Canvas;
+    }
+
+    .rio-menu-item[aria-disabled='true'][data-selected='true'] > * {
+      opacity: 1;
+    }
+
+    /* What it holds that keeps colors of its own there, in the text's in place of the fill's */
+    .rio-menu-item[data-selected='true'] :is(.rio-circular-progress, .rio-linear-progress) {
+      --_indicator: currentColor;
+      --_track: transparent;
+    }
+
+    .rio-menu-item[data-selected='true'] .rio-badge {
+      background-color: var(--_item-content);
+      color: var(--_item-container);
+    }
   }
 }

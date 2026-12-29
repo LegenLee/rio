@@ -3,7 +3,7 @@
 import { mdiPlus } from '@mdi/js';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test } from 'vitest';
-import { cdp, server, userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import {
   createSSRApp,
@@ -18,6 +18,7 @@ import {
 } from 'vue';
 import { renderToString } from 'vue/server-renderer';
 import * as rio from '../index';
+import { forceColors, systemColor } from '../test/forced-colors';
 import { NO_SPRINGS, scrollSideways, swipe } from '../test/swipe';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
@@ -437,6 +438,12 @@ const LOOK = [
   'width',
 ];
 
+/** A property as it is drawn: a border without a width has no color. */
+const drawnWith = (style: CSSStyleDeclaration, name: string) =>
+  name.startsWith('border') && style.getPropertyValue(name.replace('color', 'width')) === '0px'
+    ? 'none'
+    : style.getPropertyValue(name);
+
 /** What each element that shows, and its `::before` and `::after`, are drawn with */
 const lookOf = (root: Element) =>
   [root, ...root.querySelectorAll('*')].flatMap((element, i) => {
@@ -445,7 +452,7 @@ const lookOf = (root: Element) =>
     return [undefined, '::before', '::after'].map((pseudo) => {
       const style = getComputedStyle(element, pseudo);
       const name = `${i} ${element.localName}.${element.classList[0]}${pseudo ?? ''}`;
-      return `${name} ${LOOK.map((name) => `${name}: ${style.getPropertyValue(name)}`).join('; ')}`;
+      return `${name} ${LOOK.map((name) => `${name}: ${drawnWith(style, name)}`).join('; ')}`;
     });
   });
 
@@ -537,6 +544,25 @@ describe('looks', () => {
     await nextTick();
     expect(lookOf(root)).toEqual(enabled);
   });
+
+  test.skipIf(server.browser !== 'chromium').each(Object.entries(CONTROLS))(
+    '%s, in forced colors mode too, and unlike an enabled one',
+    async (_, control) => {
+      withoutTransitions();
+      await forceColors();
+      const { state, root } = await setup(control);
+      const colors = () => lookOf(root).map((line) => line.replace(/ cursor: [^;]*;/g, ''));
+      const enabled = colors();
+      state.props = { disabled: true };
+      await nextTick();
+      const disabled = colors();
+      expect(disabled).not.toEqual(enabled);
+      state.props = {};
+      state.fieldset = true;
+      await nextTick();
+      expect(colors()).toEqual(disabled);
+    },
+  );
 });
 
 describe('a control that opens something', () => {
@@ -883,25 +909,20 @@ describe('the time inputs, disabled', () => {
 });
 
 test.skipIf(server.browser !== 'chromium')(
-  'in forced colors mode, a time input’s texts and edges are GrayText',
+  'in forced colors mode, a time input’s texts and edges are GrayText, and the chosen half’s fill',
   async () => {
     withoutTransitions();
-    await cdp().send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'forced-colors', value: 'active' }],
-    });
-    onTestFinished(async () => {
-      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
-    });
+    await forceColors();
     const { root } = await setup(CONTROLS['a time input']!, { fieldset: true });
-    const probe = root.appendChild(document.createElement('span'));
-    probe.style.color = 'GrayText';
-    const gray = getComputedStyle(probe).color;
-    for (const part of ['field', 'separator', 'label', 'period-button']) {
+    const gray = systemColor('GrayText');
+    const parts = ['field', 'separator', 'label', 'period-button:not([data-selected])'];
+    for (const part of parts) {
       const style = getComputedStyle(root.querySelector(`.rio-time-picker__${part}`)!);
       expect(style.color, part).toBe(gray);
       if (part === 'field') expect(style.borderTopColor).toBe(gray);
     }
-    probe.remove();
+    const chosen = root.querySelector('.rio-time-picker__period-button[data-selected]')!;
+    expect(getComputedStyle(chosen).backgroundColor).toBe(gray);
   },
 );
 

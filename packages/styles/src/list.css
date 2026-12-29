@@ -419,6 +419,71 @@
     );
   }
 
+  @media (forced-colors: active) {
+    .rio-list-item:is([data-disabled], :where(:has(> .rio-list-item__action:disabled))) {
+      --_lead: GrayText;
+    }
+
+    /* A selected item is filled, unless a control in it shows that it is. */
+    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch))) {
+      forced-color-adjust: none;
+      --_lead: HighlightText;
+      --_container: Highlight;
+      --rio-focus-ring-color: HighlightText;
+      --rio-loading-indicator-color: currentColor;
+      --rio-loading-indicator-container-color: transparent;
+
+      color: var(--_lead);
+      /* The ring is inside the item, with the fill around it too: the page may be in its color. */
+      outline-offset: calc(-2 * var(--rio-state-focus-indicator-thickness));
+    }
+
+    .rio-list-item:is(
+        [data-disabled],
+        :where(:has(> .rio-list-item__action:disabled))
+      )[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch))) {
+      --_lead: Canvas;
+      --_container: GrayText;
+      --rio-focus-ring-color: Canvas;
+    }
+
+    .rio-list-item[data-selected]
+      :is(
+        .rio-list-item__overline,
+        .rio-list-item__supporting,
+        .rio-list-item__trailing,
+        .rio-list-item__handle
+      ) {
+      color: var(--_lead);
+    }
+
+    .rio-list-item[data-selected] .rio-list-item__text::after {
+      border-color: var(--_lead);
+    }
+
+    .rio-list-item[data-selected]::before {
+      display: none;
+    }
+
+    /* Forced colors take shadows away, but not from what keeps its colors. */
+    .rio-list-item[data-kind][data-selected][data-reorder-dragged] {
+      box-shadow: none;
+    }
+
+    /* What it holds that keeps colors of its own there, in the text's in place of the fill's */
+    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch)))
+      :is(.rio-circular-progress, .rio-linear-progress) {
+      --_indicator: currentColor;
+      --_track: transparent;
+    }
+
+    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch)))
+      .rio-badge {
+      background-color: var(--_lead);
+      color: var(--_container);
+    }
+  }
+
   /*
    * Swiping (`base/swipe.css`): the item moves, and its actions stay behind it, under its
    * container, which a `<span>` in it draws then (`__surface`), as the item's own background would

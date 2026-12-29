@@ -284,9 +284,53 @@
     block-size: auto;
   }
 
+  /* The colors are the only thing that draws the handle, so the switch keeps its own, as system
+     colors: off, an outline round the handle; on, the track filled behind it. */
   @media (forced-colors: active) {
-    .rio-switch__state::before {
+    .rio-switch {
+      forced-color-adjust: none;
+      --_track: Canvas;
+      --_outline: CanvasText;
+      --_handle: CanvasText;
+      --_handle-active: CanvasText;
+      --_icon: Canvas;
+    }
+
+    .rio-switch:where([data-selected]) {
+      --_track: Highlight;
+      --_outline: transparent;
+      --_handle: HighlightText;
+      --_handle-active: HighlightText;
+      --_icon: Highlight;
+    }
+
+    .rio-switch:is(
+      [data-disabled],
+      :where(:has(> .rio-switch__input:disabled):not([role='option'] *))
+    ) {
+      --_track: Canvas;
+      --_outline: GrayText;
+      --_handle: GrayText;
+      --_icon: Canvas;
+    }
+
+    .rio-switch:is(
+        [data-disabled],
+        :where(:has(> .rio-switch__input:disabled):not([role='option'] *))
+      ):where([data-selected]) {
+      --_track: GrayText;
+      --_handle: Canvas;
+      --_handle-active: Canvas;
+      --_icon: GrayText;
+    }
+
+    .rio-switch__state::before,
+    .rio-switch__state::after {
       display: none;
+    }
+
+    .rio-switch:has(> .rio-switch__input:focus-visible) > .rio-switch__track {
+      outline-color: Highlight;
     }
   }
 }

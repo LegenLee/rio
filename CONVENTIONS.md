@@ -604,6 +604,7 @@ packages/
       accent.ts             a theme with a static color, for the tests of a component's `color`
       events.ts             the events that leave an overlay, for the components that stop them
       focus-ring.ts         a focus ring drawn on another element than the focused one
+      forced-colors.ts      the system's colors in place of the page's, as in Windows' contrast themes, and a system color's value
       swipe.ts              a finger, or a mouse, swiping across an element, and a trackpad's sideways scroll over it, for the components that swipe
       press.ts              the button a press at a point reaches, and whole pixels just past an edge, for the tests of press targets
       fontsource.d.ts       the types of the fonts' per-weight stylesheets
@@ -615,6 +616,7 @@ packages/
     density.vrt.test.ts     the density scale's four steps, a row each
     accent.vrt.test.ts      the components that take a `color`, in tertiary and error beside the spec's
     accent.test.ts          the colors each component's parts take from a `color`
+    forced-colors.test.ts   what is selected, today, and what is out of reach, in the system's colors of forced colors mode
     attrs.test.ts           the app's attributes and a part's, merged on each element that takes both (see Core output)
     detach.test.ts          the DOM behaviors' detach, reporting what they measured as gone
     flex.test.ts            the components of a fixed size keeping it in an app's flex boxes, beside long content

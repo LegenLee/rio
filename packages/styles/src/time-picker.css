@@ -387,6 +387,29 @@
       border-color: GrayText;
       color: GrayText;
     }
+
+    /* The dial's hour or minute, AM or PM, and the number on the dial, under its handle */
+    :is(.rio-time-picker__field, .rio-time-picker__period-button)[data-selected] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+      --rio-focus-ring-color: Highlight;
+    }
+
+    :is(.rio-time-picker__field, .rio-time-picker__period-button)[data-selected]:disabled {
+      background-color: GrayText;
+      color: Canvas;
+    }
+
+    .rio-time-picker__number[data-selected] {
+      forced-color-adjust: none;
+      color: HighlightText;
+      --rio-focus-ring-color: Highlight;
+    }
+
+    :is(.rio-time-picker__handle, .rio-time-picker__track, .rio-time-picker__center) {
+      background-color: Highlight;
+    }
   }
 
   /* A row as tall as the buttons' 48px targets, its buttons 4px inside the padding at the sides */

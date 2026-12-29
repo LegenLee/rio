@@ -5,7 +5,7 @@ import { mdiPlus } from '@mdi/js';
 import { BUTTON_SIZES, BUTTON_VARIANTS, ICON_BUTTON_VARIANTS } from '@rio-m3e/core';
 import { createThemeVariables } from '@rio-m3e/tokens';
 import { beforeEach, describe, expect, onTestFinished, test, vi } from 'vitest';
-import { cdp, server, userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { createSSRApp, defineComponent, h, nextTick, reactive, type VNode } from 'vue';
 import { renderToString } from 'vue/server-renderer';
@@ -14,6 +14,7 @@ import IconButton from '../icon-button/IconButton.vue';
 import LoadingIndicator from '../loading-indicator/LoadingIndicator.vue';
 import CircularProgress from '../progress/CircularProgress.vue';
 import SplitButton from '../split-button/SplitButton.vue';
+import { forceColors, systemColor } from '../test/forced-colors';
 import Button from './Button.vue';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
@@ -492,23 +493,7 @@ test('the page takes over the server’s HTML, and it stops loading there', asyn
 });
 
 describe.skipIf(server.browser !== 'chromium')('in forced colors mode', () => {
-  beforeEach(async () => {
-    await cdp().send('Emulation.setEmulatedMedia', {
-      features: [{ name: 'forced-colors', value: 'active' }],
-    });
-    return async () => {
-      await cdp().send('Emulation.setEmulatedMedia', { features: [] });
-    };
-  });
-
-  /** A system color, as the browser computes it */
-  const system = (name: string) => {
-    const probe = document.body.appendChild(document.createElement('span'));
-    probe.style.color = name;
-    const { color } = getComputedStyle(probe);
-    probe.remove();
-    return color;
-  };
+  beforeEach(forceColors);
 
   test.each([
     ['a button', {}, 'ButtonText'],
@@ -519,11 +504,11 @@ describe.skipIf(server.browser !== 'chromium')('in forced colors mode', () => {
       const root = await show(() =>
         h(Button, { ...props, loading: 'leading', loadingIndicator }, withIcon),
       );
-      expect(getComputedStyle(part(root, 'label')!).color).toBe(system(color));
+      expect(getComputedStyle(part(root, 'label')!).color).toBe(systemColor(color));
       const circle = root.querySelector('.rio-circular-progress__indicator');
       const shape = root.querySelector('.rio-loading-indicator__indicator');
       const drawn = circle ? getComputedStyle(circle).stroke : getComputedStyle(shape!).fill;
-      expect(drawn, circle ? 'circular' : 'morphing').toBe(system(color));
+      expect(drawn, circle ? 'circular' : 'morphing').toBe(systemColor(color));
     }
   });
 });

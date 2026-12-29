@@ -27,6 +27,12 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 - A disabled `RioDatePicker` with a `name` leaves its date out of forms, as any disabled control does its value. It was submitted.
 - In a `RioRadioGroup` with some of its radio buttons in a disabled `<fieldset>`, Shift+Tab into the group and the arrows at its ends pass over those, where the focus could stop short of the group's other end.
 - A press on a text field in a disabled `<fieldset>` is left to the browser, as on one with `disabled`, where it was canceled.
+- A date out of reach fades within a `RioDateRangePickerDialog`'s range as it does outside it, where it looked as one that can be chosen.
+- In a docked `RioDatePicker`, a chosen date that is out of reach isn't filled where it follows or precedes another month's days, as one within reach isn't.
+- In forced colors mode, as with a contrast theme on Windows, `RioSwitch` shows its handle, its track fills as it is on, and disabled, it is in the system's gray. On and off looked the same, but for an icon's place.
+- In forced colors mode, a disabled `RioListItem` is in the system's gray, where it looked enabled.
+- In forced colors mode, what is selected is filled with the system's color for a selection, where it looked as the rest, or differed in its corners alone: a toggle `RioButton` or `RioIconButton`, an option of `RioSelect`, an item of `RioMenu`, an item of a `RioList` that shows no control, a date, a month, or a year in the date pickers, AM or PM, and the hour or the minute the time dial sets, with the number its handle is on. Disabled, it is filled with the system's gray.
+- In forced colors mode, the date pickers outline today, draw the days between a range's ends with a line above and below, and gray the days and months out of reach, and a docked calendar has an outline. None of these showed.
 
 ## [0.17.2] - 2026-12-29
 

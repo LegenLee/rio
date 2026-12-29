@@ -384,9 +384,28 @@
     opacity: 0;
   }
 
-  /* A progress indicator is in a system color of its own there: here in the label's, whichever that
-     is, as a disabled button's or a link's. */
   @media (forced-colors: active) {
+    /* A selected toggle is filled: the system would draw it as the others, but for its corners. */
+    .rio-button:where([data-selected='true']) {
+      forced-color-adjust: none;
+      --_container: Highlight;
+      --_content: HighlightText;
+      --_elevation: none;
+      --_hover-elevation: none;
+      --rio-focus-ring-color: Highlight;
+    }
+
+    .rio-button:is(
+        :disabled,
+        [data-disabled],
+        [aria-disabled='true']:where(:not([data-loading]))
+      ):where([data-selected='true']) {
+      --_container: GrayText;
+      --_content: Canvas;
+    }
+
+    /* A progress indicator is in a system color of its own there: here in the label's, whichever
+       that is, as a disabled button's or a link's. */
     .rio-button__loading > .rio-circular-progress {
       forced-color-adjust: auto;
       --_indicator: currentColor;
