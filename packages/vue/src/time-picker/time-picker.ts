@@ -19,7 +19,10 @@ export interface TimePickerAppProps {
   messages?: Partial<TimePickerMessages>;
 }
 
-/** Every prop of the three time pickers: the inline ones don't take the dialog's own. */
+/**
+ * Every prop of the three time pickers: the inline ones don't take the dialog's own, nor the dialog
+ * their `disabled`.
+ */
 export type TimePickerVueProps = Omit<TimePickerProps, 'value' | 'open' | 'locale'> &
   TimePickerAppProps;
 
@@ -59,6 +62,7 @@ export function useTimePicker(
         locale: resolvedLocale.value,
         hourCycle: p.hourCycle,
         color: p.color,
+        disabled: p.disabled,
         layout: p.layout,
         picker: p.picker,
         initialMode: p.initialMode,

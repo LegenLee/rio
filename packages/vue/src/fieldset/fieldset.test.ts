@@ -323,23 +323,22 @@ const CONTROLS: Record<string, Control> = {
         () => ['a', 'b'].map((value) => make('RioButton', { value }, () => value)),
       ),
   },
-};
-
-/** Those without a `disabled` of their own, whose look only a `<fieldset>` gives */
-const TIME_INPUTS: Record<string, Control> = {
   'a time input': {
     of: ['RioTimeInput'],
-    render: (_, log) =>
-      make('RioTimeInput', { locale: 'en-US', modelValue: '10:20', ...logs(log) }),
+    render: (props, log) =>
+      make('RioTimeInput', { locale: 'en-US', modelValue: '10:20', ...logs(log), ...props }),
   },
   'a time scroll': {
     of: ['RioTimeScroll'],
-    render: (_, log) =>
-      make('RioTimeScroll', { locale: 'en-US', modelValue: '10:20', ...logs(log) }),
+    render: (props, log) =>
+      make(
+        'RioTimeScroll',
+        { locale: 'en-US', modelValue: '10:20', ...logs(log), ...props },
+        { 'keyboard-icon': icon },
+      ),
     focus: LIST_BOX,
   },
 };
-const ALL = { ...CONTROLS, ...TIME_INPUTS };
 
 /** What a `<fieldset>` leaves as it is, with the reason */
 const LEFT: Record<string, string> = {
@@ -370,7 +369,7 @@ test('each component with a `disabled` or a value is here, or left as it is for 
     .filter(([, { props }]) => 'disabled' in props! || 'modelValue' in props!)
     .map(([name]) => name);
   expect(asks.length).toBeGreaterThan(30);
-  const covered = new Set(Object.values(ALL).flatMap((control) => control.of));
+  const covered = new Set(Object.values(CONTROLS).flatMap((control) => control.of));
   expect(asks.filter((name) => !covered.has(name) && !(name in LEFT))).toEqual([]);
   expect(Object.keys(LEFT).filter((name) => covered.has(name) || !components[name])).toEqual([]);
 });
@@ -487,7 +486,7 @@ const use = async (root: HTMLElement) => {
   }
 };
 
-describe.each(Object.entries(ALL))('%s', (_, control) => {
+describe.each(Object.entries(CONTROLS))('%s', (_, control) => {
   test('takes nothing, submits nothing, and has no focus, until the fieldset is enabled', async () => {
     const { state, asked, form, root } = await setup(control, { fieldset: true });
     const target = focusableIn(root, control);
@@ -838,12 +837,12 @@ describe('list items', () => {
   );
 });
 
-describe('the time inputs, which only a fieldset disables', () => {
+describe('the time inputs, disabled', () => {
   const FADED = 'color(srgb 0.203922 0.192157 0.227451 / 0.38)';
 
   test('the text input, AM, and PM fade, in error or not', async () => {
     withoutTransitions();
-    const { root, state } = await setup(TIME_INPUTS['a time input']!);
+    const { root, state } = await setup(CONTROLS['a time input']!);
     const color = (selector: string, property = 'color') =>
       getComputedStyle(root.querySelector(selector)!).getPropertyValue(property);
     const hour = root.querySelector('input')!;
@@ -893,7 +892,7 @@ test.skipIf(server.browser !== 'chromium')(
     onTestFinished(async () => {
       await cdp().send('Emulation.setEmulatedMedia', { features: [] });
     });
-    const { root } = await setup(TIME_INPUTS['a time input']!, { fieldset: true });
+    const { root } = await setup(CONTROLS['a time input']!, { fieldset: true });
     const probe = root.appendChild(document.createElement('span'));
     probe.style.color = 'GrayText';
     const gray = getComputedStyle(probe).color;

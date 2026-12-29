@@ -20,7 +20,7 @@ import { useShownWhileOpen } from '../overlay/shown';
 import { useTimePicker, type TimePickerVueProps } from './time-picker';
 import { useAttached } from '../attach/attach';
 
-const props = defineProps<TimePickerVueProps>();
+const props = defineProps<Omit<TimePickerVueProps, 'disabled'>>();
 /** The time, `HH:MM` on a 24-hour clock, with `v-model`. It changes on OK. */
 const model = defineModel<string | undefined>();
 /** Whether the dialog is shown, with `v-model:open`. */

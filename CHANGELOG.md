@@ -8,7 +8,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ### Added
 
-- In `@rio-m3e/core`: `attachFieldset(element, onChange)`, which tells whether a disabled `<fieldset>` around an element disables it, as the browser decides for a native control, and its `FieldsetHandle`; `fieldsetDisabled` in the options of `createSelect`, `createScrollField`, and `createDatePicker`, which takes what it tells; a date picker's `disabledChanged()` and `fieldsetChanged()`, to call as those change; and `isListItemDisabled(item)`, for an adapter's swipe on a list item.
+- `disabled` on `RioTimeInput` and `RioTimeScroll`: their fields, AM and PM, and the mode button take no focus and no changes. The dialog has none, as what opens it does.
+- In `@rio-m3e/core`: `attachFieldset(element, onChange)`, which tells whether a disabled `<fieldset>` around an element disables it, as the browser decides for a native control, and its `FieldsetHandle`; `fieldsetDisabled` in the options of `createSelect`, `createScrollField`, and `createDatePicker`, which takes what it tells; a date picker's `disabledChanged()` and `fieldsetChanged()`, to call as those change; `disabled` in a time picker's props, for the ones on the page, and in what its `modeButton()` returns; and `isListItemDisabled(item)`, for an adapter's swipe on a list item.
 
 ### Changed
 
@@ -17,7 +18,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Fixed
 
 - **A disabled `<fieldset>` disables Rio's form controls as it does native ones**: `<fieldset :disabled="saving">`. In one, a checkbox, a radio button, a switch, a slider, a chip, a text field, a select, a search, a scroll field, a date picker, a tab, and a list item with a click listener look as with their own `disabled`, in a server-rendered page too, where they looked enabled. A select doesn't open there, a scroll field doesn't scroll, a date picker doesn't open by a press on its field's edge, and a list item doesn't swipe or move to another place, all of which they did. A select or a date picker that is open closes. Links, pressable cards, carousel items, and the options of a list stay as they are, as HTML leaves them.
-- `RioTimeInput` and `RioTimeScroll` look disabled in a disabled `<fieldset>`: their fields, AM and PM, and the texts fade. The spec gives them no such look, so it is Rio's, after the scroll field's and the button's. They have no `disabled` of their own.
+- `RioTimeInput` and `RioTimeScroll` look disabled in a disabled `<fieldset>`: their fields and texts fade, as the spec draws them. It draws no disabled AM and PM, which fade the same way, the selected one as a disabled button.
+- An hour or a minute that isn't one, in the time pickers' text input, is on `error-container` in `on-error-container`, as the spec draws it. It was in `error`, on the field's own color.
 - A `RioDatePicker` closes its calendar or its dialog as it is disabled, as Cancel does, and as a select does its list. It stayed open.
 - A `RioSlider` or a `RioRangeSlider` in a disabled `<fieldset>` takes no press or drag, where the pointer still changed its value.
 - A disabled `RioDatePicker` with a `name` leaves its date out of forms, as any disabled control does its value. It was submitted.

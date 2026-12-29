@@ -52,6 +52,18 @@ describe('RioTimeInput', () => {
     ]);
     await expect.element(gallery).toMatchScreenshot(`input-${scheme}`);
   });
+
+  test.each(SCHEMES)('an hour that isn’t one, %s', async (scheme) => {
+    const gallery = await renderGallery(scheme, () => [
+      [h(TimeInput, { locale: 'en-US', modelValue: '19:05' })],
+    ]);
+    const hour = gallery.element().querySelector<HTMLInputElement>('[data-field="hour"]')!;
+    await userEvent.fill(hour, '99');
+    hour.blur();
+    await expect.element(hour).toHaveAttribute('aria-invalid', 'true');
+    await settled();
+    await expect.element(gallery).toMatchScreenshot(`input-error-${scheme}`);
+  });
 });
 
 describe('RioTimeScroll', () => {

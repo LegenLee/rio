@@ -12,7 +12,9 @@ import TimePickerBody from './TimePickerBody.vue';
 import { useTimePicker, type TimePickerVueProps } from './time-picker';
 
 const props =
-  defineProps<Pick<TimePickerVueProps, 'locale' | 'hourCycle' | 'messages' | 'color'>>();
+  defineProps<
+    Pick<TimePickerVueProps, 'locale' | 'hourCycle' | 'messages' | 'color' | 'disabled'>
+  >();
 /** The time, `HH:MM` on a 24-hour clock, with `v-model`. */
 const model = defineModel<string | undefined>();
 
