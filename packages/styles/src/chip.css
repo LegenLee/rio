@@ -220,9 +220,12 @@
     outline: none;
   }
 
-  /* Disabled, native or soft */
+  /* Disabled, native, as by a `<fieldset>`, or soft */
 
-  .rio-chip[data-disabled] {
+  .rio-chip:is(
+    [data-disabled],
+    :where(:disabled, :has(> :is(.rio-chip__action, .rio-chip__remove):disabled))
+  ) {
     --_label: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
@@ -241,27 +244,45 @@
     cursor: default;
   }
 
-  .rio-chip[data-disabled]:where([data-selected], [data-elevated]) {
+  .rio-chip:is(
+      [data-disabled],
+      :where(:disabled, :has(> :is(.rio-chip__action, .rio-chip__remove):disabled))
+    ):where([data-selected], [data-elevated]) {
     --_container: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
     --_outline: transparent;
     --_focus-outline: transparent;
   }
 
   /* A selected expressive chip's container, elevated too */
-  .rio-chip[data-disabled]:where([data-selected]:not([data-baseline])) {
+  .rio-chip:is(
+      [data-disabled],
+      :where(:disabled, :has(> :is(.rio-chip__action, .rio-chip__remove):disabled))
+    ):where([data-selected]:not([data-baseline])) {
     --_container: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
   }
 
-  .rio-chip[data-disabled] > .rio-chip__state {
+  .rio-chip:is(
+      [data-disabled],
+      :where(:disabled, :has(> :is(.rio-chip__action, .rio-chip__remove):disabled))
+    )
+    > .rio-chip__state {
     display: none;
   }
 
-  .rio-chip[data-disabled] .rio-chip__avatar {
+  .rio-chip:is(
+      [data-disabled],
+      :where(:disabled, :has(> :is(.rio-chip__action, .rio-chip__remove):disabled))
+    )
+    .rio-chip__avatar {
     opacity: var(--rio-state-disabled-state-layer-opacity);
   }
 
   /* The dim container's color wouldn't show on the dim circle. */
-  .rio-chip[data-disabled] .rio-chip__selected-icon {
+  .rio-chip:is(
+      [data-disabled],
+      :where(:disabled, :has(> :is(.rio-chip__action, .rio-chip__remove):disabled))
+    )
+    .rio-chip__selected-icon {
     color: var(--rio-color-surface);
   }
 
@@ -424,12 +445,20 @@
   }
 
   @media (hover: hover) {
-    .rio-chip:not([data-disabled]) .rio-chip__remove:hover::before {
+    .rio-chip:not(
+        [data-disabled],
+        :where(:disabled, :has(> :is(.rio-chip__action, .rio-chip__remove):disabled))
+      )
+      .rio-chip__remove:hover::before {
       opacity: var(--rio-state-hover-state-layer-opacity);
     }
   }
 
-  .rio-chip:not([data-disabled]) .rio-chip__remove:is(:focus-visible, :active)::before {
+  .rio-chip:not(
+      [data-disabled],
+      :where(:disabled, :has(> :is(.rio-chip__action, .rio-chip__remove):disabled))
+    )
+    .rio-chip__remove:is(:focus-visible, :active)::before {
     opacity: var(--rio-state-focus-state-layer-opacity);
   }
 

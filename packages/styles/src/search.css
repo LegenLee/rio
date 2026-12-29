@@ -141,7 +141,8 @@
     color: var(--rio-color-on-surface-variant);
   }
 
-  .rio-search[data-disabled] .rio-search__field {
+  .rio-search:is([data-disabled], :where(:has(> .rio-search__bar > .rio-search__field:disabled)))
+    .rio-search__field {
     color: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
@@ -150,11 +151,13 @@
     cursor: default;
   }
 
-  .rio-search[data-disabled] .rio-search__text {
+  .rio-search:is([data-disabled], :where(:has(> .rio-search__bar > .rio-search__field:disabled)))
+    .rio-search__text {
     color: inherit;
   }
 
-  .rio-search[data-disabled] .rio-search__leading {
+  .rio-search:is([data-disabled], :where(:has(> .rio-search__bar > .rio-search__field:disabled)))
+    .rio-search__leading {
     color: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),

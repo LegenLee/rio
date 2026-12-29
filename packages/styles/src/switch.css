@@ -153,9 +153,13 @@
     outline-style: solid;
   }
 
-  /* Disabled, native or soft: the track at 12%, the unselected handle and the icons at 38% */
+  /* Disabled, native, as by a `<fieldset>`, or soft: the track at 12%, the unselected handle and the
+     icons at 38%. Not in an option, which draws its state, and which a `<fieldset>` leaves on. */
 
-  .rio-switch[data-disabled] {
+  .rio-switch:is(
+    [data-disabled],
+    :where(:has(> .rio-switch__input:disabled):not([role='option'] *))
+  ) {
     --_track: color-mix(in srgb, var(--rio-color-surface-container-highest) 12%, transparent);
     --_outline: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
     --_handle: color-mix(
@@ -172,7 +176,10 @@
     );
   }
 
-  .rio-switch[data-disabled]:where([data-selected]) {
+  .rio-switch:is(
+      [data-disabled],
+      :where(:has(> .rio-switch__input:disabled):not([role='option'] *))
+    ):where([data-selected]) {
     --_track: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
     --_outline: transparent;
     --_handle: var(--rio-color-surface);
@@ -184,7 +191,11 @@
     );
   }
 
-  .rio-switch[data-disabled] .rio-switch__state::before {
+  .rio-switch:is(
+      [data-disabled],
+      :where(:has(> .rio-switch__input:disabled):not([role='option'] *))
+    )
+    .rio-switch__state::before {
     opacity: 0;
   }
 
@@ -209,7 +220,11 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .rio-switch[data-disabled] .rio-switch__input {
+  .rio-switch:is(
+      [data-disabled],
+      :where(:has(> .rio-switch__input:disabled):not([role='option'] *))
+    )
+    .rio-switch__input {
     cursor: default;
   }
 

@@ -56,7 +56,13 @@
     --_state-layer-pressed: var(--rio-color-on-surface);
   }
 
-  .rio-radio[data-disabled] {
+  /* Disabled, by a `<fieldset>` too, but not in an option, which draws its state, and which a
+     `<fieldset>` leaves on. */
+
+  .rio-radio:is(
+    [data-disabled],
+    :where(:has(> .rio-radio__input:disabled):not([role='option'] *))
+  ) {
     --_ring: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
@@ -82,7 +88,8 @@
     cursor: pointer;
   }
 
-  .rio-radio[data-disabled] .rio-radio__input {
+  .rio-radio:is([data-disabled], :where(:has(> .rio-radio__input:disabled):not([role='option'] *)))
+    .rio-radio__input {
     cursor: default;
   }
 
@@ -132,7 +139,8 @@
     border-color: var(--_ring-active);
   }
 
-  .rio-radio[data-disabled] .rio-radio__state {
+  .rio-radio:is([data-disabled], :where(:has(> .rio-radio__input:disabled):not([role='option'] *)))
+    .rio-radio__state {
     display: none;
   }
 
@@ -181,7 +189,10 @@
       --_dot: Highlight;
     }
 
-    .rio-radio[data-disabled] {
+    .rio-radio:is(
+      [data-disabled],
+      :where(:has(> .rio-radio__input:disabled):not([role='option'] *))
+    ) {
       --_ring: GrayText;
       --_dot: GrayText;
     }

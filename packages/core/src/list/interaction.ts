@@ -50,6 +50,14 @@ export interface ListDomHandle {
   detach(): void;
 }
 
+/**
+ * Whether a list item, its `<li>`, takes no presses now, so an adapter's swipe on it takes none
+ * either: disabled, or a button that a `<fieldset>` disables, which the item's props don't tell.
+ */
+export const isListItemDisabled = (item: HTMLElement): boolean =>
+  item.hasAttribute('data-disabled') ||
+  !!item.querySelector(`:scope > .${LIST_ITEM_CLASS.action}:disabled`);
+
 const keyOf = (el: Element) => (el as HTMLElement).dataset.listFocus;
 
 /**

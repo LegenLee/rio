@@ -396,6 +396,7 @@ export {
 export {
   attachList,
   attachListItem,
+  isListItemDisabled,
   type ListDomHandle,
   type ListDomOptions,
   type ListItemDomHandle,
@@ -614,6 +615,7 @@ export {
   type DragInfo,
   type DragOptions,
 } from './primitives/drag/drag';
+export { attachFieldset, type FieldsetHandle } from './primitives/fieldset/fieldset';
 export {
   attachFormReset,
   type FormControl,

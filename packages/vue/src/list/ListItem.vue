@@ -2,6 +2,7 @@
 import {
   attachListItem,
   createListItem,
+  isListItemDisabled,
   LIST_ITEM_ICON,
   type AccentColor,
   type ListItemDivider,
@@ -144,7 +145,7 @@ const textStart = ref<number>();
 const swiping = useSwipe(() => (item.swipes() ? root.value : null), {
   mode: () => item.swipe(),
   revealed,
-  disabled: () => !!disabled,
+  disabled: () => !!root.value && isListItemDisabled(root.value),
   mouse: () => item.mouseSwipe(),
   onDismiss: (side) => emit('dismiss', side),
 });

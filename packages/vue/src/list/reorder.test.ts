@@ -235,18 +235,29 @@ describe('attachListReorder', () => {
     expect(onClick).toHaveBeenCalledOnce();
   });
 
-  test('a disabled item isn’t picked up, nor moved by the keys', () => {
-    const { onReorder, items } = setup({}, { disabled: 'A' });
-    const a = items()[0]!;
-    const y = middleOf(a);
-    pointer(a, 'pointerdown', y);
-    pointer(a, 'pointermove', y + 30);
-    expect('reorderDragged' in a.dataset).toBe(false);
-    a.querySelector('button')!.dispatchEvent(
-      new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
-    );
-    expect(onReorder).not.toHaveBeenCalled();
-  });
+  test.each(['its own', 'a fieldset’s'])(
+    'an item disabled, %s, isn’t picked up nor moved',
+    (by) => {
+      const { onReorder, items } = setup({}, { disabled: by === 'its own' ? 'A' : '' });
+      const a = items()[0]!;
+      if (by !== 'its own') {
+        a.querySelector('button')!.className = 'rio-list-item__action';
+        const fieldset = document.createElement('fieldset');
+        fieldset.disabled = true;
+        root.replaceWith(fieldset);
+        fieldset.append(root);
+        onTestFinished(() => fieldset.remove());
+      }
+      const y = middleOf(a);
+      pointer(a, 'pointerdown', y);
+      pointer(a, 'pointermove', y + 30);
+      expect('reorderDragged' in a.dataset).toBe(false);
+      a.querySelector('button')!.dispatchEvent(
+        new KeyboardEvent('keydown', { key: 'ArrowDown', altKey: true, bubbles: true }),
+      );
+      expect(onReorder).not.toHaveBeenCalled();
+    },
+  );
 
   test('Alt and an arrow move the focused item a place, and its new place is heard', () => {
     const { onReorder, items } = setup();

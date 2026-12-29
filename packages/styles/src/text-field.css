@@ -154,7 +154,10 @@
    */
   .rio-text-field:is(
     [data-populated],
-    :not([data-disabled]):is([data-focused], :has(.rio-text-field__input:focus)),
+    :not(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ):is([data-focused], :has(.rio-text-field__input:focus)),
     :has(
       .rio-text-field__input:is(
         :autofill,
@@ -180,15 +183,24 @@
   /* Hovered: a state layer, but on a baseline outlined field the outline's and the label's color.
      No more specific than the focused rules below, which come after it and win. */
   @media (hover: hover) {
-    .rio-text-field:where([data-baseline]):not([data-disabled]):hover {
+    .rio-text-field:where([data-baseline]):not(
+        [data-disabled],
+        :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+      ):hover {
       --_line: var(--rio-color-on-surface);
     }
 
-    .rio-text-field:where([data-baseline][data-variant='outlined']):not([data-disabled]):hover {
+    .rio-text-field:where([data-baseline][data-variant='outlined']):not(
+        [data-disabled],
+        :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+      ):hover {
       --_label: var(--rio-color-on-surface);
     }
 
-    .rio-text-field:is([data-variant='filled'], :not([data-baseline])):not([data-disabled]):hover
+    .rio-text-field:is([data-variant='filled'], :not([data-baseline])):not(
+        [data-disabled],
+        :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+      ):hover
       .rio-text-field__frame::before {
       opacity: var(--rio-state-hover-state-layer-opacity);
     }
@@ -196,36 +208,36 @@
 
   /* Focused, but not disabled: a ring inside the frame's edge over a state layer, or a baseline
      field's label and line */
-  .rio-text-field:where(:not([data-baseline])):not([data-disabled]):is(
-      [data-focused],
-      :has(.rio-text-field__input:focus)
-    )
+  .rio-text-field:where(:not([data-baseline])):not(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ):is([data-focused], :has(.rio-text-field__input:focus))
     .rio-text-field__frame {
     outline: var(--rio-state-focus-indicator-thickness) solid var(--_focus);
     outline-offset: var(--rio-state-focus-indicator-inner-offset);
   }
 
-  .rio-text-field:where(:not([data-baseline])):not([data-disabled]):is(
-      [data-focused],
-      :has(.rio-text-field__input:focus)
-    )
+  .rio-text-field:where(:not([data-baseline])):not(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ):is([data-focused], :has(.rio-text-field__input:focus))
     .rio-text-field__frame::before {
     opacity: var(--rio-state-focus-state-layer-opacity);
   }
 
-  .rio-text-field:where([data-baseline]):not([data-disabled]):is(
-      [data-focused],
-      :has(.rio-text-field__input:focus)
-    ) {
+  .rio-text-field:where([data-baseline]):not(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ):is([data-focused], :has(.rio-text-field__input:focus)) {
     --_label: var(--_focus);
     --_line: var(--_focus);
     --_line-width: 2px;
   }
 
-  .rio-text-field:where([data-baseline])[data-variant='outlined']:not([data-disabled]):is(
-      [data-focused],
-      :has(.rio-text-field__input:focus)
-    ) {
+  .rio-text-field:where([data-baseline])[data-variant='outlined']:not(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ):is([data-focused], :has(.rio-text-field__input:focus)) {
     --_line-width: 3px;
   }
 
@@ -259,24 +271,31 @@
   }
 
   @media (hover: hover) {
-    .rio-text-field:where([data-baseline])[data-error]:not([data-disabled]):hover {
+    .rio-text-field:where([data-baseline])[data-error]:not(
+        [data-disabled],
+        :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+      ):hover {
       --_label: var(--rio-color-on-error-container);
       --_line: var(--rio-color-on-error-container);
       --_trailing: var(--rio-color-on-error-container);
     }
   }
 
-  .rio-text-field:where([data-baseline])[data-error]:not([data-disabled]):is(
-      [data-focused],
-      :has(.rio-text-field__input:focus)
-    ) {
+  .rio-text-field:where([data-baseline])[data-error]:not(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ):is([data-focused], :has(.rio-text-field__input:focus)) {
     --_label: var(--rio-color-error);
     --_line: var(--rio-color-error);
     --_trailing: var(--rio-color-error);
   }
 
-  /* Disabled */
-  .rio-text-field[data-disabled] {
+  /* Disabled, by the field's own props, or by a `<fieldset>`, which only its input, or a select's
+     native one, tells */
+  .rio-text-field:is(
+    [data-disabled],
+    :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+  ) {
     --_fill: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
     --_label: color-mix(
       in srgb,
@@ -292,11 +311,17 @@
     --_line: var(--_label);
   }
 
-  .rio-text-field:where([data-baseline])[data-disabled] {
+  .rio-text-field:where([data-baseline]):is(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ) {
     --_fill: color-mix(in srgb, var(--rio-color-on-surface) 4%, transparent);
   }
 
-  .rio-text-field:where([data-variant='outlined'])[data-disabled] {
+  .rio-text-field:where([data-variant='outlined']):is(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ) {
     --_line: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
   }
 
@@ -381,17 +406,29 @@
     min-block-size: calc(var(--rio-text-field-rows, 3) * 1lh + 32px + 4px * var(--_density));
   }
 
-  .rio-text-field[data-multiline]:not([data-disabled]) .rio-text-field__container {
+  .rio-text-field[data-multiline]:not(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    )
+    .rio-text-field__container {
     overflow: hidden;
     resize: vertical;
   }
 
   /* A growing field fits its text area to its text (`attachTextField`): no corner to drag. */
-  .rio-text-field[data-grow]:not([data-disabled]) .rio-text-field__container {
+  .rio-text-field[data-grow]:not(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    )
+    .rio-text-field__container {
     resize: none;
   }
 
-  .rio-text-field[data-disabled] .rio-text-field__container {
+  .rio-text-field:is(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    )
+    .rio-text-field__container {
     cursor: default;
   }
 
@@ -643,12 +680,18 @@
       --_line: CanvasText;
     }
 
-    .rio-text-field:not([data-disabled]):is([data-focused], :has(.rio-text-field__input:focus)) {
+    .rio-text-field:not(
+        [data-disabled],
+        :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+      ):is([data-focused], :has(.rio-text-field__input:focus)) {
       --_line: Highlight;
       --_focus: Highlight;
     }
 
-    .rio-text-field[data-disabled] {
+    .rio-text-field:is(
+      [data-disabled],
+      :where(:has(.rio-text-field__input:disabled), :has(.rio-select__native:disabled))
+    ) {
       --_label: GrayText;
       --_line: GrayText;
     }

@@ -15,7 +15,7 @@ const OPTIONS: SelectOptionInfo[] = [
 ];
 const id = 's';
 
-const setup = (props: SelectProps = {}, content?: SelectContent) => {
+const setup = (props: SelectProps = {}, content?: SelectContent, fieldsetDisabled = false) => {
   const onChange = vi.fn();
   const onOpenChange = vi.fn();
   const select = createSelect({
@@ -23,6 +23,7 @@ const setup = (props: SelectProps = {}, content?: SelectContent) => {
     options: () => OPTIONS,
     content: content && (() => content),
     id,
+    fieldsetDisabled: () => fieldsetDisabled,
     onChange,
     onOpenChange,
   });
@@ -119,6 +120,19 @@ describe('createSelect', () => {
     expect(onOpenChange).not.toHaveBeenCalled();
     select.setOpen(false);
     expect(onOpenChange).toHaveBeenCalledWith(false);
+  });
+
+  test('by a fieldset: as disabled, soft-disabled or not, but for what the browser does', () => {
+    for (const props of [{}, { softDisabled: true }]) {
+      const { select, onOpenChange } = setup(props, undefined, true);
+      expect(select.blocked()).toBe(true);
+      expect(select.parts.field()).toMatchObject({ tabindex: undefined, 'aria-disabled': 'true' });
+      expect(select.parts.native().disabled).toBeUndefined();
+      select.setOpen(true);
+      expect(onOpenChange).not.toHaveBeenCalled();
+    }
+    // The stylesheet reads the fieldset by itself, also where this is late.
+    expect(setup({}, undefined, true).select.parts.root()['data-disabled']).toBeUndefined();
   });
 
   test('soft-disabled: doesn’t open, but stays in the tab order and the form', () => {

@@ -58,7 +58,13 @@
     --_state-layer-pressed: var(--rio-color-error);
   }
 
-  .rio-checkbox[data-disabled] {
+  /* Disabled, by a `<fieldset>` too, but not in an option, which draws its state, and which a
+     `<fieldset>` leaves on. */
+
+  .rio-checkbox:is(
+    [data-disabled],
+    :where(:has(> .rio-checkbox__input:disabled):not([role='option'] *))
+  ) {
     --_outline: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
@@ -89,7 +95,11 @@
     cursor: pointer;
   }
 
-  .rio-checkbox[data-disabled] .rio-checkbox__input {
+  .rio-checkbox:is(
+      [data-disabled],
+      :where(:has(> .rio-checkbox__input:disabled):not([role='option'] *))
+    )
+    .rio-checkbox__input {
     cursor: default;
   }
 
@@ -139,7 +149,11 @@
     border-color: var(--_outline-active);
   }
 
-  .rio-checkbox[data-disabled] .rio-checkbox__state {
+  .rio-checkbox:is(
+      [data-disabled],
+      :where(:has(> .rio-checkbox__input:disabled):not([role='option'] *))
+    )
+    .rio-checkbox__state {
     display: none;
   }
 
@@ -243,7 +257,10 @@
       --_icon: HighlightText;
     }
 
-    .rio-checkbox[data-disabled] {
+    .rio-checkbox:is(
+      [data-disabled],
+      :where(:has(> .rio-checkbox__input:disabled):not([role='option'] *))
+    ) {
       --_outline: GrayText;
       --_container: GrayText;
       --_icon: Canvas;

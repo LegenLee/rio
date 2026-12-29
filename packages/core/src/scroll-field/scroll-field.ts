@@ -222,6 +222,11 @@ export interface ScrollFieldOptions {
    * (`onCenterChange`). Its part then shows it in the middle without a transition.
    */
   centerAtOnce?: () => boolean;
+  /**
+   * Whether a disabled `<fieldset>` around it disables it, as `attachFieldset` reports it. The
+   * stylesheet draws it disabled by itself, from the `hiddenInput`.
+   */
+  fieldsetDisabled?: () => boolean;
   /** Called with the requested value. Adapters wire it to v-model, a callback prop, and so on. */
   onChange: (value: ScrollFieldValue) => void;
   /** Called to start or end editing. */
@@ -253,21 +258,24 @@ export interface ScrollFieldParts {
    * fills it with `valueText()` as editing starts.
    */
   input: () => PartAttrs;
-  /** Submits the value with a form, under `name`. */
+  /**
+   * Submits the value with a form, under `name`. Without one, a form leaves it out, but the
+   * stylesheet still reads from it whether a `<fieldset>` disables the field.
+   */
   hiddenInput: () => PartAttrs;
 }
 
 type ScrollFieldPart = 'root' | 'viewport' | 'input' | 'hiddenInput';
 
 /** The viewport of the items, the text input while editing, and the input a form submits */
-export const scrollFieldSkeleton: PartNode<ScrollFieldPart, 'showsInput' | 'showsHiddenInput'> = {
+export const scrollFieldSkeleton: PartNode<ScrollFieldPart, 'showsInput'> = {
   part: 'root',
   tag: 'div',
   children: [
     // The items, `item(index)` each
     { part: 'viewport', tag: 'div', content: true },
     { part: 'input', tag: 'input', when: 'showsInput' },
-    { part: 'hiddenInput', tag: 'input', when: 'showsHiddenInput' },
+    { part: 'hiddenInput', tag: 'input' },
   ],
 };
 
@@ -304,8 +312,7 @@ export interface ScrollFieldApi {
   itemDeps: () => (item: number) => readonly unknown[];
   size: () => ScrollFieldSize;
   showsInput: () => boolean;
-  showsHiddenInput: () => boolean;
-  /** Whether nothing can change it now: disabled or soft-disabled. */
+  /** Whether nothing can change it now: disabled, by a `<fieldset>` too, or soft-disabled. */
   blocked: () => boolean;
   /** Attach to the root's `keydown`. */
   handleKeydown: (event: ScrollFieldKeyEvent) => void;
@@ -336,7 +343,9 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
   const index = () => scrollFieldIndex(props().value, props());
   const value = () => valueOf(props(), index());
   const valueAt = (item: number) => valueOf(props(), item % count());
-  const blocked = () => isBlocked(props());
+  /** Disabled as a native control is, out of the tab order: by its prop, or by a `<fieldset>` */
+  const disabled = () => props().disabled || !!options.fieldsetDisabled?.();
+  const blocked = () => disabled() || isBlocked(props());
   const targetIndex = (near?: number) => {
     const n = count();
     const middle = Math.floor(copies() / 2) * n + index();
@@ -388,7 +397,7 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
         return {
           class: 'rio-scroll-field rio-focus-ring rio-focus-ring-target',
           role: editing ? undefined : 'listbox',
-          tabindex: editing || p.disabled ? undefined : '0',
+          tabindex: editing || disabled() ? undefined : '0',
           'aria-label': editing ? undefined : p.label,
           'aria-activedescendant': editing ? undefined : optionId(index()),
           'aria-invalid': !editing && p.invalid ? 'true' : undefined,
@@ -396,7 +405,8 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
           'data-size': size(),
           'data-editing': editing ? '' : undefined,
           'data-invalid': p.invalid ? '' : undefined,
-          'data-disabled': blocked() ? '' : undefined,
+          // Its own props alone: the stylesheet sees a `<fieldset>` by itself, and is never late.
+          'data-disabled': isBlocked(p) ? '' : undefined,
           style: partStyle(accentVars(p.color)),
         };
       },
@@ -467,7 +477,6 @@ export function createScrollField(options: ScrollFieldOptions): ScrollFieldApi {
     },
     size,
     showsInput: () => props().editing,
-    showsHiddenInput: () => props().name !== undefined,
     blocked,
     handleKeydown(event) {
       const p = props();

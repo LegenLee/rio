@@ -44,6 +44,21 @@ test('a stylesheet reading the direction names where it comes from', () => {
   }
 });
 
+/** The stylesheets whose disabled look is `data-disabled` alone, with the reason */
+const DISABLED_BY_PROPS: Record<string, string> = {
+  'button.css': 'its root is the native button, which its rules match by `:disabled`',
+  'card.css': 'a disabled `<fieldset>` leaves it on',
+  'carousel.css': 'a disabled `<fieldset>` leaves it on',
+};
+
+test('a rule on `data-disabled` matches what a `<fieldset>` disables too', () => {
+  const alone = sheets(src).flatMap((file) => {
+    const css = readFileSync(file, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '');
+    return [...css.matchAll(/\[data-disabled\](?!\s*,\s*:where\()/g)].map(() => basename(file));
+  });
+  expect([...new Set(alone)].toSorted()).toEqual(Object.keys(DISABLED_BY_PROPS));
+});
+
 /** The widths a media query compares the window's to, with their units, as `[file, width]` */
 const mediaWidths = (css: string, file = '') =>
   [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/@media([^{]*)\{/g)].flatMap(([, query]) =>

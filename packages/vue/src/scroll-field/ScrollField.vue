@@ -10,7 +10,8 @@ import '@rio-m3e/styles/base/accent.css';
 import '@rio-m3e/styles/base/focus-ring.css';
 import '@rio-m3e/styles/base/reduced-motion.css';
 import '@rio-m3e/styles/scroll-field.css';
-import { computed, ref, useId, useTemplateRef } from 'vue';
+import { computed, mergeProps, ref, useAttrs, useId, useTemplateRef } from 'vue';
+import { useFieldset } from '../fieldset/fieldset';
 import { useLocale } from '../locale/locale';
 import { type ModelModifiers, useValueModel } from '../model/model';
 import { useAttached } from '../attach/attach';
@@ -66,6 +67,12 @@ const resolvedLocale = useLocale(() => locale);
 const center = ref<number>();
 const centerAtOnce = ref(false);
 const id = useId();
+const attrs = useAttrs();
+const root = useTemplateRef<HTMLDivElement>('root');
+const fieldset = useFieldset(root, {
+  element: () => root.value,
+  attrs: () => mergeProps(field.parts.root(), attrs),
+});
 const field = createScrollField({
   // `satisfies` fails the build if a prop added to ScrollFieldProps is missing here.
   props: () =>
@@ -91,6 +98,7 @@ const field = createScrollField({
   id,
   center: () => center.value,
   centerAtOnce: () => centerAtOnce.value,
+  fieldsetDisabled: fieldset.disabled,
   // One of the values it takes, which are the app's, of the type it binds
   onChange: (next) => (model.value = next as T),
   onEditingChange: (next) => (editing.value = next),
@@ -98,7 +106,6 @@ const field = createScrollField({
 /** What each item is made from, once for a render */
 const depsOf = computed(() => field.itemDeps());
 
-const root = useTemplateRef<HTMLDivElement>('root');
 const viewport = useTemplateRef<HTMLDivElement>('viewport');
 const input = useTemplateRef<HTMLInputElement>('input');
 
@@ -138,6 +145,6 @@ useAttached(
       </div>
     </div>
     <input v-if="field.showsInput()" ref="input" v-bind="field.parts.input()" />
-    <input v-if="field.showsHiddenInput()" v-bind="field.parts.hiddenInput()" />
+    <input v-bind="field.parts.hiddenInput()" />
   </div>
 </template>

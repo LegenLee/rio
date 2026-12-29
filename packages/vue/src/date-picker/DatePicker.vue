@@ -29,6 +29,7 @@ import RioIcon from '../icon/Icon.vue';
 import { useRestAttrs, type FieldAttrs } from '../attrs/attrs';
 import type { DatePickerAppProps } from './props';
 import { useAttached } from '../attach/attach';
+import { useFieldset } from '../fieldset/fieldset';
 
 // `class` and `style` dress the whole picker; every other attribute, such as `id` or
 // `autocomplete`, and every listener belongs to the field's input.
@@ -111,6 +112,8 @@ const text = useMessages('datePicker', resolvedLocale, () => messages);
 const state = reactive<DatePickerState>(
   initialDatePickerState(model.value, resolvedLocale.value, { min, max }),
 );
+const root = useTemplateRef<HTMLElement>('root');
+const fieldset = useFieldset(root);
 const picker = createDatePicker({
   // `satisfies` fails the build if a prop added to DatePickerProps is missing here.
   props: () =>
@@ -131,6 +134,7 @@ const picker = createDatePicker({
       color,
     }) satisfies Record<keyof DatePickerProps, unknown>,
   isDateDisabled: (date) => !!isDateDisabled?.(date),
+  fieldsetDisabled: fieldset.disabled,
   messages: () => text.value,
   state: () => state,
   onChange: (next) => (model.value = next),
@@ -138,8 +142,20 @@ const picker = createDatePicker({
   onStateChange: (next) => Object.assign(state, next),
 });
 watch([model, resolvedLocale], () => picker.valueChanged());
+watch(
+  () => disabled,
+  () => picker.disabledChanged(),
+);
+// After the render, and read again, as an app may enable the `<fieldset>` as it opens the picker.
+watch(
+  [open, fieldset.disabled],
+  () => {
+    fieldset.update();
+    picker.fieldsetChanged();
+  },
+  { flush: 'post' },
+);
 
-const root = useTemplateRef<HTMLElement>('root');
 const menu = useTemplateRef<HTMLElement>('menu');
 // The menu is there only while the picker is docked, so it comes and goes with `variant`.
 const handle = useAttached(menu, (element) => {

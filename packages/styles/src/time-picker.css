@@ -337,6 +337,55 @@
     letter-spacing: var(--rio-typescale-body-small-tracking);
   }
 
+  /*
+   * Disabled natively, as by a `<fieldset>` around the picker, which has no `disabled` of its own.
+   * The spec gives a time picker no disabled look, so it is Rio's: the scroll field's, for the text
+   * input, AM, and PM too, in error or not, and for the selected one, a disabled button's container.
+   */
+  .rio-time-picker:has(.rio-time-picker__fields :is(input, button):disabled) {
+    --_disabled: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .rio-time-picker:has(.rio-time-picker__fields :is(input, button):disabled)
+    :is(.rio-time-picker__separator, .rio-time-picker__label, .rio-time-picker__error) {
+    color: var(--_disabled);
+  }
+
+  :is(.rio-time-picker__field, .rio-time-picker__period-button):disabled {
+    background-color: color-mix(
+      in srgb,
+      var(--rio-color-surface-container-lowest)
+        calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+    color: var(--_disabled);
+    cursor: default;
+  }
+
+  .rio-time-picker__input[aria-invalid='true']:disabled {
+    border-color: var(--_disabled);
+  }
+
+  .rio-time-picker__period-button[data-selected]:disabled {
+    background-color: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
+  }
+
+  @media (forced-colors: active) {
+    .rio-time-picker:has(.rio-time-picker__fields :is(input, button):disabled)
+      :is(.rio-time-picker__separator, .rio-time-picker__label, .rio-time-picker__error) {
+      color: GrayText;
+    }
+
+    .rio-time-picker__field:disabled {
+      border-color: GrayText;
+      color: GrayText;
+    }
+  }
+
   /* A row as tall as the buttons' 48px targets, its buttons 4px inside the padding at the sides */
   .rio-time-picker__actions {
     display: flex;

@@ -276,12 +276,13 @@ describe('the field', () => {
 });
 
 describe('createDatePicker', () => {
-  const setup = (props: Partial<DatePickerProps> = {}) => {
+  const setup = (props: Partial<DatePickerProps> = {}, fieldsetDisabled = false) => {
     let state = initialDatePickerState(props.value, 'en-US');
     const onChange = vi.fn();
     const onOpenChange = vi.fn();
     const picker = createDatePicker({
       props: () => ({ locale: 'en-US', ...props }),
+      fieldsetDisabled: () => fieldsetDisabled,
       messages: () => en,
       state: () => state,
       onChange,
@@ -360,6 +361,34 @@ describe('createDatePicker', () => {
     const disabled = setup({ disabled: true });
     disabled.picker.toggle();
     expect(disabled.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  test.each([
+    ['disabled', { disabled: true }, false],
+    ['in a disabled fieldset', {}, true],
+  ])('%s: nothing opens it, and as it becomes so, it closes', (_, props, byFieldset) => {
+    const changed = ({ picker }: ReturnType<typeof setup>) =>
+      byFieldset ? picker.fieldsetChanged() : picker.disabledChanged();
+    const closed = setup(props, byFieldset);
+    closed.picker.toggle();
+    closed.picker.handleFieldClick({ detail: 1, target: null });
+    closed.picker.handleFieldKeydown(key('ArrowDown', true));
+    changed(closed);
+    expect(closed.onOpenChange).not.toHaveBeenCalled();
+    const open = setup({ ...props, open: true }, byFieldset);
+    changed(open);
+    expect(open.onOpenChange.mock.calls).toEqual([[false]]);
+    // Enabled again, an open one stays.
+    const enabled = setup({ open: true });
+    changed(enabled);
+    expect(enabled.onOpenChange).not.toHaveBeenCalled();
+  });
+
+  test('the app opens it with `disabled`, whose buttons are on', () => {
+    const { picker, onOpenChange } = setup({ disabled: true, open: true });
+    picker.opened();
+    picker.fieldsetChanged();
+    expect(onOpenChange).not.toHaveBeenCalled();
   });
 
   test('Enter in the field reads the text and closes an open calendar', () => {
