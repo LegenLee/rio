@@ -3,6 +3,9 @@ import type { ButtonGroupContext, ButtonGroupValue } from '../button-group/butto
 import {
   createButton,
   inButtonGroup,
+  indicatorProps,
+  type ButtonIndicatorKind,
+  type ButtonIndicatorProps,
   type ButtonShape,
   type ButtonSize,
   type ButtonVariant,
@@ -47,6 +50,11 @@ export interface IconButtonProps {
   disabled?: boolean;
   /** Disabled but still focusable, as on the button. Deviates from the spec. */
   softDisabled?: boolean;
+  /**
+   * Shows that the button's action is under way, with an indicator in the icon's place. The button
+   * takes no clicks meanwhile, and keeps its focus and its colors, as on the button.
+   */
+  loading?: boolean;
   /** Defaults to `'button'`, so it doesn't submit a form by accident. */
   type?: 'button' | 'submit' | 'reset';
   /** Makes it a link to this address, as on the button. */
@@ -64,8 +72,18 @@ export const iconButtonDefaults = {
   selected: false,
   disabled: false,
   softDisabled: false,
+  loading: false,
   type: 'button',
 } satisfies Omit<Required<IconButtonProps>, 'label' | 'color' | 'value' | 'href' | 'density'>;
+
+/** The icon's size in each icon button, in px, which the stylesheet gives it (`--_icon-size`) */
+const ICON_SIZES: Record<ButtonSize, number> = {
+  xsmall: 20,
+  small: 24,
+  medium: 24,
+  large: 32,
+  xlarge: 40,
+};
 
 /** What the adapter has to put in the icon button, which only the adapter can see. */
 export interface IconButtonContent {
@@ -100,39 +118,52 @@ export interface IconButtonParts {
   root: () => PartAttrs;
   /** Extends small icon buttons to the target, 48px, less with density. */
   touch: () => PartAttrs;
+  /** Holds the indicator while the button is loading, in the icon's place. */
+  loading: () => PartAttrs;
   icon: () => PartAttrs;
 }
 
+/** The decisions the icon button's skeleton uses */
+type IconButtonDecision = 'showsLoading' | 'showsIcon';
+
 /**
- * How the adapter renders the icon button's parts. The icon holds the selected icon when
+ * How the adapter renders the icon button's parts. The loading part holds the indicator, which the
+ * adapter renders with `indicator()`'s props, and the icon the selected icon when
  * `showsSelectedIcon()`, otherwise the default one.
  */
-export const iconButtonSkeleton: PartNode<keyof IconButtonParts> = {
+export const iconButtonSkeleton: PartNode<keyof IconButtonParts, IconButtonDecision> = {
   part: 'root',
   tag: 'button',
   children: [
     { part: 'touch', tag: 'span' },
-    { part: 'icon', tag: 'span', content: true },
+    { part: 'loading', tag: 'span', when: 'showsLoading', content: true },
+    { part: 'icon', tag: 'span', when: 'showsIcon', content: true },
   ],
 };
 
 /** The same parts in an `<a>`, while `isLink()` */
-export const iconButtonLinkSkeleton: PartNode<keyof IconButtonParts> = {
+export const iconButtonLinkSkeleton: PartNode<keyof IconButtonParts, IconButtonDecision> = {
   ...iconButtonSkeleton,
   tag: 'a',
 };
 
 export interface IconButtonApi<E extends CancelableEvent = MouseEvent> {
   parts: IconButtonParts;
+  /** Whether to render the loading part. */
+  showsLoading: () => boolean;
+  /** The props of the indicator in the loading part, by which one the adapter shows. */
+  indicator: (kind: ButtonIndicatorKind) => ButtonIndicatorProps;
+  /** Whether to render the icon part: unless the button is loading. */
+  showsIcon: () => boolean;
   /** Whether the icon part shows the selected icon instead of the default one. */
   showsSelectedIcon: () => boolean;
   /** Whether the root is an `<a>` (`iconButtonLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
   /** `iconButtonSkeleton`, or `iconButtonLinkSkeleton` while `isLink()` */
-  skeleton: () => PartNode<keyof IconButtonParts>;
+  skeleton: () => PartNode<keyof IconButtonParts, IconButtonDecision>;
   /** Whether it is selected, if it toggles now: `undefined` for one that doesn't, as a link. */
   toggleState: () => boolean | undefined;
-  /** Whether it can't be used now: disabled or soft-disabled. */
+  /** Whether it can't be used now: disabled, soft-disabled, or loading. */
   blocked: () => boolean;
   /** Attach to the root element's `click`. */
   handleClick: (event: E) => void;
@@ -149,7 +180,13 @@ export function createIconButton<E extends CancelableEvent = MouseEvent>(
   // `data-variant` and to keep text buttons from toggling, and no icon button variant is `text`.
   // It hands a toggle's state to the group that keeps it.
   const button = createButton<E>({
-    props: () => ({ ...props(), variant: props().variant as ButtonVariant }),
+    props: () => {
+      const p = props();
+      // The indicator takes the icon's place, the only one there is.
+      const loading = p.loading ? 'leading' : false;
+      return { ...p, loading, variant: p.variant as ButtonVariant };
+    },
+    content: () => ({ icon: true }),
     onClick: options.onClick,
     onChange: options.onChange,
     group: options.group,
@@ -169,8 +206,12 @@ export function createIconButton<E extends CancelableEvent = MouseEvent>(
         };
       },
       touch: button.parts.touch,
+      loading: button.parts.loading,
       icon: button.parts.icon,
     },
+    showsLoading: button.showsLoading,
+    indicator: (kind) => indicatorProps(kind, ICON_SIZES[props().size]),
+    showsIcon: button.showsIcon,
     showsSelectedIcon() {
       const p = props();
       // A link can't toggle.

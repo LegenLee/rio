@@ -70,6 +70,15 @@ import Tooltip from '/demos/components/icon-button/Tooltip.vue';
 `shape`, `color`, `href`, `disabled`, `soft-disabled`는 버튼과 같습니다. 자세한 내용은 [버튼](./button.md)을 확인해 주세요.  
 `standard` 버튼에 `color`를 지정하면 아이콘이 그 색상을 따릅니다. 단, 꺼진 토글 버튼은 켜진 버튼과 구분할 수 있도록 스펙의 색상을 유지합니다.
 
+## 로딩 표시 {#loading}
+
+`loading`을 지정하면 입력을 막고 아이콘 자리에 진행 표시기를 보여 줍니다. 일반 버튼과 달리 위치 지정은 제공하지 않습니다.  
+자세한 내용은 [버튼](./button.md#loading)을 확인해 주세요.
+
+```vue
+<RioIconButton label="Refresh" :loading="refreshing" @click="refresh">...</RioIconButton>
+```
+
 ## 밀도 {#density}
 
 내용을 촘촘히 배치하는 곳에서는 `density`를 낮춰 버튼의 높이와 너비를 한 단계에 4px씩, 24px까지 줄일 수 있습니다. 아이콘의 크기는 바뀌지 않습니다.  
@@ -86,7 +95,7 @@ import Tooltip from '/demos/components/icon-button/Tooltip.vue';
 
 `label`은 스크린 리더가 읽는 버튼의 이름이므로 반드시 지정해야 합니다. "돋보기"처럼 아이콘의 모양이 아닌 "검색"처럼 동작을 설명해 주세요.
 
-링크와 `soft-disabled`의 접근성은 [버튼](./button.md#accessibility)과 같습니다.
+링크와 `soft-disabled`, `loading`의 접근성은 [버튼](./button.md#accessibility)과 같습니다.
 
 ## 스펙
 
@@ -149,31 +158,33 @@ Material Web과 Compose의 아이콘 버튼은 배경이 없는 것이 기본값
 
 #### Props
 
-| 이름           | 타입                                                     | 기본값      | 설명                                                                                                                                         |
-| -------------- | -------------------------------------------------------- | ----------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `label`        | `string`                                                 | (필수)      | 스크린 리더가 읽는 버튼의 이름                                                                                                               |
-| `variant`      | `'filled' \| 'tonal' \| 'outlined' \| 'standard'`        | `'filled'`  | 강조 정도에 따른 모습                                                                                                                        |
-| `size`         | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`   | 크기                                                                                                                                         |
-| `width`        | `'narrow' \| 'default' \| 'wide'`                        | `'default'` | 너비                                                                                                                                         |
-| `shape`        | `'round' \| 'square'`                                    | `'round'`   | 모양                                                                                                                                         |
-| `color`        | `AccentColor`                                            | -           | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
-| `density`      | `0 \| -1 \| -2 \| -3`                                    | -           | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                    |
-| `toggle`       | `boolean`                                                | `false`     | 토글 버튼으로 사용. `href`가 있으면 무시.                                                                                                    |
-| `modelValue`   | `boolean`                                                | `false`     | 토글 버튼의 켜짐 여부. `v-model`에 연결하지 않으면 버튼이 값을 직접 관리.                                                                    |
-| `disabled`     | `boolean`                                                | `false`     | 비활성화                                                                                                                                     |
-| `softDisabled` | `boolean`                                                | `false`     | 포커스를 받을 수 있는 비활성화                                                                                                               |
-| `type`         | `'button' \| 'submit' \| 'reset'`                        | `'button'`  | 폼에서의 역할. `href`가 있으면 무시.                                                                                                         |
-| `href`         | `string`                                                 | -           | 이동할 주소. 지정하면 링크로 그림.                                                                                                           |
-| `value`        | `string \| number`                                       | -           | [버튼 그룹](./button-group.md)에서 버튼을 구분하는 값                                                                                        |
+| 이름               | 타입                                                     | 기본값                | 설명                                                                                                                                         |
+| ------------------ | -------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `label`            | `string`                                                 | (필수)                | 스크린 리더가 읽는 버튼의 이름                                                                                                               |
+| `variant`          | `'filled' \| 'tonal' \| 'outlined' \| 'standard'`        | `'filled'`            | 강조 정도에 따른 모습                                                                                                                        |
+| `size`             | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`             | 크기                                                                                                                                         |
+| `width`            | `'narrow' \| 'default' \| 'wide'`                        | `'default'`           | 너비                                                                                                                                         |
+| `shape`            | `'round' \| 'square'`                                    | `'round'`             | 모양                                                                                                                                         |
+| `color`            | `AccentColor`                                            | -                     | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
+| `density`          | `0 \| -1 \| -2 \| -3`                                    | -                     | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                    |
+| `toggle`           | `boolean`                                                | `false`               | 토글 버튼으로 사용. `href`가 있으면 무시.                                                                                                    |
+| `modelValue`       | `boolean`                                                | `false`               | 토글 버튼의 켜짐 여부. `v-model`에 연결하지 않으면 버튼이 값을 직접 관리.                                                                    |
+| `disabled`         | `boolean`                                                | `false`               | 비활성화                                                                                                                                     |
+| `softDisabled`     | `boolean`                                                | `false`               | 포커스를 받을 수 있는 비활성화                                                                                                               |
+| `loading`          | `boolean`                                                | `false`               | 진행 표시기를 보여 주고 누를 수 없게 함.                                                                                                     |
+| `loadingIndicator` | `RioCircularProgress` 또는 `RioLoadingIndicator`         | `RioCircularProgress` | 로딩 중에 보여 줄 컴포넌트                                                                                                                   |
+| `type`             | `'button' \| 'submit' \| 'reset'`                        | `'button'`            | 폼에서의 역할. `href`가 있으면 무시.                                                                                                         |
+| `href`             | `string`                                                 | -                     | 이동할 주소. 지정하면 링크로 그림.                                                                                                           |
+| `value`            | `string \| number`                                       | -                     | [버튼 그룹](./button-group.md)에서 버튼을 구분하는 값                                                                                        |
 
 [버튼 그룹](./button-group.md) 안에서 `size`, `shape`, `color`, `density`를 지정하지 않으면 그룹의 값을 따릅니다.
 
 #### 이벤트
 
-| 이름                | 값           | 설명                                                 |
-| ------------------- | ------------ | ---------------------------------------------------- |
-| `click`             | `MouseEvent` | 버튼을 누를 때. 비활성화된 버튼에서는 발생하지 않음. |
-| `update:modelValue` | `boolean`    | 사용자가 토글 버튼을 바꿀 때                         |
+| 이름                | 값           | 설명                                                                 |
+| ------------------- | ------------ | -------------------------------------------------------------------- |
+| `click`             | `MouseEvent` | 버튼을 누를 때. 비활성화되었거나 로딩 중인 버튼에서는 발생하지 않음. |
+| `update:modelValue` | `boolean`    | 사용자가 토글 버튼을 바꿀 때                                         |
 
 #### 슬롯
 

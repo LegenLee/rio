@@ -4,7 +4,8 @@
  * Values come from Material Web's component tokens (`_md-comp-button-*.scss`, Material 3
  * v34.0.21). Label type styles per size come from Compose's `ButtonDefaults.textStyleFor`. The
  * element carries `data-variant`, `data-size`, `data-shape`, and, for toggle buttons,
- * `data-selected`, which `createButton` from `@rio-m3e/core` sets.
+ * `data-selected`, and `data-disabled` and `data-loading` in those states, which `createButton`
+ * from `@rio-m3e/core` sets.
  *
  * Colors: the spec's primary and secondary roles go through the accent variables
  * (`base/accent.css`), which a `color` prop sets on the button or on a group around it. Without
@@ -273,9 +274,20 @@
     box-shadow: var(--_elevation);
   }
 
-  /* Disabled, native or soft */
+  /* Loading: it takes no presses, so it doesn't lift, but keeps its colors */
 
-  .rio-button:is(:disabled, [aria-disabled='true']) {
+  .rio-button[data-loading] {
+    --_hover-elevation: var(--_elevation);
+    cursor: default;
+  }
+
+  /*
+   * Disabled: by its own props, loading or not (`data-disabled`), natively, as by a `<fieldset>`
+   * around it, or by an `aria-disabled` the app gives it. That one is on a button that is only
+   * loading too, which keeps its colors.
+   */
+
+  .rio-button:is(:disabled, [data-disabled], [aria-disabled='true']:where(:not([data-loading]))) {
     --_container: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
     --_content: color-mix(
       in srgb,
@@ -287,24 +299,28 @@
     cursor: default;
   }
 
-  .rio-button:is(:disabled, [aria-disabled='true']):where(
-      [data-variant='outlined'],
-      [data-variant='text'],
-      [data-variant='standard']
-    ) {
+  .rio-button:is(
+      :disabled,
+      [data-disabled],
+      [aria-disabled='true']:where(:not([data-loading]))
+    ):where([data-variant='outlined'], [data-variant='text'], [data-variant='standard']) {
     --_container: transparent;
   }
 
   /* The spec's outline, whatever the accent */
-  .rio-button:is(:disabled, [aria-disabled='true']):where(
-      [data-variant='outlined']:not([data-selected='true'])
-    ) {
+  .rio-button:is(
+      :disabled,
+      [data-disabled],
+      [aria-disabled='true']:where(:not([data-loading]))
+    ):where([data-variant='outlined']:not([data-selected='true'])) {
     --_outline: var(--rio-color-outline-variant);
   }
 
-  .rio-button:is(:disabled, [aria-disabled='true']):where(
-      [data-variant='outlined'][data-selected='true']
-    ) {
+  .rio-button:is(
+      :disabled,
+      [data-disabled],
+      [aria-disabled='true']:where(:not([data-loading]))
+    ):where([data-variant='outlined'][data-selected='true']) {
     --_container: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
   }
 
@@ -321,7 +337,8 @@
 
   /* Parts */
 
-  .rio-button__icon {
+  .rio-button__icon,
+  .rio-button__loading {
     display: inline-flex;
     flex: none;
     inline-size: var(--_icon-size);
@@ -338,5 +355,41 @@
   .rio-button__icon:has(> .rio-icon[data-sized]) {
     inline-size: auto;
     block-size: auto;
+  }
+
+  /*
+   * The indicator while loading, in the icon's place: the spec has it in the label's color. These
+   * come before an indicator's accent, and before a color an app gives its indicators elsewhere,
+   * which could be the button's own. A loading indicator is larger than the icon, for its shape to
+   * be as large, so it is centered over the place.
+   */
+  .rio-button__loading {
+    --rio-progress-color: currentColor;
+    --rio-loading-indicator-color: currentColor;
+
+    align-items: center;
+    justify-content: center;
+  }
+
+  /*
+   * Over the icon and the label, which only turn transparent: they keep the width, and the label
+   * the name. Without insets, it is centered where they are, between the paddings, which differ in
+   * a split button.
+   */
+  .rio-button__loading[data-position='center'] {
+    position: absolute;
+  }
+
+  .rio-button__loading[data-position='center'] ~ :is(.rio-button__icon, .rio-button__label) {
+    opacity: 0;
+  }
+
+  /* A progress indicator is in a system color of its own there: here in the label's, whichever that
+     is, as a disabled button's or a link's. */
+  @media (forced-colors: active) {
+    .rio-button__loading > .rio-circular-progress {
+      forced-color-adjust: auto;
+      --_indicator: currentColor;
+    }
   }
 }

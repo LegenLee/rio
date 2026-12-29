@@ -55,6 +55,7 @@ const ADAPTER_TYPES = [
   'AnchorPoint',
   'AnchoredPlacement',
   'BottomSheetLayout',
+  'ButtonIndicatorKind',
   'CalendarArrow',
   'CalendarArrowButton',
   'CalendarView',

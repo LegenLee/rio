@@ -17,6 +17,13 @@ export type ButtonSize = (typeof BUTTON_SIZES)[number];
 export const BUTTON_SHAPES = ['round', 'square'] as const;
 export type ButtonShape = (typeof BUTTON_SHAPES)[number];
 
+/** Where a loading button's indicator goes: in its icon's place, or in its label's. */
+export const BUTTON_LOADING_POSITIONS = ['leading', 'center'] as const;
+export type ButtonLoadingPosition = (typeof BUTTON_LOADING_POSITIONS)[number];
+
+/** Whether a button is loading, and where its indicator goes. `true` is `'center'`. */
+export type ButtonLoading = boolean | ButtonLoadingPosition;
+
 export interface ButtonProps {
   /** Defaults to `'filled'`. */
   variant?: ButtonVariant;
@@ -50,6 +57,13 @@ export interface ButtonProps {
    * can't be focused.
    */
   softDisabled?: boolean;
+  /**
+   * Shows that the button's action is under way. An indicator covers its icon and its label, which
+   * keep their room, so its width stays (`true` or `'center'`), or takes its icon's place beside the
+   * label (`'leading'`). The button takes no clicks meanwhile, and keeps its focus, its name, and
+   * its colors, unless it is disabled or soft-disabled too.
+   */
+  loading?: ButtonLoading;
   /** Defaults to `'button'`, so a button inside a form doesn't submit it by accident. */
   type?: 'button' | 'submit' | 'reset';
   /**
@@ -72,8 +86,39 @@ export const buttonDefaults = {
   selected: false,
   disabled: false,
   softDisabled: false,
+  loading: false,
   type: 'button',
 } satisfies Omit<Required<ButtonProps>, 'color' | 'density' | 'value' | 'href'>;
+
+/** The icon's size in each button, in px, which the stylesheet gives it (`--_icon-size`) */
+const ICON_SIZES: Record<ButtonSize, number> = {
+  xsmall: 20,
+  small: 20,
+  medium: 24,
+  large: 32,
+  xlarge: 40,
+};
+
+/** What a loading button shows: a circular progress indicator, or a loading indicator */
+export type ButtonIndicatorKind = 'circular' | 'morphing';
+
+/** The props a loading button gives its indicator, in px */
+export interface ButtonIndicatorProps {
+  size: number;
+  /** A circular one's only */
+  thickness?: number;
+}
+
+/**
+ * The indicator's props in a button whose icon is `iconSize` px. A circular one is as large as the
+ * icon, 3px thick, and from 32px the spec's 4px. A loading indicator's shape is: it takes 38dp of
+ * the indicator's 48dp, so the indicator is that much larger.
+ */
+export function indicatorProps(kind: ButtonIndicatorKind, iconSize: number): ButtonIndicatorProps {
+  return kind === 'circular'
+    ? { size: iconSize, thickness: iconSize < 32 ? 3 : 4 }
+    : { size: Math.round((iconSize * 48) / 38) };
+}
 
 /** What the adapter has to put in the button, which only the adapter can see. */
 export interface ButtonContent {
@@ -141,41 +186,55 @@ export interface ButtonParts {
   root: () => PartAttrs;
   /** Extends small buttons to the target, 48px, less with density. */
   touch: () => PartAttrs;
+  /** Holds the indicator while the button is loading, over the icon and the label or beside it. */
+  loading: () => PartAttrs;
   icon: () => PartAttrs;
   label: () => PartAttrs;
 }
 
-/** How the adapter renders the button's parts. The icon holds the leading icon. */
-export const buttonSkeleton: PartNode<keyof ButtonParts, 'showsIcon'> = {
+/** The decisions the button's skeleton uses */
+type ButtonDecision = 'showsLoading' | 'showsIcon';
+
+/**
+ * How the adapter renders the button's parts. The loading part holds the indicator, which the
+ * adapter renders with `indicator()`'s props, and the icon the leading icon.
+ */
+export const buttonSkeleton: PartNode<keyof ButtonParts, ButtonDecision> = {
   part: 'root',
   tag: 'button',
   children: [
     { part: 'touch', tag: 'span' },
+    // Before the icon and the label, which the stylesheet hides after it
+    { part: 'loading', tag: 'span', when: 'showsLoading', content: true },
     { part: 'icon', tag: 'span', when: 'showsIcon', content: true },
     { part: 'label', tag: 'span', content: true },
   ],
 };
 
 /** The same parts in an `<a>`, while `isLink()` */
-export const buttonLinkSkeleton: PartNode<keyof ButtonParts, 'showsIcon'> = {
+export const buttonLinkSkeleton: PartNode<keyof ButtonParts, ButtonDecision> = {
   ...buttonSkeleton,
   tag: 'a',
 };
 
 export interface ButtonApi<E extends CancelableEvent = MouseEvent> {
   parts: ButtonParts;
-  /** Whether to render the icon part. */
+  /** Whether to render the loading part. */
+  showsLoading: () => boolean;
+  /** The props of the indicator in the loading part, by which one the adapter shows. */
+  indicator: (kind: ButtonIndicatorKind) => ButtonIndicatorProps;
+  /** Whether to render the icon part: with an icon, unless the indicator is in its place. */
   showsIcon: () => boolean;
   /** Whether the root is an `<a>` (`buttonLinkSkeleton`) rather than a `<button>`. */
   isLink: () => boolean;
   /** `buttonSkeleton`, or `buttonLinkSkeleton` while `isLink()` */
-  skeleton: () => PartNode<keyof ButtonParts, 'showsIcon'>;
+  skeleton: () => PartNode<keyof ButtonParts, ButtonDecision>;
   /**
    * Whether it is selected, if it toggles now: `undefined` for a button that doesn't, as one
    * without `toggle`, a text button, or a link. As an overflow menu's item takes it.
    */
   toggleState: () => boolean | undefined;
-  /** Whether it can't be used now: disabled or soft-disabled. */
+  /** Whether it can't be used now: disabled, soft-disabled, or loading. */
   blocked: () => boolean;
   /** Attach to the root element's `click`. */
   handleClick: (event: E) => void;
@@ -183,6 +242,14 @@ export interface ButtonApi<E extends CancelableEvent = MouseEvent> {
 
 const isLink = (p: ButtonProps) => p.href !== undefined;
 const isToggle = (p: ButtonProps) => !!p.toggle && p.variant !== 'text' && !isLink(p);
+
+/** Where the indicator goes, or none while the button isn't loading */
+const loadingPosition = ({ loading }: ButtonProps): ButtonLoadingPosition | undefined =>
+  loading === true ? 'center' : loading || undefined;
+
+/** The props with loading as soft-disabled, since it stops the button the same way */
+const withLoading = <P extends ButtonProps>(p: P): P =>
+  p.loading ? { ...p, softDisabled: true } : p;
 
 /** A button: its parts, its toggle's state, and its click */
 export function createButton<E extends CancelableEvent = MouseEvent>(
@@ -203,13 +270,20 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
       root() {
         /** Defaults under the given props, skipping props that are explicitly `undefined`. */
         const p = resolveProps(buttonDefaults, props());
+        // The stylesheet's disabled colors are for a button that is disabled, not for one that is
+        // only loading: `aria-disabled` is on both.
+        const states = {
+          'data-disabled': isBlocked(p) ? '' : undefined,
+          'data-loading': p.loading ? '' : undefined,
+        };
         if (isLink(p)) {
           return {
             class: 'rio-button rio-state-layer rio-focus-ring',
-            ...linkAttrs(p),
+            ...linkAttrs(withLoading(p)),
             'data-variant': p.variant,
             'data-size': p.size,
             'data-shape': p.shape,
+            ...states,
             style: style(p),
           };
         }
@@ -217,32 +291,43 @@ export function createButton<E extends CancelableEvent = MouseEvent>(
         return {
           class: 'rio-button rio-state-layer rio-focus-ring',
           type: p.type,
-          ...disabledAttrs(p),
+          ...disabledAttrs(withLoading(p)),
           'aria-pressed': toggle ? String(p.selected) : undefined,
           'data-variant': p.variant,
           'data-size': p.size,
           'data-shape': p.shape,
           'data-selected': toggle ? String(p.selected) : undefined,
+          ...states,
           style: style(p),
         };
       },
       touch: () => ({ class: 'rio-button__touch rio-touch-target', 'aria-hidden': 'true' }),
+      // The label names the button, loading or not: an indicator's own name would add to it.
+      loading: () => ({
+        class: 'rio-button__loading',
+        'aria-hidden': 'true',
+        'data-position': loadingPosition(props()),
+      }),
       // The icon only decorates; the label names the button.
       icon: () => ({ class: 'rio-button__icon', 'aria-hidden': 'true' }),
       label: () => ({ class: 'rio-button__label' }),
     },
-    showsIcon: () => !!options.content?.().icon,
+    showsLoading: () => !!props().loading,
+    indicator: (kind) =>
+      indicatorProps(kind, ICON_SIZES[resolveProps(buttonDefaults, props()).size]),
+    showsIcon: () => !!options.content?.().icon && loadingPosition(props()) !== 'leading',
     isLink: () => isLink(props()),
     skeleton: () => (isLink(props()) ? buttonLinkSkeleton : buttonSkeleton),
     toggleState() {
       const p = resolveProps(buttonDefaults, props());
       return isToggle(p) ? !!p.selected : undefined;
     },
-    blocked: () => isBlocked(props()),
+    blocked: () => isBlocked(withLoading(props())),
     handleClick(event) {
       const p = props();
-      if (isBlocked(p)) {
-        // Keyboard and pointer clicks still reach a soft-disabled button. Stop form submission too.
+      if (isBlocked(withLoading(p))) {
+        // Keyboard and pointer clicks still reach a soft-disabled or loading button. Stop form
+        // submission too.
         event.preventDefault();
         return;
       }

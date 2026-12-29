@@ -65,12 +65,25 @@ An icon in the `icon` slot goes before the main action button's text.
 
 `color`, `disabled`, `soft-disabled`, and `density` apply to both buttons, and work as on the button. For details, see [Button](./button.md).
 
+## Showing loading {#loading}
+
+Set `loading` to block input on the main action button and show a progress indicator in it. The menu can still be opened while it loads.  
+For details, see [Button](./button.md#loading).
+
+```vue
+<RioSplitButton v-model:open="open" menu-label="More send options" :loading="sending" @click="send">
+  Send
+</RioSplitButton>
+```
+
+If the menu has an item that does the same task as the main action button, disable that item separately while the button loads.
+
 ## Accessibility {#accessibility}
 
 Give `menu-label` a text for screen readers to read.  
 If the main action button has an icon without text, name the button with `label`.
 
-For `soft-disabled`, accessibility is the same as on the [button](./button.md#accessibility).
+For `soft-disabled` and `loading`, accessibility is the same as on the [button](./button.md#accessibility).
 
 ### Popups other than menus
 
@@ -130,19 +143,21 @@ Other attributes, such as `class`, go to the root element around the two buttons
 
 #### Props
 
-| Name           | Type                                                     | Default    | Description                                                                                                                                                     |
-| -------------- | -------------------------------------------------------- | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `menuLabel`    | `string`                                                 | (required) | The menu button's name, which screen readers read                                                                                                               |
-| `label`        | `string`                                                 | -          | The main action button's name when it has only an icon. Ignored if it has text.                                                                                 |
-| `open`         | `boolean`                                                | `false`    | Whether the menu is open. If not bound with `v-model:open`, the button keeps the value itself.                                                                  |
-| `popup`        | `'menu' \| 'listbox' \| 'tree' \| 'grid' \| 'dialog'`    | `'menu'`   | The kind of popup the menu button opens                                                                                                                         |
-| `variant`      | `'filled' \| 'tonal' \| 'outlined' \| 'elevated'`        | `'filled'` | Its look, by emphasis                                                                                                                                           |
-| `size`         | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`  | Size                                                                                                                                                            |
-| `color`        | `AccentColor`                                            | -          | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
-| `density`      | `0 \| -1 \| -2 \| -3`                                    | -          | Density. Without it, follows its parent element's `--rio-density`.                                                                                              |
-| `disabled`     | `boolean`                                                | `false`    | Disables it                                                                                                                                                     |
-| `softDisabled` | `boolean`                                                | `false`    | Disables it, but it can still take focus                                                                                                                        |
-| `type`         | `'button' \| 'submit' \| 'reset'`                        | `'button'` | The main action button's role in a form                                                                                                                         |
+| Name               | Type                                                     | Default               | Description                                                                                                                                                     |
+| ------------------ | -------------------------------------------------------- | --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `menuLabel`        | `string`                                                 | (required)            | The menu button's name, which screen readers read                                                                                                               |
+| `label`            | `string`                                                 | -                     | The main action button's name when it has only an icon. Ignored if it has text.                                                                                 |
+| `open`             | `boolean`                                                | `false`               | Whether the menu is open. If not bound with `v-model:open`, the button keeps the value itself.                                                                  |
+| `popup`            | `'menu' \| 'listbox' \| 'tree' \| 'grid' \| 'dialog'`    | `'menu'`              | The kind of popup the menu button opens                                                                                                                         |
+| `variant`          | `'filled' \| 'tonal' \| 'outlined' \| 'elevated'`        | `'filled'`            | Its look, by emphasis                                                                                                                                           |
+| `size`             | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`             | Size                                                                                                                                                            |
+| `color`            | `AccentColor`                                            | -                     | Color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
+| `density`          | `0 \| -1 \| -2 \| -3`                                    | -                     | Density. Without it, follows its parent element's `--rio-density`.                                                                                              |
+| `disabled`         | `boolean`                                                | `false`               | Disables it                                                                                                                                                     |
+| `softDisabled`     | `boolean`                                                | `false`               | Disables it, but it can still take focus                                                                                                                        |
+| `loading`          | `boolean \| 'leading' \| 'center'`                       | `false`               | Shows a progress indicator in the main action button, which can't be pressed. `true` is the same as `'center'`.                                                 |
+| `loadingIndicator` | `RioCircularProgress` or `RioLoadingIndicator`           | `RioCircularProgress` | The component to show while loading                                                                                                                             |
+| `type`             | `'button' \| 'submit' \| 'reset'`                        | `'button'`            | The main action button's role in a form                                                                                                                         |
 
 #### Events
 

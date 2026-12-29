@@ -4,6 +4,15 @@ Notable changes to Rio, newest first. The format follows [Keep a Changelog](http
 
 Each version is published to npm and as a GitHub release, with the same tarballs attached.
 
+## [0.17.2] - 2026-12-29
+
+### Added
+
+- **`loading` on `RioButton`, `RioSplitButton`, and `RioIconButton`**, which shows that the button's action is under way: `<RioButton :loading="saving" @click="save">Save</RioButton>`. A circular progress indicator covers the label and the icon, and the button keeps its width (`true` or `'center'`), or it takes the icon's place beside the label (`'leading'`). An icon button's takes its icon's place, so `loading` is only on or off there. Meanwhile the button takes no clicks, submits no form, and keeps its focus, its name, and its colors, where `soft-disabled` turns it gray; with `disabled` or `soft-disabled` too, it is gray. A split button's is the leading button's, and its menu still opens.
+- **`loadingIndicator` on the three**, the component they show meanwhile: `RioCircularProgress`, the default, or `RioLoadingIndicator`, as in `<RioButton loading :loading-indicator="RioLoadingIndicator">Save</RioButton>`. Rio gives it its size and the label's color. Only an app that imports `RioLoadingIndicator` gets its shapes in its bundle.
+- `BUTTON_LOADING_POSITIONS`, and the types `ButtonLoading`, `ButtonLoadingPosition`, and `ButtonLoadingIndicator`.
+- In `@rio-m3e/core`: `loading` in `ButtonProps`, `IconButtonProps`, and `SplitButtonProps`, and in the three components' APIs the `loading` part, `showsLoading()`, and `indicator(kind)`, the props of the indicator an adapter renders in it. An icon button's API has `showsIcon()` too, false while the loading part takes the icon's place, and its skeletons have the `icon` part by it. A button's root carries `data-loading` while it loads, and `data-disabled` while it is disabled or soft-disabled, by which `button.css` tells a loading button that is disabled too.
+
 ## [0.17.1] - 2026-12-29
 
 ### Added
@@ -711,3 +720,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.16.0]: https://github.com/LegenLee/rio/releases/tag/v0.16.0
 [0.17.0]: https://github.com/LegenLee/rio/releases/tag/v0.17.0
 [0.17.1]: https://github.com/LegenLee/rio/releases/tag/v0.17.1
+[0.17.2]: https://github.com/LegenLee/rio/releases/tag/v0.17.2

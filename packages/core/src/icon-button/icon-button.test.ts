@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest';
+import { BUTTON_SIZES } from '../button/button';
 import { createIconButton, type IconButtonContent, type IconButtonProps } from './icon-button';
 
 const setup = (props: Partial<IconButtonProps> = {}, content?: IconButtonContent) => {
@@ -128,4 +129,25 @@ test('in a button group, the group’s size goes under the icon button’s own, 
   });
   button.handleClick(click());
   expect(select).toHaveBeenCalledWith('bold', false);
+});
+
+test('loading: the indicator takes the icon’s place, at its size, and stops the button', () => {
+  const { button, onClick } = setup({ loading: true });
+  expect([button.showsLoading(), button.showsIcon()]).toEqual([true, false]);
+  expect(button.parts.loading()['data-position']).toBe('leading');
+  expect(button.parts.root()).toMatchObject({
+    'aria-label': 'Add to favorites',
+    'aria-disabled': 'true',
+    'data-loading': '',
+    'data-disabled': undefined,
+  });
+  button.handleClick(click());
+  expect(onClick).not.toHaveBeenCalled();
+  expect(button.blocked()).toBe(true);
+  // An icon button's small icon is larger than a button's.
+  const sizes = BUTTON_SIZES.map((size) => setup({ size }).button.indicator('circular').size);
+  expect(sizes).toEqual([20, 24, 24, 32, 40]);
+
+  const rest = setup().button;
+  expect([rest.showsLoading(), rest.showsIcon()]).toEqual([false, true]);
 });

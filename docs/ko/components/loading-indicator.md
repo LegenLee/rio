@@ -74,6 +74,8 @@ import Pull from '/demos/components/loading-indicator/Pull.vue';
 />
 ```
 
+버튼에 로딩을 표시하려면 버튼의 [`loading-indicator`](./button.md#loading)를 사용해 주세요.
+
 ## 접근성 {#accessibility}
 
 스크린 리더는 진행 표시줄로 읽습니다. "뉴스를 불러오는 중"처럼 무엇을 기다리는지 알 수 있는 이름을 `aria-label`이나 `aria-labelledby`로 지정해 주세요.

@@ -21,17 +21,39 @@ import { vRipple } from '../ripple/ripple';
 import { vCornerMorph } from '../corner-morph/corner-morph';
 import RioIcon from '../icon/Icon.vue';
 import { useAttached } from '../attach/attach';
+import { renderIndicator, type ButtonLoadingIndicator } from '../button/indicator';
 
 // No defaults here: core fills them in.
-const { menuLabel, label, variant, size, color, density, popup, disabled, softDisabled, type } =
-  defineProps<Omit<SplitButtonProps, 'open'>>();
+const {
+  menuLabel,
+  label,
+  variant,
+  size,
+  color,
+  density,
+  popup,
+  disabled,
+  softDisabled,
+  loading,
+  type,
+  loadingIndicator,
+} = defineProps<
+  Omit<SplitButtonProps, 'open'> & {
+    /**
+     * What the leading button shows while it is loading: `RioCircularProgress`, or
+     * `RioLoadingIndicator`, which the spec has for waits up to 5 seconds, at its icon's size and
+     * in its label's color. Defaults to `RioCircularProgress`.
+     */
+    loadingIndicator?: ButtonLoadingIndicator;
+  }
+>();
 /**
  * Whether what the trailing button opens is open, with `v-model:open`. The split button keeps it
  * when it isn't bound.
  */
 const open = defineModel<boolean>('open', { default: splitButtonDefaults.open });
 const emit = defineEmits<{
-  /** A click on the leading button. */
+  /** A click on the leading button: none while it is disabled, soft-disabled, or loading */
   click: [event: MouseEvent];
 }>();
 const slots = defineSlots<{
@@ -61,12 +83,15 @@ const sb = createSplitButton({
       popup,
       disabled,
       softDisabled,
+      loading,
       type,
     }) satisfies Record<keyof SplitButtonProps, unknown>,
   content: () => ({ icon: !!slots.icon, label: !!slots.default }),
   onClick: (event) => emit('click', event),
   onChange: (next) => (open.value = next),
 });
+
+const LoadingIndicator = () => renderIndicator(loadingIndicator, sb.indicator);
 
 const leading = useTemplateRef<HTMLButtonElement>('leading');
 const trailing = useTemplateRef<HTMLButtonElement>('trailing');
@@ -93,6 +118,7 @@ useAttached(trailing, attachSplitButtonMenuIcon);
       @click="sb.handleLeadingClick"
     >
       <span v-bind="sb.parts.touch()" />
+      <span v-if="sb.showsLoading()" v-bind="sb.parts.loading()"><LoadingIndicator /></span>
       <span v-if="sb.showsIcon()" v-bind="sb.parts.icon()"><slot name="icon" /></span>
       <span v-if="sb.showsLabel()" v-bind="sb.parts.label()"><slot /></span>
     </button>

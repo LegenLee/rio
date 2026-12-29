@@ -398,6 +398,7 @@ packages/
     v-model.vue             `v-model` on the app's own refs, of narrower types than the components' values, and each named model on a ref of its own type
     attrs.vue               the attributes and listeners each component passes on, as the components' pages give them
     exports.vue             what an app uses beside the components, of each kind, from @rio-m3e/vue
+    loading.vue             a loading button's positions and indicators, those each kind of button takes
     dist-exports.mjs        each type the built declarations name, one an app can import from @rio-m3e/vue, in `pnpm typecheck:dist`
   vue/src/
     app-bar/
@@ -409,6 +410,7 @@ packages/
       BottomSheet.vue       a place at the bottom of the app's layout that the sheet rises from, or a <dialog> shown modally at the bottom of the window (see bottom-sheet.md)
     button/
       Button.vue
+      indicator.ts          a loading button's indicator, the component the app gives or the circular one, for the icon button and the split button too
     button-group/
       ButtonGroup.vue
       context.ts            the key under which the group provides itself, core's ButtonGroupContext, which core's buttons read (`group`)

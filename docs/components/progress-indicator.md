@@ -50,13 +50,17 @@ With `wavy`, the completed part shows as a wave. Use it where you want more expr
 
 ## Buttons in progress {#button}
 
-Put a small circular indicator in a button's `icon` slot to show that the button's action is in progress. Inside the button, use `--rio-progress-color` to give it the text's color, and `--rio-progress-track-color` to hide the track.
+To show that a button's action is in progress, use the button's [`loading`](./button.md#loading).
+
+To show how far it has come, put a small circular indicator with a `value` in the button's `icon` slot. Inside the button, use `--rio-progress-color` to give it the text's color, and `--rio-progress-track-color` to hide the track.
 
 <Demo><InButton /></Demo>
 
 ::: details
 <<< @/demos/components/progress-indicator/InButton.vue
 :::
+
+Disabling the button dims the progress indicator too. Use the button to cancel the task, as in the example.
 
 ## Color
 
@@ -70,7 +74,8 @@ Put a small circular indicator in a button's `icon` slot to show that the button
 
 Screen readers read it as a progress bar, along with the progress if there is a `value`. Name it with `aria-label` or `aria-labelledby`, so that the name tells what the task is, as in "Uploading photos".
 
-Screen readers don't read a progress indicator in a button's `icon` slot. Change the button's text, as in the example, to tell that the action is in progress.
+Screen readers don't read a progress indicator in a button's `icon` slot. Change the button's text, as in the example, to tell that the action is in progress.  
+Screen readers may not tell right away that the button's text has changed. If users must know about the progress, also use an element with `role="status"` or a [snackbar](./snackbar.md).
 
 ## Specs
 

@@ -61,12 +61,25 @@ import Icon from '/demos/components/split-button/Icon.vue';
 
 `color`, `disabled`, `soft-disabled`, `density`는 두 버튼에 함께 적용되며, 동작은 버튼과 같습니다. 자세한 내용은 [버튼](./button.md)을 확인해 주세요.
 
+## 로딩 표시 {#loading}
+
+`loading`을 지정하면 주요 동작 버튼의 입력을 막고 진행 표시기를 보여 줍니다. 메뉴는 로딩 중에도 열 수 있습니다.  
+자세한 내용은 [버튼](./button.md#loading)을 확인해 주세요.
+
+```vue
+<RioSplitButton v-model:open="open" menu-label="More send options" :loading="sending" @click="send">
+  Send
+</RioSplitButton>
+```
+
+메뉴에 주요 동작 버튼과 같은 작업을 수행하는 항목이 있다면 로딩 중에는 따로 그 항목을 비활성화해 주세요.
+
 ## 접근성 {#accessibility}
 
 `menu-label`에 텍스트를 넘겨 스크린 리더가 읽을 수 있게 해야 합니다.  
 주요 동작 버튼에 텍스트 없이 아이콘만 둘 때는 `label`로 버튼의 이름을 지정해 주세요.
 
-`soft-disabled`의 접근성은 [버튼](./button.md#accessibility)과 같습니다.
+`soft-disabled`와 `loading`의 접근성은 [버튼](./button.md#accessibility)과 같습니다.
 
 ### 메뉴가 아닌 팝업
 
@@ -126,19 +139,21 @@ Material 3의 [분할 버튼 가이드라인](https://m3.material.io/components/
 
 #### Props
 
-| 이름           | 타입                                                     | 기본값     | 설명                                                                                                                                         |
-| -------------- | -------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `menuLabel`    | `string`                                                 | (필수)     | 스크린 리더가 읽는 메뉴 버튼의 이름                                                                                                          |
-| `label`        | `string`                                                 | -          | 주요 동작 버튼에 아이콘만 있을 때의 이름. 텍스트가 있으면 무시.                                                                              |
-| `open`         | `boolean`                                                | `false`    | 메뉴가 열렸는지 여부. `v-model:open`에 연결하지 않으면 버튼이 값을 직접 관리.                                                                |
-| `popup`        | `'menu' \| 'listbox' \| 'tree' \| 'grid' \| 'dialog'`    | `'menu'`   | 메뉴 버튼이 여는 것의 종류                                                                                                                   |
-| `variant`      | `'filled' \| 'tonal' \| 'outlined' \| 'elevated'`        | `'filled'` | 강조 정도에 따른 모습                                                                                                                        |
-| `size`         | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`  | 크기                                                                                                                                         |
-| `color`        | `AccentColor`                                            | -          | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
-| `density`      | `0 \| -1 \| -2 \| -3`                                    | -          | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                    |
-| `disabled`     | `boolean`                                                | `false`    | 비활성화                                                                                                                                     |
-| `softDisabled` | `boolean`                                                | `false`    | 포커스를 받을 수 있는 비활성화                                                                                                               |
-| `type`         | `'button' \| 'submit' \| 'reset'`                        | `'button'` | 주요 동작 버튼의 폼에서의 역할                                                                                                               |
+| 이름               | 타입                                                     | 기본값                | 설명                                                                                                                                         |
+| ------------------ | -------------------------------------------------------- | --------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| `menuLabel`        | `string`                                                 | (필수)                | 스크린 리더가 읽는 메뉴 버튼의 이름                                                                                                          |
+| `label`            | `string`                                                 | -                     | 주요 동작 버튼에 아이콘만 있을 때의 이름. 텍스트가 있으면 무시.                                                                              |
+| `open`             | `boolean`                                                | `false`               | 메뉴가 열렸는지 여부. `v-model:open`에 연결하지 않으면 버튼이 값을 직접 관리.                                                                |
+| `popup`            | `'menu' \| 'listbox' \| 'tree' \| 'grid' \| 'dialog'`    | `'menu'`              | 메뉴 버튼이 여는 것의 종류                                                                                                                   |
+| `variant`          | `'filled' \| 'tonal' \| 'outlined' \| 'elevated'`        | `'filled'`            | 강조 정도에 따른 모습                                                                                                                        |
+| `size`             | `'xsmall' \| 'small' \| 'medium' \| 'large' \| 'xlarge'` | `'small'`             | 크기                                                                                                                                         |
+| `color`            | `AccentColor`                                            | -                     | 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
+| `density`          | `0 \| -1 \| -2 \| -3`                                    | -                     | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                    |
+| `disabled`         | `boolean`                                                | `false`               | 비활성화                                                                                                                                     |
+| `softDisabled`     | `boolean`                                                | `false`               | 포커스를 받을 수 있는 비활성화                                                                                                               |
+| `loading`          | `boolean \| 'leading' \| 'center'`                       | `false`               | 주요 동작 버튼에 진행 표시기를 보여 주고 누를 수 없게 함. `true`는 `'center'`와 같음.                                                        |
+| `loadingIndicator` | `RioCircularProgress` 또는 `RioLoadingIndicator`         | `RioCircularProgress` | 로딩 중에 보여 줄 컴포넌트                                                                                                                   |
+| `type`             | `'button' \| 'submit' \| 'reset'`                        | `'button'`            | 주요 동작 버튼의 폼에서의 역할                                                                                                               |
 
 #### 이벤트
 
