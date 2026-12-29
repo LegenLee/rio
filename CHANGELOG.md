@@ -4,7 +4,7 @@ Notable changes to Rio, newest first. The format follows [Keep a Changelog](http
 
 Each version is published to npm and as a GitHub release, with the same tarballs attached.
 
-## [Unreleased]
+## [0.17.2] - 2026-12-29
 
 ### Added
 
@@ -720,3 +720,4 @@ The first release: the M3E foundations and three components, the button, the ico
 [0.16.0]: https://github.com/LegenLee/rio/releases/tag/v0.16.0
 [0.17.0]: https://github.com/LegenLee/rio/releases/tag/v0.17.0
 [0.17.1]: https://github.com/LegenLee/rio/releases/tag/v0.17.1
+[0.17.2]: https://github.com/LegenLee/rio/releases/tag/v0.17.2
