@@ -225,18 +225,6 @@ export function createPageCss({
 }
 
 /**
- * The page's stylesheet with the theme alone.
- * @deprecated Use `createPageCss({ theme, language })`, which gives the same stylesheet. Removed in
- * 0.18.0.
- */
-export function createPageThemeCss(
-  theme: ThemeOptions | false | undefined,
-  language?: string,
-): string {
-  return createPageCss({ theme, language });
-}
-
-/**
  * The theme a theme provider nests its own over, for an app's `theme` option: the app's, with the
  * source color it takes without one. The default theme, for none, isn't one: under it, the page's
  * own styles may hold a theme, which a provider's defaults would write over, so a provider there

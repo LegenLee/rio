@@ -90,7 +90,6 @@ export {
   attachTheme,
   attachThemeSheet,
   createPageCss,
-  createPageThemeCss,
   createThemeCss,
   createThemeStyle,
   createThemeVariables,

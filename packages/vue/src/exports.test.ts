@@ -115,7 +115,6 @@ test('of core’s and tokens’ values, only lists of values and the functions a
     'attachTheme',
     'attachThemeSheet',
     'createPageCss',
-    'createPageThemeCss',
     'createThemeVariables',
     'nestThemeOptions',
     'outerThemeOptions',

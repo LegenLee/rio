@@ -14,6 +14,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Changed
 
 - **BREAKING** for adapters: a scroll field renders its `hiddenInput` part always, not only with a `name`, as `scroll-field.css` reads from it whether a `<fieldset>` disables the field. `showsHiddenInput()` is gone from `createScrollField`'s API, and from `scrollFieldSkeleton`. Without a `name`, a form still leaves the value out.
+- **BREAKING** for apps and libraries that build on `@rio-m3e/tokens`: `createPageThemeCss(theme, language)`, deprecated in 0.17.1, is gone. Use `createPageCss({ theme, language })`, which gives the same stylesheet.
+- **BREAKING** for adapters: `axis` in `attachCornerMorph`'s options, deprecated in 0.17.1, is gone. It did nothing: leave it out.
 
 ### Fixed
 
