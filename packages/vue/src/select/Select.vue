@@ -25,6 +25,7 @@ import AfterOptions from './AfterOptions.vue';
 import { selectKey, type SelectOptionEntry } from './context';
 import RioIcon from '../icon/Icon.vue';
 import { useRestAttrs, type ElementAttrs } from '../attrs/attrs';
+import { useFieldset } from '../fieldset/fieldset';
 import { useRegistry } from '../registry/registry';
 import { useAttached } from '../attach/attach';
 
@@ -96,6 +97,13 @@ const options = () =>
 
 const id = useId();
 const attrs = useAttrs();
+const rest = useRestAttrs();
+const root = useTemplateRef<HTMLElement>('root');
+const field = useTemplateRef<HTMLElement>('field');
+const fieldset = useFieldset(root, {
+  element: () => field.value,
+  attrs: () => mergePartAttrs(rest.value, select.parts.field()),
+});
 const select = createSelect({
   // `satisfies` fails the build if a prop added to SelectProps is missing here.
   props: () =>
@@ -129,6 +137,7 @@ const select = createSelect({
     label: typeof attrs['aria-label'] === 'string' ? attrs['aria-label'] : undefined,
     labelledBy: typeof attrs['aria-labelledby'] === 'string' ? attrs['aria-labelledby'] : undefined,
   }),
+  fieldsetDisabled: fieldset.disabled,
   // Made of the options' values, which are the app's: a value, or a list with `multiple`.
   onChange: (next) => (model.value = next as T),
   onOpenChange: (next) => (open.value = next),
@@ -141,7 +150,6 @@ provide(selectKey, {
 });
 
 const container = useTemplateRef<HTMLElement>('container');
-const field = useTemplateRef<HTMLElement>('field');
 const listbox = useTemplateRef<HTMLElement>('listbox');
 const native = useTemplateRef<HTMLSelectElement>('native');
 const handle = useAttached(
@@ -168,13 +176,12 @@ watch(
   (next) => handle()?.sync(next),
   { flush: 'post' },
 );
-const rest = useRestAttrs();
 </script>
 
 <!-- The list comes first, so its options register their labels before the field shows them, in a
      server render as in the page: what shows their labels renders in `AfterOptions`. -->
 <template>
-  <div v-bind="select.parts.root()" :class="$attrs.class" :style="$attrs.style">
+  <div ref="root" v-bind="select.parts.root()" :class="$attrs.class" :style="$attrs.style">
     <div ref="listbox" v-bind="select.parts.listbox()" v-on="keepPresses">
       <slot />
     </div>

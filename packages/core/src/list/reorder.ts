@@ -33,6 +33,7 @@ import { createSpring, type Spring, type SpringParams } from '../primitives/spri
 import { zoomOf } from '../primitives/zoom/zoom';
 import { FIELD_SELECTOR } from '../utils/keyboard';
 import { clamp } from '../utils/number';
+import { isListItemDisabled } from './interaction';
 import { LIST_ITEM_CLASS } from './list';
 
 export interface ListReorderDomOptions {
@@ -76,7 +77,7 @@ export function attachListReorder(
     ...root.querySelectorAll<HTMLElement>(`:scope > .${LIST_ITEM_CLASS.root}`),
   ];
   // A disabled item stays where it is; the others still make room.
-  const movable = (item: HTMLElement) => !item.hasAttribute('data-disabled');
+  const movable = (item: HTMLElement) => !isListItemDisabled(item);
   const placeOf = (rect: DOMRect, from: number): Place => ({
     start: rect.top - from,
     end: rect.bottom - from,

@@ -61,6 +61,11 @@ export interface TimePickerProps {
    * take it too.
    */
   color?: AccentColor;
+  /**
+   * On the page: not focusable, and its time doesn't change. The dialog has none, as what opens it
+   * does. Defaults to false.
+   */
+  disabled?: boolean;
   // The adapter owns it.
   /** The dialog's `open` */
   open?: boolean;
@@ -303,8 +308,8 @@ export interface TimePickerApi extends Record<TimePickerWhen, () => boolean> {
   /** The numbers on the dial for the field it sets */
   dialItems: () => DialItem[];
   /**
-   * The hour's or the minute's scroll field: its value, its range, and its name. It doesn't take
-   * typed text (`handleScrollEditing`).
+   * The hour's or the minute's scroll field: its value, its range, its name, and whether it is
+   * disabled. It doesn't take typed text (`handleScrollEditing`).
    */
   scrollField: (field: TimeSelection) => ScrollFieldProps;
   /** The text of the error under the fields, or nothing */
@@ -317,7 +322,7 @@ export interface TimePickerApi extends Record<TimePickerWhen, () => boolean> {
    */
   modeButtonIcon: () => 'keyboard' | 'clock' | 'swipe';
   /** The button that switches modes (`modeButtonLabel`, `modeButtonIcon`) */
-  modeButton: () => InnerButton<'standard'>;
+  modeButton: () => InnerButton<'standard'> & { disabled: boolean };
   /** The dialog's Cancel button */
   cancelButton: () => InnerButton<'text'>;
   /** The dialog's OK button */
@@ -382,11 +387,15 @@ export const initialTimePickerState = (value: string | undefined): TimePickerSta
 };
 
 export const timePickerDefaults = {
+  disabled: false,
   open: false,
   picker: 'dial',
   layout: 'auto',
   initialMode: 'picker',
-} satisfies Pick<Required<TimePickerProps>, 'open' | 'picker' | 'layout' | 'initialMode'>;
+} satisfies Pick<
+  Required<TimePickerProps>,
+  'disabled' | 'open' | 'picker' | 'layout' | 'initialMode'
+>;
 
 /** A time picker: its parts, its decisions, its texts, its buttons, and its handlers */
 export function createTimePicker(options: TimePickerOptions): TimePickerApi {
@@ -396,6 +405,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
   const messages = () => options.messages();
   const dialog = options.variant === 'dialog';
   const scroll = options.variant === 'scroll';
+  const disabled = () => !dialog && props().disabled;
   const cycle = (): HourCycle => props().hourCycle ?? hourCycleOf(props().locale);
   const number = (value: number) => formatNumber(value, props().locale);
   const twoDigits = (value: number) => (value < 10 ? number(0) : '') + number(value);
@@ -464,6 +474,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
     inputmode: 'numeric',
     maxlength: '2',
     autocomplete: 'off',
+    disabled: disabled() ? '' : undefined,
     'aria-label': label,
     'aria-invalid': state().invalid === field ? 'true' : undefined,
     'aria-describedby': state().invalid === field ? ids.error : undefined,
@@ -540,6 +551,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         type: 'button',
         role: 'radio',
         'aria-checked': String(!pmNow()),
+        disabled: disabled() ? '' : undefined,
         tabindex: pmNow() ? '-1' : '0',
         'data-selected': pmNow() ? undefined : '',
       }),
@@ -552,6 +564,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
         type: 'button',
         role: 'radio',
         'aria-checked': String(pmNow()),
+        disabled: disabled() ? '' : undefined,
         tabindex: pmNow() ? '0' : '-1',
         'data-selected': pmNow() ? '' : undefined,
       }),
@@ -613,7 +626,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
     dialItems,
     scrollField(field) {
       const time = shownTime();
-      const common = { loop: true, editing: false, locale: props().locale };
+      const common = { loop: true, editing: false, locale: props().locale, disabled: disabled() };
       if (field === 'minute') {
         return { ...common, value: time.minute, min: 0, max: 59, label: messages().minute };
       }
@@ -643,6 +656,7 @@ export function createTimePicker(options: TimePickerOptions): TimePickerApi {
       label: api.modeButtonLabel(),
       variant: 'standard',
       icon: api.modeButtonIcon(),
+      disabled: disabled(),
     }),
     cancelButton: () => ({ label: messages().cancel, variant: 'text' }),
     confirmButton: () => ({ label: messages().ok, variant: 'text' }),

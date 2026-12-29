@@ -143,20 +143,20 @@
   }
 
   /* Pressing or focusing a handle narrows it to 2px */
-  .rio-slider:not([data-disabled]):has(
+  .rio-slider:not([data-disabled], :where(:has(> .rio-slider__input:disabled))):has(
       > .rio-slider__input:not([data-thumb='end']):is(:focus-visible, [data-pressed])
     ) {
     --rio-slider-handle-width: 2px;
   }
 
-  .rio-slider:not([data-disabled]):has(
+  .rio-slider:not([data-disabled], :where(:has(> .rio-slider__input:disabled))):has(
       > .rio-slider__input[data-thumb='end']:is(:focus-visible, [data-pressed])
     ) {
     --rio-slider-end-handle-width: 2px;
   }
 
-  /* Disabled, native or soft */
-  .rio-slider[data-disabled] {
+  /* Disabled, native, as by a `<fieldset>`, or soft */
+  .rio-slider:is([data-disabled], :where(:has(> .rio-slider__input:disabled))) {
     --_active: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
@@ -430,12 +430,12 @@
     translate: 0 -50%;
   }
 
-  .rio-slider:not([data-disabled]):has(
+  .rio-slider:not([data-disabled], :where(:has(> .rio-slider__input:disabled))):has(
       > .rio-slider__input:not([data-thumb='end']):is(:focus-visible, [data-pressed])
     )
     .rio-slider__handle:not([data-thumb='end'])
     .rio-slider__value-indicator,
-  .rio-slider:not([data-disabled]):has(
+  .rio-slider:not([data-disabled], :where(:has(> .rio-slider__input:disabled))):has(
       > .rio-slider__input[data-thumb='end']:is(:focus-visible, [data-pressed])
     )
     .rio-slider__handle[data-thumb='end']
@@ -511,7 +511,7 @@
       --_icon-inactive: Canvas;
     }
 
-    .rio-slider[data-disabled] {
+    .rio-slider:is([data-disabled], :where(:has(> .rio-slider__input:disabled))) {
       --_active: GrayText;
       --_handle-color: GrayText;
     }

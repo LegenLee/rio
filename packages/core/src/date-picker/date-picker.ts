@@ -862,6 +862,11 @@ export interface DatePickerProps extends DatePickerBase {
 
 export interface DatePickerOptions extends PickerCallbacks {
   props: () => DatePickerProps;
+  /**
+   * Whether a disabled `<fieldset>` around it disables it, as `attachFieldset` reports it. The
+   * browser disables its field and its buttons by itself.
+   */
+  fieldsetDisabled?: () => boolean;
 }
 
 export interface DatePickerParts {
@@ -950,6 +955,14 @@ export interface DatePickerApi extends Record<DatePickerWhen, () => boolean> {
   commitText: () => void;
   /** The value or the language changed: the field writes it afresh. */
   valueChanged: () => void;
+  /** `disabled` changed: an open calendar or dialog closes as it is disabled, as Cancel does. */
+  disabledChanged: () => void;
+  /**
+   * What `fieldsetDisabled` tells changed, or the picker opened: call it once that is rendered. A
+   * disabled `<fieldset>` disables the buttons in the calendar or dialog too, so it closes,
+   * whoever opened it.
+   */
+  fieldsetChanged: () => void;
   /** The calendar or dialog opened, by the picker or the app: it starts from the value. */
   opened: () => void;
   select: (date: string, confirm: boolean) => void;
@@ -971,8 +984,9 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
   const props = () => resolveProps(datePickerDefaults, options.props());
   const variant = () => props().variant;
   const actions = pickerActions(props, options);
+  const disabled = () => !!props().disabled || !!options.fieldsetDisabled?.();
   const show = (fromKeyboard: boolean) => {
-    if (props().disabled || props().open) return;
+    if (disabled() || props().open) return;
     options.onStateChange({ focusOnOpen: fromKeyboard });
     options.onOpenChange(true);
   };
@@ -1007,6 +1021,7 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
         type: 'hidden',
         name: props().name,
         value: props().value ?? '',
+        disabled: props().disabled ? '' : undefined,
       }),
       // In the top layer, where the accent from the root starts over (`base/accent.css`)
       menu: () => ({
@@ -1069,6 +1084,12 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
         text: writeDateInput(props().value, props().locale),
         textError: undefined,
       }),
+    disabledChanged() {
+      if (props().disabled && props().open) actions.close();
+    },
+    fieldsetChanged() {
+      if (options.fieldsetDisabled?.() && props().open) actions.close();
+    },
     opened: () =>
       actions.opened({ text: options.state().text, textError: options.state().textError }),
     select: actions.select,

@@ -131,7 +131,8 @@
 
   .rio-time-picker__input[aria-invalid='true'] {
     border-color: var(--rio-color-error);
-    color: var(--rio-color-error);
+    background-color: var(--rio-color-error-container);
+    color: var(--rio-color-on-error-container);
   }
 
   .rio-time-picker__unit {
@@ -335,6 +336,80 @@
     color: var(--rio-color-error);
     font: var(--rio-typescale-body-small);
     letter-spacing: var(--rio-typescale-body-small-tracking);
+  }
+
+  /*
+   * Disabled natively, by the picker's `disabled` or by a `<fieldset>` around it, as the spec page's
+   * image of the states has it, but for the outline: the image outlines the text input in every
+   * state, and Rio only the one being typed in or in error, so not a disabled one. The image has no
+   * disabled AM and PM, which are Rio's: the text input's colors, and for the selected one, a
+   * disabled button's container.
+   */
+  .rio-time-picker:has(.rio-time-picker__fields :is(input, button):disabled) {
+    --_disabled: color-mix(
+      in srgb,
+      var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+  }
+
+  .rio-time-picker:has(.rio-time-picker__fields :is(input, button):disabled)
+    :is(.rio-time-picker__separator, .rio-time-picker__label, .rio-time-picker__error) {
+    color: var(--_disabled);
+  }
+
+  :is(.rio-time-picker__field, .rio-time-picker__period-button):disabled {
+    background-color: color-mix(
+      in srgb,
+      var(--rio-color-surface-container-lowest)
+        calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
+      transparent
+    );
+    color: var(--_disabled);
+    cursor: default;
+  }
+
+  .rio-time-picker__input[aria-invalid='true']:disabled {
+    border-color: var(--_disabled);
+  }
+
+  .rio-time-picker__period-button[data-selected]:disabled {
+    background-color: color-mix(in srgb, var(--rio-color-on-surface) 10%, transparent);
+  }
+
+  @media (forced-colors: active) {
+    .rio-time-picker:has(.rio-time-picker__fields :is(input, button):disabled)
+      :is(.rio-time-picker__separator, .rio-time-picker__label, .rio-time-picker__error) {
+      color: GrayText;
+    }
+
+    .rio-time-picker__field:disabled {
+      border-color: GrayText;
+      color: GrayText;
+    }
+
+    /* The dial's hour or minute, AM or PM, and the number on the dial, under its handle */
+    :is(.rio-time-picker__field, .rio-time-picker__period-button)[data-selected] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+      --rio-focus-ring-color: Highlight;
+    }
+
+    :is(.rio-time-picker__field, .rio-time-picker__period-button)[data-selected]:disabled {
+      background-color: GrayText;
+      color: Canvas;
+    }
+
+    .rio-time-picker__number[data-selected] {
+      forced-color-adjust: none;
+      color: HighlightText;
+      --rio-focus-ring-color: Highlight;
+    }
+
+    :is(.rio-time-picker__handle, .rio-time-picker__track, .rio-time-picker__center) {
+      background-color: Highlight;
+    }
   }
 
   /* A row as tall as the buttons' 48px targets, its buttons 4px inside the padding at the sides */

@@ -8,11 +8,6 @@ import { attachSpringProperty, inlineVar } from '../spring-property/spring-prope
 export interface CornerMorphOptions {
   /** The motion token whose spring drives the morph. Defaults to `'fast-spatial'`. */
   token?: string;
-  /**
-   * @deprecated Does nothing: the stylesheet draws each corner from the start or the end. Removed
-   * in 0.18.0.
-   */
-  axis?: 'inline' | 'block';
 }
 
 export interface CornerMorphHandle {

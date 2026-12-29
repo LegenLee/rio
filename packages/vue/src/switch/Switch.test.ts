@@ -1,10 +1,11 @@
 import { attachTheme } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
-import { userEvent } from 'vitest/browser';
+import { server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, reactive } from 'vue';
 import Switch from './Switch.vue';
 import { expectRingOnFocus } from '../test/focus-ring';
+import { forceColors, systemColor } from '../test/forced-colors';
 
 const touch = (el: Element, type: string, clientX: number, pointerType = 'touch') =>
   el.dispatchEvent(
@@ -383,5 +384,49 @@ describe('RioSwitch, the focus ring', () => {
       container.querySelector('input')!,
       container.querySelector('.rio-switch__track')!,
     );
+  });
+});
+
+describe.skipIf(server.browser !== 'chromium')('RioSwitch, in forced colors mode', () => {
+  const CLEAR = 'rgba(0, 0, 0, 0)';
+
+  test.each([
+    ['off', {}, ['Canvas', 'CanvasText', 'CanvasText', 'Canvas']],
+    ['on', { modelValue: true }, ['Highlight', CLEAR, 'HighlightText', 'Highlight']],
+    ['off, disabled', { disabled: true }, ['Canvas', 'GrayText', 'GrayText', 'Canvas']],
+    [
+      'on, disabled',
+      { modelValue: true, disabled: true },
+      ['GrayText', 'GrayText', 'Canvas', 'GrayText'],
+    ],
+  ])('the handle and its icon show on the track: %s', async (_, props, colors) => {
+    await forceColors();
+    const icons = { 'selected-icon': () => h('i'), 'unselected-icon': () => h('i') };
+    const screen = await render(() =>
+      h('div', { style: { '--rio-motion-fast-effects': '0s' } }, [h(Switch, props, icons)]),
+    );
+    const { root, track, input } = parts(screen);
+    const handle = root.querySelector('.rio-switch__handle')!;
+    const drawn = () => {
+      const { backgroundColor, borderTopColor } = getComputedStyle(track);
+      const { backgroundColor: fill, color } = getComputedStyle(handle);
+      return [backgroundColor, borderTopColor, fill, color];
+    };
+    const expected = colors.map((name) => (name === CLEAR ? name : systemColor(name)));
+    expect(drawn()).toEqual(expected);
+    // Under the pointer too, where the handle has a color of its own
+    await userEvent.hover(input, { force: true });
+    expect(root.matches(':hover')).toBe(true);
+    expect(drawn()).toEqual(expected);
+    const state = root.querySelector('.rio-switch__state')!;
+    expect(getComputedStyle(state, '::before').display).toBe('none');
+  });
+
+  test('the focus ring is Highlight', async () => {
+    await forceColors();
+    const { track } = parts(await render(() => h(Switch)));
+    await userEvent.tab();
+    const { outlineStyle, outlineColor } = getComputedStyle(track);
+    expect([outlineStyle, outlineColor]).toEqual(['solid', systemColor('Highlight')]);
   });
 });

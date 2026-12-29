@@ -457,6 +457,18 @@ describe('RioSlider', () => {
       expect(state.changes).toEqual([]);
     });
 
+    test('in a disabled fieldset, the pointer changes nothing', async () => {
+      const { root, state } = await setup({
+        wrap: (slider) => h('fieldset', { disabled: true }, [slider]),
+      });
+      for (const pointerType of ['mouse', 'touch']) {
+        pointer(root, 'pointerdown', at(root, 0.9), pointerType);
+        pointer(root, 'pointermove', at(root, 0.7), pointerType);
+        pointer(root, 'pointerup', at(root, 0.7), pointerType);
+      }
+      expect(state.changes).toEqual([]);
+    });
+
     test('soft-disabled takes the focus, but neither the keys nor the pointer change it', async () => {
       const events: string[] = [];
       const { root, input, state } = await setup({

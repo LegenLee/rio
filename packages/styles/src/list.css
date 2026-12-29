@@ -118,8 +118,9 @@
     inset: 0;
   }
 
-  .rio-list-item[data-disabled],
-  .rio-list-item[data-disabled] > .rio-list-item__action {
+  .rio-list-item:is([data-disabled], :where(:has(> .rio-list-item__action:disabled))),
+  .rio-list-item:is([data-disabled], :where(:has(> .rio-list-item__action:disabled)))
+    > .rio-list-item__action {
     cursor: default;
   }
 
@@ -255,13 +256,17 @@
   @media (hover: hover) {
     /* In `:where()`, so the corners of an item that is focused, pressed, or selected win */
     .rio-list-item:where(
-        :is([data-kind='option'], [data-kind='link'], [data-kind='button']):not([data-disabled])
+        :is([data-kind='option'], [data-kind='link'], [data-kind='button']):not(
+          [data-disabled],
+          :where(:has(> .rio-list-item__action:disabled))
+        )
       ):hover {
       --_radius: var(--rio-shape-corner-medium);
     }
 
     .rio-list-item:is([data-kind='option'], [data-kind='link'], [data-kind='button']):not(
-        [data-disabled]
+        [data-disabled],
+        :where(:has(> .rio-list-item__action:disabled))
       ):hover::before {
       opacity: var(--rio-state-hover-state-layer-opacity);
     }
@@ -279,11 +284,14 @@
   .rio-list-item:is(
       [data-kind='option']:focus-visible,
       :has(> .rio-list-item__action:focus-visible)
-    ):not([data-disabled])::before {
+    ):not([data-disabled], :where(:has(> .rio-list-item__action:disabled)))::before {
     opacity: var(--rio-state-focus-state-layer-opacity);
   }
 
-  .rio-list-item:not([data-disabled])[data-pressed] {
+  .rio-list-item:not(
+      [data-disabled],
+      :where(:has(> .rio-list-item__action:disabled))
+    )[data-pressed] {
     --_radius: var(--rio-shape-corner-large);
   }
 
@@ -295,7 +303,10 @@
    * variant, its icon 20px as the trailing element's, in a 48px target that reaches into the
    * padding. Density takes 4px a step off the target, so it doesn't reach into the next item's.
    */
-  .rio-list-item:is([data-kind])[data-reorder-dragged]:not([data-disabled]) {
+  .rio-list-item:is([data-kind])[data-reorder-dragged]:not(
+      [data-disabled],
+      :where(:has(> .rio-list-item__action:disabled))
+    ) {
     --_radius: var(--rio-shape-corner-large);
 
     box-shadow: var(--rio-elevation-level4);
@@ -343,11 +354,18 @@
 
   /* Swiped, and while its actions are open, its corners round (Compose's `RevealListTokens`),
      hovered or not. */
-  .rio-list-item[data-swipe]:not([data-disabled]):is([data-swiping], [data-revealed]) {
+  .rio-list-item[data-swipe]:not(
+      [data-disabled],
+      :where(:has(> .rio-list-item__action:disabled))
+    ):is([data-swiping], [data-revealed]) {
     --_radius: var(--rio-shape-corner-large);
   }
 
-  .rio-list-item:not([data-ripple], [data-disabled]):is(:active, [data-pressed])::before {
+  .rio-list-item:not(
+      [data-ripple],
+      [data-disabled],
+      :where(:has(> .rio-list-item__action:disabled))
+    ):is(:active, [data-pressed])::before {
     opacity: var(--rio-state-pressed-state-layer-opacity);
   }
 
@@ -374,8 +392,8 @@
     --rio-on-accent: var(--rio-accent-container, var(--rio-color-on-primary));
   }
 
-  /* Disabled */
-  .rio-list-item[data-disabled] {
+  /* Disabled, by its own prop, or for a button, by a `<fieldset>` */
+  .rio-list-item:is([data-disabled], :where(:has(> .rio-list-item__action:disabled))) {
     --_lead: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
@@ -385,17 +403,85 @@
     color: var(--_lead);
   }
 
-  .rio-list-item[data-disabled]
+  .rio-list-item:is([data-disabled], :where(:has(> .rio-list-item__action:disabled)))
     :is(.rio-list-item__overline, .rio-list-item__supporting, .rio-list-item__trailing) {
     color: var(--_lead);
   }
 
-  .rio-list-item[data-disabled][data-selected] {
+  .rio-list-item:is(
+      [data-disabled],
+      :where(:has(> .rio-list-item__action:disabled))
+    )[data-selected] {
     --_container: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
       transparent
     );
+  }
+
+  @media (forced-colors: active) {
+    .rio-list-item:is([data-disabled], :where(:has(> .rio-list-item__action:disabled))) {
+      --_lead: GrayText;
+    }
+
+    /* A selected item is filled, unless a control in it shows that it is. */
+    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch))) {
+      forced-color-adjust: none;
+      --_lead: HighlightText;
+      --_container: Highlight;
+      --rio-focus-ring-color: HighlightText;
+      --rio-loading-indicator-color: currentColor;
+      --rio-loading-indicator-container-color: transparent;
+
+      color: var(--_lead);
+      /* The ring is inside the item, with the fill around it too: the page may be in its color. */
+      outline-offset: calc(-2 * var(--rio-state-focus-indicator-thickness));
+    }
+
+    .rio-list-item:is(
+        [data-disabled],
+        :where(:has(> .rio-list-item__action:disabled))
+      )[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch))) {
+      --_lead: Canvas;
+      --_container: GrayText;
+      --rio-focus-ring-color: Canvas;
+    }
+
+    .rio-list-item[data-selected]
+      :is(
+        .rio-list-item__overline,
+        .rio-list-item__supporting,
+        .rio-list-item__trailing,
+        .rio-list-item__handle
+      ) {
+      color: var(--_lead);
+    }
+
+    .rio-list-item[data-selected] .rio-list-item__text::after {
+      border-color: var(--_lead);
+    }
+
+    .rio-list-item[data-selected]::before {
+      display: none;
+    }
+
+    /* Forced colors take shadows away, but not from what keeps its colors. */
+    .rio-list-item[data-kind][data-selected][data-reorder-dragged] {
+      box-shadow: none;
+    }
+
+    /* What it holds that keeps colors of its own there, in the text's in place of the fill's */
+    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch)))
+      :is(.rio-circular-progress, .rio-linear-progress) {
+      --_indicator: currentColor;
+      --_track: transparent;
+    }
+
+    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch)))
+      .rio-badge {
+      background-color: var(--_lead);
+      color: var(--_container);
+    }
   }
 
   /*

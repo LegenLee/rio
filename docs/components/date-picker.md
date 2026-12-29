@@ -9,6 +9,7 @@ import Dialog from '/demos/components/date-picker/Dialog.vue';
 import Range from '/demos/components/date-picker/Range.vue';
 import Limits from '/demos/components/date-picker/Limits.vue';
 import Language from '/demos/components/date-picker/Language.vue';
+import Disabled from '/demos/components/date-picker/Disabled.vue';
 </script>
 
 # Date picker
@@ -118,6 +119,16 @@ For the field's look from before Expressive, set `baseline-field`.
 <RioDatePicker v-model="date" label="Departure" color="tertiary" />
 ```
 
+## Disabling {#disabled}
+
+With `disabled`, it doesn't take focus, and doesn't submit its value with a form.
+
+<Demo><Disabled /></Demo>
+
+::: details
+<<< @/demos/components/date-picker/Disabled.vue
+:::
+
 ## Density {#density}
 
 Where content is packed closely, lower `RioDatePicker`'s `density` to reduce the field's height. The calendar's size doesn't change.
@@ -198,6 +209,7 @@ These are Rio's own choices, where the spec doesn't say.
 - **The field's look**: the spec draws date pickers with baseline fields, and says nothing of Expressive ones. Rio uses the same Expressive fields as the [text field](./text-field.md).
 - **The order of choosing a range**: the first date pressed is the start, and a later one pressed next is the end. Pressing a date before the start makes it the new start.
 - **The range of years**: without `min` and `max`, years from 1900 to 2100 can be chosen. Typed dates have no limit.
+- **Disabled while open**: if it is disabled while the calendar or dialog is open, that closes as if Cancel were pressed, and the date being chosen isn't applied.
 - **Click events**: clicks in the calendar don't reach the app's elements around the picker.
 - **Calendar system**: only the Gregorian calendar is supported, whatever the language, and only the digits 0 to 9 can be typed in the field.
 - **Motion**: the calendar in the dialog can be turned by swiping sideways or with the arrows. With the [reduced motion](../styles/spring-animation.md#reduced-motion) setting on, the arrows change the month at once.

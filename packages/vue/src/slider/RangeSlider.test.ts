@@ -196,6 +196,15 @@ describe('RioRangeSlider', () => {
     expect(new FormData(start.form!).getAll('price')).toEqual(['20', '60']);
   });
 
+  test('in a disabled fieldset, the pointer changes nothing', async () => {
+    const { root, state } = await setup({
+      wrap: (slider) => h('fieldset', { disabled: true }, [slider]),
+    });
+    pointer(root, 'pointerdown', at(root, 0.9));
+    pointer(root, 'pointerup', at(root, 0.9));
+    expect(state.changes).toEqual([]);
+  });
+
   test('disabled changes nothing; soft-disabled takes the focus, not the keys', async () => {
     const disabled = await setup({ props: { disabled: true } });
     pointer(disabled.root, 'pointerdown', at(disabled.root, 0.9));

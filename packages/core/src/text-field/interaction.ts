@@ -79,7 +79,8 @@ export function attachTextField(
   const view = container.ownerDocument.defaultView!;
   const onPointerDown = (event: PointerEvent) => {
     const control = input();
-    if (!control || control.disabled || event.button !== 0) return;
+    // By a disabled `<fieldset>` too, which leaves the input's own `disabled` false
+    if (!control || control.matches(':disabled') || event.button !== 0) return;
     const target = event.target as Element;
     if (target.closest(FOCUSABLE_SELECTOR) || target.closest('label')) return;
     // A press on a text area's resize corner drags it.

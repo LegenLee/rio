@@ -476,6 +476,21 @@ describe('RioDatePicker, docked', () => {
     expect(focusedDate()).toBe('2026-11-27');
   });
 
+  test('a chosen day out of reach is filled in its month, not where it follows another', async () => {
+    const { screen, container, isOpen, day } = await setup({
+      value: '2026-12-02',
+      props: { max: '2026-12-01' },
+    });
+    await userEvent.click(screen.getByRole('button', { name: 'Choose date' }));
+    await vi.waitFor(() => expect(isOpen()).toBe(true));
+    const fill = (el: Element) => getComputedStyle(el).backgroundColor;
+    expect(fill(day('2026-12-02'))).not.toBe(fill(day('2026-12-03')));
+    await userEvent.click(screen.getByRole('button', { name: 'Previous month' }));
+    const after = container.querySelector('[data-date="2026-12-02"][data-outside]')!;
+    expect(after.hasAttribute('data-selected')).toBe(true);
+    expect(fill(after)).toBe('rgba(0, 0, 0, 0)');
+  });
+
   test('min and max: days outside can’t be chosen, and the arrows stop', async () => {
     const { screen, day, state } = await setup({
       value: '2026-11-15',
@@ -524,6 +539,11 @@ describe('RioDatePicker, docked', () => {
   test('forms get the date as YYYY-MM-DD under its name', async () => {
     const { form } = await setup({ value: '2026-11-27' });
     expect(new FormData(form).get('departure')).toBe('2026-11-27');
+  });
+
+  test('disabled, its date stays out of forms, as any disabled control’s value', async () => {
+    const { form } = await setup({ value: '2026-11-27', props: { disabled: true } });
+    expect(new FormData(form).has('departure')).toBe(false);
   });
 
   test('the week starts on the language’s first day', async () => {

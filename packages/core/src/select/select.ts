@@ -139,6 +139,11 @@ export interface SelectOptions {
    * `aria-labelledby`. The list, which the app's attributes don't reach, takes the same name.
    */
   appName?: () => { label?: string; labelledBy?: string };
+  /**
+   * Whether a disabled `<fieldset>` around it disables it, as `attachFieldset` reports it. The
+   * stylesheet draws it disabled by itself, from the native `<select>`.
+   */
+  fieldsetDisabled?: () => boolean;
   /** Called with the requested selection. */
   onChange: (selected: SelectSelected) => void;
   /** Called with the requested `open`, such as `false` once an option is chosen. */
@@ -295,7 +300,7 @@ export interface SelectApi extends Record<SelectWhen, () => boolean> {
   nativeValue: (value: SelectValue) => string;
   /** Asks for the list to open or close. A disabled or soft-disabled select doesn't open. */
   setOpen: (open: boolean) => void;
-  /** Whether the person can't use it now: disabled, or soft-disabled */
+  /** Whether the person can't use it now: disabled, by a `<fieldset>` too, or soft-disabled */
   blocked: () => boolean;
 }
 
@@ -333,7 +338,9 @@ export function createSelect(options: SelectOptions): SelectApi {
     showingError() ? props().errorText! : (props().supportingText ?? '');
   const showsSupportingText = () => supportingTextNow() !== '';
   const showsSupporting = () => showsSupportingText() || props().reserveSpace;
-  const blocked = () => isBlocked(props());
+  /** Disabled as a native control is, out of the tab order: by its prop, or by a `<fieldset>` */
+  const disabled = () => props().disabled || !!options.fieldsetDisabled?.();
+  const blocked = () => disabled() || isBlocked(props());
   const setOpen = (open: boolean) => {
     if (open && blocked()) return;
     options.onOpenChange(open);
@@ -355,7 +362,8 @@ export function createSelect(options: SelectOptions): SelectApi {
           'data-focused': p.open ? '' : undefined,
           'data-open': p.open ? '' : undefined,
           'data-error': p.error ? '' : undefined,
-          'data-disabled': blocked() ? '' : undefined,
+          // Its own props alone: the stylesheet sees a `<fieldset>` by itself, and is never late.
+          'data-disabled': isBlocked(p) ? '' : undefined,
           style: partStyle({ ...accentVars(p.color), ...densityVars(p.density) }),
         };
       },
@@ -371,7 +379,7 @@ export function createSelect(options: SelectOptions): SelectApi {
           role: 'combobox',
           // A `div` takes no native `disabled`, so `disabledAttrs` doesn't fit: the field leaves
           // the tab order only while disabled, and says so with `aria-disabled` either way.
-          tabindex: p.disabled ? undefined : '0',
+          tabindex: disabled() ? undefined : '0',
           'aria-labelledby': showsLabel() ? ids.label : undefined,
           'aria-haspopup': 'listbox',
           'aria-expanded': String(p.open),

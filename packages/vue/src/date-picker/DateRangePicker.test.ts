@@ -214,6 +214,19 @@ describe('RioDateRangePickerDialog', () => {
     expect(focusedDate()).toBe('2025-09-10');
   });
 
+  test('an unavailable day in the range fades as one outside it, over the range', async () => {
+    const { open, day } = await setup(
+      { isDateDisabled: (date: string) => ['2025-08-20', '2025-08-27'].includes(date) },
+      '2025-08-17',
+      '2025-08-23',
+    );
+    await open();
+    const color = (date: string) => getComputedStyle(day(date)).color;
+    expect(day('2025-08-20').closest('td')!.hasAttribute('data-in-range')).toBe(true);
+    expect(color('2025-08-20')).toBe(color('2025-08-27'));
+    expect(color('2025-08-20')).not.toBe(color('2025-08-21'));
+  });
+
   test('Shift+Page Down moves the focus to a month far away, which renders its days', async () => {
     const { open, dialog } = await setup({}, '2025-08-17');
     await open();

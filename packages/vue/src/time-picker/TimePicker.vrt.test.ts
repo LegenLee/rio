@@ -52,6 +52,18 @@ describe('RioTimeInput', () => {
     ]);
     await expect.element(gallery).toMatchScreenshot(`input-${scheme}`);
   });
+
+  test.each(SCHEMES)('an hour that isn’t one, %s', async (scheme) => {
+    const gallery = await renderGallery(scheme, () => [
+      [h(TimeInput, { locale: 'en-US', modelValue: '19:05' })],
+    ]);
+    const hour = gallery.element().querySelector<HTMLInputElement>('[data-field="hour"]')!;
+    await userEvent.fill(hour, '99');
+    hour.blur();
+    await expect.element(hour).toHaveAttribute('aria-invalid', 'true');
+    await settled();
+    await expect.element(gallery).toMatchScreenshot(`input-error-${scheme}`);
+  });
 });
 
 describe('RioTimeScroll', () => {
@@ -74,6 +86,37 @@ describe('RioTimeScroll', () => {
     await vi.waitFor(() => expect(document.activeElement?.matches('input')).toBe(true));
     await settled();
     await expect.element(gallery).toMatchScreenshot('scroll-input');
+  });
+});
+
+describe('in a disabled fieldset', () => {
+  test.each(SCHEMES)('the text input, in error too, and the scroll fields, %s', async (scheme) => {
+    const state = reactive({ disabled: false });
+    // One child that renders again on its own, so the fieldset is disabled with the error shown
+    const Inputs = defineComponent(
+      () => () =>
+        h(
+          'fieldset',
+          {
+            disabled: state.disabled,
+            style: { display: 'flex', gap: '24px', margin: '0', border: '0', padding: '0' },
+          },
+          [
+            h(TimeInput, { locale: 'en-US', modelValue: '19:05' }),
+            h(TimeInput, { locale: 'en-US', modelValue: '07:05' }),
+            h(TimeScroll, { locale: 'en-US', modelValue: '07:00' }, icons),
+          ],
+        ),
+    );
+    const gallery = await renderGallery(scheme, () => [[h(Inputs)]]);
+    const hour = gallery.element().querySelectorAll<HTMLInputElement>('[data-field="hour"]')[1]!;
+    await userEvent.fill(hour, '99');
+    hour.blur();
+    await expect.element(hour).toHaveAttribute('aria-invalid', 'true');
+    state.disabled = true;
+    await vi.waitFor(() => expect(hour.matches(':disabled')).toBe(true));
+    await settled();
+    await expect.element(gallery).toMatchScreenshot(`disabled-${scheme}`);
   });
 });
 

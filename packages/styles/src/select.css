@@ -22,21 +22,25 @@
     cursor: default;
   }
 
-  .rio-text-field.rio-select:where([data-baseline]):not([data-disabled]):is(
-      [data-focused],
-      :has(.rio-select__field:focus)
-    ) {
+  .rio-text-field.rio-select:where([data-baseline]):not(
+      [data-disabled],
+      :where(:has(.rio-select__native:disabled))
+    ):is([data-focused], :has(.rio-select__field:focus)) {
     --_trailing: var(--rio-accent, var(--rio-color-primary));
   }
 
-  .rio-text-field.rio-select[data-disabled]:has(.rio-select__field:focus-visible)
+  .rio-text-field.rio-select:is([data-disabled], :where(:has(.rio-select__native:disabled))):has(
+      .rio-select__field:focus-visible
+    )
     .rio-text-field__container {
     outline-style: solid;
   }
 
   /* Forced, the ring's color would be the disabled text's. */
   @media (forced-colors: active) {
-    .rio-text-field.rio-select[data-disabled]:has(.rio-select__field:focus-visible)
+    .rio-text-field.rio-select:is([data-disabled], :where(:has(.rio-select__native:disabled))):has(
+        .rio-select__field:focus-visible
+      )
       .rio-text-field__container {
       outline-color: Highlight;
     }

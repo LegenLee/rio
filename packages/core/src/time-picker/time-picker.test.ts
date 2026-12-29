@@ -555,6 +555,7 @@ describe('createTimePicker, scroll fields', () => {
       editing: false,
       label: 'Hour',
       locale: 'en-US',
+      disabled: false,
     });
     expect(picker.scrollField('minute')).toEqual({
       value: 5,
@@ -564,6 +565,7 @@ describe('createTimePicker, scroll fields', () => {
       editing: false,
       label: 'Minute',
       locale: 'en-US',
+      disabled: false,
     });
     expect(
       setup('scroll', { value: '19:05', hourCycle: 24 }).picker.scrollField('hour'),
@@ -684,7 +686,33 @@ test('the mode button, and the dialog’s Cancel and OK', () => {
     label: picker.modeButtonLabel(),
     variant: 'standard',
     icon: 'keyboard',
+    disabled: false,
   });
   expect(picker.cancelButton()).toEqual({ label: 'Cancel', variant: 'text' });
   expect(picker.confirmButton()).toEqual({ label: 'OK', variant: 'text' });
+});
+
+describe('disabled', () => {
+  /** What each control in it says of `disabled` */
+  const controls = ({ picker }: ReturnType<typeof setup>) => [
+    ...(picker.showsScroll()
+      ? (['hour', 'minute'] as const).map((field) => picker.scrollField(field).disabled)
+      : [picker.parts.hourField(), picker.parts.minuteField()].map((part) => part.disabled === '')),
+    picker.parts.am().disabled === '',
+    picker.parts.pm().disabled === '',
+    picker.modeButton().disabled,
+  ];
+  const all = (disabled: boolean) => Array.from({ length: 5 }, () => disabled);
+
+  test('on the page, each field and button is, the text input’s and the scroll fields’', () => {
+    expect(controls(setup('inline', { disabled: true }))).toEqual(all(true));
+    expect(controls(setup('scroll', { disabled: true }))).toEqual(all(true));
+    expect(controls(setup('scroll', { disabled: true }, { mode: 'input' }))).toEqual(all(true));
+    expect(controls(setup('inline'))).toEqual(all(false));
+    expect(controls(setup('scroll'))).toEqual(all(false));
+  });
+
+  test('the dialog isn’t, whose Cancel would be too', () => {
+    expect(controls(setup('dialog', { disabled: true, picker: 'scroll' }))).toEqual(all(false));
+  });
 });

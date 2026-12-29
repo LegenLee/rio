@@ -110,7 +110,7 @@
     color: var(--_layer-active);
   }
 
-  .rio-tab[data-disabled] {
+  .rio-tab:is([data-disabled], :where(:disabled)) {
     --_content: color-mix(
       in srgb,
       var(--rio-color-on-surface) calc(var(--rio-state-disabled-state-layer-opacity) * 100%),
@@ -302,11 +302,11 @@
       background-color: Highlight;
     }
 
-    .rio-tab[data-disabled] {
+    .rio-tab:is([data-disabled], :where(:disabled)) {
       --_content: GrayText;
     }
 
-    .rio-tab[data-disabled] .rio-tab__indicator {
+    .rio-tab:is([data-disabled], :where(:disabled)) .rio-tab__indicator {
       background-color: GrayText;
     }
 

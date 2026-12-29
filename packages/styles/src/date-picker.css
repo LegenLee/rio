@@ -262,7 +262,7 @@
     cursor: default;
   }
 
-  .rio-date-picker__day[aria-disabled='true'][data-selected] {
+  .rio-date-picker__day[aria-disabled='true'][data-selected]:not([data-outside]) {
     background-color: color-mix(in srgb, var(--rio-color-on-surface) 12%, transparent);
   }
 
@@ -613,7 +613,7 @@
     inset-inline-end: -12px;
   }
 
-  .rio-date-picker__cell[data-in-range] > .rio-date-picker__day {
+  .rio-date-picker__cell[data-in-range] > .rio-date-picker__day:not([aria-disabled='true']) {
     --_day: var(--rio-on-accent-container, var(--rio-color-on-secondary-container));
   }
 
@@ -632,5 +632,62 @@
   .rio-date-range-picker .rio-date-picker-dialog__input > .rio-text-field {
     flex: 1;
     min-inline-size: 0;
+  }
+
+  @media (forced-colors: active) {
+    /* An outline, which takes no room from the calendar, as wide as the menu */
+    .rio-date-picker__menu {
+      outline: 1px solid CanvasText;
+      outline-offset: -1px;
+    }
+
+    /* Today's outline is a shadow, which forced colors take away. */
+    .rio-date-picker__day[aria-current='date'] {
+      border: 1px solid CanvasText;
+    }
+
+    .rio-date-picker__day[aria-disabled='true'] {
+      --_day: GrayText;
+
+      border-color: GrayText;
+    }
+
+    .rio-date-picker__day[data-selected]:not([data-outside]) {
+      --_day: HighlightText;
+
+      forced-color-adjust: none;
+      border-color: Highlight;
+      background-color: Highlight;
+      --rio-focus-ring-color: Highlight;
+    }
+
+    .rio-date-picker__day[aria-disabled='true'][data-selected]:not([data-outside]) {
+      --_day: Canvas;
+
+      border-color: GrayText;
+      background-color: GrayText;
+    }
+
+    /* The band is lines above and below the days in the range. */
+    .rio-date-picker__cell:is([data-in-range], [data-range-start], [data-range-end])::before {
+      border-block: 1px solid Highlight;
+    }
+
+    .rio-date-picker__option[aria-disabled='true'] {
+      color: GrayText;
+    }
+
+    .rio-date-picker__option[data-selected],
+    .rio-date-picker__calendar[data-variant='modal'] .rio-date-picker__option[data-selected] {
+      forced-color-adjust: none;
+      background-color: Highlight;
+      color: HighlightText;
+      --rio-focus-ring-color: Highlight;
+    }
+
+    .rio-date-picker__option[aria-disabled='true'][data-selected] {
+      background-color: GrayText;
+      color: Canvas;
+    }
   }
 }

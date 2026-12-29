@@ -63,6 +63,8 @@ packages/
         claim.ts            which of the behaviors inside one another takes a press, for drag, slider, and the list's reorder (not exported)
         drag.ts             a pointer's drag past a threshold, held to an axis if asked, for switch, bottom sheet, carousel, and swipe
         swallow-click.ts    swallowing the click that follows a drag, for drag and the list's reorder (not exported)
+      fieldset/
+        fieldset.ts         tells whether a disabled `<fieldset>` around an element disables it, for the controls that are a `<div>`, and for the date picker's calendar
       focus/
         focus.ts            tabbablesIn: what Tab stops at, for dialog, focus-return, bottom sheet, search, toolbar, carousel, snackbar, overflow, and tab-wrap; isVisible, for focus-return, snackbar, and destination-keys; hasBox, whether an element is rendered at all, for frame-loop, anchored-position, search, overflow, and button group; isRadio, for list and toolbar; focusIsNowhere, for where the focus goes once its element is gone; attachFocusWithin, whether a list that closes had the focus, for menu, FAB menu, and select (not exported)
         focus.test.ts       with utils' FOCUSABLE_SELECTOR and TEXT_ENTRY_SELECTOR, which match elements
@@ -221,7 +223,7 @@ packages/
       icon-button.test.ts
     list/
       list.ts               the list and its items: props, parts, roles, the selection, the number of lines, the actions behind an item that swipes, and a reorderable list's handles and announcements
-      interaction.ts        the list's tab stop and keys, which reach the secondary actions; the lines of an item's text (DOM, tested through the Vue components)
+      interaction.ts        the list's tab stop and keys, which reach the secondary actions; the lines of an item's text; whether an item takes no presses (DOM, tested through the Vue components)
       reorder.ts            moving a reorderable list's items down the column, by a drag or the keys (DOM, tested in vue/src/list/reorder.test.ts)
       list.test.ts
     loading-indicator/
@@ -470,6 +472,9 @@ packages/
       context.ts            what a FAB menu provides to its items
       FabMenu.test.ts
       FabMenu.vrt.test.ts   screenshot test (see Visual regression)
+    fieldset/
+      fieldset.ts           useFieldset: core's attachFieldset on a component's root, for its `fieldsetDisabled`
+      fieldset.test.ts      every form control in a disabled `<fieldset>`: its look, its use, its focus, and what a form gets
     icon-button/
       IconButton.vue
       inner-button.ts       innerButtonProps: an icon button a component holds, core's InnerButton, as RioIconButton's props
@@ -599,6 +604,7 @@ packages/
       accent.ts             a theme with a static color, for the tests of a component's `color`
       events.ts             the events that leave an overlay, for the components that stop them
       focus-ring.ts         a focus ring drawn on another element than the focused one
+      forced-colors.ts      the system's colors in place of the page's, as in Windows' contrast themes, and a system color's value
       swipe.ts              a finger, or a mouse, swiping across an element, and a trackpad's sideways scroll over it, for the components that swipe
       press.ts              the button a press at a point reaches, and whole pixels just past an edge, for the tests of press targets
       fontsource.d.ts       the types of the fonts' per-weight stylesheets
@@ -610,6 +616,7 @@ packages/
     density.vrt.test.ts     the density scale's four steps, a row each
     accent.vrt.test.ts      the components that take a `color`, in tertiary and error beside the spec's
     accent.test.ts          the colors each component's parts take from a `color`
+    forced-colors.test.ts   what is selected, today, and what is out of reach, in the system's colors of forced colors mode
     attrs.test.ts           the app's attributes and a part's, merged on each element that takes both (see Core output)
     detach.test.ts          the DOM behaviors' detach, reporting what they measured as gone
     flex.test.ts            the components of a fixed size keeping it in an app's flex boxes, beside long content
@@ -685,7 +692,7 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
   - A component's own DOM behavior finds its elements by the same classes, through a constant beside the parts that both read (`LIST_ITEM_CLASS`, `TIME_PICKER_CLASS`), so the two can't drift apart. Another component's element, as the FAB a snackbar keeps clear of, it finds by that component's class as written, which the other's stylesheet selects on too.
 - **Adapters render the skeleton that `core` defines** (see below): the elements, how they nest, and where content goes are all in `core`. Whether an optional part renders (`showsIcon()`) and which content fills it (`showsSelectedIcon()`) are `core`'s calls too; the adapter only wires them to its conditional rendering (`v-if` in Vue) and puts its slots or children where the skeleton says.
   - **Content that stays for the closing motion**: a component that renders its content only while open, as a dialog, a modal sheet, or a date picker's dialog, takes `shown`, which the adapter keeps from opening until the closing motion ends (`onClosed`; `useShownWhileOpen` in Vue). `core` decides from it and `open` what renders (`showsContent()`), which its skeleton names in `when`.
-- **Controls inside a component come from `core` as data.** A button a component holds, which the adapter renders with its own button component, as a dialog's close button or a date picker's OK, is an `InnerButton` (`parts.ts`): its label, its variant, its icon's alias, and any attributes besides (`attrs`), as a navigation rail's menu button's `aria-expanded`. A calendar's arrows (`arrow(name)`) are `InnerButton`s too, with whether each can be used and how far it turns the calendar; a time picker's scroll fields (`scrollField(field)`) give their props likewise. The icons a component's slots show by default, which no state changes, are a constant beside it instead (`CHIP_ICON`, `SELECT_ICON`), by slot.
+- **Controls inside a component come from `core` as data.** A button a component holds, which the adapter renders with its own button component, as a dialog's close button or a date picker's OK, is an `InnerButton` (`parts.ts`): its label, its variant, its icon's alias, and any attributes besides (`attrs`), as a navigation rail's menu button's `aria-expanded`. A calendar's arrows (`arrow(name)`) are `InnerButton`s too, with whether each can be used and how far it turns the calendar, and so is a time picker's mode button (`modeButton()`), with whether it can be used; its scroll fields (`scrollField(field)`) give their props likewise. The icons a component's slots show by default, which no state changes, are a constant beside it instead (`CHIP_ICON`, `SELECT_ICON`), by slot.
 - **Ids are made from one.** A component whose parts point at each other takes one `id`, unique in the document, which the adapter makes (`useId` in Vue); `core` makes each part's from it with a suffix, as `-headline` or `-label`. An id of the app's that stays on its element, as a text field's input's, comes as `appId`.
 - **Bundles are HTML attributes**, as `setAttribute` would take them:
   - Names are HTML attribute names: `class`, `tabindex`, `aria-pressed`, `data-variant`. Never a framework's spelling, such as `className` or `tabIndex`.
@@ -713,6 +720,9 @@ How `core` hands a component's markup to the adapters. The stylesheets depend on
   - Two states (on or off): present as `''`, or absent. `data-pressed`, `data-dragging`, `data-icon`, `data-ripple`, `data-corner-morph`, and `data-selected` on a checkbox, a radio button, a switch, or a filter or input chip.
   - Three states (doesn't apply, off, on): absent, `'false'`, or `'true'`, like `aria-pressed`. `data-selected` is absent on a button that isn't a toggle and `'false'` on a toggle that is off, which the filled toggle needs for its own off colors. A select's option, which has two, spells it as a menu item does, `'true'` or `'false'`, as it wears the menu item's stylesheet.
   - More values: the value itself. `data-variant`, `data-size`, `data-shape`, `data-width`.
+- **A disabled look comes from the browser too.** `data-disabled` says what the component's own props do. A disabled `<fieldset>` around a component disables the native control in it with no prop changed, so a disabled rule matches either: `.rio-slider:is([data-disabled], :where(:has(> .rio-slider__input:disabled)))`, with the native one in `:where()`, which leaves the rule as specific as it was. A checkbox, a radio button, or a switch in an option leaves that one out (`:not([role='option'] *)`): it draws the option's state, and a `<fieldset>` leaves an option on. Nothing in JavaScript follows it for the look, so a server's page is right before it runs, and no color moves as a component mounts.
+  - What a control that is a `<div>` does, which the browser doesn't stop, `core` stops: a select, a scroll field, and a date picker's calendar take `fieldsetDisabled`, which an adapter gives them from `attachFieldset`. The `data-disabled` of a select and a scroll field leaves it out, as the stylesheet sees it by itself.
+  - `vue/src/fieldset/fieldset.test.ts` holds every component with a `disabled` or a value to it. A new one goes in its table, or in its list of those left as they are, with the reason. `styles.test.ts` holds every rule on `data-disabled` to the native half.
 - **Events stay out of the bundles.** `core` exposes named handlers, such as `handleClick`. Each adapter wires them in its own syntax (`@click`, `onClick`, `on:click`).
   - A handler takes any event it can cancel (`CancelableEvent`, which only needs `preventDefault()`): a DOM event, or a framework's own, such as React's synthetic events. `core` hands the same event back where it reports one (`onClick(event)`), so the components are generic over the event's type, with `MouseEvent` as the default, and the app gets its framework's event.
 - **Callbacks to the adapter are named by what they report: `onChange` for state, the event's name for anything else.** A request to change the state the adapter owns is `onChange`, with the requested value, which the adapter may or may not accept: the `selected` of the button, the icon button, and the switch, and the button group's selection. Anything else gets its own name, such as the button's `onClick`. The adapter maps `onChange` to its framework's way of reporting state, such as `update:modelValue` for `v-model` in Vue (see Vue models).
@@ -773,7 +783,7 @@ How a component declares them:
 
 A primitive is a DOM behavior that several components share, such as the press ripple. Primitives live in `core/src/primitives/`, each of one of three kinds:
 
-- **What an adapter attaches itself**, as the ripple, a native checkbox kept in line (`attachCheckable`), the corner morph, the overflow menu, and a swipe: public API, exported from `core/src/index.ts` for every adapter to use. So is what an adapter reads to render, as `inDocumentOrder`.
+- **What an adapter attaches itself**, as the ripple, a native checkbox kept in line (`attachCheckable`), whether a `<fieldset>` disables a control (`attachFieldset`), the corner morph, the overflow menu, and a swipe: public API, exported from `core/src/index.ts` for every adapter to use. So is what an adapter reads to render, as `inDocumentOrder`.
 - **What a component is built from**, though no adapter attaches it: a floating element placed by an anchor (`attachAnchoredPosition`) and kept in the overlays' order (`attachOverlay`), a drag (`attachDrag`), a form putting its controls back (`attachFormReset`), springs (`attachSpringProperty`, `createSpring`, `solveSpring`, `readSpringParams`), the line's direction (`isRtl`), reduced motion (`prefersReducedMotion`), and the shape library. Public API too, for an app or a library that builds components of its own the way Rio does, as `foundations.md` presents them. An adapter passes on some of them as they are: the springs, but for `solveSpring`, reduced motion, and the shape library (see An adapter passes on what an app uses beside its components). For the others, an app installs `core` itself.
 - **What only `core`'s own DOM behaviors use**, as the modal, with the page's scroll lock, a click on its scrim, and Tab going round it, which live in `primitives/modal/`: not exported, so they can change with the behaviors that use them. A behavior only one component uses stays in that component's folder (see below).
 

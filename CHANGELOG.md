@@ -4,6 +4,36 @@ Notable changes to Rio, newest first. The format follows [Keep a Changelog](http
 
 Each version is published to npm and as a GitHub release, with the same tarballs attached.
 
+## [Unreleased]
+
+### Added
+
+- `disabled` on `RioTimeInput` and `RioTimeScroll`: their fields, AM and PM, and the mode button take no focus and no changes. The dialog has none, as what opens it does.
+- In `@rio-m3e/core`: `attachFieldset(element, onChange)`, which tells whether a disabled `<fieldset>` around an element disables it, as the browser decides for a native control, and its `FieldsetHandle`; `fieldsetDisabled` in the options of `createSelect`, `createScrollField`, and `createDatePicker`, which takes what it tells; a date picker's `disabledChanged()` and `fieldsetChanged()`, to call as those change; `disabled` in a time picker's props, for the ones on the page, and in what its `modeButton()` returns; and `isListItemDisabled(item)`, for an adapter's swipe on a list item.
+
+### Changed
+
+- **BREAKING** for adapters: a scroll field renders its `hiddenInput` part always, not only with a `name`, as `scroll-field.css` reads from it whether a `<fieldset>` disables the field. `showsHiddenInput()` is gone from `createScrollField`'s API, and from `scrollFieldSkeleton`. Without a `name`, a form still leaves the value out.
+- **BREAKING** for apps and libraries that build on `@rio-m3e/tokens`: `createPageThemeCss(theme, language)`, deprecated in 0.17.1, is gone. Use `createPageCss({ theme, language })`, which gives the same stylesheet.
+- **BREAKING** for adapters: `axis` in `attachCornerMorph`'s options, deprecated in 0.17.1, is gone. It did nothing: leave it out.
+
+### Fixed
+
+- **A disabled `<fieldset>` disables Rio's form controls as it does native ones**: `<fieldset :disabled="saving">`. In one, a checkbox, a radio button, a switch, a slider, a chip, a text field, a select, a search, a scroll field, a date picker, a tab, and a list item with a click listener look as with their own `disabled`, in a server-rendered page too, where they looked enabled. A select doesn't open there, a scroll field doesn't scroll, a date picker doesn't open by a press on its field's edge, and a list item doesn't swipe or move to another place, all of which they did. A select or a date picker that is open closes. Links, pressable cards, carousel items, and the options of a list stay as they are, as HTML leaves them.
+- `RioTimeInput` and `RioTimeScroll` look disabled in a disabled `<fieldset>`: their fields and texts fade, as the spec draws them. It draws no disabled AM and PM, which fade the same way, the selected one as a disabled button.
+- An hour or a minute that isn't one, in the time pickers' text input, is on `error-container` in `on-error-container`, as the spec draws it. It was in `error`, on the field's own color.
+- A `RioDatePicker` closes its calendar or its dialog as it is disabled, as Cancel does, and as a select does its list. It stayed open.
+- A `RioSlider` or a `RioRangeSlider` in a disabled `<fieldset>` takes no press or drag, where the pointer still changed its value.
+- A disabled `RioDatePicker` with a `name` leaves its date out of forms, as any disabled control does its value. It was submitted.
+- In a `RioRadioGroup` with some of its radio buttons in a disabled `<fieldset>`, Shift+Tab into the group and the arrows at its ends pass over those, where the focus could stop short of the group's other end.
+- A press on a text field in a disabled `<fieldset>` is left to the browser, as on one with `disabled`, where it was canceled.
+- A date out of reach fades within a `RioDateRangePickerDialog`'s range as it does outside it, where it looked as one that can be chosen.
+- In a docked `RioDatePicker`, a chosen date that is out of reach isn't filled where it follows or precedes another month's days, as one within reach isn't.
+- In forced colors mode, as with a contrast theme on Windows, `RioSwitch` shows its handle, its track fills as it is on, and disabled, it is in the system's gray. On and off looked the same, but for an icon's place.
+- In forced colors mode, a disabled `RioListItem` is in the system's gray, where it looked enabled.
+- In forced colors mode, what is selected is filled with the system's color for a selection, where it looked as the rest, or differed in its corners alone: a toggle `RioButton` or `RioIconButton`, an option of `RioSelect`, an item of `RioMenu`, an item of a `RioList` that shows no control, a date, a month, or a year in the date pickers, AM or PM, and the hour or the minute the time dial sets, with the number its handle is on. Disabled, it is filled with the system's gray.
+- In forced colors mode, the date pickers outline today, draw the days between a range's ends with a line above and below, and gray the days and months out of reach, and a docked calendar has an outline. None of these showed.
+
 ## [0.17.2] - 2026-12-29
 
 ### Added

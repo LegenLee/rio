@@ -10,7 +10,6 @@ import {
   attachTheme,
   attachThemeSheet,
   createPageCss,
-  createPageThemeCss,
   createThemeCss,
   createThemeStyle,
   createThemeVariables,
@@ -334,12 +333,6 @@ describe('createPageCss', () => {
     ] as const)
       expect(createPageCss({ theme: none, utilities })).toContain(utilitiesLayer(utilities));
   });
-});
-
-test('createPageThemeCss: createPageCss’s stylesheet with the theme alone', () => {
-  expect(createPageThemeCss(options, 'ko')).toBe(createPageCss({ theme: options, language: 'ko' }));
-  expect(createPageThemeCss(undefined)).toBe(createPageCss());
-  expect(createPageThemeCss(false)).toBe('');
 });
 
 describe('outerThemeOptions', () => {

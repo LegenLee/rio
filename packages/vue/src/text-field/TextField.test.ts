@@ -6,6 +6,7 @@ import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, reactive, ref, watch } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
+import { forceColors, systemColor } from '../test/forced-colors';
 import { icon } from '../test/vrt';
 import BaselineTextField from './BaselineTextField.vue';
 import TextField from './TextField.vue';
@@ -494,21 +495,7 @@ describe('RioTextField', () => {
   );
 
   describe.skipIf(server.browser !== 'chromium')('in forced colors mode', () => {
-    beforeEach(async () => {
-      await cdp().send('Emulation.setEmulatedMedia', {
-        features: [{ name: 'forced-colors', value: 'active' }],
-      });
-      return () => cdp().send('Emulation.setEmulatedMedia', { features: [] });
-    });
-
-    /** A system color, as the browser computes it */
-    const system = (name: string) => {
-      const probe = document.body.appendChild(document.createElement('span'));
-      probe.style.color = name;
-      const { color } = getComputedStyle(probe);
-      probe.remove();
-      return color;
-    };
+    beforeEach(forceColors);
 
     test.each(['filled', 'outlined'] as const)(
       '%s: an outline shows the field, its focus, and whether it is disabled',
@@ -519,12 +506,12 @@ describe('RioTextField', () => {
         };
         const { input, part } = await setup({ label: 'Name', variant });
         const frame = part('frame')!;
-        expect(line(frame)).toEqual(['block', 'solid', system('CanvasText')]);
+        expect(line(frame)).toEqual(['block', 'solid', systemColor('CanvasText')]);
         input.focus();
-        expect(line(frame)).toEqual(['block', 'solid', system('Highlight')]);
-        expect(getComputedStyle(frame).outlineColor).toBe(system('Highlight'));
+        expect(line(frame)).toEqual(['block', 'solid', systemColor('Highlight')]);
+        expect(getComputedStyle(frame).outlineColor).toBe(systemColor('Highlight'));
         const disabled = await setup({ label: 'Name', variant, disabled: true });
-        expect(line(disabled.part('frame')!)).toEqual(['block', 'solid', system('GrayText')]);
+        expect(line(disabled.part('frame')!)).toEqual(['block', 'solid', systemColor('GrayText')]);
       },
     );
 
@@ -544,7 +531,7 @@ describe('RioTextField', () => {
         const parts = ['prefix', 'supporting-text', 'leading-icon', 'trailing-icon'];
         const texts = [label!, input, ...parts.map((name) => part(name)!)];
         expect(texts.map((each) => getComputedStyle(each).color)).toEqual(
-          texts.map(() => system('GrayText')),
+          texts.map(() => systemColor('GrayText')),
         );
       },
     );
@@ -554,7 +541,7 @@ describe('RioTextField', () => {
       const notch = part('outline-notch')!;
       // Chromium forces a transparent color, too: this shows the stylesheet's.
       notch.style.setProperty('forced-color-adjust', 'none');
-      expect(getComputedStyle(notch).color).toBe(system('CanvasText'));
+      expect(getComputedStyle(notch).color).toBe(systemColor('CanvasText'));
     });
 
     test('baseline, outlined: the outline is whole around a resting label, and has its gap at the top', async () => {
@@ -568,7 +555,7 @@ describe('RioTextField', () => {
         const style = getComputedStyle(part('outline-notch')!);
         return [style.borderTopColor, style.borderBottomColor];
       };
-      const [canvas, text, gray] = ['Canvas', 'CanvasText', 'GrayText'].map(system);
+      const [canvas, text, gray] = ['Canvas', 'CanvasText', 'GrayText'].map(systemColor);
       expect(await lines({})).toEqual([text, text]);
       expect(await lines({ value: 'Ada' })).toEqual([canvas, text]);
       expect(await lines({ value: 'Ada', disabled: true })).toEqual([canvas, gray]);
@@ -590,7 +577,7 @@ describe('RioTextField', () => {
         disabled: true,
       });
       expect(getComputedStyle(disabled.part('outline-end')!).borderTopColor).toBe(
-        system('GrayText'),
+        systemColor('GrayText'),
       );
     });
   });
@@ -1086,6 +1073,24 @@ describe('RioTextField', () => {
       force: true,
     });
     expect(document.activeElement).not.toBe(input);
+  });
+
+  test('in a disabled fieldset, a press is left to the browser, as with disabled', async () => {
+    const { input, root } = await setup({ label: 'Name', value: 'Ada' });
+    const press = () =>
+      root
+        .querySelector('.rio-text-field__container')!
+        .dispatchEvent(
+          new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
+        );
+    expect(press()).toBe(false);
+    const fieldset = document.createElement('fieldset');
+    fieldset.disabled = true;
+    const form = input.form!;
+    form.replaceWith(fieldset);
+    fieldset.append(form);
+    onTestFinished(() => fieldset.replaceWith(form));
+    expect(press()).toBe(true);
   });
 
   test('readonly: the text can’t change', async () => {

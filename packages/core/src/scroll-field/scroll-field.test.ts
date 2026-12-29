@@ -11,13 +11,14 @@ import {
   type ScrollFieldProps,
 } from './scroll-field';
 
-const setup = (props: ScrollFieldProps = {}, center?: number) => {
+const setup = (props: ScrollFieldProps = {}, center?: number, fieldsetDisabled = false) => {
   const onChange = vi.fn();
   const onEditingChange = vi.fn();
   const field = createScrollField({
     props: () => props,
     id: 'f',
     center: () => center,
+    fieldsetDisabled: () => fieldsetDisabled,
     onChange,
     onEditingChange,
   });
@@ -311,16 +312,33 @@ describe('the parts', () => {
     });
   });
 
-  test('with a name, a hidden input submits the value', () => {
+  test('by a fieldset: as disabled, soft-disabled or not, but for what the browser does', () => {
+    for (const props of [{}, { softDisabled: true }]) {
+      const { field, onChange, onEditingChange } = setup({ value: 5, ...props }, undefined, true);
+      expect(field.blocked()).toBe(true);
+      expect(field.parts.root()).toMatchObject({ tabindex: undefined, 'aria-disabled': 'true' });
+      expect(field.parts.hiddenInput().disabled).toBeUndefined();
+      field.handleKeydown(key('ArrowDown'));
+      field.handleKeydown(key('Enter'));
+      field.selectItem(8);
+      expect(field.step(1)).toBe(false);
+      expect(onChange).not.toHaveBeenCalled();
+      expect(onEditingChange).not.toHaveBeenCalled();
+    }
+    // The stylesheet reads the fieldset by itself, also where this is late.
+    expect(setup({}, undefined, true).field.parts.root()['data-disabled']).toBeUndefined();
+  });
+
+  test('a hidden input submits the value, with a name', () => {
     const { field } = setup({ name: 'minutes', value: 7, min: 0, max: 59 });
-    expect(field.showsHiddenInput()).toBe(true);
     expect(field.parts.hiddenInput()).toEqual({
       type: 'hidden',
       name: 'minutes',
       value: '7',
       disabled: undefined,
     });
-    expect(setup().field.showsHiddenInput()).toBe(false);
+    // Without one, it stays for the stylesheet, and no form submits it.
+    expect(setup().field.parts.hiddenInput().name).toBeUndefined();
     // Disabled, it submits nothing, as a disabled native control
     expect(setup({ name: 'minutes', disabled: true }).field.parts.hiddenInput().disabled).toBe('');
   });

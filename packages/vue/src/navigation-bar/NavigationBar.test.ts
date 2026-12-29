@@ -4,6 +4,7 @@ import { cdp, page, server, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
 import { defineComponent, h, reactive, type VNode } from 'vue';
 import { accentTheme, rgb, scheme } from '../test/accent';
+import { forceColors } from '../test/forced-colors';
 import { scrollAndRead, scrollBox } from '../test/scroll';
 import { keyboardFocus } from '../test/vrt';
 import NavigationBar from './NavigationBar.vue';
@@ -277,12 +278,7 @@ describe('RioNavigationBar, colors', () => {
   test.skipIf(server.browser !== 'chromium')(
     'in forced colors mode, the active indicator keeps an outline',
     async () => {
-      await cdp().send('Emulation.setEmulatedMedia', {
-        features: [{ name: 'forced-colors', value: 'active' }],
-      });
-      onTestFinished(async () => {
-        await cdp().send('Emulation.setEmulatedMedia', { features: [] });
-      });
+      await forceColors();
       const { part } = await setup({ props: { layout: 'vertical' } });
       const border = getComputedStyle(part('Home', 'indicator')).borderTopColor;
       expect(border).not.toBe('rgba(0, 0, 0, 0)');

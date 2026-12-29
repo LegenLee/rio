@@ -44,8 +44,8 @@ export function attachRadioGroup(
     [...root.querySelectorAll<HTMLInputElement>('input[type="radio"]')].filter(
       (radio) => radio.name === options.name(),
     );
-  /** Those the focus and the arrows reach */
-  const radios = () => inputs().filter((radio) => !radio.disabled);
+  /** Those the focus and the arrows reach, so not those in a disabled `<fieldset>` */
+  const radios = () => inputs().filter((radio) => !radio.matches(':disabled'));
 
   const onFocusIn = (event: FocusEvent) => {
     const all = radios();
