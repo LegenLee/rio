@@ -526,6 +526,11 @@ describe('RioDatePicker, docked', () => {
     expect(new FormData(form).get('departure')).toBe('2026-11-27');
   });
 
+  test('disabled, its date stays out of forms, as any disabled control’s value', async () => {
+    const { form } = await setup({ value: '2026-11-27', props: { disabled: true } });
+    expect(new FormData(form).has('departure')).toBe(false);
+  });
+
   test('the week starts on the language’s first day', async () => {
     const us = await setup({ value: '2026-11-27' });
     await userEvent.click(us.screen.getByRole('button', { name: 'Choose date' }));

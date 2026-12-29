@@ -1088,6 +1088,24 @@ describe('RioTextField', () => {
     expect(document.activeElement).not.toBe(input);
   });
 
+  test('in a disabled fieldset, a press is left to the browser, as with disabled', async () => {
+    const { input, root } = await setup({ label: 'Name', value: 'Ada' });
+    const press = () =>
+      root
+        .querySelector('.rio-text-field__container')!
+        .dispatchEvent(
+          new PointerEvent('pointerdown', { bubbles: true, cancelable: true, button: 0 }),
+        );
+    expect(press()).toBe(false);
+    const fieldset = document.createElement('fieldset');
+    fieldset.disabled = true;
+    const form = input.form!;
+    form.replaceWith(fieldset);
+    fieldset.append(form);
+    onTestFinished(() => fieldset.replaceWith(form));
+    expect(press()).toBe(true);
+  });
+
   test('readonly: the text can’t change', async () => {
     const { input, state } = await setup({ label: 'Name', value: 'Ada', readonly: true });
     expect(input.readOnly).toBe(true);

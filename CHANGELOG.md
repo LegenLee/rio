@@ -4,6 +4,15 @@ Notable changes to Rio, newest first. The format follows [Keep a Changelog](http
 
 Each version is published to npm and as a GitHub release, with the same tarballs attached.
 
+## [Unreleased]
+
+### Fixed
+
+- A `RioSlider` or a `RioRangeSlider` in a disabled `<fieldset>` takes no press or drag, where the pointer still changed its value.
+- A disabled `RioDatePicker` with a `name` leaves its date out of forms, as any disabled control does its value. It was submitted.
+- In a `RioRadioGroup` with some of its radio buttons in a disabled `<fieldset>`, Shift+Tab into the group and the arrows at its ends pass over those, where the focus could stop short of the group's other end.
+- A press on a text field in a disabled `<fieldset>` is left to the browser, as on one with `disabled`, where it was canceled.
+
 ## [0.17.2] - 2026-12-29
 
 ### Added

@@ -203,7 +203,8 @@ export function attachSlider(root: HTMLElement, options: SliderDomOptions): Slid
   const onPointerDown = (event: PointerEvent) => {
     if (!event.isPrimary || gesture) return;
     if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (inputs.every((input) => input.disabled)) return;
+    // By a disabled `<fieldset>` too, which leaves the input's own `disabled` false
+    if (inputs.every((input) => input.matches(':disabled'))) return;
     // A behavior around the slider may take the press, as a list's reorder by a long press: the
     // gesture is over then.
     const claim = trackPress(event, root, end);

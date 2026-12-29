@@ -16,6 +16,8 @@ interface Setup {
   keep?: boolean;
   /** Props for a radio button, by its value */
   radios?: Record<string, Record<string, unknown>>;
+  /** The radio button that is in a disabled `<fieldset>`, by its value */
+  inDisabledFieldset?: string;
   name?: string;
   /** The group's own props */
   props?: Record<string, unknown>;
@@ -24,7 +26,14 @@ interface Setup {
 const TONES = ['Callisto', 'Ganymede', 'Luna'];
 
 /** A group of radio buttons, each in its label, inside a form, as an app would write it. */
-const setup = async ({ selected, keep = false, radios = {}, name, props = {} }: Setup = {}) => {
+const setup = async ({
+  selected,
+  keep = false,
+  radios = {},
+  inDisabledFieldset,
+  name,
+  props = {},
+}: Setup = {}) => {
   const state = reactive({ selected, changes: [] as (RadioValue | undefined)[] });
   const screen = await render(
     defineComponent(
@@ -44,12 +53,16 @@ const setup = async ({ selected, keep = false, radios = {}, name, props = {} }: 
               },
             },
             () =>
-              TONES.map((tone) =>
-                h('label', { style: { display: 'inline-flex', alignItems: 'center' } }, [
-                  h(Radio, { value: tone, ...radios[tone] }),
-                  tone,
-                ]),
-              ),
+              TONES.map((tone) => {
+                const label = h(
+                  'label',
+                  { style: { display: 'inline-flex', alignItems: 'center' } },
+                  [h(Radio, { value: tone, ...radios[tone] }), tone],
+                );
+                return tone === inDisabledFieldset
+                  ? h('fieldset', { disabled: true }, [label])
+                  : label;
+              }),
           ),
           h('button', { type: 'button' }, 'After'),
         ]),
@@ -193,6 +206,26 @@ describe('RioRadioGroup and RioRadio', () => {
     input('Callisto').focus();
     await userEvent.keyboard('{ArrowDown}');
     expect(document.activeElement).toBe(input('Luna'));
+  });
+
+  test('one in a disabled fieldset is passed over as the arrows go round', async () => {
+    const { state, input } = await setup({ selected: 'Ganymede', inDisabledFieldset: 'Luna' });
+    input('Ganymede').focus();
+    // A synthetic key press has no default action, so only Rio's code moves the focus.
+    input('Ganymede').dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }),
+    );
+    await expect.poll(() => document.activeElement).toBe(input('Callisto'));
+    expect(state.changes).toEqual(['Callisto']);
+  });
+
+  test('entered from after it, the group passes over one in a disabled fieldset', async () => {
+    const { input, button } = await setup({ inDisabledFieldset: 'Luna' });
+    await userEvent.keyboard('{Tab}');
+    button('After').focus();
+    // As a browser whose Shift+Tab enters at the first; Chromium's enters at the last by itself.
+    input('Callisto').focus();
+    expect(document.activeElement).toBe(input('Ganymede'));
   });
 
   test('a disabled group disables every radio button, whatever its own disabled', async () => {

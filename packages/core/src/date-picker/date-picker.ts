@@ -1007,6 +1007,7 @@ export function createDatePicker(options: DatePickerOptions): DatePickerApi {
         type: 'hidden',
         name: props().name,
         value: props().value ?? '',
+        disabled: props().disabled ? '' : undefined,
       }),
       // In the top layer, where the accent from the root starts over (`base/accent.css`)
       menu: () => ({
