@@ -108,6 +108,85 @@ describe('RioList, actions', () => {
     expect(focusedText()).toContain('Inbox');
   });
 
+  test('an active item is the current one, and its slots are told', async () => {
+    const at = ref('/b');
+    const leading = ({ selected }: { selected: boolean }) => (selected ? '★' : '☆');
+    const { container } = await setup({}, () => [
+      ...['/a', '/b'].map((href) =>
+        h(ListItem, { href, active: at.value === href }, { default: () => href, leading }),
+      ),
+      h(ListItem, { onClick: vi.fn(), active: at.value === '/c' }, { default: () => '/c' }),
+      // The app's own, where the item isn't active
+      h(ListItem, { href: '/d', 'aria-current': 'step' }, () => '/d'),
+    ]);
+    const actions = () => [...container.querySelectorAll('.rio-list-item__action')];
+    const current = () => actions().map((action) => action.getAttribute('aria-current'));
+    const icons = () =>
+      [...container.querySelectorAll('.rio-list-item__leading')].map((el) => el.textContent);
+    expect(current()).toEqual([null, 'page', null, 'step']);
+    expect(icons()).toEqual(['☆', '★']);
+    at.value = '/c';
+    await nextTick();
+    expect(current()).toEqual([null, null, 'true', 'step']);
+    expect(icons()).toEqual(['☆', '☆']);
+  });
+
+  test.each([
+    ['active', {}, (value: string, at: string) => ({ href: `#${value}`, active: value === at })],
+    ['selected', { selection: 'single', control: 'none' }, (value: string) => ({ value })],
+  ] as const)('Tab enters at the %s item, wherever it goes', async (_, listProps, itemProps) => {
+    const at = ref('b');
+    const { screen, state, list } = await setup({ ...listProps, modelValue: 'b' }, () =>
+      ['a', 'b', 'c', 'd'].map((value) => h(ListItem, itemProps(value, at.value), () => value)),
+    );
+    const go = async (value: string) => {
+      at.value = value;
+      state.selected = value;
+      await nextTick();
+    };
+    const before = screen.getByRole('button', { name: 'Before' });
+    // The tab stop moves in a task after the focus has left the list
+    const leave = async () => {
+      (before.element() as HTMLElement).focus();
+      await expect.poll(() => list.querySelector('[tabindex="0"]')?.textContent).toBe(at.value);
+    };
+    const enter = async () => {
+      await leave();
+      await userEvent.tab();
+      return focusedText();
+    };
+    expect(await enter()).toBe('b');
+    // Set by the app while the focus is in the list, which keeps it
+    await userEvent.keyboard('{ArrowUp}');
+    await go('c');
+    expect(focusedText()).toBe('a');
+    expect(await enter()).toBe('c');
+    // And while the focus is elsewhere, once the tab stop has moved from the item it left
+    await userEvent.keyboard('{ArrowUp}');
+    await leave();
+    await go('d');
+    expect(await enter()).toBe('d');
+  });
+
+  test('Tab enters at the active item, though the items alone render again, as in links of a router’s', async () => {
+    const at = ref('b');
+    const Item = defineComponent<{ name: string }>(
+      (props) => () =>
+        h(ListItem, { href: `#${props.name}`, active: at.value === props.name }, () => props.name),
+      { props: ['name'] },
+    );
+    const { screen, list } = await setup({}, () =>
+      ['a', 'b', 'c'].map((name) => h(Item, { name })),
+    );
+    const stop = () => list.querySelector('[tabindex="0"]')?.textContent;
+    await expect.poll(stop).toBe('b');
+    at.value = 'c';
+    await expect.poll(stop).toBe('c');
+    (screen.getByRole('button', { name: 'Before' }).element() as HTMLElement).focus();
+    await userEvent.tab();
+    expect(focusedText()).toBe('c');
+  });
+
   test('a field in an item’s trailing element keeps its keys: the caret, typing, and a value', async () => {
     const screen = await render(
       defineComponent(

@@ -14,7 +14,8 @@
 // - When the element with the focus goes away, the focus goes to the one with the key that takes
 //   its key's place, or the one before it if it was the last. One removed after the focus has left
 //   leaves the focus where it is.
-// - A group can bring the stop back to where Tab enters as the focus leaves it (`returns`).
+// - A group can bring the stop back to where Tab enters as the focus leaves it, and keep it there
+//   as that moves, as with a list's selected item, until the focus comes in again (`returns`).
 
 import { focusIsNowhere } from '../focus/focus';
 
@@ -72,7 +73,7 @@ export interface TabStopOptions {
   onTabStopChange: (key: string | undefined) => void;
   /** Where Tab enters, of the keys there are. Without it, the first. */
   entry?: (keys: string[]) => string | undefined;
-  /** Whether the stop goes back to where Tab enters as the focus leaves the group */
+  /** Whether the stop is where Tab enters whenever the focus is outside the group */
   returns?: boolean;
 }
 
@@ -109,7 +110,8 @@ export function attachTabStop(root: HTMLElement, options: TabStopOptions): TabSt
       }
     }
     const stop = options.tabStop();
-    if (stop === undefined || !all.includes(stop)) report(entry(all));
+    const outside = options.returns && !root.contains(document.activeElement);
+    if (outside || stop === undefined || !all.includes(stop)) report(entry(all));
   };
 
   const onFocusIn = (event: FocusEvent) => {

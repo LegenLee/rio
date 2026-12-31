@@ -146,6 +146,38 @@ describe('RioList', () => {
     },
   );
 
+  test.each(SCHEMES)('an active item among links and buttons, %s', async (scheme) => {
+    const people = (active: string, variant: 'standard' | 'tonal') =>
+      ['Ada', 'Grace', 'Joan'].map((name) =>
+        h(
+          ListItem,
+          { href: `#${name}`, active: name === active },
+          {
+            default: () => name,
+            supporting: () => 'Supporting text',
+            leading: ({ selected }: { selected: boolean }) =>
+              icon(selected ? mdiStar : mdiStarOutline),
+            trailing: () =>
+              h(IconButton, { label: 'Save', variant }, () => icon(mdiBookmarkOutline)),
+          },
+        ),
+      );
+    const gallery = await renderGallery(scheme, () => [
+      [
+        column([h(List, {}, () => people('Grace', 'standard'))]),
+        // A tonal button is in the spec's color of the item: only its icon shows.
+        column([h(List, { variant: 'segmented' }, () => people('Ada', 'tonal'))]),
+        column([
+          h(List, { color: 'tertiary' }, () => [
+            ...people('Joan', 'standard'),
+            h(ListItem, { onClick: () => {}, active: true, disabled: true }, () => 'Disabled'),
+          ]),
+        ]),
+      ],
+    ]);
+    await expect.element(gallery).toMatchScreenshot(`list-active-${scheme}`);
+  });
+
   test('selection controls, the list’s and in slots, and secondary actions', async () => {
     const control =
       (kind: 'checkbox' | 'switch') =>

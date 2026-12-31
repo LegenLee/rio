@@ -4,7 +4,9 @@
 //
 // - Without `selection`, a list holds static items and action items. An action item is a link
 //   (`href`) or a button (`action`): its primary action covers the item, and what takes the focus
-//   in its trailing element is its secondary actions.
+//   in its trailing element is its secondary actions. The app can mark one as `active`, whose
+//   content is open, as in a list beside its details: it looks as a selected one, and is the
+//   current one (`aria-current`).
 // - With `selection`, a list is a list box: its items are options, chosen by a press, Space, or
 //   Enter. Their leading and trailing elements take no presses and no focus (`list.css` and
 //   `attachList`), so a checkbox, a radio button, or a switch there shows the item's state, the
@@ -94,9 +96,9 @@ export interface ListProps {
   /** Names the list for assistive technology. A list box's name says what is chosen. */
   label?: string;
   /**
-   * The theme color its selected items, and their controls, take in place of secondary container
-   * and primary: `'secondary'`, `'tertiary'`, `'error'`, or a static color of the theme. An item's
-   * own `color` comes before it.
+   * The theme color its selected and active items, and their controls, take in place of secondary
+   * container and primary: `'secondary'`, `'tertiary'`, `'error'`, or a static color of the theme.
+   * An item's own `color` comes before it.
    */
   color?: AccentColor;
   /**
@@ -238,7 +240,9 @@ export type ListItemKind = 'static' | 'link' | 'button' | 'option';
  * item's end; `'text-inset'` from the text's start to 24px from the end; or `'full'` across it
  */
 export const LIST_ITEM_DIVIDERS = ['inset', 'text', 'text-inset', 'full'] as const;
-export type ListItemDivider = (typeof LIST_ITEM_DIVIDERS)[number];
+// `Extract` names the values' type, string, for the adapters: a prop that takes a boolean too gets
+// its runtime type from it in Vue's build.
+export type ListItemDivider = Extract<(typeof LIST_ITEM_DIVIDERS)[number], string>;
 
 export interface ListItemProps {
   /** Identifies the item in a list with a selection. */
@@ -248,12 +252,19 @@ export interface ListItemProps {
   // The adapter sets it when the app listens for clicks.
   /** Makes the item a button, its primary action */
   action?: boolean;
+  /**
+   * Marks a link or a button as the one whose content is open, as in a list beside its details: it
+   * looks selected, assistive technology hears that it is the current one, and Tab enters the list
+   * at it. Set it only while the list and the details are both in view. In a list with a selection,
+   * and on an item that is neither, it does nothing.
+   */
+  active?: boolean;
   /** Disabled items stay focusable among the list's items, and nothing they do happens. */
   disabled?: boolean;
   /**
-   * The theme color it takes while selected, and its control, in place of secondary container and
-   * primary: `'secondary'`, `'tertiary'`, `'error'`, or a static color of the theme. Without it,
-   * the spec's, or the list's color.
+   * The theme color it takes while selected or active, and its control, in place of secondary
+   * container and primary: `'secondary'`, `'tertiary'`, `'error'`, or a static color of the theme.
+   * Without it, the spec's, or the list's color.
    */
   color?: AccentColor;
   /**
@@ -491,6 +502,7 @@ export interface ListItemApi<E extends CancelableEvent = MouseEvent> extends Rec
   kind: () => ListItemKind;
   /** `listItemSkeleton`, or an action item's: `listItemActionSkeleton`'s, `<a>` or `<button>` */
   skeleton: () => PartNode<ListItemPart, ListItemWhen>;
+  /** Whether it looks selected: a chosen option, or an active link or button */
   selected: () => boolean;
   /** The divider under the item, `true` read as `'inset'`, or none */
   divider: () => ListItemDivider | undefined;
@@ -533,8 +545,10 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
     if (props().href !== undefined) return 'link';
     return props().action ? 'button' : 'static';
   };
+  const acts = () => kind() === 'link' || kind() === 'button';
   const selected = () => {
-    const { value } = props();
+    const { value, active } = props();
+    if (acts()) return !!active;
     return kind() === 'option' && value !== undefined && list().isSelected(value);
   };
   const controlIn = (position: ListControlPosition) => {
@@ -577,7 +591,7 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
       const k = kind();
       return k === 'link' || k === 'button' ? listItemActionSkeletons[k] : listItemSkeleton;
     },
-    acts: () => kind() === 'link' || kind() === 'button',
+    acts,
     showsLeading: () => options.content().leading || !!controlIn('leading'),
     showsOverline: () => options.content().overline,
     showsSupporting: () => options.content().supporting,
@@ -635,6 +649,7 @@ export function createListItem<E extends CancelableEvent = MouseEvent>(
           ...(kind() === 'link'
             ? linkAttrs({ href: p.href, disabled: false, softDisabled: disabled })
             : { type: 'button', 'aria-disabled': disabled ? 'true' : undefined }),
+          'aria-current': selected() ? (kind() === 'link' ? 'page' : 'true') : undefined,
           ...focusable(),
         };
       },

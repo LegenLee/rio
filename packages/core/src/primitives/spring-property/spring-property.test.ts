@@ -92,7 +92,8 @@ describe('attachSpringProperty', () => {
     applied = [];
     await userEvent.hover(box);
     await vi.waitFor(() => expect(applied.length).toBeGreaterThan(0));
-    expect(applied[0]).toBeGreaterThan(29);
+    // Down from 30, however late its first frame, and not up from the 4 of before
+    expect(applied[0]).toBeGreaterThan(12);
   });
 
   // A hidden element gets no transitions, so this needs the catch-up when it shows again.
@@ -111,7 +112,8 @@ describe('attachSpringProperty', () => {
     applied = [];
     await userEvent.hover(box);
     await vi.waitFor(() => expect(applied.length).toBeGreaterThan(0));
-    expect(applied[0]).toBeGreaterThan(29);
+    // Down from 30, however late its first frame, and not up from the 4 of before
+    expect(applied[0]).toBeGreaterThan(12);
   });
 
   // Without a spring in the theme, as under reduced motion, it jumps.

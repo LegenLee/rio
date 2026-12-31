@@ -456,6 +456,9 @@ const lookOf = (root: Element) =>
     });
   });
 
+/** A closed overlay, inert at once, though it is still drawn until its closing motion ends */
+const CLOSED = 'dialog:not([open]), [popover]:not(:popover-open)';
+
 /** A press, a drag, a wheel, and keys on each thing in it that might take one */
 const use = async (root: HTMLElement) => {
   const usable = `${FOCUSABLE}, ${FIELD}, ${LIST_BOX}`;
@@ -463,6 +466,9 @@ const use = async (root: HTMLElement) => {
     element.matches(usable),
   );
   for (const target of targets.slice(0, 3)) {
+    // Escape closed it after the target before, as a search's view. It has a size while it fades,
+    // but no pointer or key reaches it, and it may be gone by the click.
+    if (target.closest(CLOSED)) continue;
     const { left, top, width, height } = target.getBoundingClientRect();
     if (!width) continue;
     const at = { x: left + width * 0.8, y: top + height / 2 };

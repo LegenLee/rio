@@ -68,17 +68,24 @@ const setup = async ({ props = {}, value = 7, keep = false, wrap }: Setup = {}) 
     });
   };
   const selected = () => viewport.querySelector<HTMLElement>('[data-selected]');
-  /** Waits for the scroll to stop on the item showing `text` */
+  /** How far the item in the middle is from the field's middle, in px */
+  const offMiddle = () => {
+    const rect = root.getBoundingClientRect();
+    const box = middle()!.getBoundingClientRect();
+    return Math.abs(box.top + box.height / 2 - (rect.top + rect.height / 2));
+  };
+  /** Waits for the scroll to bring the item showing `text` to the middle */
   const settledOn = (text: string) =>
-    vi.waitFor(() => {
-      expect(middle()?.textContent?.trim()).toBe(text);
-      expect(selected()).toBe(middle());
-      const rect = root.getBoundingClientRect();
-      const box = middle()!.getBoundingClientRect();
-      // A smooth scroll may stop a pixel short of where it was sent.
-      expect(Math.abs(box.top + box.height / 2 - (rect.top + rect.height / 2))).toBeLessThan(1.5);
-    });
-  return { screen, state, root, viewport, items, middle, selected, settledOn };
+    vi.waitFor(
+      () => {
+        expect(middle()?.textContent?.trim()).toBe(text);
+        expect(selected()).toBe(middle());
+        expect(offMiddle()).toBeLessThan(0.5);
+      },
+      // A smooth scroll takes over half a second, and longer the busier the browser is.
+      { timeout: 5000 },
+    );
+  return { screen, state, root, viewport, items, middle, selected, offMiddle, settledOn };
 };
 
 describe('RioScrollField', () => {
@@ -106,6 +113,20 @@ describe('RioScrollField', () => {
     expect(selected()).toEqual(['30']);
     await settledOn('30');
     expect(selected()).toEqual(['30']);
+  });
+
+  test('the value stays in the middle as the text of the one before it shrinks', async () => {
+    const { root, state, offMiddle, settledOn } = await setup({
+      // Shrinking on after the scroll gets there
+      props: { min: 0, max: 59, style: '--rio-motion-fast-spatial: 700ms linear' },
+    });
+    await settledOn('07');
+    state.value = 8;
+    await settledOn('08');
+    await vi.waitFor(() => expect(root.getAnimations({ subtree: true })).toHaveLength(0), {
+      timeout: 5000,
+    });
+    expect(offMiddle()).toBeLessThan(0.5);
   });
 
   test('as it starts or stops looping, each value is an option once', async () => {

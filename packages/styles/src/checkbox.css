@@ -11,7 +11,9 @@
  * the presses; the ripple marks it and the state circle with `data-pressed`.
  *
  * Colors: primary and on-primary go through the accent variables (`base/accent.css`), which a
- * `color` prop sets, with primary's roles as the fallbacks. The error state keeps error's.
+ * `color` prop sets, with primary's roles as the fallbacks. The error state keeps error's. A
+ * container in another color, as an active list item's, sets `--rio-control-unselected-color` for
+ * the outline and the state layer while it is off.
  */
 
 @import './base/layers.css';
@@ -19,12 +21,13 @@
 @layer rio.components {
   .rio-checkbox {
     /* Unselected */
-    --_outline: var(--rio-color-on-surface-variant);
-    --_outline-active: var(--rio-color-on-surface);
+    --_unselected: var(--rio-control-unselected-color, var(--rio-color-on-surface));
+    --_outline: var(--rio-control-unselected-color, var(--rio-color-on-surface-variant));
+    --_outline-active: var(--_unselected);
     --_container: var(--rio-accent, var(--rio-color-primary));
     --_icon: var(--rio-on-accent, var(--rio-color-on-primary));
     /* The pressed color is the one the press leads to. */
-    --_state-layer: var(--rio-color-on-surface);
+    --_state-layer: var(--_unselected);
     --_state-layer-pressed: var(--rio-accent, var(--rio-color-primary));
 
     /* Density (`base/density.css`): 4px less room and a 4px smaller state circle per step */
@@ -46,7 +49,7 @@
 
   .rio-checkbox:is([data-selected], [data-indeterminate]) {
     --_state-layer: var(--rio-accent, var(--rio-color-primary));
-    --_state-layer-pressed: var(--rio-color-on-surface);
+    --_state-layer-pressed: var(--_unselected);
   }
 
   .rio-checkbox[data-error] {

@@ -6,6 +6,7 @@ machineTranslatedFrom: ko
 import Basic from '/demos/components/list/Basic.vue';
 import Segmented from '/demos/components/list/Segmented.vue';
 import Actions from '/demos/components/list/Actions.vue';
+import Active from '/demos/components/list/Active.vue';
 import Selection from '/demos/components/list/Selection.vue';
 import Controls from '/demos/components/list/Controls.vue';
 import Dividers from '/demos/components/list/Dividers.vue';
@@ -64,6 +65,33 @@ With Vue Router, pass it the `href` and `navigate` from the slot of a `RouterLin
   <RioListItem :href="href" @click="navigate">Inbox</RioListItem>
 </RouterLink>
 ```
+
+## Marking the active item {#active}
+
+When you need to emphasize an item whose link or button is open, set `active` to mark the item as active.
+
+<Demo><Active /></Demo>
+
+::: details
+<<< @/demos/components/list/Active.vue
+:::
+
+With Vue Router, you can mark it by passing the `isActive` from the slot of a `RouterLink` with `custom`.
+
+```vue
+<RouterLink v-slot="{ href, navigate, isActive }" to="/inbox" custom>
+  <RioListItem :href="href" :active="isActive" @click="navigate">Inbox</RioListItem>
+</RouterLink>
+```
+
+Material 3 recommends marking the open item [only while the list and its details show side by side](https://m3.material.io/foundations/layout/canonical-examples/list-detail), and using [a cue other than color](https://m3.material.io/components/lists/accessibility) along with it.
+
+- On narrow screens, while only the list shows, turn `active` off.
+- Show a filled icon with the `selected` that the `leading` and `trailing` slots get.
+
+If you set `color`, also fill the `selected-icon` slot of a `standard` toggle button in the `trailing` slot. Its color is the same on and off, so only the shape of the icon tells the two apart.
+
+It doesn't apply to the items of a list with `selection`, or to items that are neither links nor buttons.
 
 ## Selection {#selection}
 
@@ -157,7 +185,7 @@ With `mouse-swipe` on the `RioList`, a mouse can swipe every item too. The items
 
 ## Color
 
-`color` changes the color of the selected items and their selection controls. A `color` set on an item takes precedence over the list's `color`.
+`color` changes the color of the selected items, their selection controls, and the [open item](#active). A `color` set on an item takes precedence over the list's `color`.
 
 <Demo><Colors /></Demo>
 
@@ -198,12 +226,12 @@ Users who can't drag or swipe an item must be able to do the same things. Put th
 
 The whole list is a single Tab stop, and the arrow keys move inside it.
 
-| Key          | Action                                                                           |
-| ------------ | -------------------------------------------------------------------------------- |
-| Tab          | Moves to the selected item or the first item, and pressed again, leaves the list |
-| ↓ →          | Move to the next item, or to a button in the item                                |
-| ↑ ←          | Move to the previous item, or to a button in the item                            |
-| Space, Enter | Presses or selects the focused item                                              |
+| Key          | Action                                                                                                             |
+| ------------ | ------------------------------------------------------------------------------------------------------------------ |
+| Tab          | Moves to the selected item or the open item, or without one, to the first item, and pressed again, leaves the list |
+| ↓ →          | Move to the next item, or to a button in the item                                                                  |
+| ↑ ←          | Move to the previous item, or to a button in the item                                                              |
+| Space, Enter | Presses or selects the focused item                                                                                |
 
 Rio's own choices, besides these, are below.
 
@@ -265,6 +293,8 @@ These are Rio's own choices, where the spec doesn't say.
 
 - **Items with three lines**: when all the text and the description come to three lines or more, the content is aligned to the top.
 - **Corners of hovered items**: a pressable item's corners change to 12px on hover, and to 16px when focused or pressed.
+- **The open item**: it is set with `active`, and screen readers are told of it with `aria-current`.
+- **The open item's controls**: a `standard` icon button, an unselected checkbox, and an unselected radio button in the `trailing` slot are in the same color as the item's text, so that they show well on the changed background too.
 - **Disabled items**: they take focus, as the items of a [menu](./menu.md) do, so that keyboard and screen reader users can also find out which items they can't use.
 - **Scrolling while moving an item**: dragging an item past the list's edge scrolls the list that way.
 - **Order of disabled items**: they can't be dragged, but they change places when another item moves past them.
@@ -279,21 +309,21 @@ Other attributes, such as `class` and `id`, go to the list's root element, a `<u
 
 #### Props
 
-| Name              | Type                                          | Default            | Description                                                                                                                                                                         |
-| ----------------- | --------------------------------------------- | ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`         | `'standard' \| 'segmented'`                   | `'standard'`       | The kind of list                                                                                                                                                                    |
-| `selection`       | `'none' \| 'single' \| 'multiple'`            | `'none'`           | How items are selected                                                                                                                                                              |
-| `modelValue`      | `string \| number`, or an array of them       | -                  | The selected value. An array if `selection` is `'multiple'`. If not bound with `v-model`, the list keeps the value itself.                                                          |
-| `required`        | `boolean`                                     | `false`            | Keeps the last selected item from being deselected.                                                                                                                                 |
-| `control`         | `'checkbox' \| 'radio' \| 'switch' \| 'none'` | -                  | The selection control. Without it, shows radio buttons with `'single'` and checkboxes with `'multiple'`.                                                                            |
-| `controlPosition` | `'leading' \| 'trailing'`                     | `'trailing'`       | The selection control's position                                                                                                                                                    |
-| `label`           | `string`                                      | -                  | The name that screen readers read                                                                                                                                                   |
-| `color`           | `AccentColor`                                 | -                  | The selected items' color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
-| `density`         | `0 \| -1 \| -2 \| -3`                         | -                  | Density. Without it, follows its parent element's `--rio-density`.                                                                                                                  |
-| `reorderable`     | `boolean`                                     | `false`            | The items can be reordered.                                                                                                                                                         |
-| `mouseSwipe`      | `boolean`                                     | `false`            | A mouse can drag the items to swipe them too.                                                                                                                                       |
-| `locale`          | `string`                                      | The app's language | The language that announces the new position                                                                                                                                        |
-| `messages`        | `Partial<ListMessages>`                       | -                  | The [messages](../intro/localization.md#messages) that announce the new position                                                                                                    |
+| Name              | Type                                          | Default            | Description                                                                                                                                                                                 |
+| ----------------- | --------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `variant`         | `'standard' \| 'segmented'`                   | `'standard'`       | The kind of list                                                                                                                                                                            |
+| `selection`       | `'none' \| 'single' \| 'multiple'`            | `'none'`           | How items are selected                                                                                                                                                                      |
+| `modelValue`      | `string \| number`, or an array of them       | -                  | The selected value. An array if `selection` is `'multiple'`. If not bound with `v-model`, the list keeps the value itself.                                                                  |
+| `required`        | `boolean`                                     | `false`            | Keeps the last selected item from being deselected.                                                                                                                                         |
+| `control`         | `'checkbox' \| 'radio' \| 'switch' \| 'none'` | -                  | The selection control. Without it, shows radio buttons with `'single'` and checkboxes with `'multiple'`.                                                                                    |
+| `controlPosition` | `'leading' \| 'trailing'`                     | `'trailing'`       | The selection control's position                                                                                                                                                            |
+| `label`           | `string`                                      | -                  | The name that screen readers read                                                                                                                                                           |
+| `color`           | `AccentColor`                                 | -                  | The selected or open items' color. `'primary'`, `'secondary'`, `'tertiary'`, `'error'`, or the name of a color added to the theme's `staticColors`. Without it, the spec's colors are used. |
+| `density`         | `0 \| -1 \| -2 \| -3`                         | -                  | Density. Without it, follows its parent element's `--rio-density`.                                                                                                                          |
+| `reorderable`     | `boolean`                                     | `false`            | The items can be reordered.                                                                                                                                                                 |
+| `mouseSwipe`      | `boolean`                                     | `false`            | A mouse can drag the items to swipe them too.                                                                                                                                               |
+| `locale`          | `string`                                      | The app's language | The language that announces the new position                                                                                                                                                |
+| `messages`        | `Partial<ListMessages>`                       | -                  | The [messages](../intro/localization.md#messages) that announce the new position                                                                                                            |
 
 #### Events
 
@@ -320,17 +350,18 @@ Other attributes, such as `class` and `id`, go to the list's root element, a `<u
 
 #### Props
 
-| Name         | Type                                                     | Default    | Description                                                                                             |
-| ------------ | -------------------------------------------------------- | ---------- | ------------------------------------------------------------------------------------------------------- |
-| `value`      | `string \| number`                                       | -          | The value that identifies the item in a list with selection                                             |
-| `href`       | `string`                                                 | -          | The address to go to. With it, drawn as a link.                                                         |
-| `disabled`   | `boolean`                                                | `false`    | Disables it, but it can still take focus.                                                               |
-| `color`      | `AccentColor`                                            | -          | Its color while selected. Takes precedence over the list's `color`.                                     |
-| `divider`    | `boolean \| 'inset' \| 'text' \| 'text-inset' \| 'full'` | -          | The divider under the item                                                                              |
-| `handle`     | `boolean`                                                | `false`    | Shows a handle in a `reorderable` list                                                                  |
-| `swipe`      | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`              | `'reveal'` | What swiping the item does                                                                              |
-| `revealed`   | `'start' \| 'end'`                                       | -          | The side whose actions are open. If not bound with `v-model:revealed`, the item keeps the value itself. |
-| `mouseSwipe` | `boolean`                                                | -          | A mouse can drag the item to swipe it too. Without it, follows the list's `mouseSwipe`.                 |
+| Name         | Type                                                     | Default    | Description                                                                                                          |
+| ------------ | -------------------------------------------------------- | ---------- | -------------------------------------------------------------------------------------------------------------------- |
+| `value`      | `string \| number`                                       | -          | The value that identifies the item in a list with selection                                                          |
+| `href`       | `string`                                                 | -          | The address to go to. With it, drawn as a link.                                                                      |
+| `active`     | `boolean`                                                | `false`    | Marks it as the open item (see [Marking the active item](#active)). Applies only to items that are links or buttons. |
+| `disabled`   | `boolean`                                                | `false`    | Disables it, but it can still take focus.                                                                            |
+| `color`      | `AccentColor`                                            | -          | Its color while selected or open. Takes precedence over the list's `color`.                                          |
+| `divider`    | `boolean \| 'inset' \| 'text' \| 'text-inset' \| 'full'` | -          | The divider under the item                                                                                           |
+| `handle`     | `boolean`                                                | `false`    | Shows a handle in a `reorderable` list                                                                               |
+| `swipe`      | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`              | `'reveal'` | What swiping the item does                                                                                           |
+| `revealed`   | `'start' \| 'end'`                                       | -          | The side whose actions are open. If not bound with `v-model:revealed`, the item keeps the value itself.              |
+| `mouseSwipe` | `boolean`                                                | -          | A mouse can drag the item to swipe it too. Without it, follows the list's `mouseSwipe`.                              |
 
 #### Events
 
@@ -356,6 +387,7 @@ Other attributes, such as `class` and `id`, go to the list's root element, a `<u
 ## Sources
 
 - Material 3 lists: [Specs](https://m3.material.io/components/lists/specs), [Guidelines](https://m3.material.io/components/lists/guidelines), [Accessibility](https://m3.material.io/components/lists/accessibility)
+- The open item: [Material 3 list-detail layout](https://m3.material.io/foundations/layout/canonical-examples/list-detail)
 - Reordering: [Material 3 gestures](https://m3.material.io/foundations/interaction/gestures)
 - Corner tokens: Compose Material 3 [`ListTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt)
 - Swiping: Material Components for Android [`ListItemLayout.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/listitem/ListItemLayout.java)

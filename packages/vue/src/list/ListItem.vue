@@ -37,6 +37,7 @@ const {
   value,
   href,
   onClick,
+  active,
   disabled,
   color,
   divider,
@@ -50,11 +51,20 @@ const {
     value?: ListValue;
     /** Makes the item a link to this address. */
     href?: string;
+    /**
+     * Marks a link or a button as the one whose content is open, as in a list beside its details:
+     * it looks selected, assistive technology hears that it is the current one (`aria-current`),
+     * and Tab enters the list at it: `<RioListItem :href="href" :active="isActive">` in a
+     * `RouterLink`. Set it only while the list and the details are both in view. In a list with
+     * `selection`, and on an item that is neither, it does nothing.
+     */
+    active?: boolean;
     /** Disabled items stay focusable among the list's items, and nothing they do happens. */
     disabled?: boolean;
     /**
-     * The theme color it takes while selected, and its control: `'secondary'`, `'tertiary'`,
-     * `'error'`, or a static color of the theme. Without it, the spec's, or the list's color.
+     * The theme color it takes while selected or active, and its control: `'secondary'`,
+     * `'tertiary'`, `'error'`, or a static color of the theme. Without it, the spec's, or the
+     * list's color.
      */
     color?: AccentColor;
     /**
@@ -107,7 +117,8 @@ const slots = defineSlots<{
    * Before the text: an icon, an avatar, an image, or a selection control. In a list with
    * `selection`, it takes neither presses nor the focus, and in place of the list's control, when
    * `controlPosition` is `leading`: bind `selected` to a checkbox's or a switch's `model-value`, or
-   * a radio button's `selected`, there, to show the item's state.
+   * a radio button's `selected`, there, to show the item's state. An `active` item is `selected`
+   * too: draw another icon by it, as a filled one, for more than the color to tell it.
    */
   leading?: (props: { selected: boolean; disabled: boolean }) => unknown;
   /**
@@ -156,6 +167,7 @@ const item = createListItem({
       value,
       href,
       action: !!onClick,
+      active,
       disabled,
       color,
       divider,

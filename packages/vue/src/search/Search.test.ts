@@ -3,10 +3,11 @@ import { createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, onTestFinished, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, reactive, type VNode } from 'vue';
+import { defineComponent, h, nextTick, reactive, type VNode } from 'vue';
 import IconButton from '../icon-button/IconButton.vue';
 import List from '../list/List.vue';
 import ListItem from '../list/ListItem.vue';
+import { stopClock } from '../test/clock';
 import Search from './Search.vue';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
@@ -402,10 +403,15 @@ describe('RioSearch', () => {
   });
 
   test('opening with suggestions announces them a moment after', async () => {
-    const { part, opened } = await setup({ suggestions: FRUITS });
-    await opened();
+    const { part, field, view } = await setup({ suggestions: FRUITS });
+    const pass = stopClock();
+    field.click();
+    await nextTick();
+    expect(view.open).toBe(true);
+    await pass(99);
     expect(part('status').textContent).toBe('');
-    await vi.waitFor(() => expect(part('status').textContent).toBe('Suggestions below'));
+    await pass(1);
+    expect(part('status').textContent).toBe('Suggestions below');
   });
 
   test('trailing elements show in the bar and in the view, which `open` tells apart', async () => {

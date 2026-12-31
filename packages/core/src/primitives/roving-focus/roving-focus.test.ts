@@ -125,4 +125,17 @@ describe('attachTabStop', () => {
       outside.remove();
     }
   });
+
+  test('with `returns`, the stop goes where Tab enters as that moves, but not under the focus', () => {
+    let entry = 'B';
+    const { items, stop } = setup({ returns: true, entry: () => entry });
+    expect(stop()).toBe('B');
+    entry = 'C';
+    handle!.sync();
+    expect(stop()).toBe('C');
+    items[0]!.focus();
+    entry = 'B';
+    handle!.sync();
+    expect(stop()).toBe('A');
+  });
 });

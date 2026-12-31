@@ -19,7 +19,9 @@ export type ButtonShape = (typeof BUTTON_SHAPES)[number];
 
 /** Where a loading button's indicator goes: in its icon's place, or in its label's. */
 export const BUTTON_LOADING_POSITIONS = ['leading', 'center'] as const;
-export type ButtonLoadingPosition = (typeof BUTTON_LOADING_POSITIONS)[number];
+// `Extract` names the values' type, string, for the adapters: a prop that takes a boolean too gets
+// its runtime type from it in Vue's build.
+export type ButtonLoadingPosition = Extract<(typeof BUTTON_LOADING_POSITIONS)[number], string>;
 
 /** Whether a button is loading, and where its indicator goes. `true` is `'center'`. */
 export type ButtonLoading = boolean | ButtonLoadingPosition;

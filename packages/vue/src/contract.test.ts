@@ -2382,7 +2382,9 @@ describe('RioListItem', () => {
   test.each<[string, ListItemProps, ListProps]>([
     ['static', {}, {}],
     ['a link, with a divider', { href: '/inbox', divider: 'inset' }, {}],
+    ['an active link', { href: '/inbox', active: true }, {}],
     ['a button, disabled', { action: true, disabled: true }, {}],
+    ['an active button', { action: true, active: true }, {}],
     ['an option, selected', { value: 'a' }, { selection: 'single', selected: 'a' }],
   ])('%s, with every part', async (_, props, listProps) => {
     const screen = await render(
@@ -2394,6 +2396,7 @@ describe('RioListItem', () => {
               {
                 value: props.value,
                 href: props.href,
+                active: props.active,
                 disabled: props.disabled,
                 divider: props.divider,
                 onClick: props.action ? noop : undefined,

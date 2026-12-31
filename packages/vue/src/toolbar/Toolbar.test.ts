@@ -4,12 +4,13 @@ import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { page, userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, ref, type VNode } from 'vue';
+import { defineComponent, h, nextTick, ref, type VNode } from 'vue';
 import Fab from '../fab/Fab.vue';
 import Button from '../button/Button.vue';
 import IconButton from '../icon-button/IconButton.vue';
 import RioIcon from '../icon/Icon.vue';
 import OverflowItem from '../overflow/OverflowItem.vue';
+import { holdMotion, releaseMotion } from '../test/motion';
 import { scrollAndRead, scrollBox } from '../test/scroll';
 import { past, pressedButton } from '../test/press';
 import { keyboardFocus } from '../test/vrt';
@@ -646,22 +647,26 @@ describe('with a FAB', () => {
     expect(rect(toolbar()).width).toBe(before.toolbar);
   });
 
-  // A second-long motion, so a loaded machine still sees the toolbar on its way
+  // A second-long motion at an even pace: 500ms into it, the toolbar is halfway.
   const slow = 'position: fixed; right: 16px; bottom: 16px; --rio-motion-fast-spatial: 1s linear';
 
   test('expanding grows it on its way, and lets its length go once there', async () => {
     const { group, toolbar, rect, expanded, settled } = await show({}, { style: slow });
+    /** The length it moves to, on its style until it is there */
+    const length = () => toolbar().style.getPropertyValue('--rio-toolbar-length');
     const full = rect(toolbar()).width;
     expanded.value = false;
     await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(true));
     await settled();
     expanded.value = true;
-    await vi.waitFor(() => expect(group()!.hasAttribute('data-collapsed')).toBe(false));
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    const part = rect(toolbar()).width;
-    expect(part).toBeGreaterThan(16);
-    expect(part).toBeLessThan(full - 1);
+    await nextTick();
+    holdMotion(500);
+    // From the 16px of its padding, which it collapses to
+    expect(rect(toolbar()).width).toBeCloseTo((16 + full) / 2, 0);
+    expect(length()).toBe(`${full}px`);
+    releaseMotion();
     await settled();
+    await vi.waitFor(() => expect(length()).toBe(''));
     expect(toolbar().style.width).toBe('');
     expect(rect(toolbar()).width).toBe(full);
   });
@@ -670,12 +675,15 @@ describe('with a FAB', () => {
     const { toolbar, rect, expanded } = await show({}, { style: slow });
     const full = rect(toolbar()).width;
     expanded.value = false;
-    await vi.waitFor(() => expect(rect(toolbar()).width).toBeLessThan(full - 20));
-    const part = rect(toolbar()).width;
-    expect(part).toBeGreaterThan(30);
+    await nextTick();
+    holdMotion(500);
+    expect(rect(toolbar()).width).toBeCloseTo(full / 2, 0);
     expanded.value = true;
-    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
-    expect(rect(toolbar()).width).toBeGreaterThan(part - 10);
+    await nextTick();
+    holdMotion(0);
+    expect(rect(toolbar()).width).toBeCloseTo(full / 2, 0);
+    holdMotion(500);
+    expect(rect(toolbar()).width).toBeCloseTo(full * 0.75, 0);
   });
 
   test('collapseOnScroll: 40px down collapses it, 40px back up expands it', async () => {
