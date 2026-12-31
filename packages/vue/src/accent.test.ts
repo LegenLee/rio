@@ -32,6 +32,7 @@ import BaselineTextField from './text-field/BaselineTextField.vue';
 import TextField from './text-field/TextField.vue';
 import TimePickerDialog from './time-picker/TimePickerDialog.vue';
 import { accentTheme, rgb, scheme, success } from './test/accent';
+import { endMotion } from './test/motion';
 
 /** A color's four roles, as `getComputedStyle` writes them */
 interface Roles {
@@ -108,10 +109,15 @@ const opened = (picker: Component, props: Record<string, unknown>) =>
       });
   });
 
-/** Waits for an element to show, in a dialog or a popover that opens, and for its motion to end */
+/** Waits for an element to show, in a dialog or a popover that opens, and ends its motion */
 const shown = async (root: HTMLElement, selector: string) => {
   await expect.poll(() => root.querySelector(selector)?.checkVisibility() ?? false).toBe(true);
-  await expect.poll(() => document.getAnimations().length).toBe(0);
+  await expect
+    .poll(() => {
+      endMotion();
+      return document.getAnimations().length;
+    })
+    .toBe(0);
   return root.querySelector<HTMLElement>(selector)!;
 };
 

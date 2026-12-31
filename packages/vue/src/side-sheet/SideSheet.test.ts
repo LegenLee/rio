@@ -2,8 +2,9 @@ import { createColorScheme, createThemeVariables } from '@rio-m3e/tokens';
 import { describe, expect, test, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
 import { render } from 'vitest-browser-vue';
-import { defineComponent, h, reactive } from 'vue';
+import { defineComponent, h, nextTick, reactive } from 'vue';
 import Button from '../button/Button.vue';
+import { endMotion, holdMotion } from '../test/motion';
 import SideSheet from './SideSheet.vue';
 
 const SOURCE = '#6750a4';
@@ -190,12 +191,21 @@ describe('RioSideSheet', () => {
         await frame();
         for (const open of [true, false]) {
           state.open = open;
-          const frames = await readFrames(() => [
-            rect(sheet()).width,
-            Math.round(rect(sheet().firstElementChild!)[inner] - rect(sheet())[inner]),
-          ]);
-          expect(frames.some(([width]) => width! > 40 && width! < 216)).toBe(true);
-          expect(frames.filter(([, off]) => off !== 0)).toEqual([]);
+          await nextTick();
+          const ends = sheet()
+            .getAnimations({ subtree: true })
+            .map((animation) => Number(animation.effect!.getComputedTiming().endTime));
+          // At eleven points of its motion, from its start to its end
+          const found = Array.from({ length: 11 }, (_, i) => {
+            holdMotion((Math.max(...ends) * i) / 10);
+            return [
+              rect(sheet()).width,
+              Math.round(rect(sheet().firstElementChild!)[inner] - rect(sheet())[inner]),
+            ];
+          });
+          expect(found.some(([width]) => width! > 40 && width! < 216)).toBe(true);
+          expect(found.filter(([, off]) => off !== 0)).toEqual([]);
+          endMotion();
         }
       },
     );

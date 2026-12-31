@@ -9,6 +9,7 @@ import MenuGroup from './MenuGroup.vue';
 import MenuItem from './MenuItem.vue';
 import SubMenu from './SubMenu.vue';
 import { eventsLeaving } from '../test/events';
+import { endMotion } from '../test/motion';
 
 const theme = createThemeVariables({ sourceColor: '#6750a4' });
 
@@ -116,6 +117,8 @@ const setup = async ({
     )!;
   const isOpen = (label: string) => menu(label).matches(':popover-open');
   await vi.waitFor(() => expect(isOpen('File')).toBe(true));
+  // At its full size, so its items are where the tests point
+  endMotion();
   return { open, sort, actions, menu, item, isOpen };
 };
 

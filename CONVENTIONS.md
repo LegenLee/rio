@@ -607,7 +607,7 @@ packages/
       forced-colors.ts      the system's colors in place of the page's, as in Windows' contrast themes, and a system color's value
       swipe.ts              a finger, or a mouse, swiping across an element, and a trackpad's sideways scroll over it, for the components that swipe
       clock.ts              time that goes by only as a test says, for the tests of what comes after a while
-      motion.ts             the page's motion held part way, for the tests of how something looks on its way
+      motion.ts             the page's motion held part way, or brought to its end at once, for the tests of how something looks on its way, or there
       press.ts              the button a press at a point reaches, and whole pixels just past an edge, for the tests of press targets
       fontsource.d.ts       the types of the fonts' per-weight stylesheets
       NavigationRailApp.vue an app's modal navigation rail from a template, its content with template refs and `v-memo`, for the rail's tests
