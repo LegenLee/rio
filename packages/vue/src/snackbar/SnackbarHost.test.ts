@@ -17,6 +17,7 @@ import Button from '../button/Button.vue';
 import Dialog from '../dialog/Dialog.vue';
 import Fab from '../fab/Fab.vue';
 import Toolbar from '../toolbar/Toolbar.vue';
+import { stopClock } from '../test/clock';
 import { eventsLeaving } from '../test/events';
 import Snackbar from './Snackbar.vue';
 import SnackbarHost from './SnackbarHost.vue';
@@ -539,17 +540,21 @@ describe('RioSnackbarHost', () => {
 
   describe('the time', () => {
     test('stops while the pointer is over it, and runs on from there', async () => {
-      const { snackbar, host, isOpen, trigger } = await setup();
+      const { snackbar, host, isOpen } = await setup();
+      const pass = stopClock();
       void snackbar.show({ message: 'Archived', duration: 600 });
-      await vi.waitFor(() => expect(isOpen()).toBe(true));
-      await userEvent.hover(host());
-      await pause(900);
+      await nextTick();
       expect(isOpen()).toBe(true);
-      const left = performance.now();
-      await userEvent.hover(trigger());
-      await vi.waitFor(() => expect(isOpen()).toBe(false));
+      await pass(200);
+      host().dispatchEvent(new PointerEvent('pointerenter'));
+      await pass(900);
+      expect(isOpen()).toBe(true);
+      host().dispatchEvent(new PointerEvent('pointerleave'));
       // What was left of the 600ms, not all of it again
-      expect(performance.now() - left).toBeLessThan(900);
+      await pass(399);
+      expect(isOpen()).toBe(true);
+      await pass(1);
+      expect(isOpen()).toBe(false);
     });
 
     test('stops while the page is hidden', async () => {
