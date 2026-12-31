@@ -2,6 +2,7 @@
 import Basic from '/demos/components/list/Basic.vue';
 import Segmented from '/demos/components/list/Segmented.vue';
 import Actions from '/demos/components/list/Actions.vue';
+import Active from '/demos/components/list/Active.vue';
 import Selection from '/demos/components/list/Selection.vue';
 import Controls from '/demos/components/list/Controls.vue';
 import Dividers from '/demos/components/list/Dividers.vue';
@@ -60,6 +61,33 @@ Vue Router와 함께 쓸 때는 `RouterLink`의 `custom` 슬롯에서 받은 `hr
   <RioListItem :href="href" @click="navigate">Inbox</RioListItem>
 </RouterLink>
 ```
+
+## 활성화 표시 {#active}
+
+열린 링크나 버튼인 항목을 강조해야 할 경우, `active`를 지정하여 항목을 활성화 표시로 보여줄 수 있습니다.
+
+<Demo><Active /></Demo>
+
+::: details
+<<< @/demos/components/list/Active.vue
+:::
+
+Vue Router와 함께 쓸 때는 `RouterLink`의 `custom` 슬롯에서 받은 `isActive`를 넘겨서 표시할 수 있습니다.
+
+```vue
+<RouterLink v-slot="{ href, navigate, isActive }" to="/inbox" custom>
+  <RioListItem :href="href" :active="isActive" @click="navigate">Inbox</RioListItem>
+</RouterLink>
+```
+
+Material 3는 리스트와 상세 화면이 [나란히 보일 때만](https://m3.material.io/foundations/layout/canonical-examples/list-detail) 열려 있는 항목을 표시하고, [색상 말고도 다른 단서](https://m3.material.io/components/lists/accessibility)를 함께 사용하도록 권장합니다.
+
+- 좁은 화면에서 리스트만 보일 때는 `active`를 꺼 주세요.
+- `leading`이나 `trailing` 슬롯이 받는 `selected`로 채워진 아이콘을 표시해 주세요.
+
+`color`를 지정했다면 `trailing` 슬롯에 넣은 `standard` 토글 버튼에는 `selected-icon` 슬롯도 채워 주세요. 켜졌을 때와 꺼졌을 때의 색상이 같아 아이콘 모양으로만 구분해야 합니다.
+
+`selection`을 지정한 리스트의 항목, 그리고 링크도 버튼도 아닌 항목에는 적용되지 않습니다.
 
 ## 선택 {#selection}
 
@@ -153,7 +181,7 @@ Vue Router와 함께 쓸 때는 `RouterLink`의 `custom` 슬롯에서 받은 `hr
 
 ## 색상
 
-`color`로 선택된 항목과 선택 표시의 색상을 바꿀 수 있습니다. 항목에 직접 지정한 `color`는 리스트의 `color`보다 우선합니다.
+`color`로 선택된 항목과 선택 표시, [열려 있는 항목](#active)의 색상을 바꿀 수 있습니다. 항목에 직접 지정한 `color`는 리스트의 `color`보다 우선합니다.
 
 <Demo><Colors /></Demo>
 
@@ -194,12 +222,12 @@ Vue Router와 함께 쓸 때는 `RouterLink`의 `custom` 슬롯에서 받은 `hr
 
 리스트 전체가 Tab으로 한 번만 멈추며, 그 안에서는 방향 키로 이동합니다.
 
-| 키           | 동작                                                                    |
-| ------------ | ----------------------------------------------------------------------- |
-| Tab          | 선택된 항목 또는 첫 번째 항목으로 이동하고, 다시 누르면 리스트를 벗어남 |
-| ↓ →          | 다음 항목이나 항목 안의 버튼으로 이동                                   |
-| ↑ ←          | 이전 항목이나 항목 안의 버튼으로 이동                                   |
-| Space, Enter | 포커스한 항목을 누르거나 선택                                           |
+| 키           | 동작                                                                                              |
+| ------------ | ------------------------------------------------------------------------------------------------- |
+| Tab          | 선택된 항목이나 열려 있는 항목으로, 없으면 첫 번째 항목으로 이동하고, 다시 누르면 리스트를 벗어남 |
+| ↓ →          | 다음 항목이나 항목 안의 버튼으로 이동                                                             |
+| ↑ ←          | 이전 항목이나 항목 안의 버튼으로 이동                                                             |
+| Space, Enter | 포커스한 항목을 누르거나 선택                                                                     |
 
 그 밖에 Rio가 정한 동작은 아래와 같습니다.
 
@@ -261,6 +289,8 @@ Material 3의 [리스트 가이드라인](https://m3.material.io/components/list
 
 - **세 줄인 항목**: 글과 설명을 모두 합쳐 세 줄 이상이면 내용을 위쪽에 맞춥니다.
 - **호버한 항목의 모서리**: 누를 수 있는 항목의 모서리는 호버하면 12px, 포커스하거나 누르면 16px로 바뀝니다.
+- **열려 있는 항목**: `active`로 지정하며, 스크린 리더에는 `aria-current`로 알립니다.
+- **열려 있는 항목의 컨트롤**: `trailing` 슬롯에 넣은 `standard` 아이콘 버튼과 꺼진 체크박스, 꺼진 라디오 버튼은 항목의 텍스트와 같은 색상으로 표시합니다. 바뀐 배경 위에서도 잘 보이게 하기 위해서입니다.
 - **비활성화된 항목**: [메뉴](./menu.md)의 항목처럼 포커스를 받습니다. 어떤 항목을 사용할 수 없는지 키보드와 스크린 리더 사용자도 알 수 있게 하기 위해서입니다.
 - **옮기는 도중의 스크롤**: 항목을 리스트의 가장자리 밖으로 끌면 리스트가 그쪽으로 스크롤됩니다.
 - **비활성화된 항목의 순서**: 직접 끌어서 옮길 수 없지만, 다른 항목이 지나가면 자리가 바뀝니다.
@@ -275,21 +305,21 @@ Material 3의 [리스트 가이드라인](https://m3.material.io/components/list
 
 #### Props
 
-| 이름              | 타입                                          | 기본값       | 설명                                                                                                                                                       |
-| ----------------- | --------------------------------------------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `variant`         | `'standard' \| 'segmented'`                   | `'standard'` | 리스트의 종류                                                                                                                                              |
-| `selection`       | `'none' \| 'single' \| 'multiple'`            | `'none'`     | 선택 방식                                                                                                                                                  |
-| `modelValue`      | `string \| number` 또는 그 배열               | -            | 선택한 값. `selection`이 `'multiple'`이면 배열. `v-model`에 연결하지 않으면 리스트가 값을 직접 관리.                                                       |
-| `required`        | `boolean`                                     | `false`      | 마지막으로 남은 선택을 풀 수 없게 함.                                                                                                                      |
-| `control`         | `'checkbox' \| 'radio' \| 'switch' \| 'none'` | -            | 선택 표시. 지정하지 않으면 `'single'`에서는 라디오 버튼, `'multiple'`에서는 체크박스를 표시.                                                               |
-| `controlPosition` | `'leading' \| 'trailing'`                     | `'trailing'` | 선택 표시의 위치                                                                                                                                           |
-| `label`           | `string`                                      | -            | 스크린 리더가 읽는 이름                                                                                                                                    |
-| `color`           | `AccentColor`                                 | -            | 선택된 항목의 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
-| `density`         | `0 \| -1 \| -2 \| -3`                         | -            | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                                  |
-| `reorderable`     | `boolean`                                     | `false`      | 항목의 순서를 바꿀 수 있음.                                                                                                                                |
-| `mouseSwipe`      | `boolean`                                     | `false`      | 항목을 마우스로도 끌어서 밀 수 있음.                                                                                                                       |
-| `locale`          | `string`                                      | 앱 언어      | 옮긴 위치를 알리는 언어                                                                                                                                    |
-| `messages`        | `Partial<ListMessages>`                       | -            | 옮긴 위치를 알리는 [메시지](../intro/localization.md#messages)                                                                                             |
+| 이름              | 타입                                          | 기본값       | 설명                                                                                                                                                                     |
+| ----------------- | --------------------------------------------- | ------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `variant`         | `'standard' \| 'segmented'`                   | `'standard'` | 리스트의 종류                                                                                                                                                            |
+| `selection`       | `'none' \| 'single' \| 'multiple'`            | `'none'`     | 선택 방식                                                                                                                                                                |
+| `modelValue`      | `string \| number` 또는 그 배열               | -            | 선택한 값. `selection`이 `'multiple'`이면 배열. `v-model`에 연결하지 않으면 리스트가 값을 직접 관리.                                                                     |
+| `required`        | `boolean`                                     | `false`      | 마지막으로 남은 선택을 풀 수 없게 함.                                                                                                                                    |
+| `control`         | `'checkbox' \| 'radio' \| 'switch' \| 'none'` | -            | 선택 표시. 지정하지 않으면 `'single'`에서는 라디오 버튼, `'multiple'`에서는 체크박스를 표시.                                                                             |
+| `controlPosition` | `'leading' \| 'trailing'`                     | `'trailing'` | 선택 표시의 위치                                                                                                                                                         |
+| `label`           | `string`                                      | -            | 스크린 리더가 읽는 이름                                                                                                                                                  |
+| `color`           | `AccentColor`                                 | -            | 선택되거나 열려 있는 항목의 색상. `'primary'`, `'secondary'`, `'tertiary'`, `'error'` 또는 테마의 `staticColors`에 추가한 색상 이름. 지정하지 않으면 스펙의 색상을 사용. |
+| `density`         | `0 \| -1 \| -2 \| -3`                         | -            | 밀도. 지정하지 않으면 상위 요소의 `--rio-density`를 따름.                                                                                                                |
+| `reorderable`     | `boolean`                                     | `false`      | 항목의 순서를 바꿀 수 있음.                                                                                                                                              |
+| `mouseSwipe`      | `boolean`                                     | `false`      | 항목을 마우스로도 끌어서 밀 수 있음.                                                                                                                                     |
+| `locale`          | `string`                                      | 앱 언어      | 옮긴 위치를 알리는 언어                                                                                                                                                  |
+| `messages`        | `Partial<ListMessages>`                       | -            | 옮긴 위치를 알리는 [메시지](../intro/localization.md#messages)                                                                                                           |
 
 #### 이벤트
 
@@ -316,17 +346,18 @@ Material 3의 [리스트 가이드라인](https://m3.material.io/components/list
 
 #### Props
 
-| 이름         | 타입                                                     | 기본값     | 설명                                                                        |
-| ------------ | -------------------------------------------------------- | ---------- | --------------------------------------------------------------------------- |
-| `value`      | `string \| number`                                       | -          | 선택할 수 있는 리스트에서 항목을 구분하는 값                                |
-| `href`       | `string`                                                 | -          | 이동할 주소. 지정하면 링크로 그림.                                          |
-| `disabled`   | `boolean`                                                | `false`    | 비활성화. 포커스는 받음.                                                    |
-| `color`      | `AccentColor`                                            | -          | 선택되었을 때의 색상. 리스트의 `color`보다 우선.                            |
-| `divider`    | `boolean \| 'inset' \| 'text' \| 'text-inset' \| 'full'` | -          | 항목 아래의 구분선                                                          |
-| `handle`     | `boolean`                                                | `false`    | `reorderable`인 리스트에서 핸들을 표시                                      |
-| `swipe`      | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`              | `'reveal'` | 항목을 밀었을 때의 동작                                                     |
-| `revealed`   | `'start' \| 'end'`                                       | -          | 동작이 열린 쪽. `v-model:revealed`에 연결하지 않으면 항목이 값을 직접 관리. |
-| `mouseSwipe` | `boolean`                                                | -          | 마우스로도 끌어서 밀 수 있음. 지정하지 않으면 리스트의 `mouseSwipe`를 따름. |
+| 이름         | 타입                                                     | 기본값     | 설명                                                                                      |
+| ------------ | -------------------------------------------------------- | ---------- | ----------------------------------------------------------------------------------------- |
+| `value`      | `string \| number`                                       | -          | 선택할 수 있는 리스트에서 항목을 구분하는 값                                              |
+| `href`       | `string`                                                 | -          | 이동할 주소. 지정하면 링크로 그림.                                                        |
+| `active`     | `boolean`                                                | `false`    | 지금 열려 있는 항목으로 표시([활성화 표시](#active) 참고). 링크나 버튼인 항목에만 적용됨. |
+| `disabled`   | `boolean`                                                | `false`    | 비활성화. 포커스는 받음.                                                                  |
+| `color`      | `AccentColor`                                            | -          | 선택되거나 열려 있을 때의 색상. 리스트의 `color`보다 우선.                                |
+| `divider`    | `boolean \| 'inset' \| 'text' \| 'text-inset' \| 'full'` | -          | 항목 아래의 구분선                                                                        |
+| `handle`     | `boolean`                                                | `false`    | `reorderable`인 리스트에서 핸들을 표시                                                    |
+| `swipe`      | `'reveal' \| 'dismiss' \| 'reveal-dismiss'`              | `'reveal'` | 항목을 밀었을 때의 동작                                                                   |
+| `revealed`   | `'start' \| 'end'`                                       | -          | 동작이 열린 쪽. `v-model:revealed`에 연결하지 않으면 항목이 값을 직접 관리.               |
+| `mouseSwipe` | `boolean`                                                | -          | 마우스로도 끌어서 밀 수 있음. 지정하지 않으면 리스트의 `mouseSwipe`를 따름.               |
 
 #### 이벤트
 
@@ -352,6 +383,7 @@ Material 3의 [리스트 가이드라인](https://m3.material.io/components/list
 ## 출처
 
 - Material 3 리스트: [스펙](https://m3.material.io/components/lists/specs), [가이드라인](https://m3.material.io/components/lists/guidelines), [접근성](https://m3.material.io/components/lists/accessibility)
+- 열려 있는 항목: [Material 3 목록-상세 레이아웃](https://m3.material.io/foundations/layout/canonical-examples/list-detail)
 - 순서 바꾸기: [Material 3 제스처](https://m3.material.io/foundations/interaction/gestures)
 - 모서리의 토큰: Compose Material 3 [`ListTokens.kt`](https://github.com/androidx/androidx/blob/079e2e3f562935f1dd9a6c8efc5bc6095534fda8/compose/material3/material3/src/commonMain/kotlin/androidx/compose/material3/tokens/ListTokens.kt)
 - 밀기: Material Components for Android [`ListItemLayout.java`](https://github.com/material-components/material-components-android/blob/2dd36cdd89691898e72f118cf2fd6bc430f606b7/lib/java/com/google/android/material/listitem/ListItemLayout.java)
