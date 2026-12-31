@@ -348,6 +348,29 @@ describe('createListItem', () => {
     });
   });
 
+  test('an active link or button looks selected, and is the current one', () => {
+    const color = { color: 'tertiary' } as const;
+    const link = itemSetup({ href: '/inbox', active: true, ...color }).item;
+    expect(link.selected()).toBe(true);
+    expect(link.parts.root()).toMatchObject({ 'data-kind': 'link', 'data-selected': '' });
+    expect(link.parts.root()['aria-selected']).toBeUndefined();
+    expect(link.parts.action()).toMatchObject({ href: '/inbox', 'aria-current': 'page' });
+    const button = itemSetup({ action: true, active: true, disabled: true }).item;
+    expect(button.parts.root()).toMatchObject({ 'data-selected': '', 'data-disabled': '' });
+    expect(button.parts.action()['aria-current']).toBe('true');
+    const other = itemSetup({ href: '/sent' }).item;
+    expect(other.selected()).toBe(false);
+    expect(other.parts.root()['data-selected']).toBeUndefined();
+    expect(other.parts.action()['aria-current']).toBeUndefined();
+  });
+
+  test('`active` does nothing on a static item or an option', () => {
+    expect(itemSetup({ active: true }).item.selected()).toBe(false);
+    const option = itemSetup({ value: 'b', active: true }, { selection: 'single', selected: 'a' });
+    expect(option.item.selected()).toBe(false);
+    expect(option.item.parts.root()).toMatchObject({ 'aria-selected': 'false' });
+  });
+
   test('one, two, or three lines: as many as its text takes, a line for each part at least', () => {
     // Unmeasured
     expect(itemSetup().item.lines()).toBe(1);

@@ -14,7 +14,8 @@
  * `--rio-button-accent` and `--rio-button-on-accent`, which only a button's own `color`, or its
  * group's, sets: not a color inherited from another component around it, as a colored date picker
  * around its month buttons. A standard toggle keeps the neutral content until selected, as its only
- * cue.
+ * cue, but in an active list item with a `color`, where on and off are both in the item's text
+ * color, and the selected icon tells them apart: neutral, it would hardly show there.
  *
  * Variant, size, shape, and toggle rules sit inside `:where()`, so they add no specificity, and the
  * disabled and pressed rules always win. An app's own styles win over every rule here, whatever

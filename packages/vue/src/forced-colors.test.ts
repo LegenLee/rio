@@ -8,6 +8,7 @@ import { cloneVNode, h, nextTick, ref, type VNode } from 'vue';
 import {
   RioBadge,
   RioButton,
+  RioCheckbox,
   RioCircularProgress,
   RioDatePicker,
   RioDatePickerDialog,
@@ -21,6 +22,7 @@ import {
   RioMenuItem,
   RioSelect,
   RioSelectOption,
+  RioSwitch,
   RioTimeInput,
   RioTimePickerDialog,
 } from './index';
@@ -320,6 +322,123 @@ describe.skipIf(server.browser !== 'chromium')('in forced colors mode', () => {
       expect(look(c!)).toEqual(look(d!));
     },
   );
+
+  const CONTROLS: [string, () => VNode][] = [
+    ...(['standard', 'tonal', 'filled', 'outlined'] as const).map(
+      (variant): [string, () => VNode] => [
+        `${variant} icon button`,
+        () => h(RioIconButton, { label: 'It', variant, style: 'transition: none' }, () => 'x'),
+      ],
+    ),
+    ['checkbox that is on', () => h(RioCheckbox, { modelValue: true })],
+    ['checkbox that is off', () => h(RioCheckbox)],
+    ['switch that is on', () => h(RioSwitch, { modelValue: true })],
+  ];
+  test.each(CONTROLS)(
+    'an active list item is filled, and beside its action, a %s looks as in any other item',
+    async (_, control) => {
+      const container = await show(() =>
+        h(RioList, null, () =>
+          [true, false].flatMap((active) =>
+            [false, true].map((disabled) =>
+              h(
+                RioListItem,
+                { href: '#it', active, disabled, style: 'transition: none' },
+                {
+                  default: () => 'It',
+                  supporting: () => 'More',
+                  trailing: () => [
+                    '9',
+                    h(RioBadge),
+                    h(RioCircularProgress, { value: 0.5, label: 'It' }),
+                    control(),
+                  ],
+                  'swipe-end': control,
+                },
+              ),
+            ),
+          ),
+        ),
+      );
+      const items = [...container.querySelectorAll('.rio-list-item')];
+      const [on, off, other] = items;
+      const colorOf = (item: Element, part: string) =>
+        getComputedStyle(item.querySelector(`.rio-list-item__${part}`)!).color;
+      for (const [item, [fill, text]] of [
+        [on!, CHOSEN],
+        [off!, CHOSEN_OFF],
+      ] as const) {
+        // An item that swipes draws its fill in its surface.
+        const surface = item.querySelector('.rio-list-item__surface');
+        expect(fillOf(surface)[0]).toBe(systemColor(fill!));
+        expect([colorOf(item, 'text'), colorOf(item, 'supporting')]).toEqual(
+          [text!, text!].map(systemColor),
+        );
+      }
+      const trailing = (item: Element) =>
+        item.querySelector<HTMLElement>('.rio-list-item__trailing')!;
+      expect(fillOf(trailing(on!))).toEqual([...['Canvas', 'CanvasText'].map(systemColor), 'auto']);
+      /** What the control draws, beside the action and behind the item */
+      const look = (item: Element) =>
+        ['trailing', 'swipe'].map((part) =>
+          [
+            ...item.querySelectorAll<HTMLElement>(
+              `.rio-list-item__${part} :is(.rio-button, .rio-badge, [class^='rio-checkbox'], [class^='rio-switch'])`,
+            ),
+          ].map((el) => {
+            const { backgroundColor, borderWidth, borderColor, color } = getComputedStyle(el);
+            return [
+              el.className,
+              backgroundColor,
+              borderWidth === '0px' || borderColor,
+              // The other parts pass it on, and draw nothing in it.
+              !el.matches('.rio-button, .rio-badge') || color,
+            ];
+          }),
+        );
+      expect(look(on!)[1]).not.toEqual([]);
+      expect(colorOf(on!, 'swipe')).toBe(systemColor('CanvasText'));
+      expect(look(on!)).toEqual(look(other!));
+      // Its focus ring is on the page's color too.
+      const button = trailing(on!).querySelector<HTMLElement>('button, input')!;
+      const reach = () => parseFloat(getComputedStyle(trailing(on!)).outlineWidth);
+      expect(reach()).toBe(2);
+      const ring = await ringOf(button);
+      expect(reach()).toBe(6);
+      expect(ring).toBe(await ringOf(trailing(other!).querySelector('button, input')));
+    },
+  );
+
+  test('without a control beside its action, an active list item is filled whole', async () => {
+    const container = await show(() =>
+      h(RioList, { reorderable: true }, () =>
+        h(
+          RioListItem,
+          { href: '#it', active: true, divider: 'full' },
+          {
+            default: () => 'It',
+            leading: () => '★',
+            trailing: () => ['9', h(RioBadge)],
+            handle: () => '=',
+          },
+        ),
+      ),
+    );
+    const item = container.querySelector('.rio-list-item')!;
+    expect(fillOf(item)).toEqual(system(CHOSEN));
+    for (const part of ['leading', 'trailing', 'handle'])
+      expect(fillOf(item.querySelector(`.rio-list-item__${part}`)), part).toEqual([
+        CLEAR,
+        systemColor('HighlightText'),
+        'none',
+      ]);
+    expect(fillOf(item.querySelector('.rio-badge'))).toEqual(
+      system(['HighlightText', 'Highlight']),
+    );
+    (item.querySelector('a') as HTMLElement).focus();
+    expect(getComputedStyle(item).outlineColor).toBe(systemColor('HighlightText'));
+    expect(ringInset(item)).toBe(3);
+  });
 
   test('a day that is chosen, one that can’t be, and today', async () => {
     const container = await show((open) => h(RioDatePicker, { label: 'Date', ...DATE, open }));

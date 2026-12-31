@@ -11,6 +11,7 @@
  * trailing text label small. The container is `surface`, `secondary-container` when selected. The
  * corners are 4px, 12px under the pointer, and 16px focused, pressed, or selected, springing from
  * one to the other; a segmented list's ends keep 16px. The focus ring sits 3px inside the item.
+ * An active link or button is `data-selected` too, and looks the same.
  *
  * Density (`base/density.css`) takes 2px a step off the padding above and below, and with it 4px off
  * the least heights: one line is 56, 52, 48, and 44px from 0 to -3. The padding at the sides, the
@@ -392,6 +393,30 @@
     --rio-on-accent: var(--rio-accent-container, var(--rio-color-on-primary));
   }
 
+  /*
+   * Beside an active item's action, the controls' neutral places too, in the color of the item's
+   * text: an icon button's icon, and a checkbox or a radio button that is off. A disabled item's
+   * container isn't in the color. What opens inside keeps the controls' own colors.
+   */
+  .rio-list-item[data-selected]:is([data-kind='link'], [data-kind='button']):not(
+      [data-disabled],
+      :where(:has(> .rio-list-item__action:disabled))
+    )
+    > .rio-list-item__trailing {
+    --rio-button-accent: var(--rio-on-accent-container);
+    --rio-button-on-accent: var(--rio-accent-container);
+    --rio-button-standard-content-color: var(
+      --rio-on-accent-container,
+      var(--rio-color-on-secondary-container)
+    );
+    --rio-control-unselected-color: var(--rio-button-standard-content-color);
+  }
+
+  :where(.rio-list-item) :where([popover], dialog) {
+    --rio-button-standard-content-color: initial;
+    --rio-control-unselected-color: initial;
+  }
+
   /* Disabled, by its own prop, or for a button, by a `<fieldset>` */
   .rio-list-item:is([data-disabled], :where(:has(> .rio-list-item__action:disabled))) {
     --_lead: color-mix(
@@ -424,8 +449,11 @@
       --_lead: GrayText;
     }
 
-    /* A selected item is filled, unless a control in it shows that it is. */
-    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch))) {
+    /* A selected item is filled, unless a control in it shows that it is. In an active link or
+       button, a control does something of its own. */
+    .rio-list-item[data-selected]:where(
+        :not([data-kind='option']:has(.rio-checkbox, .rio-radio, .rio-switch))
+      ) {
       forced-color-adjust: none;
       --_lead: HighlightText;
       --_container: Highlight;
@@ -441,7 +469,9 @@
     .rio-list-item:is(
         [data-disabled],
         :where(:has(> .rio-list-item__action:disabled))
-      )[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch))) {
+      )[data-selected]:where(
+        :not([data-kind='option']:has(.rio-checkbox, .rio-radio, .rio-switch))
+      ) {
       --_lead: Canvas;
       --_container: GrayText;
       --rio-focus-ring-color: Canvas;
@@ -471,16 +501,50 @@
     }
 
     /* What it holds that keeps colors of its own there, in the text's in place of the fill's */
-    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch)))
+    .rio-list-item[data-selected]:where(
+        :not([data-kind='option']:has(.rio-checkbox, .rio-radio, .rio-switch))
+      )
       :is(.rio-circular-progress, .rio-linear-progress) {
       --_indicator: currentColor;
       --_track: transparent;
     }
 
-    .rio-list-item[data-selected]:where(:not(:has(.rio-checkbox, .rio-radio, .rio-switch)))
+    .rio-list-item[data-selected]:where(
+        :not([data-kind='option']:has(.rio-checkbox, .rio-radio, .rio-switch))
+      )
       .rio-badge {
       background-color: var(--_lead);
       color: var(--_container);
+    }
+
+    /* The controls beside an active item's action are in the system's colors for them, as in any
+       other item, on the page's color in the fill. So are the actions a swipe shows, behind it. */
+    .rio-list-item[data-selected]:is([data-kind='link'], [data-kind='button'])
+      > :is(
+        .rio-list-item__swipe,
+        .rio-list-item__trailing:where(:has(a[href], button, input, select, textarea, [tabindex]))
+      ) {
+      forced-color-adjust: auto;
+      --_lead: CanvasText;
+      --_container: Canvas;
+      --rio-focus-ring-color: initial;
+      --rio-loading-indicator-color: initial;
+      --rio-loading-indicator-container-color: initial;
+
+      color: CanvasText;
+    }
+
+    .rio-list-item[data-selected]:is([data-kind='link'], [data-kind='button'])
+      > .rio-list-item__trailing:where(:has(a[href], button, input, select, textarea, [tabindex])) {
+      border-radius: var(--rio-shape-corner-full);
+      background-color: Canvas;
+      outline: 2px solid Canvas;
+    }
+
+    /* As far as a control's focus ring goes */
+    .rio-list-item[data-selected]:is([data-kind='link'], [data-kind='button'])
+      > .rio-list-item__trailing:has(:focus-visible) {
+      outline-width: 6px;
     }
   }
 

@@ -1,11 +1,11 @@
 // The list's behavior in the DOM.
 //
 // The list (`attachList`), when its items act or are chosen:
-// - The list is one stop in the tab order. Tab enters at the selected item, or else the first,
-//   and leaving the list brings the stop back there. The arrow keys move the focus through the
-//   items, an action item's secondary actions included, and wrap around at the ends: Down and
-//   Right to the next, Up and Left to the one before (Right and Left swap right to left); Home
-//   and End go to the first and the last.
+// - The list is one stop in the tab order. Tab enters at the selected or the active item, or else
+//   the first, and leaving the list brings the stop back there. The arrow keys move the focus
+//   through the items, an action item's secondary actions included, and wrap around at the ends:
+//   Down and Right to the next, Up and Left to the one before (Right and Left swap right to left);
+//   Home and End go to the first and the last.
 // - The tab stop is the key of the item the focus is on, which it reports (`onTabStopChange`). The
 //   secondary actions, the app's own elements, are kept out of the tab order here, and so is what
 //   takes the focus in an option's leading and trailing elements, such as a checkbox that shows its
@@ -101,11 +101,11 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     items().flatMap((item) => [primaryOf(item) ?? [], secondariesOf(item)].flat());
   const itemKey = (el: Element) =>
     keyOf(el) ?? keyOf(primaryOf(el.closest<HTMLElement>(`.${LIST_ITEM_CLASS.root}`)!)!);
-  /** Where Tab enters: the selected item, or else the first */
+  /** Where Tab enters: the selected or the active item, or else the first */
   const preferred = () => {
-    const list = primaries();
-    const selected = list.find((el) => el.getAttribute('aria-selected') === 'true') ?? list[0];
-    return selected && keyOf(selected);
+    const selected = items().find((item) => item.matches('[data-selected]'));
+    const entry = (selected && primaryOf(selected)) ?? primaries()[0];
+    return entry && keyOf(entry);
   };
 
   /**
@@ -196,7 +196,7 @@ export function attachList(root: HTMLElement, options: ListDomOptions): ListDomH
     childList: true,
     subtree: true,
     attributes: true,
-    attributeFilter: ['data-list-focus', 'aria-selected', 'data-kind', 'tabindex'],
+    attributeFilter: ['data-list-focus', 'data-selected', 'data-kind', 'tabindex'],
   });
   root.addEventListener('keydown', onKeydown);
   quiet();

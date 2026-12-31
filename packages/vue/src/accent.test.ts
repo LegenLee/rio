@@ -310,6 +310,17 @@ const CASES: Case[] = [
     spec: [rgb(scheme.secondaryContainer), rgb(scheme.onSecondaryContainer)],
   },
   {
+    name: 'RioListItem, active: the container and the text',
+    render: (color) =>
+      h(List, null, () => [h(ListItem, { href: '#a', active: true, color }, () => 'Small')]),
+    read: (root) => {
+      const item = root.querySelector('.rio-list-item')!;
+      return [background(item), getComputedStyle(item.querySelector('a')!).color];
+    },
+    expected: (r) => [r.container, r.onContainer],
+    spec: [rgb(scheme.secondaryContainer), rgb(scheme.onSecondaryContainer)],
+  },
+  {
     name: 'RioDatePickerDialog: the selected day, and OK',
     render: (color) =>
       h(opened(DatePickerDialog, { locale: 'en-US', modelValue: '2026-11-27', color })),
@@ -474,6 +485,81 @@ describe('the states and groups around the color', () => {
     expect(
       await paint(() => h(ButtonGroup, { color: 'tertiary' }, () => [iconButton()]), content),
     ).toEqual([ROLES.tertiary!.color]);
+  });
+
+  test("the controls beside an active list item's action are in the color of its text", async () => {
+    const iconButton = (props: Record<string, unknown>) =>
+      h(IconButton, { label: 'More', ...props }, () => h('svg'));
+    const off = () => [
+      iconButton({ variant: 'standard' }),
+      iconButton({ variant: 'standard', toggle: true }),
+      iconButton({ variant: 'outlined' }),
+      h(Checkbox),
+      h(Radio),
+    ];
+    const colorsIn = (root: Element | null) =>
+      [...root!.children].map((el) =>
+        el.matches('button')
+          ? getComputedStyle(el).color
+          : getComputedStyle(el.querySelector('.rio-checkbox__container, .rio-radio__icon')!)
+              .borderTopColor,
+      );
+    const read = (root: HTMLElement) =>
+      ['beside', 'on', 'disabled', 'opened'].flatMap((name) =>
+        colorsIn(root.querySelector(`[data-test="${name}"]`)),
+      );
+    const list =
+      (color?: string, props: Record<string, unknown> = {}) =>
+      () =>
+        h(List, { color }, () =>
+          h(
+            ListItem,
+            { href: '#it', active: true, ...props },
+            {
+              default: () => 'It',
+              trailing: () => [
+                h('div', { 'data-test': 'beside' }, off()),
+                h('div', { 'data-test': 'on' }, [
+                  iconButton({ variant: 'standard', toggle: true, modelValue: true }),
+                ]),
+                h('div', { 'data-test': 'disabled' }, [
+                  iconButton({ variant: 'standard', disabled: true }),
+                  h(Checkbox, { disabled: true }),
+                  h(Radio, { disabled: true }),
+                ]),
+                // What opens inside it is on a surface of its own.
+                h('div', { 'data-test': 'opened', popover: 'manual' }, off()),
+              ],
+            },
+          ),
+        );
+    const neutral = rgb(scheme.onSurfaceVariant);
+    const inItem = async (color?: string, props?: Record<string, unknown>) => {
+      const colors = await paint(list(color, props), read);
+      return {
+        beside: colors.slice(0, 5),
+        on: colors[5],
+        disabled: colors.slice(6, 9),
+        opened: colors.slice(9),
+      };
+    };
+    const plain = await inItem(undefined, { active: false });
+    expect(plain.beside).toEqual(Array(5).fill(neutral));
+    expect(plain.on).toBe(ROLES.primary!.color);
+    expect(plain.opened).toEqual(plain.beside);
+
+    const { onContainer } = ROLES.tertiary!;
+    // A toggle that is on is in the same color as one that is off: its icon tells them apart.
+    expect(await inItem('tertiary')).toEqual({
+      ...plain,
+      beside: Array(5).fill(onContainer),
+      on: onContainer,
+    });
+    const spec = rgb(scheme.onSecondaryContainer);
+    expect(await inItem()).toEqual({ ...plain, beside: [spec, spec, neutral, spec, spec] });
+    // Not active, or disabled, its container isn't in the color.
+    expect(await inItem('tertiary', { active: false })).toMatchObject({ beside: plain.beside });
+    expect(await inItem('tertiary', { disabled: true })).toMatchObject({ beside: plain.beside });
   });
 
   test("the app's own style sits beside the color's", async () => {

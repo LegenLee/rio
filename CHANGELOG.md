@@ -6,8 +6,14 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 
 ## [Unreleased]
 
+### Added
+
+- **`active` on `RioListItem`**, which marks a link or a button as the one whose content is open, as in a list beside its details: `<RioListItem :href="href" :active="isActive" @click="navigate">` in a `RouterLink`. The item looks as a selected one, in its `color` too, assistive technology hears that it is the current one (`aria-current`), and Tab enters the list at it. The `leading` and `trailing` slots get it as `selected`, to draw a filled icon by. A list with a `selection` ignores it.
+- In `@rio-m3e/core`: `active` in `ListItemProps`, with which `createListItem`'s `selected()` is true for a link or a button too.
+
 ### Fixed
 
+- Tab enters a `RioList` with a `selection` at the selected item after the app changes the selection while the focus is elsewhere. It entered at the item selected before.
 - A string in `divider` on `RioListItem`, as `divider="text"`, or in `loading` on `RioButton` or `RioSplitButton`, as `loading="leading"`, gives no warning in the console while an app is developed. Vue warned that it expected a boolean, though the component looked as asked.
 - `RioScrollField`, and so `RioTimeScroll` and the time picker's dialog, stop with the value right in the middle. A step to the next value stopped a pixel past it, and a slow device could leave it up to 8px off, as the browser moved the scroll along with the shrinking text of the value before.
 - A submenu that opens while the menu around it still grows, as on a slow device, ends up by its item, and so do a menu, a select's list, and a tooltip by an anchor in something that still opens. It stayed by where the item was on its way, about 20px off in a short menu, and one below its item closed as the pointer went down to it.
