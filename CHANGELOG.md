@@ -4,6 +4,12 @@ Notable changes to Rio, newest first. The format follows [Keep a Changelog](http
 
 Each version is published to npm and as a GitHub release, with the same tarballs attached.
 
+## [Unreleased]
+
+### Fixed
+
+- A string in `divider` on `RioListItem`, as `divider="text"`, or in `loading` on `RioButton` or `RioSplitButton`, as `loading="leading"`, gives no warning in the console while an app is developed. Vue warned that it expected a boolean, though the component looked as asked.
+
 ## [0.18.0] - 2026-12-29
 
 ### Added

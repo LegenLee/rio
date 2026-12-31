@@ -238,7 +238,9 @@ export type ListItemKind = 'static' | 'link' | 'button' | 'option';
  * item's end; `'text-inset'` from the text's start to 24px from the end; or `'full'` across it
  */
 export const LIST_ITEM_DIVIDERS = ['inset', 'text', 'text-inset', 'full'] as const;
-export type ListItemDivider = (typeof LIST_ITEM_DIVIDERS)[number];
+// `Extract` names the values' type, string, for the adapters: a prop that takes a boolean too gets
+// its runtime type from it in Vue's build.
+export type ListItemDivider = Extract<(typeof LIST_ITEM_DIVIDERS)[number], string>;
 
 export interface ListItemProps {
   /** Identifies the item in a list with a selection. */
