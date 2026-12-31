@@ -9,6 +9,8 @@ Each version is published to npm and as a GitHub release, with the same tarballs
 ### Fixed
 
 - A string in `divider` on `RioListItem`, as `divider="text"`, or in `loading` on `RioButton` or `RioSplitButton`, as `loading="leading"`, gives no warning in the console while an app is developed. Vue warned that it expected a boolean, though the component looked as asked.
+- `RioScrollField`, and so `RioTimeScroll` and the time picker's dialog, stop with the value right in the middle. A step to the next value stopped a pixel past it, and a slow device could leave it up to 8px off, as the browser moved the scroll along with the shrinking text of the value before.
+- A submenu that opens while the menu around it still grows, as on a slow device, ends up by its item, and so do a menu, a select's list, and a tooltip by an anchor in something that still opens. It stayed by where the item was on its way, about 20px off in a short menu, and one below its item closed as the pointer went down to it.
 
 ## [0.18.0] - 2026-12-29
 

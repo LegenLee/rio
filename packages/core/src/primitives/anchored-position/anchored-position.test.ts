@@ -227,6 +227,30 @@ describe('attachAnchoredPosition', () => {
     await vi.waitFor(() => expect(box(floating).top).toBe(180));
   });
 
+  test('follows the anchor as what it is in grows to its full size', async () => {
+    const parent = document.createElement('div');
+    parent.style.cssText = `
+      position: fixed; left: 100px; top: 50px; width: 200px; height: 200px;
+      transform-origin: top left; scale: 0.5; transition: scale 1s linear;
+    `;
+    document.body.append(parent);
+    cleanup.push(parent);
+    const anchor = anchorAt(40, 20, 'ltr', parent);
+    void parent.offsetWidth;
+    parent.style.scale = '1';
+    const [growing] = parent.getAnimations();
+    growing!.pause();
+    const floating = place(anchor);
+    // Past the first report of the sizes, which places it once more
+    await new Promise((resolve) =>
+      new ResizeObserver(() => requestAnimationFrame(resolve)).observe(parent),
+    );
+    expect(box(floating)).toMatchObject({ left: 120, top: 75 });
+    growing!.currentTime = 950;
+    growing!.play();
+    await vi.waitFor(() => expect(box(floating)).toMatchObject({ left: 140, top: 100 }));
+  });
+
   test('skips a hidden element and cleans up on detach', () => {
     const floating = place(anchorAt(200, 100));
     floating.hidePopover();

@@ -9,9 +9,10 @@
 // is shifted to stay on screen. `start` and `end` follow the writing direction, like the shape
 // morph's sides.
 //
-// Once placed, it follows the anchor: scrolling anywhere, resizing the window, and a change of size
-// of either element place it again, once per frame. Scrolling inside the element doesn't. The
-// anchor and the placement are read each time it is placed.
+// Once placed, it follows the anchor: scrolling anywhere, resizing the window, a change of size of
+// either element, and the end of a transition of the anchor or of what it is in, as of a menu that
+// still grows as its submenu opens, place it again, once per frame. Scrolling inside the element
+// doesn't. The anchor and the placement are read each time it is placed.
 //
 // What is placed is the element's margin box. A negative margin, with as much padding, keeps room
 // around what shows for something that draws outside it, such as a shadow inside a scrolling
@@ -133,6 +134,11 @@ export function attachAnchoredPosition(
   const onScroll = (event: Event) => {
     if (event.target !== document && floating.contains(event.target as Node)) return;
     schedule();
+  };
+
+  // The anchor was measured where it was on its way.
+  const onTransitionEnd = (event: Event) => {
+    if (observed && (event.target as Node).contains(observed)) schedule();
   };
 
   // Placing can change the element's size (through the available height), so a size change is
@@ -286,12 +292,14 @@ export function attachAnchoredPosition(
 
   // Scroll events don't bubble, but every one of them passes the document while capturing.
   document.addEventListener('scroll', onScroll, { capture: true, passive: true });
+  document.addEventListener('transitionend', onTransitionEnd);
   view.addEventListener('resize', schedule, { passive: true });
 
   return {
     update: place,
     detach() {
       document.removeEventListener('scroll', onScroll, { capture: true });
+      document.removeEventListener('transitionend', onTransitionEnd);
       view.removeEventListener('resize', schedule);
       resize.disconnect();
       if (frame !== undefined) view.cancelAnimationFrame(frame);

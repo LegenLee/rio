@@ -76,10 +76,13 @@
     outline-style: solid;
   }
 
-  /* The column. The space before the first item and after the last lets either reach the middle. */
+  /* The column. The space before the first item and after the last lets either reach the middle.
+     The text of an item leaving the middle shrinks, and the browser's scroll anchoring would move
+     the scroll along with it, and the value off the middle. */
   .rio-scroll-field__viewport {
     grid-area: 1 / 1;
     overflow-y: auto;
+    overflow-anchor: none;
     overscroll-behavior: contain;
     scroll-snap-type: y mandatory;
     scrollbar-width: none;
